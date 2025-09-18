@@ -1,0 +1,377 @@
+Index,Name,BuyType,BuyIndex,BuyPrice,EventBuyPrice,Category,SubCategory,InvenType,LimitBuyCount,RewardType,RewardAmount,DailyRewardAmount,RewardIndex,BuffType,BoxDropIndex,BoxDropCount,IconName,Promotion,Preview,DiscountType,Discount,SaleStartDate,SaleEndDate,FreeTimer,MustBuyIndex,StartBuyExp,EndBuyExp,Mileage,Sell
+125000,테스트 패키지,Gold,0,100,100,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_Forge_Weapon_02,None,0,None,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+125001,테스트 패키지2,Gold,0,100,100,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_Forge_Armor_02,None,0,None,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+125163,"[3주년 기념] 보석 10,000개 + 2,500개",Pay,0,9.99,0,Package,MonthlyLimited,0,1,Gem,12500,0,0,None,0,0,Shop_Anniversary_01,None,0,DISCOUNTPRODUCT,90,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,1000,1
+125166,"[40% 할인] 보석 10,000개 + 2,500개",Pay,0,59.99,0,Package,MonthlyLimited,0,3,Gem,12500,0,0,None,0,0,Icon_GemPack_05,None,0,DISCOUNTPRODUCT,40,2020-04-08 12:00:00,2020-04-16 12:00:00,0,0,-1,900000000,6000,1
+125102,프리미엄 정액제,Pay,0,19.99,0,Package,MonthlyPremium,0,0,Gem,2000,100,0,None,0,0,Icon_MonthlyPremiumPack_01,None,0,BESTPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,2000,1
+128350,크리스마스 패키지,Pay,0,99.99,0,Package,MonthlyLimited,0,3,Package,0,0,0,None,0,0,Icon_Christmas_Package_01,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,10000,1
+128351,신년 패키지,Pay,0,99.99,0,Package,MonthlyLimited,0,3,Package,0,0,0,None,0,0,Icon_HappyNewYear_Package_01,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,10000,1
+128400,설 골드 패키지,Gem,0,5000,0,Package,MonthlyLimited,0,3,Package,0,0,0,None,0,0,Icon_Package_NewYear_01,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+128401,설 플래티넘 패키지,Gem,0,10000,0,Package,MonthlyLimited,0,3,Package,0,0,0,None,0,0,Icon_Package_NewYear_02,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+128800,추석 기념 패키지,Gem,0,10000,0,Package,MonthlyLimited,0,3,Package,0,0,0,None,0,0,Shop_Chuseok_Event_01,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+128801,할로윈 기념 패키지,Gem,0,10000,0,Package,MonthlyLimited,0,3,Package,0,0,0,None,0,0,Shop_Halloween_Event_01,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+125164,"[반값] 보석 10,000개 + 2,500개",Pay,0,49.99,0,Package,MonthlyLimited,0,1,Gem,12500,0,0,None,0,0,Icon_GemPack_05,None,0,DISCOUNTPRODUCT,50,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,0,327188,5000,1
+125141,"[20% 할인] 보석 3,000개 + 450개",Pay,0,23.99,0,Package,Default,0,0,Gem,3450,0,0,None,0,0,Icon_GemPack_03,None,0,DISCOUNTPRODUCT,20,2020-04-24 12:00:00,2020-04-27 12:00:00,0,0,-1,900000000,2400,1
+125151,"[20% 할인] 보석 5,000개 + 1,000개",Pay,0,39.99,0,Package,Default,0,0,Gem,6000,0,0,None,0,0,Icon_GemPack_04,None,0,DISCOUNTPRODUCT,20,2020-04-24 12:00:00,2020-04-27 12:00:00,0,0,-1,900000000,4000,1
+125161,"[20% 할인] 보석 10,000개 + 2,500개",Pay,0,79.99,0,Package,Default,0,0,Gem,12500,0,0,None,0,0,Icon_GemPack_05,None,0,DISCOUNTPRODUCT,20,2020-04-24 12:00:00,2020-04-27 12:00:00,0,0,-1,900000000,8000,1
+125160,"보석 10,000개 + 2,500개",Pay,0,99.99,0,Package,Default,0,0,Gem,12500,0,0,None,0,0,Icon_GemPack_05,None,0,BONUSPRODUCT,25,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,10000,1
+128012,레벨업 패키지 1단계,Pay,0,4.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Icon_LevelupPack_01,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,0,9324,500,1
+128022,레벨업 패키지 2단계,Pay,0,9.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Icon_LevelupPack_02,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,9325,82279,1000,1
+128032,레벨업 패키지 3단계,Pay,0,29.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Icon_LevelupPack_03,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,82280,327188,3000,1
+128042,레벨업 패키지 4단계,Pay,0,49.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Icon_LevelupPack_04,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,327189,2025513,5000,1
+128315,신비한 건틀릿 패키지,Pay,0,99.99,0,Package,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Gauntlet_01,None,0,LIMITEDPRODUCT,0,2020-04-20 12:00:00,2020-04-24 12:00:00,0,0,-1,900000000,10000,1
+128316,신비한 블레이드 패키지,Pay,0,99.99,0,Package,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Blade_01,None,0,LIMITEDPRODUCT,0,2020-03-30 12:00:00,2020-04-03 12:00:00,0,0,-1,900000000,10000,1
+128317,신비한 랜스 패키지,Pay,0,99.99,0,Package,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Lance_01,None,0,LIMITEDPRODUCT,0,2020-04-06 12:00:00,2020-04-10 12:00:00,0,0,-1,900000000,10000,1
+128318,신비한 듀얼 패키지,Pay,0,99.99,0,Package,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Dual_01,None,0,LIMITEDPRODUCT,0,2020-04-13 12:00:00,2020-04-17 12:00:00,0,0,-1,900000000,10000,1
+125400,유데이우스 황금 방어구,Pay,0,49.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Icon_Udeaus_GoldSet_01,None,"56350,61350,66350,71350,76350",LIMITEDPRODUCT,0,2020-04-10 12:00:00,2020-04-13 12:00:00,0,0,-1,900000000,5000,1
+125401,선혈의 유데이우스 방어구,Pay,0,49.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Icon_Udeaus_RedSet_01,None,"56250,61250,66250,71250,76250",LIMITEDPRODUCT,0,2020-04-10 12:00:00,2020-04-13 12:00:00,0,0,-1,900000000,5000,1
+127153,길드 보석 패키지 1단계,Pay,0,9.99,0,Package,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Gem_01,None,0,LIMITEDPRODUCT,0,2020-04-17 12:00:00,2020-04-20 12:00:00,0,0,-1,900000000,1000,1
+127154,길드 보석 패키지 2단계,Pay,0,19.99,0,Package,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Gem_02,None,0,LIMITEDPRODUCT,0,2020-04-17 12:00:00,2020-04-20 12:00:00,0,127153,-1,900000000,2000,1
+127155,길드 보석 패키지 3단계,Pay,0,29.99,0,Package,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Gem_03,None,0,LIMITEDPRODUCT,0,2020-04-17 12:00:00,2020-04-20 12:00:00,0,127154,-1,900000000,3000,1
+127156,길드 보석 패키지 4단계,Pay,0,49.99,0,Package,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Gem_04,None,0,LIMITEDPRODUCT,0,2020-04-17 12:00:00,2020-04-20 12:00:00,0,127155,-1,900000000,5000,1
+127157,길드 보석 패키지 5단계,Pay,0,99.99,0,Package,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Gem_05,None,0,LIMITEDPRODUCT,0,2020-04-17 12:00:00,2020-04-20 12:00:00,0,127156,-1,900000000,10000,1
+128320,균열 무기 패키지,Pay,0,49.99,0,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_RiftWeaponPackage_06,None,0,BESTPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,5000,1
+128340,"던전, 균열 방어구 패키지",Pay,0,99.99,0,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_RiftArmourPackage_03,None,0,BESTPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,10000,1
+128650,200만 골드,Pay,0,9.99,0,Package,DailyLimited,0,1,Item,2,0,96532,None,0,0,Icon_GoldPack_05,None,0,LIMITEDPRODUCT,0,2020-04-04 12:00:00,2020-04-05 12:00:00,0,0,-1,900000000,1000,1
+128651,1만 뼛조각,Pay,0,9.99,0,Package,DailyLimited,0,1,Bone,10000,0,0,None,0,0,Icon_BonePack_05,None,0,LIMITEDPRODUCT,0,2020-04-05 12:00:00,2020-04-06 12:00:00,0,0,-1,900000000,1000,1
+128652,중급 앰버 260개,Pay,0,19.99,0,Package,DailyLimited,0,1,Item,260,0,97201,None,0,0,Icon_Mileage_Amber_02,None,0,LIMITEDPRODUCT,0,2020-04-06 12:00:00,2020-04-07 12:00:00,0,0,-1,900000000,2000,1
+128653,S+ 무기 강화석 20개,Pay,0,19.99,0,Package,DailyLimited,0,1,Item,20,0,97027,None,0,0,Icon_Upgrade_Atk_01,None,0,LIMITEDPRODUCT,0,2020-04-07 12:00:00,2020-04-08 12:00:00,0,0,-1,900000000,2000,1
+128654,S+ 방어구 강화석 20개,Pay,0,19.99,0,Package,DailyLimited,0,1,Item,20,0,97127,None,0,0,Icon_Upgrade_Def_01,None,0,LIMITEDPRODUCT,0,2020-03-30 12:00:00,2020-03-31 12:00:00,0,0,-1,900000000,2000,1
+128655,무기 초월 강화 재료,Pay,0,99.99,0,Package,DailyLimited,0,1,Package,0,0,0,None,0,0,Icon_Dummy_Weapon_01,None,0,LIMITEDPRODUCT,0,2020-03-31 12:00:00,2020-04-01 12:00:00,0,0,-1,900000000,10000,1
+128656,방어구 초월 강화 재료,Pay,0,99.99,0,Package,DailyLimited,0,1,Package,0,0,0,None,0,0,Icon_Dummy_Armor_01,None,0,LIMITEDPRODUCT,0,2020-04-01 12:00:00,2020-04-02 12:00:00,0,0,-1,900000000,10000,1
+128657,무기 연마 패키지,Pay,0,9.99,0,Package,DailyLimited,0,3,Package,0,0,0,None,0,0,Icon_Meterial_BonusResource_01~05,None,0,LIMITEDPRODUCT,0,2020-04-02 12:00:00,2020-04-03 12:00:00,0,0,-1,900000000,1000,1
+128700,파편 슬롯 개방 패키지,Pay,0,49.99,0,Package,DailyLimited,0,1,Package,0,0,0,None,0,0,Icon_Package_AddSkillSlot_01,None,0,LIMITEDPRODUCT,0,2020-04-03 12:00:00,2020-04-04 12:00:00,0,0,-1,900000000,5000,1
+126001,피의 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25001,None,0,0,Shop_Cape_01,None,25001,LIMITEDPRODUCT,0,2020-04-20 12:00:00,2020-04-24 12:00:00,0,0,-1,900000000,300,1
+126002,고대왕의 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25006,None,0,0,Shop_Cape_05,None,25006,LIMITEDPRODUCT,0,2020-03-30 12:00:00,2020-04-03 12:00:00,0,0,-1,900000000,300,1
+126003,왕의 그림자 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25007,None,0,0,Shop_Cape_06,None,25007,LIMITEDPRODUCT,0,2020-03-30 12:00:00,2020-04-03 12:00:00,0,0,-1,900000000,300,1
+126004,사슴 가죽 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25008,None,0,0,Shop_Cape_07,None,25008,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,300,1
+126005,로스트 나이트 푸른 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25009,None,0,0,Shop_Cape_08,None,25009,LIMITEDPRODUCT,0,2020-04-06 12:00:00,2020-04-10 12:00:00,0,0,-1,900000000,300,1
+126006,로스트 나이트 붉은 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25010,None,0,0,Shop_Cape_09,None,25010,LIMITEDPRODUCT,0,2020-04-06 12:00:00,2020-04-10 12:00:00,0,0,-1,900000000,300,1
+126007,아케르의 망토,Pay,0,2.99,0,Package,Default,1,0,Item,1,0,25002,None,0,0,Shop_Cape_11,None,25002,LIMITEDPRODUCT,0,2020-04-13 12:00:00,2020-04-17 12:00:00,0,0,-1,900000000,300,1
+126008,죽음의 망토,Pay,0,9.99,0,Package,Default,1,0,Item,1,0,25012,None,0,0,Shop_Cape_12,None,25012,LIMITEDPRODUCT,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,1000,1
+128000,엣치 패키지,Pay,0,2.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_EtchyPackage_01,None,"30506,35506,40506,45506,55162,60162,65162,70162,75162",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,43753,300,1
+128001,펠러루스 패키지,Pay,0,2.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_PelorusPackage_01,None,"31006,36006,41006,46006,55362,60362,65362,70362,75362",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,43753,300,1
+128002,토니우스 패키지,Pay,0,2.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_ThoniusPackage_01,None,"31506,36506,41506,46506,55562,60562,65562,70562,75562",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,43753,300,1
+128003,유데이우스 패키지,Pay,0,2.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_UdaeusPackage_01,None,"32006,37006,42006,47006,55762,60762,65762,70762,75762",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,43753,300,1
+128005,[A급] 엣치 패키지,Pay,0,16.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_EtchyPackage_01,None,"30511,35511,40511,45511,55165,60165,65165,70165,75165",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,43754,41191793,1700,1
+128006,[A급] 펠러루스 패키지,Pay,0,16.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_PelorusPackage_01,None,"31011,36011,41011,46011,55365,60365,65365,70365,75365",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,43754,41191793,1700,1
+128007,[A급] 토니우스 패키지,Pay,0,16.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_ThoniusPackage_01,None,"31511,36511,41511,46511,55565,60565,65565,70565,75565",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,43754,41191793,1700,1
+128008,[A급] 유데이우스 패키지,Pay,0,16.99,0,Package,Default,1,1,Package,0,0,0,None,0,0,Shop_UdaeusPackage_01,None,"32011,37011,42011,47011,55765,60765,65765,70765,75765",LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,43754,41191793,1700,1
+128010,초급 패키지,Pay,0,4.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_01,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,0,22415,500,0
+128020,중급 패키지,Pay,0,9.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_02,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,22416,82279,1000,0
+128030,고급 패키지,Pay,0,29.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_03,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,82280,213525,3000,0
+128040,챔피언 패키지,Pay,0,49.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_04,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,213526,41191793,5000,0
+128200,S급 무기 강화석 패키지,Gem,0,10000,0,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128210,S급 방어구 강화석 패키지,Gem,0,10000,0,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128300,무기 강화 패키지,Pay,0,9.99,0,Package,WeaponUpgradePack,0,1,Package,0,0,0,None,0,0,Shop_UpgradePackage_01,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,0,2028,1000,1
+128301,무기 강화 패키지2,Pay,0,9.99,0,Package,WeaponUpgradePack,0,1,Package,0,0,0,None,0,0,Shop_UpgradePackage_03,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,2029,38443,1000,1
+128302,무기 강화 패키지,Pay,0,4.99,0,Package,WeaponUpgradePack,0,1,Package,0,0,0,None,0,0,Shop_UpgradePackage_01,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,0,2028,500,0
+128310,방어구 강화 패키지,Pay,0,9.99,0,Package,ArmorUpgradePack,0,1,Package,0,0,0,None,0,0,Shop_UpgradePackage_02,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,0,2028,1000,1
+128311,방어구 강화 패키지2,Pay,0,9.99,0,Package,ArmorUpgradePack,0,1,Package,0,0,0,None,0,0,Shop_UpgradePackage_04,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,2029,38443,1000,1
+128312,방어구 강화 패키지,Pay,0,4.99,0,Package,ArmorUpgradePack,0,1,Package,0,0,0,None,0,0,Shop_UpgradePackage_02,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,0,2028,500,0
+128011,초급 패키지,Pay,0,4.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_01,None,0,LIMITEDPRODUCT,80,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,500,1
+128021,중급 패키지,Pay,0,9.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_02,None,0,LIMITEDPRODUCT,80,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,1000,1
+128031,고급 패키지,Pay,0,29.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_03,None,0,LIMITEDPRODUCT,80,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,3000,1
+128041,챔피언 패키지,Pay,0,49.99,0,Package,Default,0,1,Package,0,0,0,None,0,0,Shop_DefaultPackage_04,None,0,LIMITEDPRODUCT,80,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,5000,1
+128330,던전 무기 패키지,Pay,0,29.99,0,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_DungeonWeaponPackage_02,None,0,BESTPRODUCT,0,1899-12-31 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,3000,1
+127000,이달의 상품 1단계,Gem,0,5000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_01,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127010,이달의 상품 2단계,Gem,0,3000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_02,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2100-12-31 00:00:00,0,127000,-1,900000000,0,1
+127020,이달의 상품 3단계,Gem,0,10000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_03,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2100-12-31 00:00:00,0,127010,-1,900000000,0,1
+127030,이달의 상품 4단계,Gem,0,2000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_04,None,0,MONTHLYLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127020,-1,900000000,0,1
+127040,이달의 상품 5단계,Gem,0,10000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_05,None,0,MONTHLYLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127030,-1,900000000,0,1
+127100,이달의 상품 1단계,Gem,0,5000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_01,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+127110,이달의 상품 2단계,Gem,0,3000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_02,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127100,-1,900000000,0,1
+127120,이달의 상품 3단계,Gem,0,10000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_03,None,0,LIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127110,-1,900000000,0,1
+127130,이달의 상품 4단계,Gem,0,2000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_04,None,0,MONTHLYLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127120,-1,900000000,0,1
+127140,이달의 상품 5단계,Gem,0,10000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_05,None,0,MONTHLYLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127130,-1,900000000,0,1
+127141,[할인] 이달의 상품 3단계,Gem,0,5000,0,StepByStep,MonthlyStep,0,0,Package,0,0,0,None,0,0,Shop_StepPackage_03,None,0,DISCOUNTPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,127030,-1,900000000,0,1
+127500,200 보석,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Gem,200,0,0,None,0,0,Icon_GemPack_01,None,0,None,0,2000-01-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+128321,신비한 건틀릿 패키지,Gem,0,7900,0,StepByStep,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Gauntlet_01,None,0,LIMITEDPRODUCT,0,2020-04-20 12:00:00,2020-04-24 12:00:00,0,0,-1,900000000,0,1
+128322,신비한 블레이드 패키지,Gem,0,7900,0,StepByStep,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Blade_01,None,0,LIMITEDPRODUCT,0,2020-03-30 12:00:00,2020-04-03 12:00:00,0,0,-1,900000000,0,1
+128323,신비한 랜스 패키지,Gem,0,7900,0,StepByStep,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Lance_01,None,0,LIMITEDPRODUCT,0,2020-04-06 12:00:00,2020-04-10 12:00:00,0,0,-1,900000000,0,1
+128324,신비한 듀얼 패키지,Gem,0,7900,0,StepByStep,WeeklyLimited,0,1,Package,0,0,0,None,0,0,Shop_Mystery_Dual_01,None,0,LIMITEDPRODUCT,0,2020-04-13 12:00:00,2020-04-17 12:00:00,0,0,-1,900000000,0,1
+125410,유데이우스 황금 방어구,Gem,0,3500,0,StepByStep,Default,0,1,Package,0,0,0,None,0,0,Icon_Udeaus_GoldSet_01,None,"56350,61350,66350,71350,76350",LIMITEDPRODUCT,0,2020-04-10 12:00:00,2020-04-13 12:00:00,0,0,-1,900000000,0,1
+125411,선혈의 유데이우스 방어구,Gem,0,3500,0,StepByStep,Default,0,1,Package,0,0,0,None,0,0,Icon_Udeaus_RedSet_01,None,"56250,61250,66250,71250,76250",LIMITEDPRODUCT,0,2020-04-10 12:00:00,2020-04-13 12:00:00,0,0,-1,900000000,0,1
+127150,길드 골드 패키지,Gem,0,10000,0,StepByStep,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Gold_01,None,0,LIMITEDPRODUCT,0,2020-04-03 12:00:00,2020-04-06 12:00:00,0,0,-1,900000000,0,1
+127151,길드 뼛조각 패키지,Gem,0,3000,0,StepByStep,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Bone_01,None,0,LIMITEDPRODUCT,0,2020-04-03 12:00:00,2020-04-06 12:00:00,0,0,-1,900000000,0,1
+127152,길드 앰버 패키지,Gem,0,5000,0,StepByStep,MonthlyGuild,0,0,Package,0,0,0,None,0,0,Shop_Guild_Amber_01,None,0,LIMITEDPRODUCT,0,2020-04-03 12:00:00,2020-04-06 12:00:00,0,0,-1,900000000,0,1
+128660,200만 골드,Gem,0,1900,0,StepByStep,DailyLimited,0,1,Item,2,0,96532,None,0,0,Icon_GoldPack_05,None,0,LIMITEDPRODUCT,0,2020-04-04 12:00:00,2020-04-05 12:00:00,0,0,-1,900000000,0,1
+128661,1만 뼛조각,Gem,0,1900,0,StepByStep,DailyLimited,0,1,Bone,10000,0,0,None,0,0,Icon_BonePack_05,None,0,LIMITEDPRODUCT,0,2020-04-05 12:00:00,2020-04-06 12:00:00,0,0,-1,900000000,0,1
+128662,중급 앰버 260개,Gem,0,3900,0,StepByStep,DailyLimited,0,1,Item,260,0,97201,None,0,0,Icon_Mileage_Amber_02,None,0,LIMITEDPRODUCT,0,2020-04-06 12:00:00,2020-04-07 12:00:00,0,0,-1,900000000,0,1
+128663,S+ 무기 강화석 20개,Gem,0,3900,0,StepByStep,DailyLimited,0,1,Item,20,0,97027,None,0,0,Icon_Upgrade_Atk_01,None,0,LIMITEDPRODUCT,0,2020-04-07 12:00:00,2020-04-08 12:00:00,0,0,-1,900000000,0,1
+128664,S+ 방어구 강화석 20개,Gem,0,3900,0,StepByStep,DailyLimited,0,1,Item,20,0,97127,None,0,0,Icon_Upgrade_Def_01,None,0,LIMITEDPRODUCT,0,2020-03-30 12:00:00,2020-03-31 12:00:00,0,0,-1,900000000,0,1
+128665,무기 초월 강화 재료,Gem,0,15000,0,StepByStep,DailyLimited,0,1,Package,0,0,0,None,0,0,Icon_Dummy_Weapon_01,None,0,LIMITEDPRODUCT,0,2020-03-31 12:00:00,2020-04-01 12:00:00,0,0,-1,900000000,0,1
+128666,방어구 초월 강화 재료,Gem,0,15000,0,StepByStep,DailyLimited,0,1,Package,0,0,0,None,0,0,Icon_Dummy_Armor_01,None,0,LIMITEDPRODUCT,0,2020-04-01 12:00:00,2020-04-02 12:00:00,0,0,-1,900000000,0,1
+128667,무기 연마 패키지,Gem,0,1900,0,StepByStep,DailyLimited,0,3,Package,0,0,0,None,0,0,Icon_Meterial_BonusResource_01~05,None,0,LIMITEDPRODUCT,0,2020-04-02 12:00:00,2020-04-03 12:00:00,0,0,-1,900000000,0,1
+128668,파편 슬롯 개방 패키지,Gem,0,9900,0,StepByStep,DailyLimited,0,1,Package,0,0,0,None,0,0,Icon_Package_AddSkillSlot_01,None,0,LIMITEDPRODUCT,0,2020-04-03 12:00:00,2020-04-04 12:00:00,0,0,-1,900000000,0,1
+127501,페로니아의 조각 10개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,10,0,97250,None,0,0,Icon_Mileage_Peronia_01,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127502,"1,500 뼛조각",Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Bone,1500,0,0,None,0,0,Icon_BonePack_02,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127503,페로니아의 가죽 10개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,10,0,97251,None,0,0,Icon_Mileage_Peronia_02,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127504,중급 앰버 25개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,25,0,97201,None,0,0,Icon_Mileage_Amber_02,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127505,S+급 무기 강화석 3개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,3,0,97027,None,0,0,Icon_Upgrade_Atk_01,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127506,던전 열쇠 5개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,5,0,97400,None,0,0,Icon_Material_DungeonKey_01,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127507,S+급 방어구 강화석 3개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,3,0,97127,None,0,0,Icon_Upgrade_Def_01,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127508,미지의 A급 장신구 1개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,1,0,163215,None,0,0,Shop_DefaultPackage_02,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127509,미지의 A급 파편 2개,Pay,0,0.99,0,StepByStep,WeeklyLimited,0,1,Item,2,0,163315,None,0,0,Shop_DefaultPackage_02,None,0,None,0,2018-12-01 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,100,1
+127510,페로니아의 조각 10개,Gem,0,1600,0,StepByStep,WeeklyLimited,0,1,Item,10,0,97250,None,0,0,Icon_Mileage_Peronia_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127511,"1,500 뼛조각",Gem,0,250,0,StepByStep,WeeklyLimited,0,1,Bone,1500,0,0,None,0,0,Icon_BonePack_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127512,페로니아의 가죽 10개,Gem,0,1600,0,StepByStep,WeeklyLimited,0,1,Item,10,0,97251,None,0,0,Icon_Mileage_Peronia_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127513,중급 앰버 25개,Gem,0,490,0,StepByStep,WeeklyLimited,0,1,Item,25,0,97201,None,0,0,Icon_Mileage_Amber_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127514,S+급 무기 강화석 3개,Gem,0,290,0,StepByStep,WeeklyLimited,0,1,Item,3,0,97027,None,0,0,Icon_Upgrade_Atk_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127515,던전 열쇠 5개,Gem,0,250,0,StepByStep,WeeklyLimited,0,1,Item,5,0,97400,None,0,0,Icon_Material_DungeonKey_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127516,S+급 방어구 강화석 3개,Gem,0,290,0,StepByStep,WeeklyLimited,0,1,Item,3,0,97127,None,0,0,Icon_Upgrade_Def_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127517,미지의 A급 장신구 1개,Gem,0,290,0,StepByStep,WeeklyLimited,0,1,Item,1,0,163215,None,0,0,Shop_DefaultPackage_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+127518,미지의 A급 파편 2개,Gem,0,290,0,StepByStep,WeeklyLimited,0,1,Item,2,0,163315,None,0,0,Shop_DefaultPackage_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+125120,보석 500개,Pay,0,4.99,4.99,Money,Default,0,0,Gem,500,0,0,None,0,0,Icon_GemPack_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,500,1
+125101,던전 정액제,Pay,0,9.99,9.99,Money,MonthlyDungeon,0,0,Gem,1200,100,0,None,0,0,Icon_MonthlyDungeonPack_01,None,0,BESTPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,1000,1
+125130,"보석 1,000개 + 100개",Pay,0,9.99,9.99,Money,Default,0,0,Gem,1100,0,0,None,0,0,Icon_GemPack_02,None,0,BONUSPRODUCT,10,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,1000,1
+125100,보석 정액제,Pay,0,4.99,4.99,Money,MonthlyGem,0,0,Gem,1200,200,0,None,0,0,Icon_MonthlyGemPack_01,None,0,BESTPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,500,1
+125140,"보석 3,000개 + 450개",Pay,0,29.99,29.99,Money,Default,0,0,Gem,3450,0,0,None,0,0,Icon_GemPack_03,None,0,BONUSPRODUCT,15,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,3000,1
+125310,15만 골드 주머니,Gem,0,500,400,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+125150,"보석 5,000개 + 1,000개",Pay,0,49.99,49.99,Money,Default,0,0,Gem,6000,0,0,None,0,0,Icon_GemPack_04,None,0,BONUSPRODUCT,20,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,5000,1
+125340,150만 +25만 골드 주머니,Gem,0,5000,4000,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_05,None,0,BONUSPRODUCT,16,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+125610,"뼛조각 1,500개",Gem,0,500,400,Money,Default,0,0,Bone,1500,0,0,None,0,0,Icon_BonePack_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+125162,"보석 10,000개 + 2,500개",Pay,0,99.99,,Money,Default,0,0,Gem,12500,0,0,None,0,0,Icon_GemPack_05,None,0,BONUSMILEAGEPRODUCT,100,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,10000,1
+125165,"보석 10,000개 + 7,500개",Pay,0,99.99,,Money,Default,0,0,Gem,17500,0,0,None,0,0,Icon_GemPack_05,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,10000,1
+125300,9만 골드 주머니,Gem,0,300,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125320,30만 +3만 골드 주머니,Gem,0,1000,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125330,90만 +12만 골드 주머니,Gem,0,3000,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_04,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125331,90만 +47만 골드 주머니,Gem,0,3000,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_04,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125341,150만 +100만 골드 주머니,Gem,0,5000,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_05,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125350,300만 +60만 골드 주머니,Gem,0,10000,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_05,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125351,300만 +210만 골드 주머니,Gem,0,10000,,Money,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_05,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125600,뼛조각 900개,Gem,0,300,,Money,Default,0,0,Bone,900,0,0,None,0,0,Icon_BonePack_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125620,"뼛조각 3,000개 + 300개",Gem,0,1000,,Money,Default,0,0,Bone,3300,0,0,None,0,0,Icon_BonePack_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125630,"뼛조각 9,000개 + 1,350개",Gem,0,3000,,Money,Default,0,0,Bone,10350,0,0,None,0,0,Icon_BonePack_04,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125631,"뼛조각 9,000개 + 5,850개",Gem,0,3000,,Money,Default,0,0,Bone,14850,0,0,None,0,0,Icon_BonePack_04,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125640,"뼛조각 15,000개 + 3,000개",Gem,0,5000,,Money,Default,0,0,Bone,18000,0,0,None,0,0,Icon_BonePack_05,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+125641,"뼛조각 15,000개 + 10,500개",Gem,0,5000,,Money,Default,0,0,Bone,25500,0,0,None,0,0,Icon_BonePack_05,Event,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126000,피의 망토,Pay,0,2.99,,Forge,Default,1,0,Item,1,0,25001,None,0,0,Shop_Cape_01,None,25001,PERIODLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,300,0
+125142,"보석 3,000개 + 450개",Pay,0,29.99,,Money,Default,0,0,Gem,3450,0,0,None,0,0,Icon_GemPack_03,None,0,BONUSMILEAGEPRODUCT,100,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,3000,1
+125145,"보석 3,000개 + 1,950개",Pay,0,29.99,,Money,Default,0,0,Gem,4950,0,0,None,0,0,Icon_GemPack_03,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,3000,0
+125152,"보석 5,000개 + 1,000개",Pay,0,49.99,,Money,Default,0,0,Gem,6000,0,0,None,0,0,Icon_GemPack_04,None,0,BONUSMILEAGEPRODUCT,100,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,5000,1
+125155,"보석 5,000개 + 3,500개",Pay,0,49.99,,Money,Default,0,0,Gem,8500,0,0,None,0,0,Icon_GemPack_04,None,0,BONUSPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,5000,0
+125110,보석 300개,Pay,0,2.99,,Money,Default,0,0,Gem,300,0,0,None,0,0,Icon_GemPack_01,None,0,None,0,1899-12-31 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,300,1
+126300,중급 아이템 제작,Gem,0,150,120,Forge,PartFree,0,0,Box,0,0,0,None,164008,1,Shop_Forge_Items_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,86400,0,-1,900000000,0,1
+126320,무기 제작 5,Gem,0,1750,1400,Forge,Default,1,0,Box,0,0,0,None,164013,5,Shop_Forge_Weapon_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126321,[30% 할인] 무기 제작 5,Gem,0,1225,980,Forge,Default,1,0,Box,0,0,0,None,164013,5,Shop_Forge_Weapon_02,None,0,DISCOUNTPRODUCT,30,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+126301,일반 아이템 제작,Gold,0,2000,0,Forge,Default,0,0,Box,0,0,0,None,164000,1,Shop_Forge_Items_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126340,방어구 제작 5,Gem,0,1750,1400,Forge,Default,1,0,Box,0,0,0,None,164025,5,Shop_Forge_Armor_02,None,"56350,61350,66350,71350,76350",None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126341,[30% 할인] 방어구 제작 5,Gem,0,1225,980,Forge,Default,1,0,Box,0,0,0,None,164025,5,Shop_Forge_Armor_02,None,"56350,61350,66350,71350,76350",DISCOUNTPRODUCT,30,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+125105,닉네임 변경권,Pay,0,1.99,1.99,Forge,Default,2,0,Item,1,0,97450,None,0,0,Icon_NicknameChanger_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,200,1
+126390,하급 장비 제작,Gem,0,500,400,Forge,Default,1,0,Box,0,0,0,None,164600,5,Shop_Forge_Weapon_02,None,0,None,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+126392,상급 장비 제작,Gem,0,3500,0,Forge,WeeklyLimited,1,5,Box,0,0,0,None,164620,5,Shop_Forge_Weapon_02,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126391,중급 장비 제작,Gem,0,1500,1200,Forge,Default,1,0,Box,0,0,0,None,164610,5,Shop_Forge_Weapon_02,None,0,None,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+126302,하급 앰버 제작,Gem,0,500,400,Forge,DailyLimited,2,3,Box,0,0,0,None,164018,1,Icon_Mileage_Amber_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126393,최상급 장비 제작,Gem,0,5000,0,Forge,MonthlyLimited,1,5,Box,0,0,0,None,164630,5,Shop_Forge_Weapon_02,None,0,LIMITEDPRODUCT,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126303,던전 열쇠 제작,Gem,0,500,400,Forge,DailyLimited,2,3,Box,0,0,0,None,164019,1,Icon_Material_DungeonKey_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126360,무기 강화석 제작 15,Gem,0,1750,1400,Forge,Default,2,0,Box,0,0,0,None,164093,5,Shop_Forge_Upgrade_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126361,[30% 할인] 무기 강화석 제작 15,Gem,0,1225,980,Forge,Default,2,0,Box,0,0,0,None,164093,5,Shop_Forge_Upgrade_02,None,0,DISCOUNTPRODUCT,30,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+126370,마력의 파편 제작,Gem,0,700,560,Forge,Default,2,0,Box,0,0,0,None,164072,1,Shop_Forge_Shard_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126365,방어구 강화석 제작 15,Gem,0,1750,1400,Forge,Default,2,0,Box,0,0,0,None,164096,5,Shop_Forge_Upgrade_04,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126366,[30% 할인] 방어구 강화석 제작 15,Gem,0,1225,980,Forge,Default,2,0,Box,0,0,0,None,164096,5,Shop_Forge_Upgrade_04,None,0,DISCOUNTPRODUCT,30,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,900000000,0,1
+126310,무기 제작,Gem,0,350,,Forge,Default,1,0,Box,0,0,0,None,164010,1,Shop_Forge_Weapon_01,None,0,None,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,41191793,0,1
+126330,방어구 제작,Gem,0,350,,Forge,Default,1,0,Box,0,0,0,None,164020,1,Shop_Forge_Armor_01,None,0,None,0,1899-12-31 00:00:00,1899-12-31 00:00:00,0,0,-1,41191793,0,1
+126322,무기 제작 10+1,Gem,0,1500,,Forge,Default,1,0,Box,0,0,0,None,164013,11,Shop_Forge_Weapon_02,None,0,DISCOUNTPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126342,방어구 제작 10+1,Gem,0,1500,,Forge,Default,1,0,Box,0,0,0,None,164025,11,Shop_Forge_Armor_02,None,"56350,61350,66350,71350,76350",DISCOUNTPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126350,무기 강화석 제작 3,Gem,0,350,,Forge,Default,2,0,Box,0,0,0,None,164093,1,Shop_Forge_Upgrade_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126362,무기 강화석 제작 30+3,Gem,0,1500,,Forge,Default,2,0,Box,0,0,0,None,164093,11,Shop_Forge_Upgrade_02,None,0,DISCOUNTPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126355,방어구 강화석 제작 3,Gem,0,350,,Forge,Default,2,0,Box,0,0,0,None,164096,1,Shop_Forge_Upgrade_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126367,방어구 강화석 제작 30+3,Gem,0,1500,,Forge,Default,2,0,Box,0,0,0,None,164096,11,Shop_Forge_Upgrade_04,None,0,DISCOUNTPRODUCT,50,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126371,마력의 파편 제작,Gem,0,490,,Forge,Default,2,0,Box,0,0,0,None,164072,1,Shop_Forge_Shard_01,None,0,DISCOUNTPRODUCT,30,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126380,마력의 파편 제작 10+1,Gem,0,3000,,Forge,Default,2,0,Box,0,0,0,None,164072,11,Shop_Forge_Shard_02,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128402,골드 패키지,Gem,0,3000,,Package,Default,0,0,Package,0,0,0,None,0,0,Icon_Package_Monthly_01,None,0,PERIODLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128403,플래티넘 패키지,Gem,0,5000,,Package,Default,0,0,Package,0,0,0,None,0,0,Icon_Package_Monthly_02,None,0,PERIODLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128406,가정의 달 특별 패키지,Gem,0,10000,,Package,Default,0,0,Package,0,0,0,None,0,0,Icon_Package_Monthly_02,None,0,PERIODLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128404,골드 패키지,Gem,0,3000,,Package,Default,0,0,Package,0,0,0,None,0,0,Icon_Package_Monthly_01,None,0,PERIODLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128405,플래티넘 패키지,Gem,0,5000,,Package,Default,0,0,Package,0,0,0,None,0,0,Icon_Package_Monthly_02,None,0,PERIODLIMITEDPRODUCT,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128600,B급 합성 패키지,Gem,0,500,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128601,B급 합성 패키지,Gem,0,350,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_01,None,0,DISCOUNTPRODUCT,30,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128610,A급 합성 패키지,Gem,0,1500,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_02,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128611,A급 합성 패키지,Gem,0,1050,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_02,None,0,DISCOUNTPRODUCT,30,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128620,S급 합성 패키지,Gem,0,3000,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128621,S급 합성 패키지,Gem,0,2100,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_03,None,0,DISCOUNTPRODUCT,30,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128630,S+급 합성 패키지,Gem,0,10000,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128631,S+급 합성 패키지,Gem,0,7000,,Package,Default,0,0,Package,0,0,0,None,0,0,Shop_ComposePackage_03,None,0,DISCOUNTPRODUCT,30,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+128701,파편 슬롯 개방 패키지,Gem,0,4900,,Package,Default,0,0,Package,0,0,0,None,0,0,Icon_Package_AddSkillSlot_01,None,0,DISCOUNTPRODUCT,30,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,41191793,0,1
+126550,페로니아의 조각 30개,Mileage,0,10000,5000,Mileage,Default,2,0,Item,30,0,97250,None,0,0,Icon_Mileage_Peronia_01,None,0,None,0,1899-12-31 00:00:00,2020-04-24 12:00:00,0,0,-1,900000000,0,1
+126552,[50% 할인] 페로니아의 조각 30개,Mileage,0,5000,2500,Mileage,Default,2,0,Item,30,0,97250,None,0,0,Icon_Mileage_Peronia_01,None,0,DISCOUNTPRODUCT,50,2020-04-24 12:00:00,2020-04-27 12:00:00,0,0,-1,900000000,0,1
+129045,고급 건틀릿,Mileage,0,2500,1250,Mileage,Default,1,0,Box,0,0,0,None,164035,1,Shop_Forge_Gauntlet_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126551,페로니아의 가죽 30개,Mileage,0,10000,5000,Mileage,Default,2,0,Item,30,0,97251,None,0,0,Icon_Mileage_Peronia_02,None,0,None,0,1899-12-31 00:00:00,2020-04-24 12:00:00,0,0,-1,900000000,0,1
+126553,[50% 할인] 페로니아의 가죽 30개,Mileage,0,5000,2500,Mileage,Default,2,0,Item,30,0,97251,None,0,0,Icon_Mileage_Peronia_02,None,0,DISCOUNTPRODUCT,50,2020-04-24 12:00:00,2020-04-27 12:00:00,0,0,-1,900000000,0,1
+129046,고급 블레이드,Mileage,0,2500,1250,Mileage,Default,1,0,Box,0,0,0,None,164036,1,Shop_Forge_Blade_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+129061,명망높은 전사의 경험서,Mileage,0,15000,7500,Mileage,Default,2,0,Item,1,0,96559,None,0,0,Icon_ExpShop_04,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+129047,고급 랜스,Mileage,0,2500,1250,Mileage,Default,1,0,Box,0,0,0,None,164037,1,Shop_Forge_Lance_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+129063,전설자의 경험서,Mileage,0,50000,25000,Mileage,Default,2,0,Item,1,0,96565,None,0,0,Icon_ExpShop_06,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+129048,고급 듀얼,Mileage,0,2500,1250,Mileage,Default,1,0,Box,0,0,0,None,164038,1,Shop_Forge_Dual_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126600,하급 앰버 100개,Mileage,0,5000,2500,Mileage,Default,2,0,Item,100,0,97200,None,0,0,Icon_Mileage_Amber_01,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+129031,70만 골드,Mileage,0,10000,5000,Mileage,Default,2,0,Item,7,0,96526,None,0,0,Icon_GoldPack_03,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126601,중급 앰버 30개,Mileage,0,10000,5000,Mileage,Default,2,0,Item,30,0,97201,None,0,0,Icon_Mileage_Amber_02,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+129035,"5,000 뼛조각",Mileage,0,10000,5000,Mileage,Default,0,0,Bone,5000,0,0,None,0,0,Icon_BonePack_03,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+126602,상급 앰버 10개,Mileage,0,15000,,Mileage,Default,2,0,Item,10,0,97202,None,0,0,Icon_Mileage_Amber_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126603,최상급 앰버 10개,Mileage,0,50000,,Mileage,Default,2,0,Item,10,0,97203,None,0,0,Icon_Mileage_Amber_04,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129041,고급 방어구,Mileage,0,2500,,Mileage,Default,1,0,Box,0,0,0,None,164020,1,Shop_Forge_Armor_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129000,고급 장신구,Mileage,0,10000,,Mileage,Default,1,0,Box,0,0,0,None,163215,1,Shop_AccessoryPackage_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129010,고급 마력의 파편,Mileage,0,10000,,Mileage,Default,2,0,Box,0,0,0,None,163315,1,Shop_ShardPackage_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129020,영웅 장비,Mileage,0,30000,,Mileage,Default,1,0,Box,0,0,0,None,164034,1,Shop_EquipmentPackage_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129030,3만 골드,Mileage,0,1000,,Mileage,Default,2,0,Item,3,0,96523,None,0,0,Icon_GoldPack_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129032,250만 골드,Mileage,0,30000,,Mileage,Default,2,0,Package,0,0,0,None,0,0,Icon_GoldPack_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129040,고급 무기,Mileage,0,2500,,Mileage,Default,1,0,Box,0,0,0,None,164010,1,Shop_Forge_Weapon_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,0
+129060,알려진 전사의 경험서,Mileage,0,5000,,Mileage,Default,2,0,Item,1,0,96556,None,0,0,Icon_ExpShop_03,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129062,영웅의 경험서,Mileage,0,30000,,Mileage,Default,2,0,Item,1,0,96562,None,0,0,Icon_ExpShop_05,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126500,피의 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25001,None,0,0,Shop_Cape_01,None,25001,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126501,아케르의 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25002,None,0,0,Shop_Cape_11,None,25002,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126502,귀족의 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25003,None,0,0,Shop_Cape_03,None,25003,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,0
+126504,고대왕의 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25006,None,0,0,Shop_Cape_05,None,25006,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126505,왕의 그림자 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25007,None,0,0,Shop_Cape_06,None,25007,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126506,사슴 가죽 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25008,None,0,0,Shop_Cape_07,None,25008,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,0
+126507,로스트 나이트 푸른 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25009,None,0,0,Shop_Cape_08,None,25009,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+126508,로스트 나이트 붉은 망토,Mileage,0,10000,,Mileage,Default,1,0,Item,1,0,25010,None,0,0,Shop_Cape_09,None,25010,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,1
+129050,페로니아의 장신구,Mileage,0,30000,,Mileage,Default,1,0,Box,0,0,0,None,164300,1,Shop_SpecialAccessroy_01,None,0,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,0
+126503,페로니아의 망토,Mileage,0,50000,,Mileage,Default,1,0,Item,1,0,25004,None,0,0,Shop_Cape_04,None,25004,None,0,2000-01-01 00:00:00,2000-01-01 00:00:00,0,0,-1,900000000,0,0
+201000,기이한 뼛조각 15개,Item,96200,5,0,BlackMarket,None,0,0,Bone,15,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201002,기이한 뼛조각 30개,Item,96200,10,0,BlackMarket,None,0,0,Bone,30,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201005,기이한 뼛조각 66개,Item,96200,20,0,BlackMarket,None,0,0,Bone,66,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201007,기이한 뼛조각 99개,Item,96200,30,0,BlackMarket,None,0,0,Bone,99,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201010,기이한 뼛조각 180개,Item,96200,50,0,BlackMarket,None,0,0,Bone,180,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201012,기이한 뼛조각 220개,Item,96200,70,0,BlackMarket,None,0,0,Bone,220,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201015,기이한 뼛조각 390개,Item,96200,100,0,BlackMarket,None,0,0,Bone,390,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201017,기이한 뼛조각 800개,Item,96200,200,0,BlackMarket,None,0,0,Bone,800,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201019,기이한 뼛조각 1300개,Item,96200,300,0,BlackMarket,None,0,0,Bone,1300,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201035,"12,000 골드",Item,96200,5,0,BlackMarket,None,0,0,Gold,12000,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201040,"52,800 골드",Item,96200,20,0,BlackMarket,None,0,0,Gold,52800,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201045,"144,000 골드",Item,96200,50,0,BlackMarket,None,0,0,Gold,144000,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201050,"312,000 골드",Item,96200,100,0,BlackMarket,None,0,0,Gold,312000,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201055,미지의 희귀 무기,Item,96200,70,0,BlackMarket,None,2,0,Item,1,0,164010,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201060,미지의 희귀 방어구,Item,96200,70,0,BlackMarket,None,2,0,Item,1,0,164020,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201061,미지의 A급 장비,Item,96200,70,0,BlackMarket,None,2,0,Item,1,0,164039,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201062,미지의 A급 장비 3개,Item,96200,210,0,BlackMarket,None,2,0,Item,3,0,164039,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201065,미지의 희귀 장신구,Item,96200,140,0,BlackMarket,None,2,0,Item,1,0,164050,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201070,미지의 희귀 마력의 파편,Item,96200,140,0,BlackMarket,None,2,0,Item,1,0,164070,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201075,B급 무기 강화석 3개,Item,96200,20,0,BlackMarket,None,2,0,Item,3,0,97012,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201077,B급 무기 강화석 6개,Item,96200,40,0,BlackMarket,None,2,0,Item,6,0,97012,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201079,B급 무기 강화석 12개,Item,96200,80,0,BlackMarket,None,2,0,Item,12,0,97012,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201080,A급 무기 강화석 3개,Item,96200,40,0,BlackMarket,None,2,0,Item,3,0,97017,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201082,A급 무기 강화석 6개,Item,96200,80,0,BlackMarket,None,2,0,Item,6,0,97017,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201084,A급 무기 강화석 12개,Item,96200,160,0,BlackMarket,None,2,0,Item,12,0,97017,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201085,S급 무기 강화석 3개,Item,96200,80,0,BlackMarket,None,2,0,Item,3,0,97022,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201086,S급 무기 강화석 6개,Item,96200,160,0,BlackMarket,None,2,0,Item,6,0,97022,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201087,S급 무기 강화석 12개,Item,96200,320,0,BlackMarket,None,2,0,Item,12,0,97022,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201088,S+급 무기 강화석 3개,Item,96200,160,0,BlackMarket,None,2,0,Item,3,0,97027,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201089,S+급 무기 강화석 6개,Item,96200,320,0,BlackMarket,None,2,0,Item,6,0,97027,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201090,B급 방어구 강화석 3개,Item,96200,20,0,BlackMarket,None,2,0,Item,3,0,97112,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201092,B급 방어구 강화석 6개,Item,96200,40,0,BlackMarket,None,2,0,Item,6,0,97112,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201094,B급 방어구 강화석 12개,Item,96200,80,0,BlackMarket,None,2,0,Item,12,0,97112,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201095,A급 방어구 강화석 3개,Item,96200,40,0,BlackMarket,None,2,0,Item,3,0,97117,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201097,A급 방어구 강화석 6개,Item,96200,80,0,BlackMarket,None,2,0,Item,6,0,97117,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201099,A급 방어구 강화석 12개,Item,96200,160,0,BlackMarket,None,2,0,Item,12,0,97117,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201100,S급 방어구 강화석 3개,Item,96200,80,0,BlackMarket,None,2,0,Item,3,0,97122,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201101,S급 방어구 강화석 6개,Item,96200,160,0,BlackMarket,None,2,0,Item,6,0,97122,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201102,S급 방어구 강화석 12개,Item,96200,320,0,BlackMarket,None,2,0,Item,12,0,97122,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201103,S급 방어구 강화석 3개,Item,96200,160,0,BlackMarket,None,2,0,Item,3,0,97127,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201104,S급 방어구 강화석 6개,Item,96200,320,0,BlackMarket,None,2,0,Item,6,0,97127,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201105,중급 앰버,Item,96200,10,0,BlackMarket,None,2,0,Item,1,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201106,중급 앰버 3개,Item,96200,30,0,BlackMarket,None,2,0,Item,3,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201107,중급 앰버 6개,Item,96200,60,0,BlackMarket,None,2,0,Item,6,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201110,상급 앰버,Item,96200,60,0,BlackMarket,None,2,0,Item,1,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201111,상급 앰버 3개,Item,96200,180,0,BlackMarket,None,2,0,Item,3,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201112,상급 앰버 5개,Item,96200,300,0,BlackMarket,None,2,0,Item,5,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201122,오상의 조각 5개,Item,96200,10,0,BlackMarket,None,2,0,Item,5,0,98760,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201127,오상의 결정체 5개,Item,96200,20,0,BlackMarket,None,2,0,Item,5,0,98761,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201132,오상의 피 5개,Item,96200,35,0,BlackMarket,None,2,0,Item,5,0,98762,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201137,오상의 눈물 5개,Item,96200,80,0,BlackMarket,None,2,0,Item,5,0,98763,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201140,리프트 하운드의 뿔,Item,96200,8,0,BlackMarket,None,2,0,Item,1,0,97300,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201141,리프트 하운드의 뿔 5개,Item,96200,40,0,BlackMarket,None,2,0,Item,5,0,97300,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201142,리프트 하운드의 뿔 10개,Item,96200,80,0,BlackMarket,None,2,0,Item,10,0,97300,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201145,쉐도우 솔져의 칼날 파편,Item,96200,9,0,BlackMarket,None,2,0,Item,1,0,97303,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201146,쉐도우 솔져의 칼날 파편 5개,Item,96200,45,0,BlackMarket,None,2,0,Item,5,0,97303,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201147,쉐도우 솔져의 칼날 파편 10개,Item,96200,90,0,BlackMarket,None,2,0,Item,10,0,97303,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201150,유령 전사의 갑주,Item,96200,11,0,BlackMarket,None,2,0,Item,1,0,97306,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201151,유령 전사의 갑주 5개,Item,96200,55,0,BlackMarket,None,2,0,Item,5,0,97306,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201152,유령 전사의 갑주 10개,Item,96200,110,0,BlackMarket,None,2,0,Item,10,0,97306,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201155,고대왕의 검신,Item,96200,12,0,BlackMarket,None,2,0,Item,1,0,97309,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201156,고대왕의 검신 5개,Item,96200,60,0,BlackMarket,None,2,0,Item,5,0,97309,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201157,고대왕의 검신 10개,Item,96200,120,0,BlackMarket,None,2,0,Item,10,0,97309,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201160,더스트의 먼지 뭉치,Item,96200,13,0,BlackMarket,None,2,0,Item,1,0,97312,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201161,더스트의 먼지 뭉치 5개,Item,96200,65,0,BlackMarket,None,2,0,Item,5,0,97312,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201162,더스트의 먼지 뭉치 10개,Item,96200,130,0,BlackMarket,None,2,0,Item,10,0,97312,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201165,아케르의 부러진 창,Item,96200,14,0,BlackMarket,None,2,0,Item,1,0,97315,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201166,아케르의 부러진 창 5개,Item,96200,70,0,BlackMarket,None,2,0,Item,5,0,97315,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201167,아케르의 부러진 창 10개,Item,96200,140,0,BlackMarket,None,2,0,Item,10,0,97315,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201170,비다르의 스파이크,Item,96200,14,0,BlackMarket,None,2,0,Item,1,0,97318,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201171,비다르의 스파이크 5개,Item,96200,70,0,BlackMarket,None,2,0,Item,5,0,97318,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201172,비다르의 스파이크 10개,Item,96200,140,0,BlackMarket,None,2,0,Item,10,0,97318,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201175,파멸의 수정,Item,96200,14,0,BlackMarket,None,2,0,Item,1,0,97321,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201176,파멸의 수정 5개,Item,96200,70,0,BlackMarket,None,2,0,Item,5,0,97321,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201177,파멸의 수정 10개,Item,96200,140,0,BlackMarket,None,2,0,Item,10,0,97321,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201180,모건의 갑옷 파편,Item,96200,7,0,BlackMarket,None,2,0,Item,1,0,97350,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201181,모건의 갑옷 파편 5개,Item,96200,35,0,BlackMarket,None,2,0,Item,5,0,97350,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201182,모건의 갑옷 파편 10개,Item,96200,70,0,BlackMarket,None,2,0,Item,10,0,97350,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201185,로스트 나이트의 갑옷 파편,Item,96200,7,0,BlackMarket,None,2,0,Item,1,0,97351,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201186,로스트 나이트의 갑옷 파편 5개,Item,96200,35,0,BlackMarket,None,2,0,Item,5,0,97351,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201187,로스트 나이트의 갑옷 파편 10개,Item,96200,70,0,BlackMarket,None,2,0,Item,10,0,97351,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201190,동방 기사의 칼날 파편,Item,96200,7,0,BlackMarket,None,2,0,Item,1,0,97352,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201191,동방 기사의 칼날 파편 5개,Item,96200,35,0,BlackMarket,None,2,0,Item,5,0,97352,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201192,동방 기사의 칼날 파편 10개,Item,96200,70,0,BlackMarket,None,2,0,Item,10,0,97352,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201195,렉터의 오브,Item,96200,7,0,BlackMarket,None,2,0,Item,1,0,97353,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201196,렉터의 오브 5개,Item,96200,35,0,BlackMarket,None,2,0,Item,5,0,97353,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201197,렉터의 오브 10개,Item,96200,70,0,BlackMarket,None,2,0,Item,10,0,97353,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201200,동방 기사의 그림자 파편,Item,96200,14,0,BlackMarket,None,2,0,Item,1,0,97324,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201201,동방 기사의 그림자 파편 5개,Item,96200,70,0,BlackMarket,None,2,0,Item,5,0,97324,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201202,동방 기사의 그림자 파편 10개,Item,96200,140,0,BlackMarket,None,2,0,Item,10,0,97324,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201210,뮤닌의 그림자 파편,Item,96200,14,0,BlackMarket,None,2,0,Item,1,0,97327,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201211,뮤닌의 그림자 파편 5개,Item,96200,70,0,BlackMarket,None,2,0,Item,5,0,97327,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201212,뮤닌의 그림자 파편 10개,Item,96200,140,0,BlackMarket,None,2,0,Item,10,0,97327,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201220,렉터의 그림자 파편,Item,96200,14,0,BlackMarket,None,2,0,Item,1,0,97330,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201221,렉터의 그림자 파편 5개,Item,96200,70,0,BlackMarket,None,2,0,Item,5,0,97330,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201222,렉터의 그림자 파편 10개,Item,96200,140,0,BlackMarket,None,2,0,Item,10,0,97330,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201300,미지의 D급 장신구,Item,96200,30,0,BlackMarket,None,2,0,Item,1,0,163200,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201301,미지의 C급 장신구,Item,96200,70,0,BlackMarket,None,2,0,Item,1,0,163205,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201302,미지의 B급 장신구,Item,96200,140,0,BlackMarket,None,2,0,Item,1,0,163210,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201303,미지의 A급 장신구,Item,96200,280,0,BlackMarket,None,2,0,Item,1,0,163215,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201310,미지의 D급 파편,Item,96200,30,0,BlackMarket,None,2,0,Item,1,0,163300,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201311,미지의 C급 파편,Item,96200,70,0,BlackMarket,None,2,0,Item,1,0,163305,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201312,미지의 B급 파편,Item,96200,140,0,BlackMarket,None,2,0,Item,1,0,163310,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201313,미지의 A급 파편,Item,96200,280,0,BlackMarket,None,2,0,Item,1,0,163315,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201400,던전 열쇠,Item,96200,60,0,BlackMarket,None,2,0,Item,1,0,97400,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201500,프롤러의 정수 5개,Item,96200,25,0,BlackMarket,None,2,0,Item,5,0,98200,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201501,프롤러의 정수 10개,Item,96200,45,0,BlackMarket,None,2,0,Item,10,0,98200,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201502,프롤러의 정수 20개,Item,96200,90,0,BlackMarket,None,2,0,Item,20,0,98200,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201510,리리우스의 정수 5개,Item,96200,25,0,BlackMarket,None,2,0,Item,5,0,98204,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201511,리리우스의 정수 10개,Item,96200,45,0,BlackMarket,None,2,0,Item,10,0,98204,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201512,리리우스의 정수 20개,Item,96200,90,0,BlackMarket,None,2,0,Item,20,0,98204,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201520,데인의 정수 5개,Item,96200,25,0,BlackMarket,None,2,0,Item,5,0,98203,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201521,데인의 정수 10개,Item,96200,45,0,BlackMarket,None,2,0,Item,10,0,98203,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201522,데인의 정수 20개,Item,96200,90,0,BlackMarket,None,2,0,Item,20,0,98203,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201530,블러드웨드의 정수 5개,Item,96200,25,0,BlackMarket,None,2,0,Item,5,0,98202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201531,블러드웨드의 정수 10개,Item,96200,45,0,BlackMarket,None,2,0,Item,10,0,98202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201532,블러드웨드의 정수 20개,Item,96200,90,0,BlackMarket,None,2,0,Item,20,0,98202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201540,뮤닌의 정수 5개,Item,96200,25,0,BlackMarket,None,2,0,Item,5,0,98201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201541,뮤닌의 정수 10개,Item,96200,45,0,BlackMarket,None,2,0,Item,10,0,98201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201542,뮤닌의 정수 20개,Item,96200,90,0,BlackMarket,None,2,0,Item,20,0,98201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201600,페로니아의 조각 10개,Item,96200,500,0,BlackMarket,None,2,0,Item,10,0,97250,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+201601,페로니아의 가죽 10개,Item,96200,500,0,BlackMarket,None,2,0,Item,10,0,97251,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202000,기이한 뼛조각 30개,Gold,0,9000,0,BlackMarket,None,0,0,Bone,30,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202005,기이한 뼛조각 132개,Gold,0,36000,0,BlackMarket,None,0,0,Bone,132,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202010,기이한 뼛조각 360개,Gold,0,90000,0,BlackMarket,None,0,0,Bone,360,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202015,기이한 뼛조각 780개,Gold,0,180000,0,BlackMarket,None,0,0,Bone,780,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202040,B급 무기 강화석 3개,Gold,0,30000,0,BlackMarket,None,0,0,Item,3,0,97012,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202045,A급 무기 강화석 3개,Gold,0,90000,0,BlackMarket,None,0,0,Item,3,0,97017,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202050,S급 무기 강화석 3개,Gold,0,270000,0,BlackMarket,None,0,0,Item,3,0,97022,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202055,B급 방어구 강화석 3개,Gold,0,30000,0,BlackMarket,None,0,0,Item,3,0,97112,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202060,A급 방어구 강화석 3개,Gold,0,90000,0,BlackMarket,None,0,0,Item,3,0,97117,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202065,S급 방어구 강화석 3개,Gold,0,270000,0,BlackMarket,None,0,0,Item,3,0,97122,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202070,중급 앰버 1개,Gold,0,30000,0,BlackMarket,None,0,0,Item,1,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202075,상급 앰버 1개,Gold,0,112500,0,BlackMarket,None,0,0,Item,1,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202100,기이한 뼛조각 50개,Item,96210,10,0,BlackMarket,None,0,0,Bone,100,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202101,기이한 뼛조각 100개,Item,96210,20,0,BlackMarket,None,0,0,Bone,200,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202102,기이한 뼛조각 150개,Item,96210,30,0,BlackMarket,None,0,0,Bone,300,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202103,기이한 뼛조각 200개,Item,96210,50,0,BlackMarket,None,0,0,Bone,500,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202104,기이한 뼛조각 250개,Item,96210,80,0,BlackMarket,None,0,0,Bone,800,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202105,기이한 뼛조각 300개,Item,96210,100,0,BlackMarket,None,0,0,Bone,1000,0,0,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202120,중급 앰버 2개,Item,96210,18,0,BlackMarket,None,0,0,Item,6,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202121,중급 앰버 4개,Item,96210,36,0,BlackMarket,None,0,0,Item,12,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202122,중급 앰버 6개,Item,96210,72,0,BlackMarket,None,0,0,Item,24,0,97201,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202123,상급 앰버 1개,Item,96210,21,0,BlackMarket,None,0,0,Item,1,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202124,상급 앰버 2개,Item,96210,42,0,BlackMarket,None,0,0,Item,2,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
+202125,상급 앰버 3개,Item,96210,63,0,BlackMarket,None,0,0,Item,3,0,97202,None,0,0,None,None,0,None,0,1899-12-31 00:00:00,2100-12-31 00:00:00,0,0,-1,900000000,0,1
