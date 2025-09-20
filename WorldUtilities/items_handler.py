@@ -2,6 +2,7 @@
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
 from typing import Dict, Any, List, Optional, Tuple
+from collections import Counter
 import os
 import csv
 import random
@@ -118,14 +119,18 @@ def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, D
         compose_idx = int(info.get("ComposeIndex", 0) or 0)
     except Exception:
         compose_idx = 0
-    if base_idx <= 0 or compose_idx <= 0:
+    if base_idx <= 0:
         return base_idx, None
 
     _load_recipe_table()
-    recipe = _RECIPE_BY_INDEX.get(compose_idx)
-    if recipe is None:
+    recipe = _RECIPE_BY_INDEX.get(compose_idx) if compose_idx > 0 else None
+    if recipe is None and compose_idx > 0:
         recipe = _RECIPE_BY_RESULT.get(compose_idx)
-    if recipe is None:
+    if recipe is None and base_idx in _RECIPE_BY_INDEX:
+        recipe = _RECIPE_BY_INDEX.get(base_idx)
+    if recipe is None and base_idx in _RECIPE_BY_RESULT:
+        recipe = _RECIPE_BY_RESULT.get(base_idx)
+    if recipe is None and compose_idx > 0:
         offset = compose_idx - 500000
         if offset > 0:
             recipe = _RECIPE_BY_INDEX.get(offset) or _RECIPE_BY_RESULT.get(offset)
@@ -138,15 +143,16 @@ def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, D
             return res_idx, recipe
 
     # Fallback: try ComposeIndex-derived candidates
-    offsets = (1, 0, -1, 2, -2)
-    for delta in offsets:
-        cand = compose_idx - 500000 + delta
-        if cand <= 0 or cand == base_idx:
-            continue
-        if cand in lookup:
-            return cand, None
-    if compose_idx in lookup and compose_idx != base_idx:
-        return compose_idx, None
+    if compose_idx > 0:
+        offsets = (1, 0, -1, 2, -2)
+        for delta in offsets:
+            cand = compose_idx - 500000 + delta
+            if cand <= 0 or cand == base_idx:
+                continue
+            if cand in lookup:
+                return cand, None
+        if compose_idx in lookup and compose_idx != base_idx:
+            return compose_idx, None
 
     # Last resort: scan for nearest higher-grade entry in the same group/name
     base_group = (info.get("Group") or "").strip()
@@ -578,6 +584,16 @@ def _build_inventorydata(slot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "items_skill": list(normalized.get("items_skill", [])),
     }
 
+
+def build_itemdata(inven_sn: int, item_index: int, item_type: int, item_count: int) -> Dict[str, Any]:
+    """Public helper to build a lightweight ItemData envelope."""
+    return _build_itemdata(inven_sn, item_index, item_type, item_count)
+
+
+def build_inventorydata(slot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Public helper to normalize an inventory slot into InventoryData shape."""
+    return _build_inventorydata(slot)
+
 def _find_slot(inv: List[Dict[str, Any]], sn: int) -> Optional[Dict[str, Any]]:
     sn = _as_int(sn)
     for s in inv:
@@ -666,6 +682,8 @@ def _material_exp(idx: int) -> int:
 
 # --------- Sell/Buy price ----------
 _PRICE_CACHE: Dict[int, int] = {}
+_DISASSEMBLE_MTIME = 0.0
+_DISASSEMBLE_CACHE: Dict[int, Dict[str, int]] = {}
 def _load_price_csv():
     """Index -> SellPrice"""
     global _PRICE_CACHE
@@ -685,6 +703,61 @@ def _load_price_csv():
             _PRICE_CACHE = cache
     except Exception:
         _PRICE_CACHE = {}
+
+
+def _load_disassemble_csv():
+    """Cache disassemble rewards/prices from SystemData_Item.csv."""
+    global _DISASSEMBLE_CACHE, _DISASSEMBLE_MTIME
+    if not os.path.isfile(ITEM_CSV):
+        _DISASSEMBLE_CACHE = {}
+        _DISASSEMBLE_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(ITEM_CSV)
+        if _DISASSEMBLE_CACHE and mtime <= _DISASSEMBLE_MTIME:
+            return
+        cache: Dict[int, Dict[str, int]] = {}
+
+        def _parse_int(value) -> int:
+            if value is None:
+                return 0
+            text = str(value).strip()
+            if not text:
+                return 0
+            try:
+                return int(float(text))
+            except Exception:
+                return 0
+
+        with open(ITEM_CSV, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0")))
+                except Exception:
+                    continue
+                allow = _parse_int(row.get("Disassemble"))
+                price = max(0, _parse_int(row.get("DisassemblePrice")))
+                reward_idx = _parse_int(row.get("DisassembleFixRewardIndex"))
+                reward_amt = max(0, _parse_int(row.get("DisassembleFixRewardAmount")))
+                random_idx = _parse_int(row.get("DisassembleRandomRewardIndex"))
+                cache[idx] = {
+                    "allowed": 1 if allow > 0 else 0,
+                    "price": int(price),
+                    "reward_idx": int(reward_idx),
+                    "reward_amount": int(reward_amt),
+                    "random_idx": int(random_idx),
+                }
+        _DISASSEMBLE_CACHE = cache
+        _DISASSEMBLE_MTIME = mtime
+    except Exception:
+        _DISASSEMBLE_CACHE = {}
+        _DISASSEMBLE_MTIME = 0.0
+
+
+def _disassemble_entry(item_index: int) -> Dict[str, int]:
+    _load_disassemble_csv()
+    return _DISASSEMBLE_CACHE.get(int(item_index), {})
 
 def _sell_price_one(item_index: int) -> int:
     if not _PRICE_CACHE:
@@ -1379,17 +1452,37 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
             if cnt <= 0: continue
             slot = by_sn.get(sn)
             if slot and _as_int(slot.get("item_index", 0)) == idx and _as_int(slot.get("item_count", 0)) >= cnt:
-                new_cnt = _as_int(slot.get("item_count", 0)) - cnt
+                entry = _disassemble_entry(idx)
+                if entry and not entry.get("allowed"):
+                    continue
+                cur_cnt = _as_int(slot.get("item_count", 0))
+                new_cnt = cur_cnt - cnt
                 if new_cnt <= 0:
                     try: inv.remove(slot)
                     except Exception: pass
                     by_sn.pop(sn, None)
+                    remaining = 0
                 else:
                     slot["item_count"] = new_cnt
-                removed.append(_build_itemdata(sn, idx, _as_int(it.get("item_type", 0)), cnt))
-                gain += max(0, _sell_price_one(idx) // 2) * cnt
-                token_idx = _box_reward_index(idx)
-                awarded_slots.append(db.add_item(udid, token_idx, 1, equipped=False))
+                    remaining = new_cnt
+                slot_type = _as_int(slot.get("item_type", it.get("item_type", 0)))
+                if slot_type == 0:
+                    slot_type = item_type_num_for_index(idx)
+                removed.append(_build_itemdata(sn, idx, slot_type, max(0, remaining)))
+                price_each = 0
+                reward_idx = 0
+                reward_amount = 0
+                if entry:
+                    price_each = max(0, int(entry.get("price", 0)))
+                    reward_idx = int(entry.get("reward_idx", 0) or 0)
+                    reward_amount = max(0, int(entry.get("reward_amount", 0)))
+                else:
+                    price_each = max(0, _sell_price_one(idx) // 2)
+                if price_each > 0:
+                    gain += price_each * cnt
+                total_reward = reward_amount * cnt
+                if reward_idx > 0 and total_reward > 0:
+                    awarded_slots.append(db.add_item(udid, reward_idx, total_reward, equipped=False))
         db._save()
     cur = db.adjust_currency(udid, gold=gain) if gain else db.get_currency(udid)
     out = _ok_base()
@@ -1414,7 +1507,7 @@ def handle_compose_item(udid: str,
     result_count = 1
     gold_cost = 0
     craft_count = max(1, _as_int((compose_main or {}).get("item_count", 1)))
-    result_total = max(1, craft_count)
+    result_total = 1
     gold_total = 0
 
     with db.lock:
@@ -1471,12 +1564,57 @@ def handle_compose_item(udid: str,
             except Exception:
                 gold_cost = 0
 
-        result_total = max(1, result_count) * max(1, craft_count)
-        gold_total = max(0, gold_cost) * max(1, craft_count)
+        craft_total = max(1, craft_count)
+        result_total = max(1, result_count) * craft_total
+        gold_total = max(0, gold_cost) * craft_total
+
+        required_counts: Counter[int] = Counter()
+        if recipe:
+            for mat in recipe.get("Materials", []):
+                idx = _as_int((mat or {}).get("Index", 0))
+                val = _as_int((mat or {}).get("Value", 0))
+                if idx > 0 and val > 0:
+                    required_counts[idx] += val * craft_total
+        if required_counts:
+            provided_counts: Counter[int] = Counter()
+            if base_idx > 0:
+                provided_counts[base_idx] += craft_total
+            for entry in (compose_material or []):
+                idx = _as_int(entry.get("item_index", 0))
+                cnt = max(0, _as_int(entry.get("item_count", 0)))
+                if idx > 0 and cnt > 0:
+                    provided_counts[idx] += cnt * craft_total
+            for entry in (compose_sub or []):
+                idx = _as_int(entry.get("item_index", 0))
+                cnt = max(0, _as_int(entry.get("item_count", 0)))
+                if idx > 0 and cnt > 0:
+                    provided_counts[idx] += cnt
+            missing = {
+                idx: needed - provided_counts.get(idx, 0)
+                for idx, needed in required_counts.items()
+                if provided_counts.get(idx, 0) < needed
+            }
+            if missing:
+                out = _ok_base()
+                out.update({
+                    "error_code": 1,
+                    "result": 1,
+                    "status": 1,
+                    "success": False,
+                    "missing_items": [
+                        {
+                            "item_index": idx,
+                            "required_count": needed,
+                            "have_count": provided_counts.get(idx, 0),
+                        }
+                        for idx, needed in sorted(missing.items())
+                    ],
+                })
+                return out
 
         def _consume_entries(entries: List[Dict[str, Any]], *, per_craft: bool = False) -> List[Dict[str, Any]]:
             result: List[Dict[str, Any]] = []
-            multiplier = max(1, craft_count) if per_craft else 1
+            multiplier = craft_total if per_craft else 1
             for entry in entries or []:
                 sn = _as_int(entry.get("inven_sn", 0))
                 idx = _as_int(entry.get("item_index", 0))
