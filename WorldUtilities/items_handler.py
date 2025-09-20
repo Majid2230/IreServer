@@ -1,9 +1,10 @@
-# items_handler.py — Items / crafting / sockets / upgrade / collections / presets handlers
-# Drop‑in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
+# items_handler.py - Items / crafting / sockets / upgrade / collections / presets handlers
+# Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
 from typing import Dict, Any, List, Optional
 import os
 import csv
+import random
 
 from player_db import db
 
@@ -15,18 +16,176 @@ from player_db import db
 SCRIPT_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))  # up one level from WorldUtilities
 DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
 ITEM_CSV   = os.path.join(DB_DIR, "SystemData_Item.csv")
+INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
+ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
+
+RECIPE_CSV_CANDIDATES = (
+    os.path.join(INVENTORYDATA_DIR, "SystemData_Recipe.csv"),
+    os.path.join(DB_DIR, "SystemData_Recipe.csv"),
+    os.path.join(DB_DIR, "Getting_inventorydata", "SystemData_Recipe.csv"),
+)
+
+_RNG = random.SystemRandom()
 
 _ITEMTYPE_MTIME = 0.0
 _ITEMTYPE_CACHE: Dict[int, int] = {}
 
+_ITEMTYPE_BY_NAME = {
+    "none": -1,
+    "gauntlet": 0,
+    "blade": 1,
+    "lance": 2,
+    "dual": 3,
+    "hammer": 4,
+    "tachi": 5,
+    "onehand": 6,
+    "head": 100,
+    "upper": 101,
+    "lower": 102,
+    "gloves": 103,
+    "boots": 104,
+    "cape": 105,
+    "necklace": 200,
+    "ring": 201,
+    "bracelet": 202,
+    "material": 300,
+    "weaponupgrade": 301,
+    "armorupgrade": 302,
+    "buff": 303,
+    "recovery": 304,
+    "revive": 305,
+    "shard": 306,
+    "summon": 307,
+    "hide": 308,
+    "addcrackslot": 309,
+    "chargeeco": 310,
+    "rescue": 311,
+    "box": 312,
+    "exp": 313,
+    "shootable": 350,
+    "bloodmemory": 351,
+    "salvation": 352,
+    "shardoffensive": 400,
+    "sharddefensive": 401,
+    "shardassisted": 402,
+}
+
+
+def _item_type_from_row(row: Dict[str, Any]) -> int:
+    for key in ("Type", "ItemType", "Group", "SubGroup"):
+        raw = row.get(key)
+        if raw is None:
+            continue
+        text = str(raw).strip()
+        if not text:
+            continue
+        lower = text.lower()
+        if lower in _ITEMTYPE_BY_NAME:
+            return int(_ITEMTYPE_BY_NAME[lower])
+        try:
+            code = int(float(text))
+        except Exception:
+            code = None
+        if code is not None:
+            return code
+    return 0
+
+
+def _item_type_guess(index: int) -> int:
+    idx = int(index)
+    if 20000 <= idx < 30000:
+        return 300  # crafting materials
+    return 0
+
+_ITEM_MASTER_MTIME = 0.0
+_ITEM_MASTER: Dict[int, Dict[str, Any]] = {}
+
+_ITEM_BONUS_MTIME = 0.0
+_ITEM_BONUS: Dict[int, Dict[str, int]] = {}
+
+_RECIPE_MTIME = 0.0
+_RECIPE_BY_INDEX: Dict[int, Dict[str, Any]] = {}
+_RECIPE_BY_RESULT: Dict[int, Dict[str, Any]] = {}
+
+
+def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, Dict[str, Any]]] = None) -> tuple[int, Optional[Dict[str, Any]]]:
+    """Determine the compose target index (and recipe if available) for a given item entry."""
+    lookup = cache if cache is not None else _ITEM_MASTER
+    try:
+        base_idx = int(info.get("Index", 0) or 0)
+    except Exception:
+        base_idx = 0
+    try:
+        compose_idx = int(info.get("ComposeIndex", 0) or 0)
+    except Exception:
+        compose_idx = 0
+    if base_idx <= 0 or compose_idx <= 0:
+        return base_idx, None
+
+    _load_recipe_table()
+    recipe = _RECIPE_BY_INDEX.get(compose_idx)
+    if recipe is None:
+        recipe = _RECIPE_BY_RESULT.get(compose_idx)
+    if recipe is None:
+        offset = compose_idx - 500000
+        if offset > 0:
+            recipe = _RECIPE_BY_INDEX.get(offset) or _RECIPE_BY_RESULT.get(offset)
+    if recipe:
+        try:
+            res_idx = int(recipe.get("ResultIndex", 0) or 0)
+        except Exception:
+            res_idx = 0
+        if res_idx > 0 and res_idx != base_idx:
+            return res_idx, recipe
+
+    # Fallback: try ComposeIndex-derived candidates
+    offsets = (1, 0, -1, 2, -2)
+    for delta in offsets:
+        cand = compose_idx - 500000 + delta
+        if cand <= 0 or cand == base_idx:
+            continue
+        if cand in lookup:
+            return cand, None
+    if compose_idx in lookup and compose_idx != base_idx:
+        return compose_idx, None
+
+    # Last resort: scan for nearest higher-grade entry in the same group/name
+    base_group = (info.get("Group") or "").strip()
+    base_name = (info.get("Name") or "").strip()
+    try:
+        base_grade = int(info.get("Grade", 0) or 0)
+    except Exception:
+        base_grade = 0
+    best_idx = base_idx
+    best_grade = None
+    for other in (lookup or {}).values():
+        try:
+            other_idx = int(other.get("Index", 0) or 0)
+        except Exception:
+            continue
+        if other_idx == base_idx:
+            continue
+        if (other.get("Group") or "").strip() != base_group:
+            continue
+        try:
+            other_grade = int(other.get("Grade", 0) or 0)
+        except Exception:
+            other_grade = 0
+        if other_grade <= base_grade:
+            continue
+        other_name = (other.get("Name") or "").strip()
+        if base_name and other_name == base_name:
+            if best_grade is None or other_grade < best_grade or (other_grade == best_grade and other_idx < best_idx):
+                best_idx = other_idx
+                best_grade = other_grade
+            continue
+        if best_grade is None or other_grade < best_grade or (other_grade == best_grade and other_idx < best_idx):
+            best_idx = other_idx
+            best_grade = other_grade
+    return best_idx, None
+
 def item_type_num_for_index(item_index: int) -> int:
-    """
-    Resolve numeric item_type for a given Index using SystemData_Item.csv.
-    - WeaponUpgrade -> 301
-    - ArmorUpgrade  -> 302
-    - otherwise     -> 0
-    Optional safety: any item with UpgradeExp > 0 is treated as 301 so the list isn’t empty.
-    """
+    """Resolve numeric ItemType enum for a given Index using SystemData_Item.csv."""
     global _ITEMTYPE_MTIME, _ITEMTYPE_CACHE
     try:
         if not os.path.isfile(ITEM_CSV):
@@ -41,26 +200,308 @@ def item_type_num_for_index(item_index: int) -> int:
                         idx = int(float(row.get("Index", "0")))
                     except Exception:
                         continue
-                    t = (row.get("Type") or row.get("ItemType") or "").strip().lower()
-                    code = 0
-                    if t == "weaponupgrade":
-                        code = 301
-                    elif t == "armorupgrade":
-                        code = 302
-                    else:
-                        # safety fallback based on UpgradeExp
-                        try:
-                            up = int(float((row.get("UpgradeExp") or "0") or 0))
-                        except Exception:
-                            up = 0
-                        if up > 0:
-                            code = 301
+                    code = _item_type_from_row(row)
                     cache[idx] = int(code)
             _ITEMTYPE_CACHE = cache
             _ITEMTYPE_MTIME = m
-        return int(_ITEMTYPE_CACHE.get(int(item_index), 0))
+        idx = int(item_index)
+        cached = _ITEMTYPE_CACHE.get(idx)
+        if cached is None:
+            guess = _item_type_guess(idx)
+            if guess != 0:
+                _ITEMTYPE_CACHE[idx] = guess
+                cached = guess
+        return int(cached or 0)
     except Exception:
         return 0
+
+
+def _load_item_master() -> None:
+    """Cache select columns from SystemData_Item.csv for compose/hone helpers."""
+    global _ITEM_MASTER_MTIME, _ITEM_MASTER
+    if not os.path.isfile(ITEM_CSV):
+        _ITEM_MASTER = {}
+        _ITEM_MASTER_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(ITEM_CSV)
+        if _ITEM_MASTER and mtime <= _ITEM_MASTER_MTIME:
+            return
+        _load_item_bonus_table()
+        cache: Dict[int, Dict[str, Any]] = {}
+        with open(ITEM_CSV, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0")))
+                except Exception:
+                    continue
+                try:
+                    grade = int(float(row.get("Grade", "0") or 0))
+                except Exception:
+                    grade = 0
+                try:
+                    compose_index = int(float(row.get("ComposeIndex", "0") or 0))
+                except Exception:
+                    compose_index = 0
+                try:
+                    reforging_price = int(float(row.get("ReforgingSkillPrice", "0") or 0))
+                except Exception:
+                    reforging_price = 0
+                try:
+                    min_skill = int(float(row.get("MinSkillCount", "0") or 0))
+                except Exception:
+                    min_skill = 0
+                try:
+                    max_skill = int(float(row.get("MaxSkillCount", "0") or 0))
+                except Exception:
+                    max_skill = 0
+                bonus = _ITEM_BONUS.get(idx, {})
+                try:
+                    min_shard = int(float(row.get("MinShardSlot", "0") or 0))
+                except Exception:
+                    min_shard = 0
+                try:
+                    max_shard = int(float(row.get("MaxShardSlot", "0") or 0))
+                except Exception:
+                    max_shard = 0
+                try:
+                    limit_shard = int(float(row.get("LimitShardSlot", "0") or 0))
+                except Exception:
+                    limit_shard = 0
+                category = row.get("Category") or ""
+                item_type_name = row.get("Type") or ""
+                cache[idx] = {
+                    "Index": idx,
+                    "Name": row.get("Name") or "",
+                    "Group": row.get("Group") or "",
+                    "SubGroup": row.get("SubGroup") or "",
+                    "Category": category,
+                    "TypeName": item_type_name,
+                    "Grade": grade,
+                    "ComposeIndex": compose_index,
+                    "ReforgingSkillPrice": reforging_price,
+                    "MinSkillCount": max(0, min_skill),
+                    "MaxSkillCount": max(0, max_skill),
+                    "MinShardSlot": max(0, min_shard),
+                    "MaxShardSlot": max(0, max_shard),
+                    "LimitShardSlot": max(0, limit_shard),
+                    "BonusAttackPower": int(bonus.get("bonusattack", 0)),
+                    "BonusElementPower": int(bonus.get("bonuselement", 0)),
+                    "BonusAbnormalPower": int(bonus.get("bonusabnormal", 0)),
+                }
+        _ITEM_MASTER = cache
+        _ITEM_MASTER_MTIME = mtime
+        for entry in cache.values():
+            compose_idx = int(entry.get("ComposeIndex", 0) or 0)
+            result_idx, recipe = _compose_result_from_entry(entry, cache)
+            entry["ComposeResultIndex"] = int(result_idx)
+            if recipe:
+                entry["ComposeResultCount"] = int(recipe.get("ResultCount", 1) or 1)
+                entry["ComposePrice"] = int(recipe.get("Price", 0) or 0)
+                entry["ComposeMaterials"] = list(recipe.get("Materials", []))
+            else:
+                entry.setdefault("ComposeResultCount", 1)
+                entry.setdefault("ComposePrice", 0)
+        _ITEM_MASTER = cache
+        _ITEM_MASTER_MTIME = mtime
+    except Exception:
+        _ITEM_MASTER = {}
+        _ITEM_MASTER_MTIME = 0.0
+
+
+def _item_master(idx: int) -> Optional[Dict[str, Any]]:
+    _load_item_master()
+    return _ITEM_MASTER.get(int(idx))
+
+
+def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:
+    """Apply known item metadata (type/bonus/socket limits) to an inventory slot."""
+    if not slot:
+        return
+    if info is None:
+        key = idx if idx is not None else slot.get("item_index")
+        info = _item_master(key) if key is not None else None
+    if not info:
+        return
+    slot["item_index"] = int(info.get("Index", slot.get("item_index", 0)))
+    slot["item_type"] = item_type_num_for_index(slot.get("item_index", 0))
+    slot["bonusattack"] = int(info.get("BonusAttackPower", slot.get("bonusattack", 0)))
+    slot["bonuselement"] = int(info.get("BonusElementPower", slot.get("bonuselement", 0)))
+    slot["bonusabnormal"] = int(info.get("BonusAbnormalPower", slot.get("bonusabnormal", 0)))
+
+    sockets = list(slot.get("items_socket") or [])
+    min_slots = int(info.get("MinShardSlot", 0) or 0)
+    limit_slots = int(info.get("LimitShardSlot", 0) or 0)
+    if min_slots > 0:
+        while len(sockets) < min_slots:
+            sockets.append({"socket_arr": len(sockets), "socket_index": 0, "isfree": True})
+    if limit_slots > 0 and len(sockets) > limit_slots:
+        sockets = sockets[:limit_slots]
+    # Ensure socket_arr indexes are consistent
+    for idx_socket, sock in enumerate(sockets):
+        if isinstance(sock, dict):
+            sock["socket_arr"] = idx_socket
+            sock.setdefault("socket_index", 0)
+            sock.setdefault("isfree", bool(sock.get("isfree", True)))
+    slot["items_socket"] = sockets
+
+    # Clamp stored skills to the configured max (do not auto-add to avoid fabricating data)
+    skills = list(slot.get("items_skill") or [])
+    min_skill = int(info.get("MinSkillCount", 0) or 0)
+    max_skill = int(info.get("MaxSkillCount", 0) or 0)
+    if max_skill > 0 and len(skills) > max_skill:
+        skills = skills[:max_skill]
+    if min_skill > 0 and len(skills) < min_skill:
+        needed = min_skill - len(skills)
+        rolls = _skill_rolls(slot.get("item_index", 0), _as_int(slot.get("inven_sn", 0)), needed)
+        skills.extend(rolls)
+        if max_skill > 0 and len(skills) > max_skill:
+            skills = skills[:max_skill]
+    slot["items_skill"] = skills
+
+
+def _recipe_csv_path() -> Optional[str]:
+    for path in RECIPE_CSV_CANDIDATES:
+        if path and os.path.isfile(path):
+            return path
+    return None
+
+
+def _load_recipe_table() -> None:
+    global _RECIPE_MTIME, _RECIPE_BY_INDEX, _RECIPE_BY_RESULT
+    recipe_path = _recipe_csv_path()
+    if not recipe_path:
+        _RECIPE_BY_INDEX = {}
+        _RECIPE_BY_RESULT = {}
+        _RECIPE_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(recipe_path)
+        if _RECIPE_BY_INDEX and _RECIPE_BY_RESULT and mtime <= _RECIPE_MTIME:
+            return
+        by_index: Dict[int, Dict[str, Any]] = {}
+        by_result: Dict[int, Dict[str, Any]] = {}
+        with open(recipe_path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0") or 0))
+                except Exception:
+                    continue
+                try:
+                    result_idx = int(float(row.get("ResultIndex", "0") or 0))
+                except Exception:
+                    result_idx = 0
+                try:
+                    result_cnt = int(float(row.get("ResultCount", "0") or 0))
+                except Exception:
+                    result_cnt = 0
+                try:
+                    price = int(float(row.get("Price", "0") or 0))
+                except Exception:
+                    price = 0
+                mats: List[Dict[str, int]] = []
+                for key_idx, key_val in (("MaterialIndex1", "MaterialValue1"),
+                                          ("MaterialIndex2", "MaterialValue2"),
+                                          ("MaterialIndex3", "MaterialValue3")):
+                    try:
+                        mat_idx = int(float(row.get(key_idx, "0") or 0))
+                        mat_val = int(float(row.get(key_val, "0") or 0))
+                    except Exception:
+                        mat_idx = 0
+                        mat_val = 0
+                    if mat_idx > 0 and mat_val > 0:
+                        mats.append({"Index": mat_idx, "Value": mat_val})
+                entry = {
+                    "Index": idx,
+                    "ResultIndex": result_idx,
+                    "ResultCount": max(1, result_cnt or 0),
+                    "Price": max(0, price),
+                    "Materials": mats,
+                }
+                by_index[idx] = entry
+                if result_idx > 0 and result_idx not in by_result:
+                    by_result[result_idx] = entry
+        _RECIPE_BY_INDEX = by_index
+        _RECIPE_BY_RESULT = by_result
+        _RECIPE_MTIME = mtime
+    except Exception:
+        _RECIPE_BY_INDEX = {}
+        _RECIPE_BY_RESULT = {}
+        _RECIPE_MTIME = 0.0
+
+
+def _recipe_for_item_index(item_idx: int) -> Optional[Dict[str, Any]]:
+    _load_recipe_table()
+    idx = int(item_idx)
+    if idx <= 0:
+        return None
+    info = _item_master(idx) or {}
+    compose_idx = int(info.get("ComposeIndex", 0) or 0)
+    if compose_idx and compose_idx in _RECIPE_BY_INDEX:
+        return _RECIPE_BY_INDEX[compose_idx]
+    if idx in _RECIPE_BY_INDEX:
+        return _RECIPE_BY_INDEX[idx]
+    if idx in _RECIPE_BY_RESULT:
+        return _RECIPE_BY_RESULT[idx]
+    return None
+
+
+_COMPOSE_OFFSETS = (
+    1, 2, 3, 4, 5, 7, 8, 9, 10, 15, 20, 25, 30, 50, 70, 90, 100,
+    1000, 10000, 50000, 100000, 200000, 300000, 400000, 500000, 600000,
+    700000, 800000
+)
+
+
+def _resolve_compose_result_index(base_index: int) -> int:
+    """Best-effort guess for the crafted item index based on CSV metadata."""
+    base = _item_master(base_index)
+    if not base:
+        return int(base_index)
+    base_name = (base.get("Name") or "").strip()
+    base_group = (base.get("Group") or "").strip()
+    base_grade = int(base.get("Grade", 0) or 0)
+
+    # Prefer the lowest higher-grade entry in the same group.
+    candidate_idx = None
+    candidate_grade = None
+    for other in _ITEM_MASTER.values():
+        if not other:
+            continue
+        if (other.get("Group") or "").strip() != base_group:
+            continue
+        try:
+            other_grade = int(other.get("Grade", 0) or 0)
+        except Exception:
+            other_grade = 0
+        if other_grade <= base_grade:
+            continue
+        idx = int(other.get("Index", 0) or 0)
+        if idx == base_index:
+            continue
+        if candidate_idx is None or other_grade < candidate_grade or (
+            other_grade == candidate_grade and idx < candidate_idx
+        ):
+            candidate_idx = idx
+            candidate_grade = other_grade
+    if candidate_idx:
+        return candidate_idx
+
+    for off in _COMPOSE_OFFSETS:
+        cand_idx = int(base_index) + int(off)
+        cand = _item_master(cand_idx)
+        if not cand:
+            continue
+        cand_name = (cand.get("Name") or "").strip()
+        cand_group = (cand.get("Group") or "").strip()
+        cand_grade = int(cand.get("Grade", 0) or 0)
+        if base_name and cand_name == base_name:
+            return cand_idx
+        if cand_group and base_group and cand_group == base_group and cand_grade >= base_grade:
+            return cand_idx
+    return int(base_index)
 # --------------------------------------------------------------------------------------
 # OK envelope / helpers
 # --------------------------------------------------------------------------------------
@@ -89,21 +530,51 @@ def _build_inventorydata(slot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "awake_count": 0, "trust_count": 0, "item_exp": 0, "item_level": 0,
             "transcendence_exp": 0, "transcendence_level": 0,
             "items_socket": [], "items_skill": [],
+            "item_type": 0, "get_item_count": 0,
+            "bonusattack": 0, "bonuselement": 0, "bonusabnormal": 0,
         }
+    normalized = {
+        "inven_sn": slot.get("inven_sn", 0),
+        "is_lock": slot.get("is_lock", False),
+        "item_index": slot.get("item_index", 0),
+        "item_count": slot.get("item_count", 0),
+        "item_state": slot.get("item_state", 0),
+        "awake_count": slot.get("awake_count", 0),
+        "trust_count": slot.get("trust_count", 0),
+        "item_exp": slot.get("item_exp", 0),
+        "item_level": slot.get("item_level", 0),
+        "transcendence_exp": slot.get("transcendence_exp", 0),
+        "transcendence_level": slot.get("transcendence_level", 0),
+        "items_socket": [dict(s) for s in slot.get("items_socket", []) if isinstance(s, dict)],
+        "items_skill": [dict(s) for s in slot.get("items_skill", []) if isinstance(s, dict)],
+        "bonusattack": slot.get("bonusattack", 0),
+        "bonuselement": slot.get("bonuselement", 0),
+        "bonusabnormal": slot.get("bonusabnormal", 0),
+        "get_item_count": slot.get("get_item_count", slot.get("item_count", 0)),
+    }
+    _apply_item_template(normalized)
+    item_index = int(normalized.get("item_index", 0))
+    item_count = int(normalized.get("item_count", 0))
+    item_type = int(normalized.get("item_type", item_type_num_for_index(item_index)))
     return {
-        "inven_sn": int(slot.get("inven_sn", 0)),
-        "is_lock": bool(slot.get("is_lock", False)),
-        "item_index": int(slot.get("item_index", 0)),
-        "item_count": int(slot.get("item_count", 0)),
-        "item_state": int(slot.get("item_state", 0)),
-        "awake_count": int(slot.get("awake_count", 0)),
-        "trust_count": int(slot.get("trust_count", 0)),
-        "item_exp": int(slot.get("item_exp", 0)),
-        "item_level": int(slot.get("item_level", 0)),
-        "transcendence_exp": int(slot.get("transcendence_exp", 0)),
-        "transcendence_level": int(slot.get("transcendence_level", 0)),
-        "items_socket": list(slot.get("items_socket", [])),
-        "items_skill": list(slot.get("items_skill", [])),
+        "inven_sn": int(normalized.get("inven_sn", 0)),
+        "is_lock": bool(normalized.get("is_lock", False)),
+        "item_index": item_index,
+        "item_count": item_count,
+        "item_state": int(normalized.get("item_state", 0)),
+        "awake_count": int(normalized.get("awake_count", 0)),
+        "trust_count": int(normalized.get("trust_count", 0)),
+        "item_exp": int(normalized.get("item_exp", 0)),
+        "item_level": int(normalized.get("item_level", 0)),
+        "transcendence_exp": int(normalized.get("transcendence_exp", 0)),
+        "transcendence_level": int(normalized.get("transcendence_level", 0)),
+        "item_type": item_type,
+        "get_item_count": int(normalized.get("get_item_count", item_count)),
+        "bonusattack": int(normalized.get("bonusattack", 0)),
+        "bonuselement": int(normalized.get("bonuselement", 0)),
+        "bonusabnormal": int(normalized.get("bonusabnormal", 0)),
+        "items_socket": list(normalized.get("items_socket", [])),
+        "items_skill": list(normalized.get("items_skill", [])),
     }
 
 def _find_slot(inv: List[Dict[str, Any]], sn: int) -> Optional[Dict[str, Any]]:
@@ -122,20 +593,20 @@ def _ensure_sockets(slot: Dict[str, Any], upto_count: int) -> None:
         sockets.append({"socket_arr": i, "socket_index": 0, "isfree": True})
     slot["items_socket"] = sockets
 
+
 def _rng_like(n: int) -> int:
     n = (n ^ 0x9E3779B9) & 0xFFFFFFFF
     n = (n * 2654435761) & 0xFFFFFFFF
     return n
 
 def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[str, int]]:
-    base = _rng_like(item_index ^ (inven_sn & 0xFFFF))
-    out = []
-    for i in range(count):
-        base = _rng_like(base + i*17)
-        skill_index = 1000 + (base % 500)
-        skill_point = 1 + (base % 5)
-        out.append({"skill_index": int(skill_index), "skill_point": int(skill_point)})
-    return out
+    rolls: List[Dict[str, int]] = []
+    use_count = max(1, int(count))
+    for _ in range(use_count):
+        skill_index = 1000 + _RNG.randrange(500)
+        skill_point = 1 + _RNG.randrange(5)
+        rolls.append({"skill_index": int(skill_index), "skill_point": int(skill_point)})
+    return rolls
 
 # --------------------------------------------------------------------------------------
 # CSV-backed caches: Upgrade params, Buy/Sell price, ItemType resolver
@@ -188,7 +659,7 @@ def _upgrade_next(idx: int) -> int:
 def _material_exp(idx: int) -> int:
     """
     EXP granted by an upgrade material. Many stones have UpgradeExp>0 in the CSV.
-    Example: index 97029 in your dataset has a large UpgradeExp value (stone).  :contentReference[oaicite:3]{index=3}
+    Example: index 97029 in your dataset has a large UpgradeExp value (stone).
     """
     return _upgrade_cost(idx)
 
@@ -250,7 +721,7 @@ def _buy_price_one(item_index: int) -> int:
     return int(_BUY_PRICE_CACHE.get(int(item_index), 0))
 
 # --------- ItemType resolver (NEW) ----------
-# Minimal name→number map needed by the client Hone filter.
+# Minimal name->number map needed by the client Hone filter.
 # Anything with UpgradeExp>0 is treated as WeaponUpgrade (301) as a safe fallback.
 _TYPE_MTIME = 0.0
 _TYPE_CACHE: Dict[int, int] = {}  # Index -> numeric ItemType
@@ -603,16 +1074,32 @@ def handle_buy_shard_slot(udid: str, inven_sn: int) -> Dict[str, Any]:
     return out
 
 def handle_change_item_skill(udid: str, inven_sn: int) -> Dict[str, Any]:
+    slot_snapshot = None
+    cost = 0
     with db.lock:
         p = db.get_player(udid)
         slot = _find_slot(p["inventory"], inven_sn)
         if slot:
             item_idx = _as_int(slot.get("item_index", 0))
-            slot["items_skill"] = _skill_rolls(item_idx, _as_int(slot.get("inven_sn", 0)), 3)
+            info = _item_master(item_idx) or {}
+            price = int(info.get("ReforgingSkillPrice", 0) or 0)
+            grade = int(info.get("Grade", 0) or 0)
+            cost = max(0, price + price * (grade // 5))
+            min_skill = int(info.get("MinSkillCount", 0) or 0)
+            max_skill = int(info.get("MaxSkillCount", 0) or 0)
+            want_count = max(max_skill, min_skill)
+            if want_count <= 0:
+                want_count = 3
+            slot["items_skill"] = _skill_rolls(item_idx, _as_int(slot.get("inven_sn", 0)), want_count)
+            _apply_item_template(slot, info=info)
             db._save()
-    cur = db.get_currency(udid)
+            slot_snapshot = slot
+    cur = db.adjust_currency(udid, gem=-cost) if cost > 0 else db.get_currency(udid)
     out = _ok_base()
-    out.update({"remain_gem": int(cur.get("gem", 0)), "item_info": _build_inventorydata(slot if 'slot' in locals() else None)})
+    out.update({
+        "remain_gem": int(cur.get("gem", 0)),
+        "item_info": _build_inventorydata(slot_snapshot),
+    })
     return out
 
 def _box_reward_index(box_idx: int) -> int:
@@ -916,36 +1403,199 @@ def handle_compose_item(udid: str,
                         compose_main: Dict[str, Any],
                         compose_sub: List[Dict[str, Any]],
                         compose_material: List[Dict[str, Any]]) -> Dict[str, Any]:
-    for m in (compose_material or []):
-        cnt = _as_int(m.get("item_count", 0))
-        if cnt > 0:
-            _ = db.consume_item(udid, _as_int(m.get("item_index", 0)), cnt)
-    
-    base_idx    = _as_int((compose_main or {}).get("item_index", 0))
-    # Use the player's selected target; if zero, keep your old fallback.
-    result_idx  = base_idx if base_idx > 0 else _box_reward_index(0)
-    result_slot = db.add_item(udid, result_idx, 1, equipped=False)
 
-    cur = db.get_currency(udid)
+    main_sn = _as_int((compose_main or {}).get("inven_sn", 0))
+    base_idx = _as_int((compose_main or {}).get("item_index", 0))
+    compose_main_slot: Optional[Dict[str, Any]] = None
+    material_out: List[Dict[str, Any]] = []
+    sub_out: List[Dict[str, Any]] = []
+    result_idx = base_idx
+    result_count = 1
+    gold_cost = 0
+    craft_count = max(1, _as_int((compose_main or {}).get("item_count", 1)))
+    result_total = max(1, craft_count)
+    gold_total = 0
+
+    with db.lock:
+        p = db.get_player(udid)
+        inv = p["inventory"]
+
+        compose_main_slot = _find_slot(inv, main_sn) if main_sn else None
+        if not compose_main_slot and base_idx:
+            for slot in inv:
+                if _as_int(slot.get("item_index", 0)) == base_idx:
+                    compose_main_slot = slot
+                    break
+
+        if compose_main_slot:
+            base_idx = _as_int(compose_main_slot.get("item_index", base_idx))
+
+        info = _item_master(base_idx) or {}
+        recipe = _recipe_for_item_index(base_idx)
+        try:
+            result_idx = int(info.get("ComposeResultIndex", result_idx) or result_idx)
+        except Exception:
+            result_idx = base_idx
+        if recipe and (result_idx <= 0 or result_idx == base_idx):
+            try:
+                result_idx = int(recipe.get("ResultIndex", 0) or 0)
+            except Exception:
+                result_idx = base_idx
+        if result_idx <= 0 or result_idx == base_idx:
+            entry = dict(info)
+            if not entry:
+                entry = {"Index": base_idx, "ComposeIndex": info.get("ComposeIndex", 0)}
+            result_idx, _ = _compose_result_from_entry(entry, _ITEM_MASTER)
+        if result_idx <= 0 or result_idx == base_idx:
+            result_idx = _resolve_compose_result_index(base_idx) if base_idx > 0 else base_idx
+        if result_idx <= 0 and base_idx <= 0:
+            result_idx = _box_reward_index(0)
+
+        try:
+            result_count = max(1, int(info.get("ComposeResultCount", 0) or 0))
+        except Exception:
+            result_count = 1
+        if recipe and result_count <= 0:
+            try:
+                result_count = max(1, int(recipe.get("ResultCount", 0) or 0))
+            except Exception:
+                result_count = 1
+        try:
+            gold_cost = max(0, int(info.get("ComposePrice", 0) or 0))
+        except Exception:
+            gold_cost = 0
+        if recipe and gold_cost <= 0:
+            try:
+                gold_cost = max(0, int(recipe.get("Price", 0) or 0))
+            except Exception:
+                gold_cost = 0
+
+        result_total = max(1, result_count) * max(1, craft_count)
+        gold_total = max(0, gold_cost) * max(1, craft_count)
+
+        def _consume_entries(entries: List[Dict[str, Any]], *, per_craft: bool = False) -> List[Dict[str, Any]]:
+            result: List[Dict[str, Any]] = []
+            multiplier = max(1, craft_count) if per_craft else 1
+            for entry in entries or []:
+                sn = _as_int(entry.get("inven_sn", 0))
+                idx = _as_int(entry.get("item_index", 0))
+                use_cnt = max(0, _as_int(entry.get("item_count", 0))) * multiplier
+                slot = _find_slot(inv, sn)
+                if not slot and idx > 0:
+                    for candidate in inv:
+                        if _as_int(candidate.get("item_index", 0)) == idx and _as_int(candidate.get("item_count", 0)) >= use_cnt:
+                            slot = candidate
+                            sn = _as_int(candidate.get("inven_sn", sn))
+                            break
+                remain_cnt = 0
+                if slot and idx > 0 and _as_int(slot.get("item_index", 0)) == idx:
+                    remain_cnt = max(0, _as_int(slot.get("item_count", 0)) - use_cnt)
+                    if remain_cnt <= 0:
+                        try:
+                            inv.remove(slot)
+                        except Exception:
+                            pass
+                        remain_cnt = 0
+                    else:
+                        slot["item_count"] = remain_cnt
+                result.append(
+                    _build_itemdata(
+                        sn,
+                        idx,
+                        _as_int(entry.get("item_type", item_type_num_for_index(idx))),
+                        remain_cnt,
+                    )
+                )
+            return result
+
+        material_out = _consume_entries(compose_material, per_craft=True)
+        sub_out = _consume_entries(compose_sub)
+
+        target_info = _item_master(result_idx) or info
+        if compose_main_slot and result_idx > 0:
+            compose_main_slot["item_index"] = int(result_idx)
+            compose_main_slot["item_count"] = max(1, result_total)
+            compose_main_slot["get_item_count"] = int(result_total)
+            compose_main_slot.setdefault("items_skill", list(compose_main_slot.get("items_skill", [])))
+            compose_main_slot.setdefault("items_socket", list(compose_main_slot.get("items_socket", [])))
+            compose_main_slot.setdefault("item_state", int(compose_main_slot.get("item_state", 0)))
+            compose_main_slot.setdefault("is_lock", bool(compose_main_slot.get("is_lock", False)))
+            compose_main_slot.setdefault("item_exp", int(compose_main_slot.get("item_exp", 0)))
+            compose_main_slot.setdefault("item_level", int(compose_main_slot.get("item_level", 0)))
+            compose_main_slot.setdefault("transcendence_level", int(compose_main_slot.get("transcendence_level", 0)))
+            compose_main_slot.setdefault("transcendence_exp", int(compose_main_slot.get("transcendence_exp", 0)))
+            _apply_item_template(compose_main_slot, info=target_info or None, idx=result_idx)
+
+        db._save()
+
+    cur = db.adjust_currency(udid, gold=-gold_total) if gold_total > 0 else db.get_currency(udid)
+    if compose_main_slot:
+        main_idx = _as_int(compose_main_slot.get("item_index", result_idx))
+        compose_main_out = _build_itemdata(
+            _as_int(compose_main_slot.get("inven_sn", main_sn)),
+            main_idx,
+            item_type_num_for_index(main_idx),
+            _as_int(compose_main_slot.get("item_count", result_total)),
+        )
+        compose_result = _build_inventorydata(compose_main_slot)
+    else:
+        compose_main_out = _build_itemdata(
+            main_sn,
+            base_idx,
+            item_type_num_for_index(base_idx),
+            max(1, _as_int((compose_main or {}).get("item_count", craft_count)))
+        )
+        compose_result = _build_inventorydata(None)
+
     out = _ok_base()
     out.update({
         "remain_gold": int(cur.get("gold", 0)),
-        "compose_main": _build_itemdata(_as_int((compose_main or {}).get("inven_sn", 0)),
-                                        _as_int((compose_main or {}).get("item_index", 0)),
-                                        _as_int((compose_main or {}).get("item_type", 0)),
-                                        _as_int((compose_main or {}).get("item_count", 1))),
-        "compose_sub": [
-            _build_itemdata(_as_int(x.get("inven_sn", 0)),
-                            _as_int(x.get("item_index", 0)),
-                            _as_int(x.get("item_type", 0)),
-                            _as_int(x.get("item_count", 1))) for x in (compose_sub or [])
-        ],
-        "compose_material": [
-            _build_itemdata(_as_int(x.get("inven_sn", 0)),
-                            _as_int(x.get("item_index", 0)),
-                            _as_int(x.get("item_type", 0)),
-                            _as_int(x.get("item_count", 1))) for x in (compose_material or [])
-        ],
-        "compose_result": _build_inventorydata(result_slot),
+        "compose_main": compose_main_out,
+        "compose_sub": sub_out,
+        "compose_material": material_out,
+        "compose_result": compose_result,
     })
     return out
+
+def _load_item_bonus_table() -> None:
+    """Map Index -> bonus attack/element/abnormal extracted from Unity data."""
+    global _ITEM_BONUS_MTIME, _ITEM_BONUS
+    path = ITEM_BONUS_CSV
+    if not os.path.isfile(path):
+        _ITEM_BONUS = {}
+        _ITEM_BONUS_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(path)
+        if _ITEM_BONUS and mtime <= _ITEM_BONUS_MTIME:
+            return
+        cache: Dict[int, Dict[str, int]] = {}
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0") or 0))
+                except Exception:
+                    continue
+                try:
+                    bonus_attack = int(float(row.get("BonusAttackPower", "0") or 0))
+                except Exception:
+                    bonus_attack = 0
+                try:
+                    bonus_element = int(float(row.get("BonusElementPower", "0") or 0))
+                except Exception:
+                    bonus_element = 0
+                try:
+                    bonus_abnormal = int(float(row.get("BonusAbnormalPower", "0") or 0))
+                except Exception:
+                    bonus_abnormal = 0
+                cache[idx] = {
+                    "bonusattack": bonus_attack,
+                    "bonuselement": bonus_element,
+                    "bonusabnormal": bonus_abnormal,
+                }
+        _ITEM_BONUS = cache
+        _ITEM_BONUS_MTIME = mtime
+    except Exception:
+        _ITEM_BONUS = {}
+        _ITEM_BONUS_MTIME = 0.0
