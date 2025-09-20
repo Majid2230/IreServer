@@ -2,6 +2,7 @@
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
 from typing import Dict, Any, List, Optional, Tuple
+from collections import Counter
 import os
 import csv
 import random
@@ -118,14 +119,18 @@ def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, D
         compose_idx = int(info.get("ComposeIndex", 0) or 0)
     except Exception:
         compose_idx = 0
-    if base_idx <= 0 or compose_idx <= 0:
+    if base_idx <= 0:
         return base_idx, None
 
     _load_recipe_table()
-    recipe = _RECIPE_BY_INDEX.get(compose_idx)
-    if recipe is None:
+    recipe = _RECIPE_BY_INDEX.get(compose_idx) if compose_idx > 0 else None
+    if recipe is None and compose_idx > 0:
         recipe = _RECIPE_BY_RESULT.get(compose_idx)
-    if recipe is None:
+    if recipe is None and base_idx in _RECIPE_BY_INDEX:
+        recipe = _RECIPE_BY_INDEX.get(base_idx)
+    if recipe is None and base_idx in _RECIPE_BY_RESULT:
+        recipe = _RECIPE_BY_RESULT.get(base_idx)
+    if recipe is None and compose_idx > 0:
         offset = compose_idx - 500000
         if offset > 0:
             recipe = _RECIPE_BY_INDEX.get(offset) or _RECIPE_BY_RESULT.get(offset)
@@ -138,15 +143,16 @@ def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, D
             return res_idx, recipe
 
     # Fallback: try ComposeIndex-derived candidates
-    offsets = (1, 0, -1, 2, -2)
-    for delta in offsets:
-        cand = compose_idx - 500000 + delta
-        if cand <= 0 or cand == base_idx:
-            continue
-        if cand in lookup:
-            return cand, None
-    if compose_idx in lookup and compose_idx != base_idx:
-        return compose_idx, None
+    if compose_idx > 0:
+        offsets = (1, 0, -1, 2, -2)
+        for delta in offsets:
+            cand = compose_idx - 500000 + delta
+            if cand <= 0 or cand == base_idx:
+                continue
+            if cand in lookup:
+                return cand, None
+        if compose_idx in lookup and compose_idx != base_idx:
+            return compose_idx, None
 
     # Last resort: scan for nearest higher-grade entry in the same group/name
     base_group = (info.get("Group") or "").strip()
@@ -1471,7 +1477,6 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
 
                 removed.append(_build_itemdata(sn, idx, slot_type, max(0, remaining)))
 
-                # Handle rewards / price
                 price_each = 0
                 reward_idx = 0
                 reward_amount = 0
@@ -1482,6 +1487,7 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
                 else:
                     price_each = max(0, _sell_price_one(idx) // 2)
 
+                # Handle rewards / price
                 if price_each > 0:
                     gain += price_each * cnt
 
@@ -1500,6 +1506,7 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
     return out
 
 
+
 def handle_compose_item(udid: str,
                         compose_main: Dict[str, Any],
                         compose_sub: List[Dict[str, Any]],
@@ -1514,7 +1521,7 @@ def handle_compose_item(udid: str,
     result_count = 1
     gold_cost = 0
     craft_count = max(1, _as_int((compose_main or {}).get("item_count", 1)))
-    result_total = max(1, craft_count)
+    result_total = 1
     gold_total = 0
 
     with db.lock:
@@ -1571,12 +1578,57 @@ def handle_compose_item(udid: str,
             except Exception:
                 gold_cost = 0
 
-        result_total = max(1, result_count) * max(1, craft_count)
-        gold_total = max(0, gold_cost) * max(1, craft_count)
+        craft_total = max(1, craft_count)
+        result_total = max(1, result_count) * craft_total
+        gold_total = max(0, gold_cost) * craft_total
+
+        required_counts: Counter[int] = Counter()
+        if recipe:
+            for mat in recipe.get("Materials", []):
+                idx = _as_int((mat or {}).get("Index", 0))
+                val = _as_int((mat or {}).get("Value", 0))
+                if idx > 0 and val > 0:
+                    required_counts[idx] += val * craft_total
+        if required_counts:
+            provided_counts: Counter[int] = Counter()
+            if base_idx > 0:
+                provided_counts[base_idx] += craft_total
+            for entry in (compose_material or []):
+                idx = _as_int(entry.get("item_index", 0))
+                cnt = max(0, _as_int(entry.get("item_count", 0)))
+                if idx > 0 and cnt > 0:
+                    provided_counts[idx] += cnt * craft_total
+            for entry in (compose_sub or []):
+                idx = _as_int(entry.get("item_index", 0))
+                cnt = max(0, _as_int(entry.get("item_count", 0)))
+                if idx > 0 and cnt > 0:
+                    provided_counts[idx] += cnt
+            missing = {
+                idx: needed - provided_counts.get(idx, 0)
+                for idx, needed in required_counts.items()
+                if provided_counts.get(idx, 0) < needed
+            }
+            if missing:
+                out = _ok_base()
+                out.update({
+                    "error_code": 1,
+                    "result": 1,
+                    "status": 1,
+                    "success": False,
+                    "missing_items": [
+                        {
+                            "item_index": idx,
+                            "required_count": needed,
+                            "have_count": provided_counts.get(idx, 0),
+                        }
+                        for idx, needed in sorted(missing.items())
+                    ],
+                })
+                return out
 
         def _consume_entries(entries: List[Dict[str, Any]], *, per_craft: bool = False) -> List[Dict[str, Any]]:
             result: List[Dict[str, Any]] = []
-            multiplier = max(1, craft_count) if per_craft else 1
+            multiplier = craft_total if per_craft else 1
             for entry in entries or []:
                 sn = _as_int(entry.get("inven_sn", 0))
                 idx = _as_int(entry.get("item_index", 0))

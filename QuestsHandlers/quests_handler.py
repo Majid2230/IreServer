@@ -203,6 +203,28 @@ itemtype_resolver = _ItemTypeResolver()
 # --------------------------------------------------------------------------------------
 # Lightweight item index set for existence checks (items + packages)
 # --------------------------------------------------------------------------------------
+_EQUIP_CATEGORY_NAMES = {"weapon", "armor", "accessory"}
+_EQUIP_TYPE_NAMES = {
+    "gauntlet",
+    "blade",
+    "lance",
+    "dual",
+    "hammer",
+    "tachi",
+    "onehand",
+    "shootable",
+    "head",
+    "upper",
+    "lower",
+    "gloves",
+    "boots",
+    "cape",
+    "necklace",
+    "ring",
+    "bracelet",
+}
+
+
 class ItemIndexSet:
     def __init__(self, item_csv: str = ITEM_CSV, package_csv: str = PACKAGE_CSV):
         self.item_csv = item_csv
@@ -210,34 +232,138 @@ class ItemIndexSet:
         self._mtime_items = 0.0
         self._mtime_pkg   = 0.0
         self._set: set[int] = set()
+        self._item_ids: set[int] = set()
+        self._pkg_ids: set[int] = set()
+        self._item_info: Dict[int, Dict[str, Any]] = {}
+        self._pkg_info: Dict[int, Dict[str, Any]] = {}
         self._load(force=True)
 
     def _load(self, force: bool = False):
+        updated = False
         if os.path.isfile(self.item_csv):
             m = os.path.getmtime(self.item_csv)
             if force or m > self._mtime_items:
                 s: set[int] = set()
+                info: Dict[int, Dict[str, Any]] = {}
                 with open(self.item_csv, "r", encoding="utf-8-sig", newline="") as f:
                     for row in csv.DictReader(f):
-                        try: s.add(_as_int(row.get("Index"), 0))
-                        except Exception: pass
+                        try:
+                            idx = _as_int(row.get("Index"), 0)
+                        except Exception:
+                            idx = 0
+                        if not idx:
+                            continue
+                        s.add(idx)
+                        info[idx] = {
+                            "category": (row.get("Category") or ""),
+                            "type": (row.get("Type") or ""),
+                            "subgroup": (row.get("SubGroup") or ""),
+                            "grade": (row.get("Grade") or ""),
+                        }
                 self._mtime_items = m
-                self._set |= s
+                self._item_ids = s
+                self._item_info = info
+                updated = True
         if os.path.isfile(self.package_csv):
             m = os.path.getmtime(self.package_csv)
             if force or m > self._mtime_pkg:
                 s: set[int] = set()
+                info: Dict[int, Dict[str, Any]] = {}
                 with open(self.package_csv, "r", encoding="utf-8-sig", newline="") as f:
                     for row in csv.DictReader(f):
-                        try: s.add(_as_int(row.get("Index"), 0))
-                        except Exception: pass
+                        try:
+                            idx = _as_int(row.get("Index"), 0)
+                        except Exception:
+                            idx = 0
+                        if not idx:
+                            continue
+                        s.add(idx)
+                        info[idx] = {
+                            "category": (row.get("RewardType") or ""),
+                            "type": (row.get("RewardType") or ""),
+                            "subgroup": "Package",
+                            "grade": "0",
+                        }
                 self._mtime_pkg = m
-                self._set |= s
+                self._pkg_ids = s
+                self._pkg_info = info
+                updated = True
+        if updated:
+            combined: set[int] = set(self._item_ids)
+            combined.update(self._pkg_ids)
+            self._set = combined
 
     def exists(self, idx: int) -> bool:
         self._load(); return int(idx) in self._set
 
+    def exists_in_items(self, idx: int) -> bool:
+        self._load(); return int(idx) in self._item_ids
+
+    def exists_in_packages(self, idx: int) -> bool:
+        self._load(); return int(idx) in self._pkg_ids
+
+    def info(self, idx: int) -> Optional[Dict[str, Any]]:
+        self._load()
+        i = int(idx)
+        if i in self._item_info:
+            return self._item_info[i]
+        if i in self._pkg_info:
+            return self._pkg_info[i]
+        return None
+
 _items_index = ItemIndexSet()
+
+
+def _resolve_reward_item_index(idx: int) -> int:
+    """Map quest reward indices (table IDs) to actual item indices if possible."""
+    item_idx = int(idx or 0)
+    if item_idx <= 0:
+        return 0
+    if _items_index.exists(item_idx):
+        return item_idx
+
+    # Many quest rewards are stored as table ids offset from the real item index.
+    # Try common negative offsets (70k for necklaces, 50k for resistance sets, etc.).
+    offsets = (
+        -70000,
+        -50000,
+        -100000,
+        -60000,
+        -40000,
+        -30000,
+        -20000,
+        -120000,
+        -80000,
+    )
+    candidates: list[int] = []
+    for off in offsets:
+        cand = item_idx + off
+        if cand > 0 and _items_index.exists(cand):
+            candidates.append(cand)
+    if not candidates:
+        return item_idx
+
+    def _candidate_priority(cand: int) -> tuple[int, int, int, int, int]:
+        info = _items_index.info(cand) or {}
+        category = (info.get("category") or "").strip().lower()
+        subgroup = (info.get("subgroup") or "").strip().lower()
+        type_name = (info.get("type") or "").strip().lower()
+
+        is_item = _items_index.exists_in_items(cand)
+        is_quest_item = subgroup == "quest"
+        category_rank = 0 if category in _EQUIP_CATEGORY_NAMES else (1 if category else 2)
+        type_rank = 0 if type_name in _EQUIP_TYPE_NAMES else 1
+
+        return (
+            0 if is_item else 1,
+            0 if is_quest_item else 1,
+            category_rank,
+            type_rank,
+            abs(cand - item_idx),
+        )
+
+    best = min(candidates, key=_candidate_priority)
+    return best
 
 
 # --------------------------------------------------------------------------------------
@@ -448,16 +574,22 @@ def _build_item_preview(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     if not row: return out
 
     added: set[int] = set()
+    qtype = (row.get("quest_type") or "").strip().lower()
+    include_event_reward = qtype not in ("worldboss",)
 
     def add(idx: int, cnt: int = 1):
-        idx = int(idx); cnt = max(1, int(cnt))
-        if idx <= 0 or idx in added: return
-        if not _items_index.exists(idx): return
-        added.add(idx)
+        raw_idx = int(idx)
+        cnt = max(1, int(cnt))
+        resolved = _resolve_reward_item_index(raw_idx)
+        if resolved <= 0 or resolved in added:
+            return
+        if not _items_index.exists(resolved):
+            return
+        added.add(resolved)
         out.append({
             "inven_sn": 0,
-            "item_index": idx,
-            "item_type": itemtype_resolver.item_type_num_for_index(idx),
+            "item_index": resolved,
+            "item_type": itemtype_resolver.item_type_num_for_index(resolved),
             "item_count": cnt
         })
 
@@ -471,9 +603,11 @@ def _build_item_preview(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     if ridx > 0 and rcnt > 0: add(ridx, rcnt)
 
     # Event reward
-    eridx = int(row.get("event_reward_item_index", 0))
-    ercnt = int(row.get("event_reward_item_count", 0))
-    if eridx > 0 and ercnt > 0: add(eridx, ercnt)
+    if include_event_reward:
+        eridx = int(row.get("event_reward_item_index", 0))
+        ercnt = int(row.get("event_reward_item_count", 0))
+        if eridx > 0 and ercnt > 0:
+            add(eridx, ercnt)
 
     # Drop items preview
     for di in (row.get("drop_items") or []):
@@ -649,9 +783,16 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
     items: List[Dict[str, Any]] = []
     if not row: return items
 
+    qtype = (row.get("quest_type") or "").strip().lower()
+    include_event_reward = qtype not in ("worldboss",)
+
     def give(idx: int, cnt: int = 1):
-        if idx <= 0 or cnt <= 0: return
-        slot = db.add_item(udid, int(idx), int(cnt), equipped=False)
+        if idx <= 0 or cnt <= 0:
+            return
+        resolved = _resolve_reward_item_index(idx)
+        if resolved <= 0:
+            return
+        slot = db.add_item(udid, int(resolved), int(cnt), equipped=False)
         items.append(build_inventorydata(slot))
 
     if is_first_clear:
@@ -662,11 +803,14 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
     rcnt = int(row.get("reward_item_count", 0))
     if ridx > 0 and rcnt > 0: give(ridx, rcnt)
 
-    eridx = int(row.get("event_reward_item_index", 0))
-    ercnt = int(row.get("event_reward_item_count", 0))
-    if eridx > 0 and ercnt > 0: give(eridx, ercnt)
+    if include_event_reward:
+        eridx = int(row.get("event_reward_item_index", 0))
+        ercnt = int(row.get("event_reward_item_count", 0))
+        if eridx > 0 and ercnt > 0:
+            give(eridx, ercnt)
 
     return items
+
 
 def _normalize_best_rank(best_rank_raw) -> Dict[str, Dict[str, int]]:
     """
@@ -877,11 +1021,15 @@ def handle_success_quest(udid: str,
 
     # --- Build UI lists (ItemData) ---
     def _itemdata(idx: int, cnt: int = 1) -> Dict[str, Any]:
+        resolved = _resolve_reward_item_index(idx)
+        if resolved <= 0:
+            resolved = int(idx)
+        count = max(1, int(cnt))
         return {
             "inven_sn": 0,
-            "item_index": int(idx),
-            "item_type": itemtype_resolver.item_type_num_for_index(int(idx)),
-            "item_count": max(1, int(cnt)),
+            "item_index": int(resolved),
+            "item_type": itemtype_resolver.item_type_num_for_index(int(resolved)),
+            "item_count": count,
         }
 
     get_first_clear_item: List[Dict[str, Any]] = []
@@ -893,9 +1041,12 @@ def handle_success_quest(udid: str,
         ridx = _as_int(row.get("reward_item_index"), 0)
         rcnt = _as_int(row.get("reward_item_count"), 0)
         if ridx > 0 and rcnt > 0: get_quest_Items.append(_itemdata(ridx, rcnt))
-        eridx = _as_int(row.get("event_reward_item_index"), 0)
-        ercnt = _as_int(row.get("event_reward_item_count"), 0)
-        if eridx > 0 and ercnt > 0: get_quest_Items.append(_itemdata(eridx, ercnt))
+        qtype = (row.get("quest_type") or "").strip().lower()
+        if qtype not in ("worldboss",):
+            eridx = _as_int(row.get("event_reward_item_index"), 0)
+            ercnt = _as_int(row.get("event_reward_item_count"), 0)
+            if eridx > 0 and ercnt > 0:
+                get_quest_Items.append(_itemdata(eridx, ercnt))
 
     get_items_drop: List[Dict[str, Any]] = []
     for rec in (items_drop_in or []):
