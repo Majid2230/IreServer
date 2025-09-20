@@ -16,6 +16,10 @@ from typing import Dict, Any, List, Optional, Tuple, Iterable
 import os, csv, time, json
 
 from player_db import db  # JSON DB with RLock and atomic save
+from WorldUtilities.items_handler import (
+    build_inventorydata,
+    item_type_num_for_index as util_item_type_num_for_index,
+)
 
 
 # --------------------------------------------------------------------------------------
@@ -188,7 +192,10 @@ class _ItemTypeResolver:
 
     def item_type_num_for_index(self, index: int) -> int:
         self._load()
-        return int(self.by_index.get(int(index), 0))
+        code = int(self.by_index.get(int(index), 0))
+        if code == 0:
+            code = int(util_item_type_num_for_index(index))
+        return code
 
 itemtype_resolver = _ItemTypeResolver()
 
@@ -644,8 +651,8 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
 
     def give(idx: int, cnt: int = 1):
         if idx <= 0 or cnt <= 0: return
-        # db.add_item() should build an InventoryData; we keep server's DB authority for item_type here.
-        items.append(db.add_item(udid, int(idx), int(cnt), equipped=False))
+        slot = db.add_item(udid, int(idx), int(cnt), equipped=False)
+        items.append(build_inventorydata(slot))
 
     if is_first_clear:
         fcr = int(row.get("first_clear_reward", 0))
@@ -900,7 +907,8 @@ def handle_success_quest(udid: str,
     # --- Persist items (drops + table rewards) ---
     total_remain_items: List[Dict[str, Any]] = []
     for it in get_items_drop:
-        total_remain_items.append(db.add_item(udid, int(it["item_index"]), int(it["item_count"]), equipped=False))
+        slot = db.add_item(udid, int(it["item_index"]), int(it["item_count"]), equipped=False)
+        total_remain_items.append(build_inventorydata(slot))
     reward_items_inv = _grant_items_for_row(udid, row, is_first_clear=first_clear_before)
     total_remain_items.extend(reward_items_inv)
 

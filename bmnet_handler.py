@@ -68,7 +68,8 @@ def _grant_items_drop(udid: str, drops: Any) -> List[Dict[str, Any]]:
         except Exception:
             idx, cnt = 0, 0
         if idx > 0 and cnt > 0:
-            granted.append(db.add_item(udid, idx, cnt, equipped=False))
+            slot = db.add_item(udid, idx, cnt, equipped=False)
+            granted.append(build_inventorydata(slot))
     return granted
 
 
