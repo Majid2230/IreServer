@@ -787,7 +787,7 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
     include_event_reward = qtype not in ("worldboss",)
 
     def give(idx: int, cnt: int = 1):
-        if cnt <= 0:
+        if idx <= 0 or cnt <= 0:
             return
         resolved = _resolve_reward_item_index(idx)
         if resolved <= 0:
@@ -810,6 +810,7 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
             give(eridx, ercnt)
 
     return items
+
 
 def _normalize_best_rank(best_rank_raw) -> Dict[str, Dict[str, int]]:
     """

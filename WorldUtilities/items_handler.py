@@ -1449,26 +1449,34 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
             sn  = _as_int(it.get("inven_sn", 0))
             idx = _as_int(it.get("item_index", 0))
             cnt = _as_int(it.get("item_count", 0))
-            if cnt <= 0: continue
+            if cnt <= 0:
+                continue
             slot = by_sn.get(sn)
             if slot and _as_int(slot.get("item_index", 0)) == idx and _as_int(slot.get("item_count", 0)) >= cnt:
                 entry = _disassemble_entry(idx)
                 if entry and not entry.get("allowed"):
                     continue
+
                 cur_cnt = _as_int(slot.get("item_count", 0))
                 new_cnt = cur_cnt - cnt
                 if new_cnt <= 0:
-                    try: inv.remove(slot)
-                    except Exception: pass
+                    try:
+                        inv.remove(slot)
+                    except Exception:
+                        pass
                     by_sn.pop(sn, None)
                     remaining = 0
                 else:
                     slot["item_count"] = new_cnt
                     remaining = new_cnt
+
+                # Ensure we preserve item_type (resolve if missing)
                 slot_type = _as_int(slot.get("item_type", it.get("item_type", 0)))
                 if slot_type == 0:
                     slot_type = item_type_num_for_index(idx)
+
                 removed.append(_build_itemdata(sn, idx, slot_type, max(0, remaining)))
+
                 price_each = 0
                 reward_idx = 0
                 reward_amount = 0
@@ -1478,12 +1486,16 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
                     reward_amount = max(0, int(entry.get("reward_amount", 0)))
                 else:
                     price_each = max(0, _sell_price_one(idx) // 2)
+
+                # Handle rewards / price
                 if price_each > 0:
                     gain += price_each * cnt
+
                 total_reward = reward_amount * cnt
                 if reward_idx > 0 and total_reward > 0:
                     awarded_slots.append(db.add_item(udid, reward_idx, total_reward, equipped=False))
         db._save()
+
     cur = db.adjust_currency(udid, gold=gain) if gain else db.get_currency(udid)
     out = _ok_base()
     out.update({
@@ -1492,6 +1504,8 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
         "items_get": [_build_inventorydata(s) for s in awarded_slots],
     })
     return out
+
+
 
 def handle_compose_item(udid: str,
                         compose_main: Dict[str, Any],
