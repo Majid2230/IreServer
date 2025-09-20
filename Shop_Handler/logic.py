@@ -1,6 +1,7 @@
 # Shop_Handler/logic.py
 from typing import Dict, Any, List, Tuple
 from player_db import db
+from WorldUtilities.items_handler import build_inventorydata
 import time
 from .catalog import shop, next_reset_epoch, reset_due
 
@@ -89,20 +90,23 @@ def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,An
             # Give 'count' items from the preview list (deterministic first N; replace with RNG if you prefer)
             for i in range(max(1, count)):
                 idx = preview[i % len(preview)]
-                items.append(db.add_item(udid, idx, 1, equipped=False))
+                slot = db.add_item(udid, idx, 1, equipped=False)
+                items.append(build_inventorydata(slot))
             return db.get_currency(udid), items
         # no Preview? fall back to box token
         box_idx = int(row.get("box_drop_index") or 0)
         box_cnt = int(row.get("box_drop_count") or 1)
         if box_idx > 0 and box_cnt > 0:
-            items.append(db.add_item(udid, box_idx, box_cnt, equipped=False))
+            slot = db.add_item(udid, box_idx, box_cnt, equipped=False)
+            items.append(build_inventorydata(slot))
         return db.get_currency(udid), items
 
     if rtype == "package":
         ridx = int(row.get("reward_index") or 0)
         rcnt = int(row.get("reward_amount") or 1)
         if ridx > 0:
-            items.append(db.add_item(udid, ridx, max(1, rcnt), equipped=False))
+            slot = db.add_item(udid, ridx, max(1, rcnt), equipped=False)
+            items.append(build_inventorydata(slot))
         return db.get_currency(udid), items
 
     # Unknown/None → no additional rewards
