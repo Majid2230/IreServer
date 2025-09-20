@@ -1,7 +1,7 @@
 # items_handler.py - Items / crafting / sockets / upgrade / collections / presets handlers
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import os
 import csv
 import random
@@ -106,6 +106,86 @@ _ITEM_BONUS: Dict[int, Dict[str, int]] = {}
 _RECIPE_MTIME = 0.0
 _RECIPE_BY_INDEX: Dict[int, Dict[str, Any]] = {}
 _RECIPE_BY_RESULT: Dict[int, Dict[str, Any]] = {}
+
+def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, Dict[str, Any]]] = None) -> Tuple[int, Optional[Dict[str, Any]]]:
+    """Determine the compose target index (and recipe if available) for a given item entry."""
+    lookup = cache if cache is not None else _ITEM_MASTER
+    try:
+        base_idx = int(info.get("Index", 0) or 0)
+    except Exception:
+        base_idx = 0
+    try:
+        compose_idx = int(info.get("ComposeIndex", 0) or 0)
+    except Exception:
+        compose_idx = 0
+    if base_idx <= 0 or compose_idx <= 0:
+        return base_idx, None
+
+    _load_recipe_table()
+    recipe = _RECIPE_BY_INDEX.get(compose_idx)
+    if recipe is None:
+        recipe = _RECIPE_BY_RESULT.get(compose_idx)
+    if recipe is None:
+        offset = compose_idx - 500000
+        if offset > 0:
+            recipe = _RECIPE_BY_INDEX.get(offset) or _RECIPE_BY_RESULT.get(offset)
+    if recipe:
+        try:
+            res_idx = int(recipe.get("ResultIndex", 0) or 0)
+        except Exception:
+            res_idx = 0
+        if res_idx > 0 and res_idx != base_idx:
+            return res_idx, recipe
+
+    # Fallback: try ComposeIndex-derived candidates
+    offsets = (1, 0, -1, 2, -2)
+    for delta in offsets:
+        cand = compose_idx - 500000 + delta
+        if cand <= 0 or cand == base_idx:
+            continue
+        if cand in lookup:
+            return cand, None
+    if compose_idx in lookup and compose_idx != base_idx:
+        return compose_idx, None
+
+    # Last resort: scan for nearest higher-grade entry in the same group/name
+    base_group = (info.get("Group") or "").strip()
+    base_name = (info.get("Name") or "").strip()
+    try:
+        base_grade = int(info.get("Grade", 0) or 0)
+    except Exception:
+        base_grade = 0
+    best_idx = base_idx
+    best_grade = None
+    for other in (lookup or {}).values():
+        try:
+            other_idx = int(other.get("Index", 0) or 0)
+        except Exception:
+            continue
+        if other_idx == base_idx:
+            continue
+        if (other.get("Group") or "").strip() != base_group:
+            continue
+        try:
+            other_grade = int(other.get("Grade", 0) or 0)
+        except Exception:
+            other_grade = 0
+        if other_grade <= base_grade:
+            continue
+        other_name = (other.get("Name") or "").strip()
+        if base_name and other_name == base_name:
+            if best_grade is None or other_grade < best_grade or (
+                other_grade == best_grade and other_idx < best_idx
+            ):
+                best_idx = other_idx
+                best_grade = other_grade
+            continue
+        if best_grade is None or other_grade < best_grade or (
+            other_grade == best_grade and other_idx < best_idx
+        ):
+            best_idx = other_idx
+            best_grade = other_grade
+    return best_idx, None
 
 def item_type_num_for_index(item_index: int) -> int:
     """Resolve numeric ItemType enum for a given Index using SystemData_Item.csv."""
@@ -213,6 +293,17 @@ def _load_item_master() -> None:
                     "BonusElementPower": int(bonus.get("bonuselement", 0)),
                     "BonusAbnormalPower": int(bonus.get("bonusabnormal", 0)),
                 }
+        for entry in cache.values():
+            result_idx, recipe = _compose_result_from_entry(entry, cache)
+            entry["ComposeResultIndex"] = int(result_idx)
+            if recipe:
+                entry["ComposeResultCount"] = int(recipe.get("ResultCount", 1) or 1)
+                entry["ComposePrice"] = int(recipe.get("Price", 0) or 0)
+                entry["ComposeMaterials"] = list(recipe.get("Materials", []))
+            else:
+                entry.setdefault("ComposeResultCount", 1)
+                entry.setdefault("ComposePrice", 0)
+                entry.setdefault("ComposeMaterials", [])
         _ITEM_MASTER = cache
         _ITEM_MASTER_MTIME = mtime
     except Exception:
@@ -258,9 +349,16 @@ def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]]
 
     # Clamp stored skills to the configured max (do not auto-add to avoid fabricating data)
     skills = list(slot.get("items_skill") or [])
+    min_skill = int(info.get("MinSkillCount", 0) or 0)
     max_skill = int(info.get("MaxSkillCount", 0) or 0)
     if max_skill > 0 and len(skills) > max_skill:
         skills = skills[:max_skill]
+    if min_skill > 0 and len(skills) < min_skill:
+        needed = min_skill - len(skills)
+        rolls = _skill_rolls(slot.get("item_index", 0), _as_int(slot.get("inven_sn", 0)), needed)
+        skills.extend(rolls)
+        if max_skill > 0 and len(skills) > max_skill:
+            skills = skills[:max_skill]
     slot["items_skill"] = skills
 
 
@@ -1313,7 +1411,11 @@ def handle_compose_item(udid: str,
     material_out: List[Dict[str, Any]] = []
     sub_out: List[Dict[str, Any]] = []
     result_idx = base_idx
+    result_count = 1
     gold_cost = 0
+    craft_count = max(1, _as_int((compose_main or {}).get("item_count", 1)))
+    result_total = max(1, craft_count)
+    gold_total = 0
 
     with db.lock:
         p = db.get_player(udid)
@@ -1329,25 +1431,63 @@ def handle_compose_item(udid: str,
         if compose_main_slot:
             base_idx = _as_int(compose_main_slot.get("item_index", base_idx))
 
+        info = _item_master(base_idx) or {}
         recipe = _recipe_for_item_index(base_idx)
-        if recipe:
+        try:
+            result_idx = int(info.get("ComposeResultIndex", result_idx) or result_idx)
+        except Exception:
+            result_idx = base_idx
+        if recipe and (result_idx <= 0 or result_idx == base_idx):
             try:
                 result_idx = int(recipe.get("ResultIndex", 0) or 0)
             except Exception:
                 result_idx = base_idx
-            gold_cost = max(0, int(recipe.get("Price", 0) or 0))
+        if result_idx <= 0 or result_idx == base_idx:
+            entry = dict(info)
+            if not entry:
+                entry = {"Index": base_idx, "ComposeIndex": info.get("ComposeIndex", 0)}
+            result_idx, _ = _compose_result_from_entry(entry, _ITEM_MASTER)
         if result_idx <= 0 or result_idx == base_idx:
             result_idx = _resolve_compose_result_index(base_idx) if base_idx > 0 else base_idx
         if result_idx <= 0 and base_idx <= 0:
             result_idx = _box_reward_index(0)
 
-        def _consume_entries(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        try:
+            result_count = max(1, int(info.get("ComposeResultCount", 0) or 0))
+        except Exception:
+            result_count = 1
+        if recipe and result_count <= 0:
+            try:
+                result_count = max(1, int(recipe.get("ResultCount", 0) or 0))
+            except Exception:
+                result_count = 1
+        try:
+            gold_cost = max(0, int(info.get("ComposePrice", 0) or 0))
+        except Exception:
+            gold_cost = 0
+        if recipe and gold_cost <= 0:
+            try:
+                gold_cost = max(0, int(recipe.get("Price", 0) or 0))
+            except Exception:
+                gold_cost = 0
+
+        result_total = max(1, result_count) * max(1, craft_count)
+        gold_total = max(0, gold_cost) * max(1, craft_count)
+
+        def _consume_entries(entries: List[Dict[str, Any]], *, per_craft: bool = False) -> List[Dict[str, Any]]:
             result: List[Dict[str, Any]] = []
+            multiplier = max(1, craft_count) if per_craft else 1
             for entry in entries or []:
                 sn = _as_int(entry.get("inven_sn", 0))
                 idx = _as_int(entry.get("item_index", 0))
-                use_cnt = max(0, _as_int(entry.get("item_count", 0)))
+                use_cnt = max(0, _as_int(entry.get("item_count", 0))) * multiplier
                 slot = _find_slot(inv, sn)
+                if not slot and idx > 0:
+                    for candidate in inv:
+                        if _as_int(candidate.get("item_index", 0)) == idx and _as_int(candidate.get("item_count", 0)) >= use_cnt:
+                            slot = candidate
+                            sn = _as_int(candidate.get("inven_sn", sn))
+                            break
                 remain_cnt = 0
                 if slot and idx > 0 and _as_int(slot.get("item_index", 0)) == idx:
                     remain_cnt = max(0, _as_int(slot.get("item_count", 0)) - use_cnt)
@@ -1369,12 +1509,14 @@ def handle_compose_item(udid: str,
                 )
             return result
 
-        material_out = _consume_entries(compose_material)
+        material_out = _consume_entries(compose_material, per_craft=True)
         sub_out = _consume_entries(compose_sub)
 
+        target_info = _item_master(result_idx) or info
         if compose_main_slot and result_idx > 0:
             compose_main_slot["item_index"] = int(result_idx)
-            compose_main_slot.setdefault("item_count", max(1, _as_int(compose_main_slot.get("item_count", 1))))
+            compose_main_slot["item_count"] = max(1, result_total)
+            compose_main_slot["get_item_count"] = int(result_total)
             compose_main_slot.setdefault("items_skill", list(compose_main_slot.get("items_skill", [])))
             compose_main_slot.setdefault("items_socket", list(compose_main_slot.get("items_socket", [])))
             compose_main_slot.setdefault("item_state", int(compose_main_slot.get("item_state", 0)))
@@ -1383,18 +1525,18 @@ def handle_compose_item(udid: str,
             compose_main_slot.setdefault("item_level", int(compose_main_slot.get("item_level", 0)))
             compose_main_slot.setdefault("transcendence_level", int(compose_main_slot.get("transcendence_level", 0)))
             compose_main_slot.setdefault("transcendence_exp", int(compose_main_slot.get("transcendence_exp", 0)))
-            _apply_item_template(compose_main_slot, idx=result_idx)
+            _apply_item_template(compose_main_slot, info=target_info or None, idx=result_idx)
 
         db._save()
 
-    cur = db.adjust_currency(udid, gold=-gold_cost) if gold_cost > 0 else db.get_currency(udid)
+    cur = db.adjust_currency(udid, gold=-gold_total) if gold_total > 0 else db.get_currency(udid)
     if compose_main_slot:
         main_idx = _as_int(compose_main_slot.get("item_index", result_idx))
         compose_main_out = _build_itemdata(
             _as_int(compose_main_slot.get("inven_sn", main_sn)),
             main_idx,
             item_type_num_for_index(main_idx),
-            _as_int(compose_main_slot.get("item_count", 1)),
+            _as_int(compose_main_slot.get("item_count", result_total)),
         )
         compose_result = _build_inventorydata(compose_main_slot)
     else:
@@ -1402,7 +1544,7 @@ def handle_compose_item(udid: str,
             main_sn,
             base_idx,
             item_type_num_for_index(base_idx),
-            _as_int((compose_main or {}).get("item_count", 1))
+            max(1, _as_int((compose_main or {}).get("item_count", craft_count)))
         )
         compose_result = _build_inventorydata(None)
 
