@@ -2,7 +2,7 @@
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
 from typing import Dict, Any, List, Optional, Tuple
-from collections import Counter
+from collections import Counter, OrderedDict
 import os
 import csv
 import random
@@ -1440,7 +1440,7 @@ def handle_bonus_passive_upgrade(udid: str, up_type: int, item_main: Dict[str, A
 def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
     gain = 0
     removed: List[Dict[str, Any]] = []
-    awarded_slots: List[Dict[str, Any]] = []
+    awarded_slots: "OrderedDict[int, Dict[str, Any]]" = OrderedDict()
     with db.lock:
         p = db.get_player(udid)
         inv = p["inventory"]
@@ -1493,7 +1493,12 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
 
                 total_reward = reward_amount * cnt
                 if reward_idx > 0 and total_reward > 0:
-                    awarded_slots.append(db.add_item(udid, reward_idx, total_reward, equipped=False))
+                    slot = db.add_item(udid, reward_idx, total_reward, equipped=False)
+                    if slot:
+                        sn_key = _as_int(slot.get("inven_sn", 0))
+                        if sn_key <= 0:
+                            sn_key = -len(awarded_slots) - 1
+                        awarded_slots[sn_key] = slot
         db._save()
 
     cur = db.adjust_currency(udid, gold=gain) if gain else db.get_currency(udid)
@@ -1501,7 +1506,7 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
     out.update({
         "remain_gold": int(cur.get("gold", 0)),
         "items_remove": removed,
-        "items_get": [_build_inventorydata(s) for s in awarded_slots],
+        "items_get": [_build_inventorydata(s) for s in awarded_slots.values()],
     })
     return out
 
