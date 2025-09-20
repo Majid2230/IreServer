@@ -666,6 +666,8 @@ def _material_exp(idx: int) -> int:
 
 # --------- Sell/Buy price ----------
 _PRICE_CACHE: Dict[int, int] = {}
+_DISASSEMBLE_MTIME = 0.0
+_DISASSEMBLE_CACHE: Dict[int, Dict[str, int]] = {}
 def _load_price_csv():
     """Index -> SellPrice"""
     global _PRICE_CACHE
@@ -685,6 +687,61 @@ def _load_price_csv():
             _PRICE_CACHE = cache
     except Exception:
         _PRICE_CACHE = {}
+
+
+def _load_disassemble_csv():
+    """Cache disassemble rewards/prices from SystemData_Item.csv."""
+    global _DISASSEMBLE_CACHE, _DISASSEMBLE_MTIME
+    if not os.path.isfile(ITEM_CSV):
+        _DISASSEMBLE_CACHE = {}
+        _DISASSEMBLE_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(ITEM_CSV)
+        if _DISASSEMBLE_CACHE and mtime <= _DISASSEMBLE_MTIME:
+            return
+        cache: Dict[int, Dict[str, int]] = {}
+
+        def _parse_int(value) -> int:
+            if value is None:
+                return 0
+            text = str(value).strip()
+            if not text:
+                return 0
+            try:
+                return int(float(text))
+            except Exception:
+                return 0
+
+        with open(ITEM_CSV, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0")))
+                except Exception:
+                    continue
+                allow = _parse_int(row.get("Disassemble"))
+                price = max(0, _parse_int(row.get("DisassemblePrice")))
+                reward_idx = _parse_int(row.get("DisassembleFixRewardIndex"))
+                reward_amt = max(0, _parse_int(row.get("DisassembleFixRewardAmount")))
+                random_idx = _parse_int(row.get("DisassembleRandomRewardIndex"))
+                cache[idx] = {
+                    "allowed": 1 if allow > 0 else 0,
+                    "price": int(price),
+                    "reward_idx": int(reward_idx),
+                    "reward_amount": int(reward_amt),
+                    "random_idx": int(random_idx),
+                }
+        _DISASSEMBLE_CACHE = cache
+        _DISASSEMBLE_MTIME = mtime
+    except Exception:
+        _DISASSEMBLE_CACHE = {}
+        _DISASSEMBLE_MTIME = 0.0
+
+
+def _disassemble_entry(item_index: int) -> Dict[str, int]:
+    _load_disassemble_csv()
+    return _DISASSEMBLE_CACHE.get(int(item_index), {})
 
 def _sell_price_one(item_index: int) -> int:
     if not _PRICE_CACHE:
@@ -1379,6 +1436,9 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
             if cnt <= 0: continue
             slot = by_sn.get(sn)
             if slot and _as_int(slot.get("item_index", 0)) == idx and _as_int(slot.get("item_count", 0)) >= cnt:
+                entry = _disassemble_entry(idx)
+                if entry and not entry.get("allowed"):
+                    continue
                 new_cnt = _as_int(slot.get("item_count", 0)) - cnt
                 if new_cnt <= 0:
                     try: inv.remove(slot)
@@ -1387,9 +1447,20 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
                 else:
                     slot["item_count"] = new_cnt
                 removed.append(_build_itemdata(sn, idx, _as_int(it.get("item_type", 0)), cnt))
-                gain += max(0, _sell_price_one(idx) // 2) * cnt
-                token_idx = _box_reward_index(idx)
-                awarded_slots.append(db.add_item(udid, token_idx, 1, equipped=False))
+                price_each = 0
+                reward_idx = 0
+                reward_amount = 0
+                if entry:
+                    price_each = max(0, int(entry.get("price", 0)))
+                    reward_idx = int(entry.get("reward_idx", 0) or 0)
+                    reward_amount = max(0, int(entry.get("reward_amount", 0)))
+                else:
+                    price_each = max(0, _sell_price_one(idx) // 2)
+                if price_each > 0:
+                    gain += price_each * cnt
+                total_reward = reward_amount * cnt
+                if reward_idx > 0 and total_reward > 0:
+                    awarded_slots.append(db.add_item(udid, reward_idx, total_reward, equipped=False))
         db._save()
     cur = db.adjust_currency(udid, gold=gain) if gain else db.get_currency(udid)
     out = _ok_base()
