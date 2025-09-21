@@ -143,7 +143,7 @@ def _default_player(udid: str) -> Dict[str, Any]:
         # Start fresh – will be finalized in set_name_and_weapon/mark_login
         "counters": {"attend_count": 1, "lete_count": 0, "ad_count": 0},
         "flags": {"is_today_first_login": True, "starter_granted": False},
-        "tutorial": {"skipped": False, "completed": False, "index": 187005},
+        "tutorial": {"skipped": True, "completed": True, "index": 0},
 
         "last_login": 0,
         "posts": [],
@@ -233,6 +233,7 @@ class PlayerDB:
             p = self._get_or_create_player_nolock(key)
             last = int(p.get("last_login", 0) or 0)
     
+            tut = p.setdefault("tutorial", {})
             if last == 0:
                 # Brand-new account's first login
                 p.setdefault("flags", {})["is_today_first_login"] = True
@@ -240,14 +241,13 @@ class PlayerDB:
                 # Ensure it stays at 1 on this first session
                 if int(c.get("attend_count", 0)) < 1:
                     c["attend_count"] = 1
-                # Keep tutorial as set by set_name_and_weapon (completed=False)
             else:
                 # Existing player: never treat as "first login" again
                 p.setdefault("flags", {})["is_today_first_login"] = False
-                t = p.setdefault("tutorial", {})
-                t["index"] = int(t.get("index", 20000) or 20000)
-                t["skipped"] = bool(t.get("skipped", False))
-                t["completed"] = False  # mark tutorial complete for returning players
+
+            tut["skipped"] = True
+            tut["completed"] = True
+            tut["index"] = 0
     
             p["last_login"] = now
             self._save()
@@ -311,6 +311,27 @@ class PlayerDB:
             p["next_inven_sn"] = 1; changed = True
         if "currency" not in p or not isinstance(p["currency"], dict):
             p["currency"] = {"gem": 500, "gold": 0, "bone": 500, "mileage": 0}; changed = True
+        # Tutorial block – ensure structure + defaults that skip the tutorial.
+        tut = p.get("tutorial")
+        if not isinstance(tut, dict):
+            p["tutorial"] = {"skipped": True, "completed": True, "index": 0}
+            tut = p["tutorial"]
+            changed = True
+        else:
+            if not bool(tut.get("skipped", False)):
+                changed = True
+            if not bool(tut.get("completed", False)):
+                changed = True
+            try:
+                idx_val = int(tut.get("index", 0) or 0)
+            except Exception:
+                idx_val = 0
+                changed = True
+            tut["skipped"] = True
+            tut["completed"] = True
+            if idx_val != 0:
+                changed = True
+            tut["index"] = 0
     
         # ===== Quests block: create/migrate/repair =====
         q = p.get("quests")
@@ -568,10 +589,8 @@ class PlayerDB:
             if is_new:
                 base = _now()
                 p["character_sn"] = int(f"{base}001")
-                # New player defaults here:
-                p.setdefault("tutorial", {})["skipped"] = bool(p["tutorial"].get("skipped", False))
-                p["tutorial"]["completed"] = False
-                p["tutorial"]["index"] = 187005
+                # New player defaults here: skip tutorial entirely.
+                p["tutorial"] = {"skipped": True, "completed": True, "index": 0}
                 p.setdefault("flags", {})["is_today_first_login"] = True
                 p.setdefault("counters", {})["attend_count"] = 1
     
