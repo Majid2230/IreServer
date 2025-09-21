@@ -1,11 +1,95 @@
 # player_db.py
 # Minimal persistent player DB (JSON on disk) for IRE server.
 
-import os, json, time, threading
-from typing import Dict, Any, Iterable
+import os, json, time, threading, csv
+from typing import Dict, Any, Iterable, Optional
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
 DB_PATH    = os.path.abspath(os.environ.get("IRE_DB_PATH", os.path.join(SCRIPT_DIR, "ire_players.json")))
+
+
+def _item_table_candidates():
+    base = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
+    return (
+        os.path.join(base, "SystemData_Item.csv"),
+        os.path.join(SCRIPT_DIR, "inventorydata", "SystemData_Item.csv"),
+    )
+
+
+_ITEM_STACK_CACHE: Dict[int, int] = {}
+_ITEM_CATEGORY_CACHE: Dict[int, str] = {}
+_ITEM_STACK_MTIME: float = 0.0
+_ITEM_STACK_SOURCE: str = ""
+
+
+def _ensure_stack_cache():
+    global _ITEM_STACK_CACHE, _ITEM_STACK_MTIME, _ITEM_STACK_SOURCE
+    path = None
+    for cand in _item_table_candidates():
+        if os.path.isfile(cand):
+            path = cand
+            break
+    if not path:
+        _ITEM_STACK_CACHE = {}
+        _ITEM_STACK_MTIME = 0.0
+        _ITEM_STACK_SOURCE = ""
+        return
+    try:
+        mtime = os.path.getmtime(path)
+    except Exception:
+        _ITEM_STACK_CACHE = {}
+        _ITEM_STACK_MTIME = 0.0
+        _ITEM_STACK_SOURCE = ""
+        return
+    if _ITEM_STACK_CACHE and path == _ITEM_STACK_SOURCE and mtime <= _ITEM_STACK_MTIME:
+        return
+    cache: Dict[int, int] = {}
+    categories: Dict[int, str] = {}
+    try:
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0") or 0))
+                except Exception:
+                    continue
+                try:
+                    max_count = int(float(row.get("MaxCount", "1") or 1))
+                except Exception:
+                    max_count = 1
+                cache[idx] = max(1, max_count)
+                categories[idx] = (row.get("Category") or "").strip()
+    except Exception:
+        cache = {}
+        categories = {}
+        mtime = 0.0
+    _ITEM_STACK_CACHE = cache
+    _ITEM_CATEGORY_CACHE = categories
+    _ITEM_STACK_MTIME = mtime
+    _ITEM_STACK_SOURCE = path
+
+
+def _item_stack_limit(item_index: int) -> int:
+    _ensure_stack_cache()
+    try:
+        idx = int(item_index)
+    except Exception:
+        return 1
+    return int(_ITEM_STACK_CACHE.get(idx, 1))
+
+
+def _item_category(item_index: int) -> str:
+    _ensure_stack_cache()
+    try:
+        idx = int(item_index)
+    except Exception:
+        return ""
+    return _ITEM_CATEGORY_CACHE.get(idx, "")
+
+
+def _item_is_unique_equipment(item_index: int) -> bool:
+    category = (_item_category(item_index) or "").strip().lower()
+    return category in {"weapon", "armor", "accessory"}
 
 # --- starter gear a new character must have (client expects these)
 DEFAULT_WEAPON_BY_TYPE: Dict[int, int] = {0: 30000, 1: 35503, 2: 40000, 3: 45000}
@@ -534,19 +618,68 @@ class PlayerDB:
     
     def add_item(self, udid: str, item_index: int, count: int = 1, equipped: bool = False) -> Dict[str, Any]:
         key = udid or "no-udid"
+        try:
+            idx = int(item_index)
+        except Exception:
+            idx = 0
+        try:
+            total = int(count)
+        except Exception:
+            total = 0
+        if total <= 0 or idx <= 0:
+            return {}
         with self.lock:
             p = self._get_or_create_player_nolock(key)
-            sn = int(p.get("next_inven_sn", 1))
-            p["next_inven_sn"] = sn + 1
-            item = {
-                "inven_sn": sn, "is_lock": False,
-                "item_index": int(item_index),
-                "item_count": int(count),
-                "item_state": 1 if equipped else 0
-            }
-            p["inventory"].append(item)
+            inventory = p["inventory"]
+            max_stack = max(1, _item_stack_limit(idx))
+            unique_equipment = _item_is_unique_equipment(idx)
+            if unique_equipment:
+                max_stack = 1
+            stackable = (not equipped) and max_stack > 1 and not unique_equipment
+            remaining = total
+            updated_slot: Optional[Dict[str, Any]] = None
+
+            if stackable:
+                for slot in inventory:
+                    try:
+                        if int(slot.get("item_index", 0)) != idx:
+                            continue
+                        if int(slot.get("item_state", 0)) != 0:
+                            continue
+                    except Exception:
+                        continue
+                    current = int(slot.get("item_count", 0) or 0)
+                    if current >= max_stack:
+                        continue
+                    addable = min(remaining, max_stack - current)
+                    if addable <= 0:
+                        continue
+                    slot["item_count"] = current + addable
+                    remaining -= addable
+                    updated_slot = slot
+                    if remaining <= 0:
+                        break
+
+            while remaining > 0:
+                sn = int(p.get("next_inven_sn", 1))
+                p["next_inven_sn"] = sn + 1
+                if stackable:
+                    take = min(remaining, max_stack)
+                else:
+                    take = 1
+                item = {
+                    "inven_sn": sn,
+                    "is_lock": False,
+                    "item_index": idx,
+                    "item_count": take,
+                    "item_state": 1 if equipped else 0,
+                }
+                inventory.append(item)
+                updated_slot = item
+                remaining -= take
+
             self._save()
-            return item
+            return dict(updated_slot) if updated_slot is not None else {}
 
     def add_items(self, udid: str, items: list):
         out = []
