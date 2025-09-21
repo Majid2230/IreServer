@@ -275,18 +275,126 @@ def admin_player(udid):
 def admin_snapshot(udid):
     return _text_resp(json.dumps(admin_player_snapshot(udid), ensure_ascii=False), mime="application/json; charset=utf-8")
 
+
+def _admin_bool(value, default=False):
+    if isinstance(value, bool):
+        return value
+    if value in (None, ""):
+        return bool(default)
+    if isinstance(value, (int, float)):
+        return value != 0
+    text = str(value).strip().lower()
+    if text in ("1", "true", "yes", "on", "y"):
+        return True
+    if text in ("0", "false", "no", "off", "n"):
+        return False
+    return bool(default)
+
 @app.post("/admin/quest/flag")
 def admin_quest_flag():
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
-    idx  = int(data.get("index", 0))
-    lvl  = int(data.get("level", 1))
-    clear= bool(data.get("clear", True))
-    star = int(data.get("star", 3))
+    idx  = int(data.get("index", request.values.get("index", 0)))
+    lvl  = int(data.get("level", request.values.get("level", 1)))
+    clear_raw = data.get("clear")
+    if clear_raw is None:
+        clear_raw = request.values.get("clear", 1)
+    clear = _admin_bool(clear_raw, default=True)
+    star = data.get("star")
+    rank = data.get("rank") or request.values.get("rank")
     tries= data.get("tries")
     clears = data.get("clears")
     fails = data.get("fails")
-    resp = admin_set_quest_flag(udid, idx, lvl, clear, star, tries, clears, fails)
+    resp = admin_set_quest_flag(
+        udid,
+        idx,
+        lvl,
+        clear,
+        star=star,
+        rank=rank,
+        tries=tries,
+        clears=clears,
+        fails=fails,
+    )
+    return _text_resp(json.dumps(resp, ensure_ascii=False), mime="application/json; charset=utf-8")
+
+
+@app.post("/admin/quest/flag/bulk")
+def admin_quest_flag_bulk():
+    data = request.get_json(force=True, silent=True) or {}
+    udid = data.get("udid") or request.values.get("udid") or "no-udid"
+
+    quests_param = data.get("quests")
+    if quests_param is None:
+        quests_param = data.get("quest_list")
+    if quests_param is None:
+        keys_raw = data.get("quest_keys") or request.values.get("quest_keys")
+        quests_param = keys_raw
+
+    pairs = []
+
+    def _parse_token(token):
+        raw = str(token).strip()
+        if not raw:
+            return None
+        if ":" in raw:
+            left, right = raw.split(":", 1)
+        elif " " in raw:
+            left, right = raw.split(None, 1)
+        elif raw.isdigit():
+            left, right = raw, "1"
+        else:
+            return None
+        try:
+            return int(float(left)), int(float(right))
+        except Exception:
+            return None
+
+    if isinstance(quests_param, (list, tuple)):
+        for entry in quests_param:
+            if isinstance(entry, dict):
+                idx = entry.get("index") or entry.get("quest_index")
+                lvl = entry.get("level") or entry.get("quest_level") or 1
+                try:
+                    pairs.append((int(idx), int(lvl)))
+                except Exception:
+                    continue
+            elif isinstance(entry, (list, tuple)) and len(entry) >= 2:
+                try:
+                    pairs.append((int(entry[0]), int(entry[1])))
+                except Exception:
+                    continue
+            else:
+                parsed = _parse_token(entry)
+                if parsed:
+                    pairs.append(parsed)
+    elif isinstance(quests_param, str):
+        text = quests_param.replace("\r", " ").replace("\n", " ").replace(",", " ").replace(";", " ")
+        for chunk in text.split():
+            parsed = _parse_token(chunk)
+            if parsed:
+                pairs.append(parsed)
+
+    clear_raw = data.get("clear")
+    if clear_raw is None:
+        clear_raw = request.values.get("clear", 1)
+    clear_b = _admin_bool(clear_raw, default=True)
+    rank = data.get("rank") or request.values.get("rank")
+    star = data.get("star") or request.values.get("star")
+    tries = data.get("tries") or request.values.get("tries")
+    clears = data.get("clears") or request.values.get("clears")
+    fails = data.get("fails") or request.values.get("fails")
+
+    resp = admin_set_quest_flag_bulk(
+        udid,
+        pairs,
+        clear_b,
+        star=star,
+        rank=rank,
+        tries=tries,
+        clears=clears,
+        fails=fails,
+    )
     return _text_resp(json.dumps(resp, ensure_ascii=False), mime="application/json; charset=utf-8")
 
 @app.post("/admin/quest/active")
