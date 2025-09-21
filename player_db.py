@@ -520,20 +520,25 @@ class PlayerDB:
             tut = p["tutorial"]
             changed = True
         else:
-            if not bool(tut.get("skipped", False)):
-                changed = True
-            if not bool(tut.get("completed", False)):
-                changed = True
             try:
                 idx_val = int(tut.get("index", 0) or 0)
             except Exception:
                 idx_val = 0
                 changed = True
-            tut["skipped"] = True
-            tut["completed"] = True
-            if idx_val != 0:
+            idx_val = max(0, idx_val)
+            if tut.get("skipped") is not True:
+                tut["skipped"] = True
                 changed = True
-            tut["index"] = 0
+            if tut.get("completed") is not True:
+                tut["completed"] = True
+                changed = True
+            try:
+                current_idx = int(tut.get("index", idx_val) or 0)
+            except Exception:
+                current_idx = 0
+            if current_idx != idx_val:
+                tut["index"] = idx_val
+                changed = True
 
         # ===== Quests block: create/migrate/repair =====
         q = p.get("quests")
@@ -920,18 +925,74 @@ class PlayerDB:
         with self.lock:
             p = self.get_player(key)
             for slot in p.get("inventory", []):
-                if int(slot.get("item_index")) == item_index and int(slot.get("item_count", 0)) >= need:
-                    slot["item_count"] = int(slot["item_count"]) - need
-                    item_type = 0
-                    del_item = {"inven_sn": slot["inven_sn"], "item_index": item_index, "item_type": item_type, "item_count": need}
-                    if slot["item_count"] <= 0:
-                        try:
-                            p["inventory"].remove(slot)
-                        except Exception:
-                            pass
-                    self._save()
-                    return del_item
+                try:
+                    if int(slot.get("item_index", 0)) != item_index:
+                        continue
+                    current = int(slot.get("item_count", 0) or 0)
+                except Exception:
+                    continue
+                if current < need:
+                    continue
+                remaining = current - need
+                slot["item_count"] = remaining
+                item_type = int(slot.get("item_type", 0) or 0)
+                del_item = {
+                    "inven_sn": slot.get("inven_sn", 0),
+                    "item_index": item_index,
+                    "item_type": item_type,
+                    "item_count": max(0, remaining),
+                }
+                if remaining <= 0:
+                    try:
+                        p.get("inventory", []).remove(slot)
+                    except Exception:
+                        pass
+                self._save()
+                return del_item
             return None
+
+    def consume_inventory_slot(self, udid: str, inven_sn: int, count: int):
+        key = udid or "no-udid"
+        need = int(count)
+        if need <= 0:
+            return None
+        with self.lock:
+            p = self.get_player(key)
+            inventory = p.get("inventory", [])
+            target = None
+            for slot in inventory:
+                try:
+                    if int(slot.get("inven_sn", 0)) == int(inven_sn):
+                        target = slot
+                        break
+                except Exception:
+                    continue
+            if not target:
+                return None
+            current = int(target.get("item_count", 0) or 0)
+            if current < need:
+                return None
+            item_index = int(target.get("item_index", 0) or 0)
+            item_type = int(target.get("item_type", 0) or 0)
+            removed = {
+                "inven_sn": target.get("inven_sn", 0),
+                "item_index": item_index,
+                "item_type": item_type,
+                "item_count": need,
+            }
+            remaining = current - need
+            if remaining <= 0:
+                try:
+                    inventory.remove(target)
+                except Exception:
+                    pass
+                snapshot = None
+                remaining = 0
+            else:
+                target["item_count"] = remaining
+                snapshot = dict(target)
+            self._save()
+            return {"removed": removed, "remaining": remaining, "slot": snapshot}
 
     def record_shop_buy(self, udid: str, index: int, scope: str = "none"):
         k = udid or "no-udid"
