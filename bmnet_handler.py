@@ -1,6 +1,6 @@
 # bmnet_handler.py
 from typing import Dict, Any
-from player_db import db
+from player_db import db, inventory_slot_normalize
 import inspect
 from Shop_Handler import build_myshop_info, buy_shop_item_response, blackmarket_list_response, blackmarket_refresh_response  # export exists via __init__.py
 from QuestsHandlers import *
@@ -297,24 +297,12 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
             p = db.get_player(udid)
             inv = p.get("inventory") or []
     
-        # 4) Build response, making sure stones get a proper item_type (301/302) for Hone UI
-        inv_with_types = []
-        for slot in (p.get("inventory") or []):
-            out_slot = dict(slot)
-            try:
-                # Prefer external resolver if present
-                out_slot["item_type"] = itemtype_resolver.item_type_num_for_index(
-                    int(out_slot.get("item_index", 0))
-                )
-            except Exception:
-                # Fallback: local CSV-based resolver (prevents stones from becoming 0)
-                from items_handler import item_type_num_for_index as _local_itemtype
-                out_slot["item_type"] = _local_itemtype(int(out_slot.get("item_index", 0)))
-            inv_with_types.append(out_slot)
-    
+        # 4) Build response using the normalized InventoryData schema the client expects
+        inv_with_types = [build_inventorydata(slot) for slot in (p.get("inventory") or [])]
+        slot_cap = inventory_slot_normalize(p.get("inven_index", 0))
         out = _ok_base()
         out.update({
-            "inven_index": int(p.get("inven_index", 0)),
+            "inven_index": int(slot_cap),
             "presetslot_count": int(p.get("preset_slots", 0)),
             "itemset_list": p.get("item_sets", []),
             "inven_data": inv_with_types,

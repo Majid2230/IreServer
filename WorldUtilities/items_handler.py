@@ -7,7 +7,7 @@ import os
 import csv
 import random
 
-from player_db import db
+from player_db import db, inventory_slot_apply, inventory_slot_normalize, inventory_default_slot_count
 
 # --------------------------------------------------------------------------------------
 # Paths / CSVs
@@ -1112,15 +1112,19 @@ def handle_recipe_unlock(udid: str, index: int) -> Dict[str, Any]:
     return out
 
 def handle_set_inventory_slot(udid: str, buy_type: int, add_count: int) -> Dict[str, Any]:
+    add = max(0, int(add_count))
     with db.lock:
         p = db.get_player(udid)
-        cur_idx = int(p.get("inven_index", 0))
-        new_idx = cur_idx + max(0, int(add_count))
-        p["inven_index"] = new_idx
-        db._save()
+        cur_slots = inventory_slot_normalize(p.get("inven_index", inventory_default_slot_count()))
+        new_slots = inventory_slot_apply(cur_slots, add)
+        if new_slots != cur_slots or int(p.get("inven_index", 0) or 0) != new_slots:
+            p["inven_index"] = new_slots
+            db._save()
+        else:
+            new_slots = cur_slots
     cur = db.get_currency(udid)
     out = _ok_base()
-    out.update({"inven_index": new_idx, "remain_gem": int(cur.get("gem", 0)), "remain_gold": int(cur.get("gold", 0))})
+    out.update({"inven_index": new_slots, "remain_gem": int(cur.get("gem", 0)), "remain_gold": int(cur.get("gold", 0))})
     return out
 
 def handle_inventory_reg_list(udid: str) -> Dict[str, Any]:
