@@ -933,6 +933,49 @@ class PlayerDB:
                     return del_item
             return None
 
+    def consume_inventory_slot(self, udid: str, inven_sn: int, count: int):
+        key = udid or "no-udid"
+        need = int(count)
+        if need <= 0:
+            return None
+        with self.lock:
+            p = self.get_player(key)
+            inventory = p.get("inventory", [])
+            target = None
+            for slot in inventory:
+                try:
+                    if int(slot.get("inven_sn", 0)) == int(inven_sn):
+                        target = slot
+                        break
+                except Exception:
+                    continue
+            if not target:
+                return None
+            current = int(target.get("item_count", 0) or 0)
+            if current < need:
+                return None
+            item_index = int(target.get("item_index", 0) or 0)
+            item_type = int(target.get("item_type", 0) or 0)
+            removed = {
+                "inven_sn": target.get("inven_sn", 0),
+                "item_index": item_index,
+                "item_type": item_type,
+                "item_count": need,
+            }
+            remaining = current - need
+            if remaining <= 0:
+                try:
+                    inventory.remove(target)
+                except Exception:
+                    pass
+                snapshot = None
+                remaining = 0
+            else:
+                target["item_count"] = remaining
+                snapshot = dict(target)
+            self._save()
+            return {"removed": removed, "remaining": remaining, "slot": snapshot}
+
     def record_shop_buy(self, udid: str, index: int, scope: str = "none"):
         k = udid or "no-udid"
         with self.lock:
