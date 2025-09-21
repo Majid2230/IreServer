@@ -1,6 +1,6 @@
 # quests_bosscrack_handler.py
 # WorldBoss + Crack logic extracted from quests_handler, exported with the same names.
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import os, csv, time
 
 from player_db import db  # persistent DB with thread lock
@@ -269,18 +269,137 @@ class CrackCatalog:
 
 cracks = CrackCatalog()
 
+
+def _empty_itemdata() -> Dict[str, Any]:
+    return {"inven_sn": 0, "item_index": 0, "item_type": 0, "item_count": 0}
+
+
+def _new_crack_sn(owner_sn: int, index: int) -> int:
+    stamp = int(time.time() * 1000)
+    base = max(1, int(owner_sn or 1))
+    return base * 1_000_000 + (int(index) % 1_000_000) * 1000 + (stamp % 1000)
+
+
 def _ensure_crack_state(udid: str) -> Dict[str, Any]:
     with db.lock:
         p = db.get_player(udid)
         st = p.get("cracks")
+        changed = False
         if not isinstance(st, dict):
             st = {"open": [], "joined": []}
             p["cracks"] = st
+            changed = True
+        open_list = st.get("open")
+        if not isinstance(open_list, list):
+            open_list = []
+            st["open"] = open_list
+            changed = True
+        if not isinstance(st.get("joined"), list):
+            st["joined"] = []
+            changed = True
+        now = int(time.time())
+        converted: List[Dict[str, Any]] = []
+        for entry in open_list:
+            if not isinstance(entry, dict):
+                changed = True
+                continue
+            idx = _as_int(entry.get("crack_index"), 0)
+            if idx <= 0:
+                idx = _as_int(entry.get("index"), 0)
+            if idx <= 0:
+                changed = True
+                continue
+            row = cracks.get(idx) or {}
+            limit = _as_int(entry.get("limit_player"), _as_int(row.get("limit_player"), 0))
+            joined = max(0, _as_int(entry.get("joined_count"), 0))
+            end_ts = _as_int(entry.get("end_ts"), 0)
+            if end_ts <= 0:
+                open_ts = _as_int(entry.get("open_ts"), now)
+                open_time = max(0, _as_int(row.get("open_time"), 0))
+                end_ts = open_ts + open_time
+            owner_sn = _as_int(entry.get("owner_sn"), _as_int(entry.get("owner"), _as_int(p.get("character_sn"), 0)))
+            sn = entry.get("crack_sn")
+            if not sn:
+                uid_text = entry.get("uid")
+                try:
+                    sn = int(str(uid_text).replace("-", "")) if uid_text else None
+                except Exception:
+                    sn = None
+            if not sn:
+                sn = _new_crack_sn(owner_sn or 1, idx)
+            name = entry.get("master_character_name") or p.get("character_name", "") or ""
+            status = _as_int(entry.get("status_type"), 0)
+            converted.append({
+                "crack_sn": int(sn),
+                "crack_index": idx,
+                "master_character_name": str(name),
+                "status_type": status,
+                "limit_player": max(0, limit),
+                "joined_count": joined,
+                "end_ts": max(now, int(end_ts)),
+                "owner_sn": int(owner_sn or 0),
+                "uid": str(entry.get("uid") or sn),
+            })
+        if converted != open_list:
+            st["open"] = converted
+            changed = True
+        if changed:
             db._save()
         return st
 
-def _new_crack_uid(owner_sn: int, index: int) -> str:
-    return f"{int(owner_sn)}-{int(time.time())}-{int(index)}"
+
+def _cracks_data(state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
+    now = int(time.time())
+    out: List[Dict[str, Any]] = []
+    changed = False
+    keep: List[Dict[str, Any]] = []
+    for entry in state.get("open", []):
+        if not isinstance(entry, dict):
+            changed = True
+            continue
+        idx = _as_int(entry.get("crack_index"), 0)
+        if idx <= 0:
+            changed = True
+            continue
+        row = cracks.get(idx) or {}
+        limit = entry.get("limit_player")
+        if limit is None:
+            limit = _as_int(row.get("limit_player"), 0)
+            entry["limit_player"] = max(0, int(limit))
+            changed = True
+        limit_int = max(0, int(limit))
+        joined = max(0, _as_int(entry.get("joined_count"), 0))
+        remain = max(0, limit_int - joined) if limit_int else 0
+        open_time = max(0, _as_int(row.get("open_time"), 0))
+        end_ts = _as_int(entry.get("end_ts"), 0)
+        if end_ts <= 0:
+            end_ts = now + open_time
+            entry["end_ts"] = end_ts
+            changed = True
+        play_end_sec = max(0, end_ts - now)
+        sn = entry.get("crack_sn")
+        if not sn:
+            sn = _new_crack_sn(entry.get("owner_sn") or 1, idx)
+            entry["crack_sn"] = int(sn)
+            changed = True
+        name = entry.get("master_character_name")
+        if name is None:
+            name = ""
+            entry["master_character_name"] = name
+            changed = True
+        out.append({
+            "crack_sn": int(sn),
+            "crack_index": idx,
+            "play_end_sec": play_end_sec,
+            "master_character_name": str(name),
+            "add_member_count": remain,
+            "status_type": _as_int(entry.get("status_type"), 0),
+        })
+        keep.append(entry)
+    if len(keep) != len(state.get("open", [])):
+        state["open"] = keep
+        changed = True
+    return out, changed
 
 def _grant_crack_reward(udid: str, row: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     if not row:
@@ -299,107 +418,165 @@ def _grant_crack_reward(udid: str, row: Optional[Dict[str, Any]]) -> Dict[str, A
         return {"currency": db.get_currency(udid), "items": items}
     return {"currency": db.get_currency(udid), "items": items}
 
-def handle_crack_share_del(udid: str, crack_uid: Optional[str]) -> Dict[str, Any]:
+def handle_crack_share_del(udid: str, crack_ref: Optional[str]) -> Dict[str, Any]:
     st = _ensure_crack_state(udid)
+    uid = str(crack_ref) if crack_ref is not None else None
+    idx = _as_int(crack_ref, 0)
     with db.lock:
-        st["open"] = [c for c in st["open"] if c.get("uid") != crack_uid]
-        db._save()
-    return _ok_base()
+        filtered: List[Dict[str, Any]] = []
+        for entry in st.get("open", []):
+            if uid and str(entry.get("uid")) == uid:
+                continue
+            if idx > 0 and _as_int(entry.get("crack_index"), 0) == idx:
+                continue
+            filtered.append(entry)
+        removed = len(filtered) != len(st.get("open", []))
+        st["open"] = filtered
+        cracks_data, changed = _cracks_data(st)
+        if removed or changed:
+            db._save()
+    out = _ok_base()
+    out["cracks_data"] = cracks_data
+    return out
+
 
 def handle_crack_list(udid: str) -> Dict[str, Any]:
     st = _ensure_crack_state(udid)
     with db.lock:
-        _ = db.get_player(udid)     # keep player warm; not needed otherwise
-        my_open = list(st.get("open", []))
-    demo: List[Dict[str, Any]] = []
-    for i, idx in enumerate(sorted(cracks.by_index.keys())[:3]):
-        row = cracks.get(idx)
-        demo.append({
-            "uid": f"pub-{idx}-{i}",
-            "index": idx,
-            "name": row.get("name", ""),
-            "limit_player": int(row.get("limit_player", 0)),
-            "join_bone": int(row.get("join_bone", 0)),
-            "summon_gem": int(row.get("summon_gem", 0)),
-            "open_ts": 0,
-            "remain_sec": int(row.get("open_time", 0)),
-        })
+        cracks_data, changed = _cracks_data(st)
+        if changed:
+            db._save()
     out = _ok_base()
-    out.update({"crack_list": my_open + demo})
+    out["cracks_data"] = cracks_data
     return out
 
-def handle_crack_open(udid: str, index: int) -> Dict[str, Any]:
-    row = cracks.get(int(index)) or {}
-    off_idx = int(row.get("offering_index", 0))
-    off_cnt = int(row.get("offering_amount", 0))
-    if off_idx > 0 and off_cnt > 0:
-        _ = db.consume_item(udid, off_idx, off_cnt)
-    price = int(row.get("summon_gem", 0))
-    if price > 0:
-        _ = db.adjust_currency(udid, gem=-price)
 
+def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[str, Any]:
+    idx = _as_int(index, 0)
+    if idx <= 0:
+        idx = cracks.first_index()
+    row = cracks.get(idx) or {}
+    item_data = None
+    if not is_gem:
+        off_idx = _as_int(row.get("offering_index"), 0)
+        off_cnt = _as_int(row.get("offering_amount"), 0)
+        if off_idx > 0 and off_cnt > 0:
+            item_data = db.consume_item(udid, off_idx, off_cnt)
+    price = _as_int(row.get("summon_gem"), 0) if is_gem else 0
+    cur = db.adjust_currency(udid, gem=-price) if price > 0 else db.get_currency(udid)
+    now = int(time.time())
     with db.lock:
-        p = db.get_player(udid)
-        uid = _new_crack_uid(int(p.get("character_sn", 0) or 1), int(index))
-        entry = {
-            "uid": uid,
-            "index": int(index),
-            "name": row.get("name", ""),
-            "owner": int(p.get("character_sn", 0)),
-            "open_ts": int(time.time()),
-            "limit_player": int(row.get("limit_player", 0)),
-        }
         st = _ensure_crack_state(udid)
+        p = db.get_player(udid)
+        owner_sn = _as_int(p.get("character_sn"), 0) or 1
+        owner_name = (p.get("character_name") or "").strip()
+        limit = max(0, _as_int(row.get("limit_player"), 0))
+        open_time = max(0, _as_int(row.get("open_time"), 0))
+        crack_sn = _new_crack_sn(owner_sn, idx)
+        entry = {
+            "crack_sn": crack_sn,
+            "crack_index": idx,
+            "master_character_name": owner_name,
+            "status_type": 0,
+            "limit_player": limit,
+            "joined_count": 0,
+            "end_ts": now + open_time,
+            "owner_sn": owner_sn,
+            "uid": str(crack_sn),
+        }
+        st["open"] = [e for e in st["open"] if _as_int(e.get("crack_index"), 0) != idx]
         st["open"].append(entry)
-        db._save()
-
-    cur = db.get_currency(udid)
+        cracks_data, changed = _cracks_data(st)
+        if changed or True:
+            db._save()
     out = _ok_base()
     out.update({
-        "crack_uid": entry["uid"],
-        "index": int(index),
         "remain_gem": int(cur.get("gem", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-        "open_data": entry,
+        "item_data": item_data if item_data else _empty_itemdata(),
+        "cracks_data": cracks_data,
     })
     return out
 
-def handle_crack_join(udid: str, index: int = 0, crack_uid: Optional[str] = None) -> Dict[str, Any]:
-    row = cracks.get(int(index) if index else cracks.first_index()) or {}
-    cost = int(row.get("join_bone", 0))
-    if cost > 0:
-        _ = db.adjust_currency(udid, bone=-cost)
-    st = _ensure_crack_state(udid)
+
+def handle_crack_join(udid: str, index: int = 0) -> Dict[str, Any]:
+    idx = _as_int(index, 0)
+    if idx <= 0:
+        idx = cracks.first_index()
+    row = cracks.get(idx) or {}
+    cost = _as_int(row.get("join_bone"), 0)
+    cur = db.adjust_currency(udid, bone=-cost) if cost > 0 else db.get_currency(udid)
     with db.lock:
-        st["joined"].append({"uid": crack_uid or f"join-{int(index)}", "index": int(index)})
-        db._save()
-    cur = db.get_currency(udid)
+        st = _ensure_crack_state(udid)
+        updated = False
+        for entry in st.get("open", []):
+            if _as_int(entry.get("crack_index"), 0) != idx:
+                continue
+            entry["joined_count"] = max(0, _as_int(entry.get("joined_count"), 0)) + 1
+            limit = max(0, _as_int(entry.get("limit_player"), 0))
+            if limit > 0 and entry["joined_count"] > limit:
+                entry["joined_count"] = limit
+            if _as_int(entry.get("status_type"), 0) == 0:
+                entry["status_type"] = 1
+            updated = True
+            break
+        cracks_data, changed = _cracks_data(st)
+        if updated or changed:
+            db._save()
     out = _ok_base()
-    out.update({"remain_bone": int(cur.get("bone", 0)), "index": int(index)})
+    out.update({
+        "remain_bone": int(cur.get("bone", 0)),
+        "cracks_data": cracks_data,
+    })
     return out
 
-def handle_create_crack(udid: str, index: int) -> Dict[str, Any]:
-    return handle_crack_open(udid, int(index))
 
-def handle_fail_crack(udid: str, crack_uid: Optional[str] = None) -> Dict[str, Any]:
+def handle_create_crack(udid: str, index: int) -> Dict[str, Any]:
+    return handle_crack_open(udid, int(index), is_gem=False)
+
+
+def handle_fail_crack(udid: str, crack_ref: Optional[str] = None) -> Dict[str, Any]:
     st = _ensure_crack_state(udid)
+    uid = str(crack_ref) if crack_ref is not None else None
+    idx = _as_int(crack_ref, 0)
     with db.lock:
-        st["open"] = [c for c in st["open"] if c.get("uid") != crack_uid]
-        db._save()
+        filtered: List[Dict[str, Any]] = []
+        for entry in st.get("open", []):
+            if uid and str(entry.get("uid")) == uid:
+                continue
+            if idx > 0 and _as_int(entry.get("crack_index"), 0) == idx:
+                continue
+            filtered.append(entry)
+        if len(filtered) != len(st.get("open", [])):
+            st["open"] = filtered
+            db._save()
     return _ok_base()
 
-def handle_success_crack(udid: str, crack_uid: Optional[str] = None) -> Dict[str, Any]:
+
+def handle_success_crack(udid: str, crack_ref: Optional[str] = None) -> Dict[str, Any]:
+    uid = str(crack_ref) if crack_ref is not None else None
+    idx_hint = _as_int(crack_ref, 0)
     row = None
-    st = _ensure_crack_state(udid)
     with db.lock:
-        idx = 0
-        for c in list(st.get("open", [])):
-            if c.get("uid") == crack_uid:
-                idx = int(c.get("index", 0))
-                st["open"].remove(c)
+        st = _ensure_crack_state(udid)
+        target_idx = 0
+        for entry in list(st.get("open", [])):
+            entry_idx = _as_int(entry.get("crack_index"), 0)
+            entry_uid = str(entry.get("uid")) if entry.get("uid") is not None else None
+            if uid and entry_uid == uid:
+                target_idx = entry_idx
+            elif idx_hint and entry_idx == idx_hint:
+                target_idx = entry_idx
+            if target_idx:
+                st["open"].remove(entry)
+                row = cracks.get(target_idx)
+                db._save()
                 break
-        db._save()
-        row = cracks.get(idx) if idx else None
+        else:
+            if st.get("open"):
+                entry = st["open"].pop(0)
+                target_idx = _as_int(entry.get("crack_index"), 0)
+                row = cracks.get(target_idx)
+                db._save()
 
     reward = _grant_crack_reward(udid, row)
     cur = reward["currency"]
