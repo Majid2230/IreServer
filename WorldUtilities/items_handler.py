@@ -7,13 +7,15 @@ import os
 import csv
 import random
 
+
 from player_db import (
     db,
     inventory_slot_apply,
     inventory_slot_normalize,
     inventory_default_slot_count,
     _item_stack_limit,
-)
+
+from player_db import db, inventory_slot_apply, inventory_slot_normalize, inventory_default_slot_count
 
 # --------------------------------------------------------------------------------------
 # Paths / CSVs
