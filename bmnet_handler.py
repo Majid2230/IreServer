@@ -700,15 +700,32 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
 
     # ===== CRACK =====
     if pid_in == 82001 and 'handle_crack_share_del' in globals():
-        return handle_crack_share_del(udid, inner_in.get("crack_uid") or inner_in.get("share_uid"))
+        crack_ref = inner_in.get("crack_index")
+        if crack_ref is None:
+            crack_ref = inner_in.get("crack_uid") or inner_in.get("share_uid")
+        return handle_crack_share_del(udid, crack_ref)
     if pid_in == 82003 and 'handle_crack_list' in globals():
         return handle_crack_list(udid)
     if pid_in == 82005 and 'handle_crack_open' in globals():
-        return handle_crack_open(udid, int(inner_in.get("index", 0)))
+        idx = inner_in.get("crack_index")
+        if idx is None:
+            idx = inner_in.get("index", 0)
+        raw_is_gem = inner_in.get("is_gem", False)
+        if isinstance(raw_is_gem, str):
+            is_gem = raw_is_gem.strip().lower() in ("1", "true", "yes", "on")
+        else:
+            is_gem = bool(raw_is_gem)
+        return handle_crack_open(udid, int(idx or 0), is_gem=is_gem)
     if pid_in == 82007 and 'handle_crack_join' in globals():
-        return handle_crack_join(udid, index=int(inner_in.get("index", 0)), crack_uid=inner_in.get("crack_uid"))
+        idx = inner_in.get("crack_index")
+        if idx is None:
+            idx = inner_in.get("index", 0)
+        return handle_crack_join(udid, index=int(idx or 0))
     if pid_in == 82009 and 'handle_create_crack' in globals():
-        return handle_create_crack(udid, int(inner_in.get("index", 0)))
+        idx = inner_in.get("crack_index")
+        if idx is None:
+            idx = inner_in.get("index", 0)
+        return handle_create_crack(udid, int(idx or 0))
     if pid_in == 82013 and 'handle_fail_crack' in globals():
         return handle_fail_crack(udid, crack_uid=inner_in.get("crack_uid"))
     if pid_in == 82015 and 'handle_success_crack' in globals():
