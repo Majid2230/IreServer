@@ -1,9 +1,12 @@
+using System;
 using UnityEngine;
 
 namespace Ire
 {
-    public class SystemData_Dungeon : ScriptableObject
+    [Serializable]
+    public class SystemData_Dungeon : SystemData_Base
     {
+        [SerializeField]
         public SDataDungeon[] data;
     }
 }
