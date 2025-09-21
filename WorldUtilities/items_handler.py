@@ -1,3 +1,6 @@
+
+from .item_handler import *  # noqa: F401,F403
+
 # items_handler.py - Items / crafting / sockets / upgrade / collections / presets handlers
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
