@@ -1,0 +1,8 @@
+# Unity-generated AssetBundles for dungeon bundle development
+DaungenFiles/SystemData_Dungeon/Assets/AssetBundles/
+DaungenFiles/Dungeon.10birds/*.10birds
+DaungenFiles/Dungeon.10birds/*.manifest
+
+# Locally staged patch payloads
+patch/**/*.10birds
+patch/**/*.manifest

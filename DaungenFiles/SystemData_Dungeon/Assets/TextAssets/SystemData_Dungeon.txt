@@ -1,0 +1,10 @@
+Index,Name,Tab,OpenGem,WaitingTimeForFreePlay,EXP,Gold,QuestIndex,TitleImage
+215001,던전-이명(耳鳴)의 초대1,1,50,3600,250,660,"215001","Dungeon_UnderCliff_01_A"
+215002,던전-이명(耳鳴)의 초대2,1,50,3600,250,660,"215002","Dungeon_UnderCliff_02_B"
+215003,던전-이명(耳鳴)의 초대3,1,50,3600,250,660,"215003","Dungeon_UnderCliff_03_Morgan_C"
+215011,던전-복사(服事)의 벽감(壁龕)1,2,50,3600,250,660,"215011","Dungeon_UnderCliff_04_D"
+215012,던전-복사(服事)의 벽감(壁龕)2,2,50,3600,250,660,"215012","Dungeon_UnderCliff_05_E"
+215013,던전-복사(服事)의 벽감(壁龕)3,2,50,3600,250,660,"215013","Dungeon_UnderCliff_06_Samurai_F"
+215021,던전-개심(開心)의 길1,3,50,3600,250,660,"215021","Dungeon_UnderCliff_07_G"
+215022,던전-개심(開心)의 길2,3,50,3600,250,660,"215022","Dungeon_UnderCliff_07_H"
+215023,던전-개심(開心)의 길3,3,50,3600,250,660,"215023","Dungeon_UnderCliff_07_Rector_I"
