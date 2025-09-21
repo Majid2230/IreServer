@@ -1,18 +1,26 @@
 # admin_handler.py — Standalone or blueprint Admin UI (no f-strings in templates)
 from __future__ import annotations
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, Iterable, List, Optional, Tuple
 import time
 
 from flask import Blueprint, request, redirect, url_for, render_template_string, Flask
 
-from player_db import db              # JSON DB with RLock and atomic save
-from QuestsHandlers.quests_handler import quests     # CSV-backed quest catalog
+from player_db import (
+    db,  # JSON DB with RLock and atomic save
+    inventory_default_slot_count,
+    inventory_slot_normalize,
+)
+from QuestsHandlers.quests_handler import (
+    quests,  # CSV-backed quest catalog
+    handle_get_my_quest_list,
+)
 
 __all__ = [
     # Blueprint UI
     "adminui", "attach_admin_ui",
     # JSON helpers used by ire_server.py
-    "admin_player_snapshot", "admin_set_quest_flag", "admin_set_active_quest",
+    "admin_player_snapshot", "admin_set_quest_flag", "admin_set_quest_flag_bulk",
+    "admin_set_active_quest",
     "admin_clear_active_quest", "admin_set_tutorial", "admin_set_currency",
     "admin_adjust_currency", "admin_add_item", "admin_remove_item",
     "admin_set_name_and_weapon", "admin_repair_quest_keys",
@@ -67,6 +75,7 @@ def _snap_player(udid: str) -> Dict[str, Any]:
     p = db.get_player(udid)
     q = _normalize_quests(p)
     cur = p.get("currency", {})
+    slot_cap = inventory_slot_normalize(p.get("inven_index", inventory_default_slot_count()))
     # Expand a compact view for UI
     return {
         "udid": p.get("udid", udid),
@@ -82,12 +91,15 @@ def _snap_player(udid: str) -> Dict[str, Any]:
         },
         "tutorial": p.get("tutorial", {}),
         "inventory": list(p.get("inventory") or []),
+        "inventory_slots": int(slot_cap),
+        "next_inven_sn": int(p.get("next_inven_sn", 0) or 0),
     }
 
 def _snap_player_detailed(udid: str) -> Dict[str, Any]:
     """Richer snapshot for JSON admin API (used by /admin/snapshot)."""
     p = db.get_player(udid)
     q = _normalize_quests(p)
+    slot_cap = inventory_slot_normalize(p.get("inven_index", inventory_default_slot_count()))
     return {
         "udid": p.get("udid", udid),
         "character_sn": int(p.get("character_sn", 0)),
@@ -110,6 +122,8 @@ def _snap_player_detailed(udid: str) -> Dict[str, Any]:
         },
         "tutorial": dict(p.get("tutorial", {})),
         "inventory": list(p.get("inventory") or []),
+        "inventory_slots": int(slot_cap),
+        "next_inven_sn": int(p.get("next_inven_sn", 0) or 0),
     }
 
 def _parse_int_or_none(v: Optional[str]) -> Optional[int]:
@@ -119,6 +133,16 @@ def _parse_int_or_none(v: Optional[str]) -> Optional[int]:
         return int(v)
     except Exception:
         return None
+
+
+def _coerce_rank(rank_val, star_val) -> Optional[int]:
+    rank_i = _parse_int_or_none(rank_val)
+    if rank_i is not None:
+        return int(rank_i)
+    star_i = _parse_int_or_none(star_val)
+    if star_i is None:
+        return None
+    return _star_to_rank(int(star_i))
 
 def _pick_fix_index_level(qobj: Dict[str, Any]) -> Tuple[Optional[int], Optional[int]]:
     """Heuristic: prefer active quest; else choose the most recent from try_count."""
@@ -187,6 +211,133 @@ def _repair_zero_keys_in_place(q: Dict[str, Any]) -> bool:
 
     return changed
 
+
+def _parse_quest_key_token(token: str) -> Optional[Tuple[int, int]]:
+    raw = (token or "").strip()
+    if not raw:
+        return None
+    sep = ":"
+    if sep not in raw:
+        # Allow whitespace-separated "index level" entries
+        parts = raw.split()
+        if len(parts) == 2 and ":" not in parts[0]:
+            raw = f"{parts[0]}:{parts[1]}"
+    if sep not in raw:
+        # Try fallback separators commonly used in spreadsheets
+        for alt in ("/", "-", "|"):
+            if alt in raw:
+                raw = raw.replace(alt, sep, 1)
+                break
+    if sep not in raw:
+        # If it's just an index, default level to 1
+        if raw.isdigit():
+            raw = f"{raw}:1"
+        else:
+            return None
+    left, right = raw.split(sep, 1)
+    try:
+        idx = int(float(left.strip() or 0))
+        lv = int(float(right.strip() or 1))
+    except Exception:
+        return None
+    if idx <= 0:
+        return None
+    if lv <= 0:
+        lv = 1
+    return idx, lv
+
+
+def _parse_quest_key_list(text: Optional[str]) -> List[Tuple[int, int]]:
+    if not text:
+        return []
+    buf = str(text).replace("\r", " ")
+    for ch in ("\n", ",", ";"):
+        buf = buf.replace(ch, " ")
+    tokens = buf.split()
+    out: List[Tuple[int, int]] = []
+    for token in tokens:
+        parsed = _parse_quest_key_token(token)
+        if parsed:
+            out.append(parsed)
+    return out
+
+
+def _apply_quest_flag_inplace(q: Dict[str, Any], idx: int, lv: int, *,
+                              clear: bool,
+                              rank: Optional[int],
+                              tries: Optional[int],
+                              clears: Optional[int],
+                              fails: Optional[int]) -> bool:
+    key = f"{idx}:{lv}"
+    changed = False
+
+    if clear:
+        if not q["cleared_map"].get(key):
+            changed = True
+        q["cleared_map"][key] = True
+        if rank is not None:
+            if rank > 0:
+                br = q["best_rank"].setdefault(str(idx), {})
+                prev = int(br.get(str(lv), 0) or 0)
+                if prev == 0 or rank < prev or prev != rank:
+                    br[str(lv)] = int(rank)
+                    changed = True
+            else:
+                br = q["best_rank"].get(str(idx))
+                if isinstance(br, dict) and br.pop(str(lv), None) is not None:
+                    changed = True
+                    if not br:
+                        q["best_rank"].pop(str(idx), None)
+        if clears is not None:
+            prev = q["clear_count"].get(key)
+            val = int(clears)
+            if prev != val:
+                q["clear_count"][key] = val
+                changed = True
+    else:
+        if q["cleared_map"].pop(key, None) is not None:
+            changed = True
+        br = q["best_rank"].get(str(idx))
+        if isinstance(br, dict) and str(lv) in br:
+            del br[str(lv)]
+            changed = True
+            if not br:
+                q["best_rank"].pop(str(idx), None)
+        if q["clear_count"].pop(key, None) is not None:
+            changed = True
+
+    if tries is not None:
+        val = int(tries)
+        prev = q["try_count"].get(key)
+        if prev != val:
+            q["try_count"][key] = val
+            changed = True
+
+    if fails is not None:
+        val = int(fails)
+        prev = q["fail_count"].get(key)
+        if prev != val:
+            q["fail_count"][key] = val
+            changed = True
+
+    return changed
+
+
+def _quests_payload(udid: str, snapshot: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if snapshot is None:
+        quests_block = _snap_player_detailed(udid)["quests"]
+    else:
+        quests_block = dict(snapshot.get("quests", {}))
+    try:
+        quest_resp = handle_get_my_quest_list(udid)
+    except Exception:
+        quest_resp = {}
+    return {
+        "quests": quests_block,
+        "quest_info": list(quest_resp.get("quest_info", [])),
+        "quest_list": list(quest_resp.get("quest_list", [])),
+    }
+
 # --------------------------- page templates (no {% extends %}) ---------------------------
 _TPL_DASH = """
 <!doctype html>
@@ -244,7 +395,8 @@ _TPL_PLAYER = """
     .card{border:1px solid #ddd;border-radius:10px;padding:14px;min-width:360px;flex:1}
     h2{margin:0 0 10px 0;font-size:18px}
     label{display:block;margin:6px 0 2px 0}
-    input[type=text],input[type=number],select{width:100%;padding:6px;border:1px solid #ccc;border-radius:6px}
+    input[type=text],input[type=number],select,textarea{width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;font-family:inherit}
+    textarea{min-height:80px;resize:vertical}
     table{border-collapse:collapse;width:100%;margin-top:8px}
     th,td{border:1px solid #eee;padding:6px;text-align:left;font-size:13px}
     .btn{padding:7px 10px;border:1px solid #888;border-radius:6px;background:#fafafa;cursor:pointer}
@@ -392,6 +544,40 @@ _TPL_PLAYER = """
       </div>
       <div class="mt"><button class="btn" type="submit">Apply Manual Flag</button></div>
     </form>
+
+    <hr class="mt"/>
+
+    <h2>Quests — Bulk update</h2>
+    <form method="post" action="{{ url_for('adminui.quest_flag_bulk') }}">
+      <input type="hidden" name="udid" value="{{ snap.udid }}"/>
+      <label>Quest Keys<span class="note">(index:level separated by commas, spaces, or newlines)</span></label>
+      <textarea name="quest_keys" placeholder="20000:1 20000:2"></textarea>
+      <div class="grid">
+        <div>
+          <label>Clear?</label>
+          <select name="clear">
+            <option value="1">Yes</option>
+            <option value="0">No (remove)</option>
+          </select>
+        </div>
+        <div>
+          <label>Rank<span class="note">(client byte; blank keeps current)</span></label>
+          <select name="rank">
+            <option value="">(leave)</option>
+            <option value="2">2 (≈3★)</option>
+            <option value="3">3 (≈2★)</option>
+            <option value="4">4 (≈1★)</option>
+            <option value="0">0</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid">
+        <div><label>Tries</label><input type="number" name="tries" value=""/></div>
+        <div><label>Clears</label><input type="number" name="clears" value=""/></div>
+        <div><label>Fails</label><input type="number" name="fails" value=""/></div>
+      </div>
+      <div class="mt"><button class="btn" type="submit">Apply to All</button></div>
+    </form>
   </div>
 
   <div class="card">
@@ -436,6 +622,8 @@ _TPL_PLAYER = """
       <select name="equipped"><option value="0">No</option><option value="1">Yes</option></select>
       <div class="mt"><button class="btn btn-primary" type="submit">Add Item</button></div>
     </form>
+
+    <div class="muted mt">Slots: {{ snap.inventory_slots }} &nbsp;•&nbsp; Next SN: {{ snap.next_inven_sn }}</div>
 
     <table>
       <thead><tr><th>SN</th><th>Index</th><th>Count</th><th>State</th><th></th></tr></thead>
@@ -563,6 +751,49 @@ def quest_manual():
                              clears=request.form.get("clears"),
                              fails=request.form.get("fails"))
 
+
+@adminui.post("/quest/flag_bulk")
+def quest_flag_bulk():
+    udid = request.form.get("udid") or "no-udid"
+    keys = _parse_quest_key_list(request.form.get("quest_keys"))
+    if not keys:
+        return redirect(url_for("adminui.player_page", udid=udid, m="No quest keys parsed"))
+
+    clear_b = bool(int(request.form.get("clear", 1) or 1))
+    rank_i = _coerce_rank(request.form.get("rank"), request.form.get("star"))
+    tries_i = _parse_int_or_none(request.form.get("tries"))
+    clears_i = _parse_int_or_none(request.form.get("clears"))
+    fails_i = _parse_int_or_none(request.form.get("fails"))
+
+    if rank_i is not None and rank_i > 0 and not clear_b:
+        clear_b = True
+
+    updated = 0
+    with db.lock:
+        p = db.get_player(udid)
+        q = _normalize_quests(p)
+        for idx, lv in keys:
+            if _apply_quest_flag_inplace(
+                q,
+                int(idx),
+                int(lv),
+                clear=bool(clear_b),
+                rank=None if rank_i is None else int(rank_i),
+                tries=None if tries_i is None else int(tries_i),
+                clears=None if clears_i is None else int(clears_i),
+                fails=None if fails_i is None else int(fails_i),
+            ):
+                updated += 1
+        if updated:
+            db._save()
+
+    total = len(keys)
+    if updated:
+        msg = f"Bulk quest update applied to {updated}/{total}"
+    else:
+        msg = "No quest changes"
+    return redirect(url_for("adminui.player_page", udid=udid, m=msg))
+
 def _apply_quest_flag(udid: str, idx: int, lv: int, *, clear, rank, star, tries, clears, fails):
     """
     Persist quest progress in DB using the canonical fields the client/server use:
@@ -572,64 +803,34 @@ def _apply_quest_flag(udid: str, idx: int, lv: int, *, clear, rank, star, tries,
       - If rank > 0 but 'clear' is 0/False, we still mark it cleared to maintain consistency.
       - 'star' is accepted for backward compatibility and converted via _star_to_rank().
     """
-    # parse inputs
     clear_b = bool(int(clear or 1))
-    rank_i  = _parse_int_or_none(rank)
-    if rank_i is None:
-        # legacy path: fall back to stars if provided
-        star_i = _parse_int_or_none(star) or 0
-        rank_i = _star_to_rank(star_i)
-
+    rank_i = _coerce_rank(rank, star)
     tries_i = _parse_int_or_none(tries)
-    clears_i= _parse_int_or_none(clears)
+    clears_i = _parse_int_or_none(clears)
     fails_i = _parse_int_or_none(fails)
 
-    # if a positive rank is specified but clear flag is off, force clear=true for consistency
-    if rank_i and not clear_b:
+    if rank_i is not None and rank_i > 0 and not clear_b:
         clear_b = True
 
+    changed = False
     with db.lock:
         p = db.get_player(udid)
         q = _normalize_quests(p)
-        key = f"{idx}:{lv}"
+        changed = _apply_quest_flag_inplace(
+            q,
+            int(idx),
+            int(lv),
+            clear=bool(clear_b),
+            rank=None if rank_i is None else int(rank_i),
+            tries=None if tries_i is None else int(tries_i),
+            clears=None if clears_i is None else int(clears_i),
+            fails=None if fails_i is None else int(fails_i),
+        )
+        if changed:
+            db._save()
 
-        if clear_b:
-            q["cleared_map"][key] = True
-
-            br = q["best_rank"].setdefault(str(idx), {})
-            prev = int(br.get(str(lv), 0) or 0)
-            # write rank if provided and it's an improvement or previously empty
-            if rank_i is not None:
-                if rank_i == 0:
-                    # rank 0 implies no record / reset at this level
-                    if str(lv) in br:
-                        br.pop(str(lv), None)
-                else:
-                    if prev == 0 or rank_i < prev:
-                        br[str(lv)] = int(rank_i)
-            # clear counts bookkeeping
-            if clears_i is not None:
-                q["clear_count"][key] = int(clears_i)
-            else:
-                q["clear_count"][key] = int(q["clear_count"].get(key, 0))
-        else:
-            # clear=false means wipe clear + rank for this level
-            q["cleared_map"].pop(key, None)
-            br = q["best_rank"].get(str(idx))
-            if isinstance(br, dict):
-                br.pop(str(lv), None)
-                if not br:
-                    q["best_rank"].pop(str(idx), None)
-            q["clear_count"].pop(key, None)
-
-        if tries_i is not None:
-            q["try_count"][key] = int(tries_i)
-        if fails_i is not None:
-            q["fail_count"][key] = int(fails_i)
-
-        db._save()
-
-    return redirect(url_for("adminui.player_page", udid=udid, m="Quest flag saved"))
+    msg = "Quest flag saved" if changed else "No quest changes"
+    return redirect(url_for("adminui.player_page", udid=udid, m=msg))
 
 @adminui.post("/quest/active")
 def quest_active():
@@ -674,49 +875,153 @@ def tutorial_set():
 # --------------------------- JSON admin helpers (for ire_server.py) ---------------------------
 def admin_player_snapshot(udid: str) -> Dict[str, Any]:
     """Return a rich snapshot of the player (used by /admin/snapshot/<udid>)."""
-    return _snap_player_detailed(udid)
+    snap = _snap_player_detailed(udid)
+    quests_payload = _quests_payload(udid, snapshot=snap)
+    snap["quests"] = quests_payload["quests"]
+    snap["quest_info"] = quests_payload["quest_info"]
+    snap["quest_list"] = quests_payload["quest_list"]
+    return snap
 
 def admin_set_quest_flag(udid: str, index: int, level: int,
-                         clear: bool, star: int | None = None,
+                         clear: bool,
+                         star: int | None = None,
+                         rank: int | None = None,
                          tries: Optional[int] = None,
                          clears: Optional[int] = None,
                          fails: Optional[int] = None) -> Dict[str, Any]:
     """Programmatic version of the UI 'Apply Quest Flag' using modern fields."""
-    idx = int(index); lv = int(level)
-    rank = _star_to_rank(int(star or 0)) if star is not None else 0
-    clear_b = bool(clear or (rank > 0))
+    idx = int(index)
+    lv = int(level)
 
+    rank_val: Optional[int]
+    if rank is not None:
+        rank_val = int(rank)
+    elif star is not None:
+        rank_val = _star_to_rank(int(star))
+    else:
+        rank_val = None
+
+    if rank_val is not None:
+        if rank_val < 0:
+            rank_val = 0
+        elif rank_val > 255:
+            rank_val = 255
+
+    clear_b = bool(clear)
+    if rank_val is not None and rank_val > 0 and not clear_b:
+        clear_b = True
+
+    tries_i = None if tries is None else int(tries)
+    clears_i = None if clears is None else int(clears)
+    fails_i = None if fails is None else int(fails)
+
+    changed = False
     with db.lock:
         p = db.get_player(udid)
         q = _normalize_quests(p)
-        key = f"{idx}:{lv}"
+        changed = _apply_quest_flag_inplace(
+            q,
+            idx,
+            lv,
+            clear=bool(clear_b),
+            rank=rank_val,
+            tries=tries_i,
+            clears=clears_i,
+            fails=fails_i,
+        )
+        if changed:
+            db._save()
 
-        if clear_b:
-            q["cleared_map"][key] = True
-            if rank > 0:
-                br = q["best_rank"].setdefault(str(idx), {})
-                prev = int(br.get(str(lv), 0) or 0)
-                if prev == 0 or rank < prev:
-                    br[str(lv)] = int(rank)
-            if clears is not None:
-                q["clear_count"][key] = int(clears)
-        else:
-            q["cleared_map"].pop(key, None)
-            br = q["best_rank"].get(str(idx))
-            if isinstance(br, dict):
-                br.pop(str(lv), None)
-                if not br:
-                    q["best_rank"].pop(str(idx), None)
-            q["clear_count"].pop(key, None)
+    payload = _quests_payload(udid)
+    payload.update({
+        "ok": True,
+        "updated": 1 if changed else 0,
+        "index": idx,
+        "level": lv,
+        "clear": bool(clear_b),
+    })
+    return payload
 
-        if tries is not None:
-            q["try_count"][key] = int(tries)
-        if fails is not None:
-            q["fail_count"][key] = int(fails)
 
-        db._save()
+def admin_set_quest_flag_bulk(udid: str, quests: Iterable[Tuple[int, int]],
+                              clear: bool,
+                              star: int | None = None,
+                              rank: int | None = None,
+                              tries: Optional[int] = None,
+                              clears: Optional[int] = None,
+                              fails: Optional[int] = None) -> Dict[str, Any]:
+    pairs: List[Tuple[int, int]] = []
+    for idx, lv in quests:
+        try:
+            i = int(idx)
+            l = int(lv)
+        except Exception:
+            continue
+        if i <= 0:
+            continue
+        if l <= 0:
+            l = 1
+        pairs.append((i, l))
 
-    return {"ok": True, "quests": _snap_player_detailed(udid)["quests"]}
+    if not pairs:
+        payload = _quests_payload(udid)
+        payload.update({
+            "ok": False,
+            "error": "No valid quests provided",
+            "updated": 0,
+            "requested": 0,
+        })
+        return payload
+
+    rank_val: Optional[int]
+    if rank is not None:
+        rank_val = int(rank)
+    elif star is not None:
+        rank_val = _star_to_rank(int(star))
+    else:
+        rank_val = None
+
+    if rank_val is not None:
+        if rank_val < 0:
+            rank_val = 0
+        elif rank_val > 255:
+            rank_val = 255
+
+    clear_b = bool(clear)
+    if rank_val is not None and rank_val > 0 and not clear_b:
+        clear_b = True
+
+    tries_i = None if tries is None else int(tries)
+    clears_i = None if clears is None else int(clears)
+    fails_i = None if fails is None else int(fails)
+
+    updated = 0
+    with db.lock:
+        p = db.get_player(udid)
+        q = _normalize_quests(p)
+        for idx, lv in pairs:
+            if _apply_quest_flag_inplace(
+                q,
+                idx,
+                lv,
+                clear=bool(clear_b),
+                rank=rank_val,
+                tries=tries_i,
+                clears=clears_i,
+                fails=fails_i,
+            ):
+                updated += 1
+        if updated:
+            db._save()
+
+    payload = _quests_payload(udid)
+    payload.update({
+        "ok": True,
+        "requested": len(pairs),
+        "updated": updated,
+        "clear": bool(clear_b),
+    })
+    return payload
 
 def admin_set_active_quest(udid: str, index: int, level: int) -> Dict[str, Any]:
     with db.lock:
