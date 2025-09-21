@@ -520,20 +520,25 @@ class PlayerDB:
             tut = p["tutorial"]
             changed = True
         else:
-            if not bool(tut.get("skipped", False)):
-                changed = True
-            if not bool(tut.get("completed", False)):
-                changed = True
             try:
                 idx_val = int(tut.get("index", 0) or 0)
             except Exception:
                 idx_val = 0
                 changed = True
-            tut["skipped"] = True
-            tut["completed"] = True
-            if idx_val != 0:
+            idx_val = max(0, idx_val)
+            if tut.get("skipped") is not True:
+                tut["skipped"] = True
                 changed = True
-            tut["index"] = 0
+            if tut.get("completed") is not True:
+                tut["completed"] = True
+                changed = True
+            try:
+                current_idx = int(tut.get("index", idx_val) or 0)
+            except Exception:
+                current_idx = 0
+            if current_idx != idx_val:
+                tut["index"] = idx_val
+                changed = True
 
         # ===== Quests block: create/migrate/repair =====
         q = p.get("quests")

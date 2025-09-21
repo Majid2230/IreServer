@@ -1,3 +1,5 @@
+
+from .item_handler import *  # noqa: F401,F403
 from .item_handler import *  # noqa: F401,F403
 
 # items_handler.py - Items / crafting / sockets / upgrade / collections / presets handlers
