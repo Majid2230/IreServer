@@ -14,8 +14,7 @@ from player_db import (
     inventory_slot_normalize,
     inventory_default_slot_count,
     _item_stack_limit,
-
-from player_db import db, inventory_slot_apply, inventory_slot_normalize, inventory_default_slot_count
+)
 
 # --------------------------------------------------------------------------------------
 # Paths / CSVs
@@ -35,6 +34,217 @@ RECIPE_CSV_CANDIDATES = (
 )
 
 _RNG = random.SystemRandom()
+
+# SkillType enum subset (BMNet.SkillType values)
+_SKILL_TYPE_IDS = {
+    "AddMaxHP": 0,
+    "AddMaxST": 1,
+    "AddRecoveryST": 2,
+    "DecSpendST": 3,
+    "AddAttackPower": 4,
+    "AddDefensePower": 5,
+    "AddCriticalRate": 6,
+    "AddFirePower": 7,
+    "AddWindPower": 8,
+    "AddElectronicPower": 9,
+    "AddDarknessPower": 10,
+    "AddFireResist": 11,
+    "AddWindResist": 12,
+    "AddElectronicResist": 13,
+    "AddDarknessResist": 14,
+    "AddGroggyPower": 15,
+    "AddStunPower": 16,
+    "AddWeakPower": 17,
+    "AddPoisonPower": 18,
+    "AddExplosionPower": 19,
+    "AddStunImmune": 20,
+    "AddWeakImmune": 21,
+    "AddPoisonImmune": 22,
+    "AddExplosionImmune": 23,
+    "UpgradeEvade": 24,
+    "AddGuardLevel": 25,
+    "AddRewardExp": 26,
+    "AddRewardGold": 27,
+    "AddRewardItem": 28,
+    "AddRewardTooth": 29,
+    "AutoRecovery": 30,
+    "Berserker": 31,
+    "AddMoveSpeed": 32,
+    "DecSpecialAttackCoolTime": 33,
+    "AddShootableAttackPower": 34,
+    "AddEvadeDistance": 35,
+    "Pickup": 36,
+    "AddForce": 37,
+    "AddStability": 38,
+    "AddRecoveryHP": 39,
+}
+
+def _skill_ids(*names: str) -> tuple[int, ...]:
+    return tuple(_SKILL_TYPE_IDS[n] for n in names if n in _SKILL_TYPE_IDS)
+
+
+_WEAPON_SKILL_POOL = _skill_ids(
+    "AddAttackPower",
+    "AddCriticalRate",
+    "AddMoveSpeed",
+    "AddGroggyPower",
+    "AddPoisonPower",
+    "AddExplosionPower",
+    "AddForce",
+    "AddShootableAttackPower",
+)
+
+_WEAPON_SPECIAL_POOL = _skill_ids(
+    "AddAttackPower",
+    "AddCriticalRate",
+    "AddStunPower",
+    "AddWeakPower",
+    "AddMoveSpeed",
+    "AddGroggyPower",
+    "AddForce",
+    "AddEvadeDistance",
+)
+
+_WEAPON_FALSEGOD_POOL = _skill_ids(
+    "AddAttackPower",
+    "AddCriticalRate",
+    "AddMoveSpeed",
+    "AddStunPower",
+    "AddWeakPower",
+    "AddGroggyPower",
+    "AddPoisonPower",
+    "AddExplosionPower",
+    "Berserker",
+)
+
+_ARMOR_DEFENSE_POOL = _skill_ids(
+    "AddMaxHP",
+    "AddDefensePower",
+    "AddStability",
+    "AddRecoveryHP",
+    "AddFireResist",
+    "AddWindResist",
+    "AddElectronicResist",
+    "AddDarknessResist",
+    "AddStunImmune",
+    "AddWeakImmune",
+    "AddPoisonImmune",
+    "AddExplosionImmune",
+)
+
+_ARMOR_ADVANCED_POOL = _skill_ids(
+    "AddMaxHP",
+    "AddDefensePower",
+    "AddStability",
+    "AddRecoveryHP",
+    "AddGroggyPower",
+    "AddMoveSpeed",
+    "AddFireResist",
+    "AddWindResist",
+    "AddElectronicResist",
+    "AddDarknessResist",
+)
+
+_ARMOR_RESIST_POOL = _skill_ids(
+    "AddMaxHP",
+    "AddDefensePower",
+    "AddFireResist",
+    "AddWindResist",
+    "AddElectronicResist",
+    "AddDarknessResist",
+    "AddStunImmune",
+    "AddWeakImmune",
+    "AddPoisonImmune",
+    "AddExplosionImmune",
+    "AddRecoveryHP",
+    "AddStability",
+)
+
+_ACCESSORY_OFFENSE_POOL = _skill_ids(
+    "AddAttackPower",
+    "AddCriticalRate",
+    "AddMoveSpeed",
+    "AddRewardExp",
+    "AddRewardGold",
+    "AddRewardItem",
+    "AddRewardTooth",
+    "AddForce",
+    "Berserker",
+)
+
+_ACCESSORY_DEFENSE_POOL = _skill_ids(
+    "AddMaxHP",
+    "AddDefensePower",
+    "AddFireResist",
+    "AddWindResist",
+    "AddElectronicResist",
+    "AddDarknessResist",
+    "AddStunImmune",
+    "AddWeakImmune",
+    "AddPoisonImmune",
+    "AddExplosionImmune",
+    "AutoRecovery",
+    "AddRecoveryHP",
+    "AddStability",
+)
+
+_ACCESSORY_UTILITY_POOL = _skill_ids(
+    "AddRewardExp",
+    "AddRewardGold",
+    "AddRewardItem",
+    "AddRewardTooth",
+    "AddMoveSpeed",
+    "AddEvadeDistance",
+    "Pickup",
+    "AutoRecovery",
+    "AddRecoveryHP",
+    "DecSpendST",
+    "AddRecoveryST",
+)
+
+_GENERIC_SKILL_POOL = _skill_ids(
+    "AddAttackPower",
+    "AddDefensePower",
+    "AddMaxHP",
+    "AddMoveSpeed",
+    "AddRewardExp",
+    "AddRewardGold",
+    "AddStability",
+    "AddRecoveryHP",
+)
+
+
+def _skill_pool_for_info(info: Optional[Dict[str, Any]]) -> tuple[int, ...]:
+    if not info:
+        return _GENERIC_SKILL_POOL
+    category = (info.get("Category") or "").strip().lower()
+    group = (info.get("Group") or "").strip().lower()
+    random_idx = int(info.get("RandomSkillIndex", 0) or 0)
+    prefix = random_idx // 10 if random_idx else 0
+
+    if prefix >= 20740 or "falsegod" in group:
+        return _WEAPON_FALSEGOD_POOL if category == "weapon" else _ARMOR_ADVANCED_POOL
+
+    if category == "weapon":
+        if "rifthound" in group or "shade" in group or prefix in {20570, 20580, 20590}:
+            return _WEAPON_SPECIAL_POOL
+        return _WEAPON_SKILL_POOL
+
+    if category == "armor":
+        if "resist" in group:
+            return _ARMOR_RESIST_POOL
+        if "shadow" in group or "gatekeeper" in group or prefix in {20520, 20530, 20540, 20550}:
+            return _ARMOR_ADVANCED_POOL
+        return _ARMOR_DEFENSE_POOL
+
+    if category == "accessory":
+        if "ring" in group:
+            return _ACCESSORY_OFFENSE_POOL
+        if "necklace" in group:
+            return _ACCESSORY_DEFENSE_POOL
+        return _ACCESSORY_UTILITY_POOL
+
+    return _GENERIC_SKILL_POOL
 
 _ITEMTYPE_MTIME = 0.0
 _ITEMTYPE_CACHE: Dict[int, int] = {}
@@ -273,6 +483,10 @@ def _load_item_master() -> None:
                     max_skill = int(float(row.get("MaxSkillCount", "0") or 0))
                 except Exception:
                     max_skill = 0
+                try:
+                    random_skill_index = int(float(row.get("RandomSkillIndex", "0") or 0))
+                except Exception:
+                    random_skill_index = 0
                 bonus = _ITEM_BONUS.get(idx, {})
                 try:
                     min_shard = int(float(row.get("MinShardSlot", "0") or 0))
@@ -300,6 +514,7 @@ def _load_item_master() -> None:
                     "ReforgingSkillPrice": reforging_price,
                     "MinSkillCount": max(0, min_skill),
                     "MaxSkillCount": max(0, max_skill),
+                    "RandomSkillIndex": max(0, random_skill_index),
                     "MinShardSlot": max(0, min_shard),
                     "MaxShardSlot": max(0, max_shard),
                     "LimitShardSlot": max(0, limit_shard),
@@ -625,12 +840,49 @@ def _rng_like(n: int) -> int:
     return n
 
 def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[str, int]]:
-    rolls: List[Dict[str, int]] = []
+    info = _item_master(item_index) or {}
+    pool = [int(v) for v in _skill_pool_for_info(info)]
+    if not pool:
+        pool = [int(v) for v in _GENERIC_SKILL_POOL]
+    if not pool:
+        pool = [0]
+
+    try:
+        grade = int(info.get("Grade", 0) or 0)
+    except Exception:
+        grade = 0
+    try:
+        random_idx = int(info.get("RandomSkillIndex", 0) or 0)
+    except Exception:
+        random_idx = 0
+
+    if random_idx >= 20740 or grade >= 30:
+        min_point, max_point = 4, 5
+    elif random_idx >= 20600 or grade >= 25:
+        min_point, max_point = 3, 5
+    elif random_idx >= 20500 or grade >= 20:
+        min_point, max_point = 3, 4
+    elif grade >= 10:
+        min_point, max_point = 2, 3
+    elif grade >= 5:
+        min_point, max_point = 1, 3
+    else:
+        min_point, max_point = 1, 2
+
+    min_point = max(1, min_point)
+    max_point = max(min_point, min(5, max_point))
+
     use_count = max(1, int(count))
-    for _ in range(use_count):
-        skill_index = 1000 + _RNG.randrange(500)
-        skill_point = 1 + _RNG.randrange(5)
-        rolls.append({"skill_index": int(skill_index), "skill_point": int(skill_point)})
+    unique_target = min(len(pool), use_count)
+    available = list(pool)
+    rolls: List[Dict[str, int]] = []
+    for idx in range(use_count):
+        if idx < unique_target and available:
+            choice = available.pop(_RNG.randrange(len(available)))
+        else:
+            choice = pool[_RNG.randrange(len(pool))]
+        point = _RNG.randint(min_point, max_point)
+        rolls.append({"skill_index": int(choice), "skill_point": int(point)})
     return rolls
 
 # --------------------------------------------------------------------------------------
