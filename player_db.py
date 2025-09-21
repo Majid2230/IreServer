@@ -1,7 +1,7 @@
 # player_db.py
 # Minimal persistent player DB (JSON on disk) for IRE server.
 
-import os, json, time, threading, csv
+import os, json, time, threading, csv, zipfile, io
 from typing import Dict, Any, Iterable, Optional
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -22,8 +22,25 @@ _ITEM_STACK_MTIME: float = 0.0
 _ITEM_STACK_SOURCE: str = ""
 
 
+def _inventory_slot_table_candidates():
+    base = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
+    return (
+        os.path.join(SCRIPT_DIR, "inventorydata", "SystemData_InventorySlot.txt"),
+        os.path.join(base, "SystemData_InventorySlot.txt"),
+        os.path.join(SCRIPT_DIR, "SystemData_InventorySlot.txt"),
+        os.path.join(base, "SystemData_InventorySlot.csv"),
+        os.path.join(SCRIPT_DIR, "SystemData_Inventory.zip"),
+        os.path.join(base, "SystemData_Inventory.zip"),
+    )
+
+
+_INVENTORY_SLOT_CACHE: list[Dict[str, int]] = []
+_INVENTORY_SLOT_MTIME: float = 0.0
+_INVENTORY_SLOT_SOURCE: str = ""
+
+
 def _ensure_stack_cache():
-    global _ITEM_STACK_CACHE, _ITEM_STACK_MTIME, _ITEM_STACK_SOURCE
+    global _ITEM_STACK_CACHE, _ITEM_STACK_MTIME, _ITEM_STACK_SOURCE, _ITEM_CATEGORY_CACHE
     path = None
     for cand in _item_table_candidates():
         if os.path.isfile(cand):
@@ -31,6 +48,7 @@ def _ensure_stack_cache():
             break
     if not path:
         _ITEM_STACK_CACHE = {}
+        _ITEM_CATEGORY_CACHE = {}
         _ITEM_STACK_MTIME = 0.0
         _ITEM_STACK_SOURCE = ""
         return
@@ -38,6 +56,7 @@ def _ensure_stack_cache():
         mtime = os.path.getmtime(path)
     except Exception:
         _ITEM_STACK_CACHE = {}
+        _ITEM_CATEGORY_CACHE = {}
         _ITEM_STACK_MTIME = 0.0
         _ITEM_STACK_SOURCE = ""
         return
@@ -91,14 +110,173 @@ def _item_is_unique_equipment(item_index: int) -> bool:
     category = (_item_category(item_index) or "").strip().lower()
     return category in {"weapon", "armor", "accessory"}
 
+
+def _parse_inventory_slot_csv(text: str) -> list[Dict[str, int]]:
+    if not text:
+        return []
+    stream = io.StringIO(text)
+    try:
+        reader = csv.DictReader(stream)
+    except Exception:
+        return []
+    if not reader.fieldnames:
+        return []
+    headers = [h.strip().lower() for h in reader.fieldnames if h]
+
+    def pick(*names: str) -> Optional[str]:
+        for name in names:
+            if name and name.lower() in headers:
+                return reader.fieldnames[headers.index(name.lower())]
+        return None
+
+    num_field = pick("num", "index", "tier", "level")
+    slot_field = pick("slotcount", "slot_count", "slots", "count")
+    gold_field = pick("goldprice", "gold_price", "gold", "costgold", "price_gold")
+    gem_field = pick("gemprice", "gem_price", "gem", "costgem", "price_gem")
+
+    if slot_field is None:
+        return []
+
+    out: list[Dict[str, int]] = []
+    for row in reader:
+        try:
+            num = int(float(row.get(num_field, len(out)) or len(out))) if num_field else len(out)
+        except Exception:
+            num = len(out)
+        try:
+            slot_count = int(float(row.get(slot_field, 0) or 0))
+        except Exception:
+            continue
+        try:
+            gold_price = int(float(row.get(gold_field, 0) or 0)) if gold_field else 0
+        except Exception:
+            gold_price = 0
+        try:
+            gem_price = int(float(row.get(gem_field, 0) or 0)) if gem_field else 0
+        except Exception:
+            gem_price = 0
+        if slot_count <= 0:
+            continue
+        out.append({
+            "num": int(num),
+            "slot_count": int(slot_count),
+            "gold_price": max(0, int(gold_price)),
+            "gem_price": max(0, int(gem_price)),
+        })
+    out.sort(key=lambda e: (e["slot_count"], e["num"]))
+    return out
+
+
+def _ensure_inventory_slot_cache():
+    global _INVENTORY_SLOT_CACHE, _INVENTORY_SLOT_MTIME, _INVENTORY_SLOT_SOURCE
+    for cand in _inventory_slot_table_candidates():
+        if not os.path.exists(cand):
+            continue
+        try:
+            mtime = os.path.getmtime(cand)
+        except Exception:
+            continue
+        if (_INVENTORY_SLOT_CACHE and cand == _INVENTORY_SLOT_SOURCE
+                and mtime <= _INVENTORY_SLOT_MTIME):
+            return
+        entries: list[Dict[str, int]] = []
+        if cand.lower().endswith(('.zip', '.unity3d', '.unity')):
+            try:
+                with zipfile.ZipFile(cand, 'r') as zf:
+                    names = [n for n in zf.namelist() if n.lower().endswith('systemdata_inventoryslot.txt')]
+                    for name in names:
+                        try:
+                            with zf.open(name) as fh:
+                                text = fh.read().decode('utf-8-sig', 'ignore')
+                        except Exception:
+                            continue
+                        entries = _parse_inventory_slot_csv(text)
+                        if entries:
+                            break
+            except Exception:
+                entries = []
+        else:
+            try:
+                with open(cand, 'r', encoding='utf-8-sig') as f:
+                    text = f.read()
+                entries = _parse_inventory_slot_csv(text)
+            except Exception:
+                entries = []
+        if entries:
+            _INVENTORY_SLOT_CACHE = entries
+            _INVENTORY_SLOT_MTIME = mtime
+            _INVENTORY_SLOT_SOURCE = cand
+            return
+    # Fallback if nothing loaded
+    if not _INVENTORY_SLOT_CACHE:
+        _INVENTORY_SLOT_CACHE = []
+        _INVENTORY_SLOT_MTIME = 0.0
+        _INVENTORY_SLOT_SOURCE = ""
+
+
+def inventory_slot_table() -> list[Dict[str, int]]:
+    _ensure_inventory_slot_cache()
+    return list(_INVENTORY_SLOT_CACHE)
+
+
+def inventory_default_slot_count() -> int:
+    table = inventory_slot_table()
+    if not table:
+        return 60
+    try:
+        # Prefer the smallest slot count entry as the base tier
+        entry = min(table, key=lambda e: (e["slot_count"], e["num"]))
+        return int(entry.get("slot_count", 60))
+    except Exception:
+        return 60
+
+
+def inventory_slot_normalize(count: Any) -> int:
+    table = inventory_slot_table()
+    try:
+        cur = int(count)
+    except Exception:
+        cur = 0
+    if cur <= 0:
+        return inventory_default_slot_count()
+    if not table:
+        return cur
+    slots = sorted({entry["slot_count"] for entry in table})
+    for sc in slots:
+        if cur <= sc:
+            return sc
+    return slots[-1]
+
+
+def inventory_slot_apply(current_count: Any, add_count: Any) -> int:
+    table = inventory_slot_table()
+    cur = inventory_slot_normalize(current_count)
+    try:
+        add = int(add_count)
+    except Exception:
+        add = 0
+    if add <= 0:
+        return cur
+    if not table:
+        return max(cur, cur + add)
+    slots = sorted({entry["slot_count"] for entry in table})
+    # If the client sends the absolute slot count we should honour it directly.
+    if add in slots:
+        target = max(cur, add)
+    else:
+        target = max(cur, cur + add)
+    for sc in slots:
+        if sc >= target:
+            return sc
+    return slots[-1]
+
+
 # --- starter gear a new character must have (client expects these)
 DEFAULT_WEAPON_BY_TYPE: Dict[int, int] = {0: 30000, 1: 35503, 2: 40000, 3: 45000}
 STARTER_ARMOR_ITEMS: list[int] = [55000, 60000, 65000, 70000, 75000, 25000]  # head, upper, lower, gloves, boots, cape
 
 # kept for old fallbacks (e.g., bmnet 80203 emergency path)
 STARTER_ITEMS: list[int] = [30000, 55000, 60000, 65000, 70000, 75000]
-
-
 
 
 class _AtomicFile:
@@ -158,11 +336,12 @@ def _default_player(udid: str) -> Dict[str, Any]:
 
         "inventory": [],
         "next_inven_sn": 1,
+        "inven_index": inventory_default_slot_count(),
 
         # Start fresh – will be finalized in set_name_and_weapon/mark_login
         "counters": {"attend_count": 1, "lete_count": 0, "ad_count": 0},
         "flags": {"is_today_first_login": True, "starter_granted": False},
-        "tutorial": {"skipped": False, "completed": False, "index": 187005},
+        "tutorial": {"skipped": True, "completed": True, "index": 0},
 
         "last_login": 0,
         "posts": [],
@@ -181,9 +360,6 @@ def _default_player(udid: str) -> Dict[str, Any]:
         "expedition": [],
         "buffs": [],
     }
-
-
-
 
 
 class PlayerDB:
@@ -242,7 +418,6 @@ class PlayerDB:
                 "device_type": int(p.get("device_type", 0)),
                 "equipped_items": _equipped_indices_from_inv(inv),  # <--- uses inv
             }
-    
 
     # ---------- login bookkeeping ----------
     def mark_login(self, udid: str) -> Dict[str, Any]:
@@ -251,7 +426,8 @@ class PlayerDB:
         with self.lock:
             p = self._get_or_create_player_nolock(key)
             last = int(p.get("last_login", 0) or 0)
-    
+
+            tut = p.setdefault("tutorial", {})
             if last == 0:
                 # Brand-new account's first login
                 p.setdefault("flags", {})["is_today_first_login"] = True
@@ -259,22 +435,20 @@ class PlayerDB:
                 # Ensure it stays at 1 on this first session
                 if int(c.get("attend_count", 0)) < 1:
                     c["attend_count"] = 1
-                # Keep tutorial as set by set_name_and_weapon (completed=False)
             else:
                 # Existing player: never treat as "first login" again
                 p.setdefault("flags", {})["is_today_first_login"] = False
-                t = p.setdefault("tutorial", {})
-                t["index"] = int(t.get("index", 20000) or 20000)
-                t["skipped"] = bool(t.get("skipped", False))
-                t["completed"] = False  # mark tutorial complete for returning players
-    
+
+            tut["skipped"] = True
+            tut["completed"] = True
+            tut["index"] = 0
+
             p["last_login"] = now
             self._save()
             return {
                 "is_today_first_login": bool(p["flags"]["is_today_first_login"]),
                 "attend_count": int(p.get("counters", {}).get("attend_count", 1)),
             }
-    
 
     # ---------- persistence ----------
     def _load(self):
@@ -314,13 +488,13 @@ class PlayerDB:
         to the most likely real quest (active or highest try_count key).
         """
         changed = False
-    
+
         # ===== Lists =====
         if isinstance(p.get("expedition"), dict) or not isinstance(p.get("expedition"), list):
             p["expedition"] = []; changed = True
         if isinstance(p.get("buffs"), dict) or not isinstance(p.get("buffs"), list):
             p["buffs"] = []; changed = True
-    
+
         # ===== Essentials =====
         if "flags" not in p or not isinstance(p["flags"], dict):
             p["flags"] = {"is_today_first_login": True, "starter_granted": False}; changed = True
@@ -328,16 +502,46 @@ class PlayerDB:
             p["inventory"] = []; changed = True
         if "next_inven_sn" not in p:
             p["next_inven_sn"] = 1; changed = True
+        base_slots = inventory_default_slot_count()
+        try:
+            raw_slots = int(p.get("inven_index", 0) or 0)
+        except Exception:
+            raw_slots = 0
+        normalized_slots = inventory_slot_normalize(raw_slots if raw_slots > 0 else base_slots)
+        if raw_slots != normalized_slots:
+            p["inven_index"] = normalized_slots
+            changed = True
         if "currency" not in p or not isinstance(p["currency"], dict):
             p["currency"] = {"gem": 500, "gold": 0, "bone": 500, "mileage": 0}; changed = True
-    
+        # Tutorial block – ensure structure + defaults that skip the tutorial.
+        tut = p.get("tutorial")
+        if not isinstance(tut, dict):
+            p["tutorial"] = {"skipped": True, "completed": True, "index": 0}
+            tut = p["tutorial"]
+            changed = True
+        else:
+            if not bool(tut.get("skipped", False)):
+                changed = True
+            if not bool(tut.get("completed", False)):
+                changed = True
+            try:
+                idx_val = int(tut.get("index", 0) or 0)
+            except Exception:
+                idx_val = 0
+                changed = True
+            tut["skipped"] = True
+            tut["completed"] = True
+            if idx_val != 0:
+                changed = True
+            tut["index"] = 0
+
         # ===== Quests block: create/migrate/repair =====
         q = p.get("quests")
         if not isinstance(q, dict):
             q = {"active": None, "cleared_map": {}, "best_rank": {}, "try_count": {}, "clear_count": {}, "fail_count": {}}
             p["quests"] = q
             changed = True
-    
+
         # (1) cleared -> cleared_map
         if "cleared_map" not in q or not isinstance(q["cleared_map"], dict):
             cmap = {}
@@ -351,7 +555,7 @@ class PlayerDB:
                                 cmap[ks] = bool(v)
             q["cleared_map"] = cmap
             changed = True
-    
+
         # (2) best_star -> best_rank (3★->2, 2★->3, 1★->4)
         if "best_rank" not in q or not isinstance(q["best_rank"], dict):
             def _rank_from_star(st):
@@ -361,7 +565,7 @@ class PlayerDB:
                 if st == 2: return 3
                 if st == 1: return 4
                 return 0
-    
+
             br = {}
             bs = q.get("best_star")
             if isinstance(bs, dict):
@@ -387,7 +591,7 @@ class PlayerDB:
                                 pass
             q["best_rank"] = br
             changed = True
-    
+
         # (3) Repair '0:*' keys caused by missing quest_index on success
         def _pick_fix_index_level(qobj: Dict[str, Any]):
             act = qobj.get("active") or {}
@@ -410,7 +614,7 @@ class PlayerDB:
                 cand.sort()
                 return cand[-1]
             return None, None
-    
+
         need_fix = any(str(k).startswith("0:") for k in (q.get("cleared_map") or {}).keys()) or ("0" in (q.get("best_rank") or {}))
         if need_fix:
             fi, fl = _pick_fix_index_level(q)
@@ -440,11 +644,8 @@ class PlayerDB:
                         try: dst[str(int(lv_s))] = int(rnk)
                         except Exception: pass
                     changed = True
-    
-        return changed
-    
 
-    
+        return changed
 
     # ---------- internal ----------
     def _get_or_create_player_nolock(self, key: str) -> Dict[str, Any]:
@@ -510,11 +711,11 @@ class PlayerDB:
         flags = p.setdefault("flags", {})
         if flags.get("starter_granted"):
             return 0
-    
+
         inv = p.setdefault("inventory", [])
         have = set(int(s.get("item_index", -1)) for s in inv)
         added = 0
-    
+
         for raw in items:
             idx = int(raw)
             if idx in have:
@@ -529,11 +730,9 @@ class PlayerDB:
                 "item_state": 1,  # EQUIPPED
             })
             added += 1
-    
+
         flags["starter_granted"] = True
         return added
-    
-    
 
     # ---------- API ----------
     def list_players(self):
@@ -564,36 +763,33 @@ class PlayerDB:
         key = udid or "no-udid"
         with self.lock:
             p = self._get_or_create_player_nolock(key)
-    
+
             if items is None:
                 items = _starter_bundle_for_player(p)
-    
+
             # If they were already granted and not forcing, do nothing
             if p.setdefault("flags", {}).get("starter_granted") and not force:
                 return 0
-    
+
             added = self._grant_starter_items_nolock(p, items)
             if added:
                 self._save()
             return added
-    
 
     def set_name_and_weapon(self, udid: str, name: str, weapon_item_type: int, device_type: int | None = None):
         key = udid or "no-udid"
         with self.lock:
             p = self._get_or_create_player_nolock(key)
             is_new = int(p.get("character_sn", 0)) == 0
-    
+
             if is_new:
                 base = _now()
                 p["character_sn"] = int(f"{base}001")
-                # New player defaults here:
-                p.setdefault("tutorial", {})["skipped"] = bool(p["tutorial"].get("skipped", False))
-                p["tutorial"]["completed"] = False
-                p["tutorial"]["index"] = 187005
+                # New player defaults here: skip tutorial entirely.
+                p["tutorial"] = {"skipped": True, "completed": True, "index": 0}
                 p.setdefault("flags", {})["is_today_first_login"] = True
                 p.setdefault("counters", {})["attend_count"] = 1
-    
+
             # (Existing code) apply choices
             if name:
                 p["character_name"] = name
@@ -606,16 +802,15 @@ class PlayerDB:
                     p["device_type"] = int(device_type)
                 except Exception:
                     p["device_type"] = 0
-    
+
             # (Existing code) grant + equip starter kit once on creation
             if is_new and not p.setdefault("flags", {}).get("starter_granted"):
                 bundle = _starter_bundle_for_player(p)
                 p["starter_bundle"] = list(bundle)
                 self._grant_starter_items_nolock(p, bundle)
-    
+
             self._save()
-    
-    
+
     def add_item(self, udid: str, item_index: int, count: int = 1, equipped: bool = False) -> Dict[str, Any]:
         key = udid or "no-udid"
         try:
@@ -796,7 +991,6 @@ class PlayerDB:
                 "device_type": int(p.get("device_type", 0)),
                 "equipped_items": _equipped_indices_from_inv(inv),  # <--- uses inv
             }
-    
 
     def bump_counter(self, udid: str, key: str, delta: int = 1) -> int:
         """Small helper used by ad_count etc."""

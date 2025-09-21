@@ -919,13 +919,26 @@ def handle_get_my_quest_list(udid: str) -> Dict[str, Any]:
     # Sort: by (Act, QuestIndex), then levels ascending
     quest_list: List[Dict[str, Any]] = []
     for idx_i in sorted(per_index.keys(), key=lambda k: (index_act.get(k, 0), k)):
-        levels = sorted(per_index[idx_i], key=lambda e: e["quest_level"])
+        levels_sorted = sorted(per_index[idx_i], key=lambda e: e["quest_level"])
+        level_entries: List[Dict[str, Any]] = []
+        for entry in levels_sorted:
+            lvl = int(entry.get("quest_level", 0))
+            rk = int(entry.get("clear_rank", 0))
+            level_entries.append({
+                "quest_level": lvl,
+                # Client field is 'clear_Rank' (capital R); keep lowercase alias for compat.
+                "clear_Rank": rk,
+                "clear_rank": rk,
+            })
+
         quest_list.append({
             "quest_index": idx_i,
-            "clear_rank_info": levels,
+            "clear_rank_info": level_entries,
         })
 
     out = _ok_base()
+    # Modern clients expect 'quest_info'; keep legacy 'quest_list' for compatibility.
+    out["quest_info"] = quest_list
     out["quest_list"] = quest_list
     return out
 
@@ -1019,6 +1032,8 @@ def handle_success_quest(udid: str,
         key = f"{int(quest_index)}:{int(quest_level)}"
         first_clear_before = not bool((q.get("cleared_map") or {}).get(key))
 
+    tutorial_idx = int(((p.get("tutorial") or {}).get("index", 0)) or 0)
+
     # --- Build UI lists (ItemData) ---
     def _itemdata(idx: int, cnt: int = 1) -> Dict[str, Any]:
         resolved = _resolve_reward_item_index(idx)
@@ -1085,6 +1100,9 @@ def handle_success_quest(udid: str,
         q.setdefault("clear_count", {})
         q["clear_count"][key] = int(q["clear_count"].get(key, 0)) + 1
         q["active"] = None
+        # Refresh tutorial cache for response after quest update
+        tut = p.get("tutorial") or {}
+        tutorial_idx = int((tut.get("index", tutorial_idx) or 0))
         db._save()
 
     # --- Echo achievements as MyAchievementData[] ---
@@ -1124,7 +1142,7 @@ def handle_success_quest(udid: str,
 
         "achieve_update_datas": ach_list,
         "is_new_clear": bool(first_clear_before),
-        "tutorial_index": 187005,
+        "tutorial_index": int(tutorial_idx),
         "shop_index": 0,
     })
     return out

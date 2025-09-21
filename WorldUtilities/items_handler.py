@@ -7,7 +7,15 @@ import os
 import csv
 import random
 
-from player_db import db
+
+from player_db import (
+    db,
+    inventory_slot_apply,
+    inventory_slot_normalize,
+    inventory_default_slot_count,
+    _item_stack_limit,
+
+from player_db import db, inventory_slot_apply, inventory_slot_normalize, inventory_default_slot_count
 
 # --------------------------------------------------------------------------------------
 # Paths / CSVs
@@ -1112,15 +1120,19 @@ def handle_recipe_unlock(udid: str, index: int) -> Dict[str, Any]:
     return out
 
 def handle_set_inventory_slot(udid: str, buy_type: int, add_count: int) -> Dict[str, Any]:
+    add = max(0, int(add_count))
     with db.lock:
         p = db.get_player(udid)
-        cur_idx = int(p.get("inven_index", 0))
-        new_idx = cur_idx + max(0, int(add_count))
-        p["inven_index"] = new_idx
-        db._save()
+        cur_slots = inventory_slot_normalize(p.get("inven_index", inventory_default_slot_count()))
+        new_slots = inventory_slot_apply(cur_slots, add)
+        if new_slots != cur_slots or int(p.get("inven_index", 0) or 0) != new_slots:
+            p["inven_index"] = new_slots
+            db._save()
+        else:
+            new_slots = cur_slots
     cur = db.get_currency(udid)
     out = _ok_base()
-    out.update({"inven_index": new_idx, "remain_gem": int(cur.get("gem", 0)), "remain_gold": int(cur.get("gold", 0))})
+    out.update({"inven_index": new_slots, "remain_gem": int(cur.get("gem", 0)), "remain_gold": int(cur.get("gold", 0))})
     return out
 
 def handle_inventory_reg_list(udid: str) -> Dict[str, Any]:
@@ -1526,6 +1538,7 @@ def handle_compose_item(udid: str,
     result_count = 1
     gold_cost = 0
     craft_count = max(1, _as_int((compose_main or {}).get("item_count", 1)))
+    craft_total = 1
     result_total = 1
     gold_total = 0
 
@@ -1583,7 +1596,18 @@ def handle_compose_item(udid: str,
             except Exception:
                 gold_cost = 0
 
-        craft_total = max(1, craft_count)
+        base_stack = _item_stack_limit(base_idx) if base_idx > 0 else 1
+        result_stack = _item_stack_limit(result_idx) if result_idx > 0 else 1
+        stackable_base = base_stack > 1
+        stackable_result = result_stack > 1
+
+        if not stackable_result:
+            craft_total = 1
+        elif compose_main_slot and not stackable_base:
+            craft_total = 1
+        else:
+            craft_total = max(1, craft_count)
+
         result_total = max(1, result_count) * craft_total
         gold_total = max(0, gold_cost) * craft_total
 
@@ -1671,9 +1695,10 @@ def handle_compose_item(udid: str,
 
         target_info = _item_master(result_idx) or info
         if compose_main_slot and result_idx > 0:
+            final_count = result_total if stackable_result else max(1, result_count)
             compose_main_slot["item_index"] = int(result_idx)
-            compose_main_slot["item_count"] = max(1, result_total)
-            compose_main_slot["get_item_count"] = int(result_total)
+            compose_main_slot["item_count"] = max(1, final_count)
+            compose_main_slot["get_item_count"] = int(max(1, final_count))
             compose_main_slot.setdefault("items_skill", list(compose_main_slot.get("items_skill", [])))
             compose_main_slot.setdefault("items_socket", list(compose_main_slot.get("items_socket", [])))
             compose_main_slot.setdefault("item_state", int(compose_main_slot.get("item_state", 0)))
@@ -1701,7 +1726,7 @@ def handle_compose_item(udid: str,
             main_sn,
             base_idx,
             item_type_num_for_index(base_idx),
-            max(1, _as_int((compose_main or {}).get("item_count", craft_count)))
+            max(1, craft_total if craft_total else craft_count),
         )
         compose_result = _build_inventorydata(None)
 
