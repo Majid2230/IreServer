@@ -22,6 +22,9 @@ from .item_handler import (
     _resolve_compose_result_index,
     _sell_price_one,
     _skill_rolls,
+
+    _transcendence_entry,
+
     db,
     item_type_num_for_index,
 )
@@ -78,6 +81,16 @@ def handle_collection_success(udid: str, index: int) -> Dict[str, Any]:
 def handle_item_transcendence(
     udid: str, inven_sn: int, item_index: int, materials: List[Dict[str, Any]]
 ) -> Dict[str, Any]:
+
+    invdata, mat_resp, remain = _perform_transcendence_common(
+        udid, inven_sn, item_index, materials, use_gem=False
+    )
+    out = _ok_base()
+    out.update({
+        "remain_gold": int(remain.get("gold", 0)),
+        "item_result": invdata,
+        "item_material": mat_resp,
+    })
     consumed: List[Dict[str, Any]] = []
     for m in materials or []:
         del_item = db.consume_item(udid, _as_int(m.get("item_index", 0)), _as_int(m.get("item_count", 1)))
@@ -101,6 +114,190 @@ def handle_item_transcendence(
 def handle_item_transcendence_gem(
     udid: str, inven_sn: int, item_index: int, materials: List[Dict[str, Any]]
 ) -> Dict[str, Any]:
+
+    invdata, mat_resp, remain = _perform_transcendence_common(
+        udid, inven_sn, item_index, materials, use_gem=True
+    )
+    out = _ok_base()
+    out.update({
+        "remain_gem": int(remain.get("gem", 0)),
+        "remain_gold": int(remain.get("gold", 0)),
+        "item_result": invdata,
+        "item_material": mat_resp,
+    })
+    return out
+
+
+def _normalize_transcendence_materials(materials: List[Dict[str, Any]]) -> List[Dict[str, int]]:
+    normalized: List[Dict[str, int]] = []
+    for entry in materials or []:
+        if not isinstance(entry, dict):
+            continue
+        sn = _as_int(entry.get("inven_sn") or entry.get("slot") or entry.get("uid") or 0)
+        idx = _as_int(entry.get("item_index") or entry.get("index") or 0)
+        cnt = _as_int(entry.get("item_count") or entry.get("count") or 1)
+        if cnt <= 0:
+            cnt = 1
+        normalized.append({"inven_sn": sn, "item_index": idx, "item_count": cnt})
+    return normalized
+
+
+def _find_material_slot(inv: List[Dict[str, Any]], entry: Dict[str, int], skip_sn: int) -> Optional[Dict[str, Any]]:
+    sn = _as_int(entry.get("inven_sn", 0))
+    if sn:
+        slot = _find_slot(inv, sn)
+        if slot and _as_int(slot.get("inven_sn", 0)) != skip_sn:
+            return slot
+    idx = _as_int(entry.get("item_index", 0))
+    if idx:
+        for slot in inv:
+            if _as_int(slot.get("inven_sn", 0)) == skip_sn:
+                continue
+            try:
+                if int(slot.get("item_index", 0)) == idx:
+                    return slot
+            except Exception:
+                continue
+    return None
+
+
+def _perform_transcendence_common(
+    udid: str,
+    inven_sn: int,
+    item_index: int,
+    materials: List[Dict[str, Any]],
+    *,
+    use_gem: bool,
+) -> tuple[Dict[str, Any], List[Dict[str, Any]], Dict[str, int]]:
+    normalized = _normalize_transcendence_materials(materials or [])
+    material_updates: List[Dict[str, Any]] = []
+    remain_currency: Dict[str, int] = {"gold": 0, "gem": 0, "bone": 0, "mileage": 0}
+    invdata: Dict[str, Any] = _build_inventorydata(None)
+
+    with db.lock:
+        player = db.get_player(udid)
+        inventory = player.get("inventory") or []
+        currency = player.get("currency") or {}
+        if not isinstance(currency, dict):
+            currency = {}
+            player["currency"] = currency
+        currency.setdefault("gold", 0)
+        currency.setdefault("gem", 0)
+        currency.setdefault("bone", 0)
+        currency.setdefault("mileage", 0)
+
+        target_slot = _find_slot(inventory, inven_sn)
+        if not target_slot:
+            remain_currency = {k: int(currency.get(k, 0)) for k in ("gold", "gem", "bone", "mileage")}
+            db._save()
+            return invdata, material_updates, remain_currency
+
+        if item_index:
+            try:
+                target_slot["item_index"] = int(item_index)
+            except Exception:
+                pass
+        _apply_item_template(target_slot)
+        info = _item_master(target_slot.get("item_index", item_index)) or {}
+
+        total_exp_float = 0.0
+        total_gold_cost = 0
+        gem_cost_total = 0
+
+        for entry in normalized:
+            slot = _find_material_slot(inventory, entry, inven_sn)
+            if not slot:
+                continue
+            try:
+                available = int(slot.get("item_count", 0) or 0)
+            except Exception:
+                available = 0
+            consume = min(max(1, int(entry.get("item_count", 1))), max(0, available))
+            if consume <= 0:
+                continue
+
+            snapshot = dict(slot)
+            _apply_item_template(snapshot)
+            mat_info = _item_master(snapshot.get("item_index", 0)) or {}
+
+            base_exp = int(mat_info.get("TranscendenceExp", 0) or 0)
+            total_exp_float += float(base_exp * consume)
+            total_gold_cost += int(mat_info.get("TranscendenceGold", 0) or 0) * consume
+
+            mat_trans_idx = int(mat_info.get("TranscendenceIndex", 0) or 0)
+            if mat_trans_idx > 0:
+                mat_level = int(snapshot.get("transcendence_level", 0) or 0)
+                table_entry = _transcendence_entry(mat_trans_idx, mat_level)
+                if table_entry:
+                    total_exp_float += float(table_entry.get("SumExp", 0) or 0) * 0.7 * consume
+
+            remaining = available - consume
+            if remaining <= 0:
+                try:
+                    inventory.remove(slot)
+                except Exception:
+                    pass
+                remaining = 0
+            else:
+                slot["item_count"] = remaining
+                slot["get_item_count"] = remaining
+
+            material_updates.append({
+                "inven_sn": int(snapshot.get("inven_sn", 0)),
+                "item_index": int(snapshot.get("item_index", 0)),
+                "item_count": int(remaining),
+                "item_type": int(snapshot.get("item_type", item_type_num_for_index(snapshot.get("item_index", 0)))),
+                "item_TranscendenceExp": int(snapshot.get("transcendence_exp", 0)),
+            })
+
+        total_exp_gain = int(total_exp_float)
+        current_level = int(target_slot.get("transcendence_level", 0) or 0)
+        current_exp = int(target_slot.get("transcendence_exp", 0) or 0)
+        total_exp_pool = current_exp + total_exp_gain
+
+        trans_idx = int(info.get("TranscendenceIndex", 0) or 0)
+        if trans_idx > 0:
+            level = current_level
+            exp_pool = total_exp_pool
+            while True:
+                step = _transcendence_entry(trans_idx, level)
+                if not step:
+                    break
+                step_exp = int(step.get("Exp", 0) or 0)
+                if step_exp <= 0:
+                    exp_pool = 0
+                    break
+                if exp_pool < step_exp:
+                    break
+                exp_pool -= step_exp
+                gem_cost_total += int(step.get("Gem", 0) or 0)
+                level += 1
+                next_step = _transcendence_entry(trans_idx, level)
+                if next_step and int(next_step.get("Exp", 0) or 0) <= 0:
+                    exp_pool = 0
+                    break
+                if next_step is None:
+                    break
+            target_slot["transcendence_level"] = level
+            target_slot["transcendence_exp"] = max(0, exp_pool)
+        else:
+            if total_exp_gain > 0:
+                target_slot["transcendence_level"] = current_level + 1
+                target_slot["transcendence_exp"] = 0
+
+        _apply_item_template(target_slot, info=info)
+
+        if total_gold_cost > 0:
+            currency["gold"] = max(0, int(currency.get("gold", 0)) - total_gold_cost)
+        if use_gem and gem_cost_total > 0:
+            currency["gem"] = max(0, int(currency.get("gem", 0)) - gem_cost_total)
+
+        remain_currency = {k: int(currency.get(k, 0)) for k in ("gold", "gem", "bone", "mileage")}
+        invdata = _build_inventorydata(target_slot)
+        db._save()
+
+    return invdata, material_updates, remain_currency
+
     consumed: List[Dict[str, Any]] = []
     for m in materials or []:
         del_item = db.consume_item(udid, _as_int(m.get("item_index", 0)), _as_int(m.get("item_count", 1)))

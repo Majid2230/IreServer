@@ -26,6 +26,14 @@ ITEM_CSV   = os.path.join(DB_DIR, "SystemData_Item.csv")
 INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
 ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
 
+
+TRANSCENDENCE_TABLE_CANDIDATES = (
+    os.path.join(INVENTORYDATA_DIR, "SystemData_Transcendence.txt"),
+    os.path.join(DB_DIR, "SystemData_Transcendence.txt"),
+    os.path.join(DB_DIR, "Getting_inventorydata", "SystemData_Transcendence.txt"),
+)
+
+
 RECIPE_CSV_CANDIDATES = (
     os.path.join(INVENTORYDATA_DIR, "SystemData_Recipe.csv"),
     os.path.join(DB_DIR, "SystemData_Recipe.csv"),
@@ -500,6 +508,18 @@ def _load_item_master() -> None:
                     random_skill_index = 0
                 bonus = _ITEM_BONUS.get(idx, {})
                 try:
+                    transcendence_index = int(float(row.get("TranscendenceIndex", "0") or 0))
+                except Exception:
+                    transcendence_index = 0
+                try:
+                    transcendence_exp = int(float(row.get("TranscendenceEXP", "0") or 0))
+                except Exception:
+                    transcendence_exp = 0
+                try:
+                    transcendence_gold = int(float(row.get("TranscendenceGold", "0") or 0))
+                except Exception:
+                    transcendence_gold = 0
+                try:
                     min_shard = int(float(row.get("MinShardSlot", "0") or 0))
                 except Exception:
                     min_shard = 0
@@ -532,6 +552,10 @@ def _load_item_master() -> None:
                     "BonusAttackPower": int(bonus.get("bonusattack", 0)),
                     "BonusElementPower": int(bonus.get("bonuselement", 0)),
                     "BonusAbnormalPower": int(bonus.get("bonusabnormal", 0)),
+                    "TranscendenceIndex": max(0, transcendence_index),
+                    "TranscendenceExp": max(0, transcendence_exp),
+                    "TranscendenceGold": max(0, transcendence_gold),
+
                 }
         for entry in cache.values():
             result_idx, recipe = _compose_result_from_entry(entry, cache)
@@ -554,6 +578,80 @@ def _load_item_master() -> None:
 def _item_master(idx: int) -> Optional[Dict[str, Any]]:
     _load_item_master()
     return _ITEM_MASTER.get(int(idx))
+
+
+
+_TRANSCENDENCE_MTIME = 0.0
+_TRANSCENDENCE_CACHE: Dict[int, Dict[int, Dict[str, int]]] = {}
+
+
+def _transcendence_table_path() -> Optional[str]:
+    for cand in TRANSCENDENCE_TABLE_CANDIDATES:
+        if cand and os.path.isfile(cand):
+            return cand
+    return None
+
+
+def _load_transcendence_table() -> None:
+    global _TRANSCENDENCE_MTIME, _TRANSCENDENCE_CACHE
+    path = _transcendence_table_path()
+    if not path:
+        _TRANSCENDENCE_CACHE = {}
+        _TRANSCENDENCE_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(path)
+        if _TRANSCENDENCE_CACHE and mtime <= _TRANSCENDENCE_MTIME:
+            return
+        cache: Dict[int, Dict[int, Dict[str, int]]] = {}
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0") or 0))
+                except Exception:
+                    continue
+                try:
+                    level_raw = int(float(row.get("Level", "0") or 0))
+                except Exception:
+                    level_raw = 0
+                level = max(0, level_raw - 1)
+                try:
+                    exp = int(float(row.get("Exp", "0") or 0))
+                except Exception:
+                    exp = 0
+                try:
+                    gem = int(float(row.get("Gem", "0") or 0))
+                except Exception:
+                    gem = 0
+                try:
+                    sum_exp = int(float(row.get("SumExp", "0") or 0))
+                except Exception:
+                    sum_exp = 0
+                entry = {
+                    "Index": int(idx),
+                    "Level": level,
+                    "Exp": max(0, int(exp)),
+                    "Gem": max(0, int(gem)),
+                    "SumExp": max(0, int(sum_exp)),
+                }
+                cache.setdefault(int(idx), {})[level] = entry
+        _TRANSCENDENCE_CACHE = cache
+        _TRANSCENDENCE_MTIME = mtime
+    except Exception:
+        _TRANSCENDENCE_CACHE = {}
+        _TRANSCENDENCE_MTIME = 0.0
+
+
+def _transcendence_entry(index: int, level: int) -> Optional[Dict[str, int]]:
+    _load_transcendence_table()
+    if not index:
+        return None
+    data = _TRANSCENDENCE_CACHE.get(int(index))
+    if not data:
+        return None
+    return data.get(max(0, int(level)))
+
 
 
 def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:

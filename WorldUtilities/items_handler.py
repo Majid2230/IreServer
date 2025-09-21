@@ -1,5 +1,7 @@
 
 from .item_handler import *  # noqa: F401,F403
+
+from .item_handler import *  # noqa: F401,F403
 from .item_handler import *  # noqa: F401,F403
 
 # items_handler.py - Items / crafting / sockets / upgrade / collections / presets handlers
@@ -630,8 +632,7 @@ def _load_recipe_table() -> None:
                 try:
                     result_cnt = int(float(row.get("ResultCount", "0") or 0))
                 except Exception:
-                    result_cnt = 0
-                try:
+                    result_cnt = 0                try:
                     price = int(float(row.get("Price", "0") or 0))
                 except Exception:
                     price = 0
