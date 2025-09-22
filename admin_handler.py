@@ -248,17 +248,67 @@ def _parse_quest_key_token(token: str) -> Optional[Tuple[int, int]]:
 
 
 def _parse_quest_key_list(text: Optional[str]) -> List[Tuple[int, int]]:
+    """
+    Parse a free-form list of quest keys with support for ranges.
+    Accepted examples:
+      - "20001:1 20002:1, 20003:1"
+      - "20001:1-20060:1"            (range, same level)
+      - "20001-20060:1"              (range, level taken from the side that has it)
+      - "20001-20060"                (range, default level 1)
+      - Also accepts newlines/commas/semicolons as separators.
+    """
     if not text:
         return []
     buf = str(text).replace("\r", " ")
     for ch in ("\n", ",", ";"):
         buf = buf.replace(ch, " ")
+    # Normalize spaces around '-' so "a:b - c:d" becomes "a:b-c:d"
+    buf = buf.replace(" - ", "-").replace(" -", "-").replace("- ", "-")
+
     tokens = buf.split()
     out: List[Tuple[int, int]] = []
+
     for token in tokens:
-        parsed = _parse_quest_key_token(token)
-        if parsed:
-            out.append(parsed)
+        tok = token.strip()
+        if not tok:
+            continue
+
+        # Range form?
+        if "-" in tok and not tok.startswith("-"):
+            left_s, right_s = tok.split("-", 1)
+            left_pair = _parse_quest_key_token(left_s)
+            right_pair = _parse_quest_key_token(right_s)
+            if left_pair and right_pair:
+                li, ll = left_pair
+                ri, rl = right_pair
+                start = min(li, ri)
+                end = max(li, ri)
+
+                # Choose level:
+                # - If both sides specify a level and they match, use it.
+                # - If they differ, prefer the left side's level.
+                # - If only one side has a level, use that.
+                # - Else default to 1.
+                if ll == rl:
+                    level = ll
+                elif ll and rl and ll != rl:
+                    level = ll
+                elif ll and not rl:
+                    level = ll
+                elif rl and not ll:
+                    level = rl
+                else:
+                    level = 1
+
+                for i in range(start, end + 1):
+                    out.append((i, int(level)))
+                continue  # handled
+            # If we couldn't parse as a range, fall through to single-key parse.
+
+        single = _parse_quest_key_token(tok)
+        if single:
+            out.append(single)
+
     return out
 
 
@@ -550,8 +600,8 @@ _TPL_PLAYER = """
     <h2>Quests — Bulk update</h2>
     <form method="post" action="{{ url_for('adminui.quest_flag_bulk') }}">
       <input type="hidden" name="udid" value="{{ snap.udid }}"/>
-      <label>Quest Keys<span class="note">(index:level separated by commas, spaces, or newlines)</span></label>
-      <textarea name="quest_keys" placeholder="20000:1 20000:2"></textarea>
+      <label>Quest Keys<span class="note">(index:level; sep by commas/spaces/newlines; ranges like 20001:1-20060:1)</span></label>
+      <textarea name="quest_keys" placeholder="20000:1 20000:2 or 20001:1-20060:1"></textarea>
       <div class="grid">
         <div>
           <label>Clear?</label>
@@ -915,11 +965,11 @@ def admin_set_quest_flag(udid: str, index: int, level: int,
     clears_i = None if clears is None else int(clears)
     fails_i = None if fails is None else int(fails)
 
-    changed = False
+    changed = 0
     with db.lock:
         p = db.get_player(udid)
         q = _normalize_quests(p)
-        changed = _apply_quest_flag_inplace(
+        if _apply_quest_flag_inplace(
             q,
             idx,
             lv,
@@ -928,14 +978,14 @@ def admin_set_quest_flag(udid: str, index: int, level: int,
             tries=tries_i,
             clears=clears_i,
             fails=fails_i,
-        )
-        if changed:
+        ):
+            changed = 1
             db._save()
 
     payload = _quests_payload(udid)
     payload.update({
         "ok": True,
-        "updated": 1 if changed else 0,
+        "updated": changed,
         "index": idx,
         "level": lv,
         "clear": bool(clear_b),

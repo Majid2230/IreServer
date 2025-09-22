@@ -26,11 +26,13 @@ ITEM_CSV   = os.path.join(DB_DIR, "SystemData_Item.csv")
 INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
 ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
 
+
 TRANSCENDENCE_TABLE_CANDIDATES = (
     os.path.join(INVENTORYDATA_DIR, "SystemData_Transcendence.txt"),
     os.path.join(DB_DIR, "SystemData_Transcendence.txt"),
     os.path.join(DB_DIR, "Getting_inventorydata", "SystemData_Transcendence.txt"),
 )
+
 
 RECIPE_CSV_CANDIDATES = (
     os.path.join(INVENTORYDATA_DIR, "SystemData_Recipe.csv"),
@@ -553,6 +555,7 @@ def _load_item_master() -> None:
                     "TranscendenceIndex": max(0, transcendence_index),
                     "TranscendenceExp": max(0, transcendence_exp),
                     "TranscendenceGold": max(0, transcendence_gold),
+
                 }
         for entry in cache.values():
             result_idx, recipe = _compose_result_from_entry(entry, cache)
@@ -575,6 +578,7 @@ def _load_item_master() -> None:
 def _item_master(idx: int) -> Optional[Dict[str, Any]]:
     _load_item_master()
     return _ITEM_MASTER.get(int(idx))
+
 
 
 _TRANSCENDENCE_MTIME = 0.0
@@ -647,6 +651,7 @@ def _transcendence_entry(index: int, level: int) -> Optional[Dict[str, int]]:
     if not data:
         return None
     return data.get(max(0, int(level)))
+
 
 
 def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:
