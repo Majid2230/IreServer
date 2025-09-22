@@ -752,11 +752,11 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         idx = inner_in.get("crack_index")
         if idx is None:
             idx = inner_in.get("index", 0)
-        return handle_create_crack(udid, int(idx or 0))
+        return handle_create_crack(udid, int(idx or 0), extra=inner_in)
     if pid_in == 82013 and 'handle_fail_crack' in globals():
-        return handle_fail_crack(udid, crack_uid=inner_in.get("crack_uid"))
+        return handle_fail_crack(udid, crack_ref=inner_in.get("crack_uid") or inner_in.get("crack_index"), extra=inner_in)
     if pid_in == 82015 and 'handle_success_crack' in globals():
-        return handle_success_crack(udid, crack_uid=inner_in.get("crack_uid"))
+        return handle_success_crack(udid, crack_ref=inner_in.get("crack_uid") or inner_in.get("crack_index"), extra=inner_in)
 
     # ===== MyShop / PremiumShop =====
     if pid_in == 80807:
