@@ -456,8 +456,6 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
             "parts3_item": _empty_itemdata(),
         })
     return boss_entries
-
-
 def _resolve_crack_quest(
     catalog_index: int,
     *,
@@ -488,6 +486,7 @@ def _resolve_crack_quest(
             index_candidates.append(cand_int)
     if not index_candidates:
         index_candidates.append(idx)
+
 
     # First try the dedicated TimeSpace quest catalog – it keeps only crack quests
     # so an exact index/level match guarantees the client receives the correct map.
@@ -545,7 +544,6 @@ def _resolve_crack_quest(
         return int(idx), int(first_level), ts_map[first_level]
 
     return int(idx), max(1, int(level_candidates[0])), None
-
 
 def _new_crack_sn(owner_sn: int, index: int) -> int:
     stamp = int(time.time() * 1000)
@@ -760,7 +758,6 @@ def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[st
         quest_level_hint=_as_int(row.get("quest_level"), 0),
         catalog_row=row,
     )
-
     off_idx = _as_int(row.get("offering_index"), 0)
     off_cnt = max(0, _as_int(row.get("offering_amount"), 0))
     price = _as_int(row.get("summon_gem"), 0)
@@ -937,6 +934,22 @@ def handle_create_crack(
     out["catalog_crack_index"] = int(catalog_idx or idx)
     return out
 
+    out = _ok_base()
+    out.update({
+        # The client expects `crack_index` in the response to match the quest
+        # identifier it should load, not the catalog index that was supplied in
+        # the request. See CrackSection.OnCreateCrack where the value is fed
+        # directly into `QuestMgr.Find(index, level)`.
+        "crack_index": int(quest_index),
+        "crack_level": int(quest_level),
+        "boss_data": boss_data,
+        "comrade_data": comrade_data,
+        "character_buff": [],
+    })
+    # Preserve the actual crack catalog entry for callers that inspect the
+    # extended payload (e.g. admin tooling or telemetry dumps).
+    out["catalog_crack_index"] = int(catalog_idx or idx)
+    return out
 
 def handle_fail_crack(
     udid: str,
@@ -969,11 +982,15 @@ def _add_character_exp(udid: str, exp_gain: int) -> int:
         db._save()
         return int(p["character_exp"])
 
-
 def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
     slot = db.add_item(udid, int(item_index), int(count), equipped=False)
     return build_inventorydata(slot)
 
+
+  
+def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
+    slot = db.add_item(udid, int(item_index), int(count), equipped=False)
+    return build_inventorydata(slot)
 
 def handle_success_crack(
     udid: str,
