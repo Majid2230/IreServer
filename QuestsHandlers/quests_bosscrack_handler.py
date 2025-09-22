@@ -422,6 +422,61 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         base_spawns = []
 
     if not base_spawns:
+        drop_preview: List[Dict[str, Any]] = []
+        try:
+            drop_preview = qh._drop_items_for_row(quest_row)  # type: ignore[attr-defined]
+        except Exception:
+            drop_preview = []
+
+        boss_spawns: List[Dict[str, Any]] = []
+        try:
+            raw_spawners = qh.spawner_index.find_spawners_for_quest(  # type: ignore[attr-defined]
+                quest_index,
+                include_types=("Boss", "Monster"),
+            )
+        except Exception:
+            raw_spawners = []
+
+        if raw_spawners:
+            try:
+                slots = qh._monster_slots_for_row(quest_row)  # type: ignore[attr-defined]
+            except Exception:
+                slots = [0, 0, 0, 0, 0]
+            try:
+                default_idx = qh._default_monster_index(slots, quest_level)  # type: ignore[attr-defined]
+            except Exception:
+                default_idx = _as_int((quest_row or {}).get("default_monster"), 0)
+
+            filtered: List[Dict[str, Any]] = []
+            for sp in raw_spawners:
+                sp_type = str(sp.get("type", "")).strip().lower()
+                if sp_type == "boss":
+                    filtered.append(sp)
+            if not filtered:
+                filtered = list(raw_spawners)
+
+            for i, sp in enumerate(filtered, start=1):
+                chosen = int(default_idx or 0)
+                if 1 <= i <= len(slots):
+                    slot_val = _as_int(slots[i - 1], 0)
+                    if slot_val > 0:
+                        chosen = slot_val
+                if chosen <= 0:
+                    continue
+                guid = str(sp.get("guid") or sp.get("uid") or "").strip()
+                boss_spawns.append({
+                    "uid": guid or f"auto-{quest_index}-{quest_level}-{i}",
+                    "spawner_type": 2,
+                    "index": int(chosen),
+                    "drop_items": list(drop_preview),
+                    "parts1_item": _empty_itemdata(),
+                    "parts2_item": _empty_itemdata(),
+                    "parts3_item": _empty_itemdata(),
+                })
+
+        if boss_spawns:
+            return boss_spawns
+
         monsters_raw = quest_row.get("monsters_raw") if quest_row else None
         indices = _parse_list_ints(monsters_raw) if monsters_raw else []
         if not indices:
@@ -435,7 +490,7 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
                 "uid": f"auto-{quest_index}-{quest_level}-{i}",
                 "spawner_type": 2,
                 "index": int(idx),
-                "drop_items": [],
+                "drop_items": list(drop_preview),
                 "parts1_item": _empty_itemdata(),
                 "parts2_item": _empty_itemdata(),
                 "parts3_item": _empty_itemdata(),
@@ -446,8 +501,9 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         idx = _as_int(entry.get("index"), 0)
         if idx <= 0:
             continue
+        guid = str(entry.get("uid", "")).strip()
         boss_entries.append({
-            "uid": str(entry.get("uid", "")),
+            "uid": guid or f"auto-{quest_index}-{quest_level}-{len(boss_entries) + 1}",
             "spawner_type": 2,
             "index": idx,
             "drop_items": list(entry.get("drop_items", [])),
