@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Ire;
 using UnityEditor;
 using UnityEngine;
 
@@ -26,6 +27,7 @@ public static class BuildDungeonBundle
     private const string PrefClientKey = "Ire.BuildDungeonBundle.ClientVersion";
     private const string PrefPatchKey = "Ire.BuildDungeonBundle.PatchVersion";
     private const string PrefCopyManifestKey = "Ire.BuildDungeonBundle.CopyManifest";
+    private static readonly int[] EmptyQuestIndex = new int[0];
 
     [MenuItem("Ire/Create/Ensure SystemData_Dungeon asset")]
     private static void EnsureAssetOnly()
@@ -110,9 +112,11 @@ public static class BuildDungeonBundle
 
         string[] header = rows[0];
         Dictionary<string, int> columnMap = BuildColumnMap(header);
-        if (!columnMap.ContainsKey("Index") || !columnMap.ContainsKey("Tab") ||
-            !columnMap.ContainsKey("OpenGem") || !columnMap.ContainsKey("WaitingTimeForFreePlay") ||
-            !columnMap.ContainsKey("EXP") || !columnMap.ContainsKey("Gold") ||
+        if (!columnMap.ContainsKey("Index") || !columnMap.ContainsKey("Name") ||
+            !columnMap.ContainsKey("Tab") || !columnMap.ContainsKey("OpenGem") ||
+            !columnMap.ContainsKey("WaitingTimeForFreePlay") || !columnMap.ContainsKey("EXP") ||
+            !columnMap.ContainsKey("Gold") || !columnMap.ContainsKey("RewardItemTable") ||
+            !columnMap.ContainsKey("RewardItemCount") || !columnMap.ContainsKey("ReviveLimit") ||
             !columnMap.ContainsKey("QuestIndex") || !columnMap.ContainsKey("TitleImage"))
         {
             Debug.LogError("[BuildDungeonBundle] CSV header is missing one or more required columns.");
@@ -144,12 +148,18 @@ public static class BuildDungeonBundle
         asset.data = entries.ToArray();
         EditorUtility.SetDirty(asset);
         AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        RefreshAssetDatabase();
         return true;
     }
 
     private static SDataDungeon ParseRow(string[] row, Dictionary<string, int> columnMap)
     {
+        string name = GetCell(row, columnMap, "Name");
+        if (IsNullOrWhiteSpace(name))
+        {
+            throw new FormatException("Dungeon row is missing a Name value.");
+        }
+
         SDataDungeon entry = new SDataDungeon();
         entry.Index = ParseInt(GetCell(row, columnMap, "Index"));
         entry.Tab = ParseInt(GetCell(row, columnMap, "Tab"));
@@ -157,10 +167,15 @@ public static class BuildDungeonBundle
         entry.WaitingTimeForFreePlay = ParseInt(GetCell(row, columnMap, "WaitingTimeForFreePlay"));
         entry.Exp = ParseInt(GetCell(row, columnMap, "EXP"));
         entry.Gold = ParseInt(GetCell(row, columnMap, "Gold"));
+        int rewardItemTable = ParseInt(GetCell(row, columnMap, "RewardItemTable"));
+        int rewardItemCount = ParseInt(GetCell(row, columnMap, "RewardItemCount"));
+        int reviveLimit = ParseInt(GetCell(row, columnMap, "ReviveLimit"));
         entry.TitleImage = GetCell(row, columnMap, "TitleImage") ?? string.Empty;
         entry.QuestIndex = ParseQuestIndex(GetCell(row, columnMap, "QuestIndex"));
+        ValidateRewardData(entry.Index, name, rewardItemTable, rewardItemCount, reviveLimit);
         return entry;
     }
+
 
     private static string GetCell(string[] row, Dictionary<string, int> columnMap, string name)
     {
@@ -194,7 +209,7 @@ public static class BuildDungeonBundle
     {
         if (string.IsNullOrEmpty(text))
         {
-            return Array.Empty<int>();
+            return EmptyQuestIndex;
         }
 
         string trimmed = text.Trim();
@@ -225,14 +240,17 @@ public static class BuildDungeonBundle
         EnsureFolder(platformDir);
 
         BuildTarget previousTarget = EditorUserBuildSettings.activeBuildTarget;
+#if UNITY_5_5_OR_NEWER
         BuildTargetGroup previousGroup = BuildPipeline.GetBuildTargetGroup(previousTarget);
-
         EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+#else
+        EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTarget.Android);
+#endif
 
         try
         {
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            RefreshAssetDatabase();
 
             AssetBundleBuild build = new AssetBundleBuild
             {
@@ -262,11 +280,12 @@ public static class BuildDungeonBundle
         }
         finally
         {
-            if (previousTarget != BuildTarget.Android)
-            {
-                EditorUserBuildSettings.SwitchActiveBuildTarget(previousGroup, previousTarget);
-            }
-            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            RestoreBuildTarget(previousTarget
+#if UNITY_5_5_OR_NEWER
+                , previousGroup
+#endif
+            );
+            RefreshAssetDatabase();
         }
     }
 
@@ -279,7 +298,9 @@ public static class BuildDungeonBundle
         }
 
         string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        string patchRelative = Path.Combine(PatchRelativeRoot, options.ClientVersion, options.PatchVersion);
+        string patchRelative = Path.Combine(
+            Path.Combine(PatchRelativeRoot, options.ClientVersion),
+            options.PatchVersion);
 
         HashSet<string> destinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -344,7 +365,7 @@ public static class BuildDungeonBundle
         }
         for (int i = 0; i < row.Length; i++)
         {
-            if (!string.IsNullOrWhiteSpace(row[i]))
+            if (!IsNullOrWhiteSpace(row[i]))
             {
                 return false;
             }
@@ -469,7 +490,7 @@ public static class BuildDungeonBundle
 
     private static string SanitizeVersion(string version, string fallback)
     {
-        if (string.IsNullOrWhiteSpace(version))
+        if (IsNullOrWhiteSpace(version))
         {
             return fallback;
         }
@@ -538,30 +559,98 @@ public static class BuildDungeonBundle
             copyManifest = EditorGUILayout.ToggleLeft(new GUIContent("Copy manifest alongside bundle", "Also copy the Unity-generated manifest file."), copyManifest);
 
             GUILayout.FlexibleSpace();
-            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(clientVersion) || string.IsNullOrWhiteSpace(patchVersion)))
+            bool disableButton = IsNullOrWhiteSpace(clientVersion) || IsNullOrWhiteSpace(patchVersion);
+            EditorGUI.BeginDisabledGroup(disableButton);
+            if (GUILayout.Button("Build Patch Bundle", GUILayout.Height(28f)))
             {
-                if (GUILayout.Button("Build Patch Bundle", GUILayout.Height(28f)))
+                string sanitizedClient = SanitizeVersion(clientVersion, DefaultPatchClientVersion);
+                string sanitizedPatch = SanitizeVersion(patchVersion, DefaultPatchVersion);
+
+                if (!string.Equals(sanitizedClient, clientVersion, StringComparison.Ordinal) ||
+                    !string.Equals(sanitizedPatch, patchVersion, StringComparison.Ordinal))
                 {
-                    string sanitizedClient = SanitizeVersion(clientVersion, DefaultPatchClientVersion);
-                    string sanitizedPatch = SanitizeVersion(patchVersion, DefaultPatchVersion);
-
-                    if (!string.Equals(sanitizedClient, clientVersion, StringComparison.Ordinal) ||
-                        !string.Equals(sanitizedPatch, patchVersion, StringComparison.Ordinal))
-                    {
-                        Debug.LogWarning("[BuildDungeonBundle] Version values contained invalid characters and were sanitized.");
-                    }
-
-                    clientVersion = sanitizedClient;
-                    patchVersion = sanitizedPatch;
-
-                    EditorPrefs.SetString(PrefClientKey, clientVersion);
-                    EditorPrefs.SetString(PrefPatchKey, patchVersion);
-                    EditorPrefs.SetBool(PrefCopyManifestKey, copyManifest);
-
-                    Close();
-                    BuildAndroidPatch(clientVersion, patchVersion, copyManifest);
+                    Debug.LogWarning("[BuildDungeonBundle] Version values contained invalid characters and were sanitized.");
                 }
+
+                clientVersion = sanitizedClient;
+                patchVersion = sanitizedPatch;
+
+                EditorPrefs.SetString(PrefClientKey, clientVersion);
+                EditorPrefs.SetString(PrefPatchKey, patchVersion);
+                EditorPrefs.SetBool(PrefCopyManifestKey, copyManifest);
+
+                Close();
+                BuildAndroidPatch(clientVersion, patchVersion, copyManifest);
             }
+            EditorGUI.EndDisabledGroup();
+        }
+    }
+
+    private static void RefreshAssetDatabase()
+    {
+#if UNITY_2017_3_OR_NEWER
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+#else
+        AssetDatabase.Refresh();
+#endif
+    }
+
+    private static void RestoreBuildTarget(BuildTarget previousTarget
+#if UNITY_5_5_OR_NEWER
+        , BuildTargetGroup previousGroup
+#endif
+    )
+    {
+#if UNITY_5_5_OR_NEWER
+        if (previousTarget != BuildTarget.Android)
+        {
+            EditorUserBuildSettings.SwitchActiveBuildTarget(previousGroup, previousTarget);
+        }
+#else
+        if (previousTarget != BuildTarget.Android)
+        {
+            EditorUserBuildSettings.SwitchActiveBuildTarget(previousTarget);
+        }
+#endif
+    }
+
+    private static bool IsNullOrWhiteSpace(string value)
+    {
+        if (value == null)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (!char.IsWhiteSpace(value[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void ValidateRewardData(int index, string name, int rewardItemTable, int rewardItemCount, int reviveLimit)
+    {
+        if (rewardItemTable < 0)
+        {
+            throw new FormatException(string.Format(CultureInfo.InvariantCulture,
+                "RewardItemTable for dungeon {0} ({1}) cannot be negative.", index, name));
+        }
+
+        if (rewardItemCount < 0)
+        {
+            throw new FormatException(string.Format(CultureInfo.InvariantCulture,
+                "RewardItemCount for dungeon {0} ({1}) cannot be negative.", index, name));
+        }
+
+        if (reviveLimit <= 0)
+        {
+            Debug.LogWarning(string.Format(CultureInfo.InvariantCulture,
+                "[BuildDungeonBundle] Dungeon {0} ({1}) uses a revive limit of {2}. Verify this matches the live data.",
+                index, name, reviveLimit));
         }
     }
 }
