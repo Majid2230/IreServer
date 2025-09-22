@@ -276,6 +276,11 @@ def _empty_itemdata() -> Dict[str, Any]:
     return {"inven_sn": 0, "item_index": 0, "item_type": 0, "item_count": 0}
 
 
+# Client enum from BMNet.CrackStatusType
+CRACK_STATUS_STANDBY = 0
+CRACK_STATUS_SHARE = 1
+CRACK_STATUS_IN_RIFT = 2
+
 def _quests_module():
     import sys
     import importlib
@@ -356,6 +361,7 @@ def _new_crack_sn(owner_sn: int, index: int) -> int:
 def _ensure_crack_state(udid: str) -> Dict[str, Any]:
     with db.lock:
         p = db.get_player(udid)
+        player_sn = _as_int(p.get("character_sn"), 0)
         st = p.get("cracks")
         changed = False
         if not isinstance(st, dict):
@@ -390,7 +396,7 @@ def _ensure_crack_state(udid: str) -> Dict[str, Any]:
                 open_ts = _as_int(entry.get("open_ts"), now)
                 open_time = max(0, _as_int(row.get("open_time"), 0))
                 end_ts = open_ts + open_time
-            owner_sn = _as_int(entry.get("owner_sn"), _as_int(entry.get("owner"), _as_int(p.get("character_sn"), 0)))
+            owner_sn = _as_int(entry.get("owner_sn"), _as_int(entry.get("owner"), player_sn))
             sn = entry.get("crack_sn")
             if not sn:
                 uid_text = entry.get("uid")
@@ -402,6 +408,20 @@ def _ensure_crack_state(udid: str) -> Dict[str, Any]:
                 sn = _new_crack_sn(owner_sn or 1, idx)
             name = entry.get("master_character_name") or p.get("character_name", "") or ""
             status = _as_int(entry.get("status_type"), 0)
+            if owner_sn and owner_sn == player_sn:
+                if status != CRACK_STATUS_IN_RIFT and joined >= 1:
+                    status = CRACK_STATUS_IN_RIFT
+                    entry["status_type"] = status
+                    changed = True
+            else:
+                if status == CRACK_STATUS_STANDBY and joined > 0:
+                    status = CRACK_STATUS_SHARE
+                    entry["status_type"] = status
+                    changed = True
+                elif status not in (CRACK_STATUS_STANDBY, CRACK_STATUS_SHARE, CRACK_STATUS_IN_RIFT):
+                    status = CRACK_STATUS_SHARE if joined > 0 else CRACK_STATUS_STANDBY
+                    entry["status_type"] = status
+                    changed = True
             converted.append({
                 "crack_sn": int(sn),
                 "crack_index": idx,
@@ -578,7 +598,7 @@ def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[st
             "crack_sn": crack_sn,
             "crack_index": idx,
             "master_character_name": owner_name,
-            "status_type": 1,  # Share state
+            "status_type": CRACK_STATUS_IN_RIFT,
             "limit_player": limit,
             "joined_count": 1,
             "end_ts": now + open_time,
@@ -620,8 +640,8 @@ def handle_crack_join(udid: str, index: int = 0) -> Dict[str, Any]:
             limit = max(0, _as_int(entry.get("limit_player"), 0))
             if limit > 0 and entry["joined_count"] > limit:
                 entry["joined_count"] = limit
-            if _as_int(entry.get("status_type"), 0) == 0:
-                entry["status_type"] = 1
+            if _as_int(entry.get("status_type"), 0) == CRACK_STATUS_STANDBY:
+                entry["status_type"] = CRACK_STATUS_SHARE
             updated = True
             break
         cracks_data, changed = _cracks_data(st)
@@ -655,8 +675,51 @@ def handle_create_crack(
     except Exception:
         quest_row = None
 
+
     boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
     comrade_data: List[Dict[str, Any]] = []
+
+    now = int(time.time())
+    with db.lock:
+        st = _ensure_crack_state(udid)
+        updated = False
+        for entry in st.get("open", []):
+            if _as_int(entry.get("crack_index"), 0) != idx:
+                continue
+            entry["status_type"] = CRACK_STATUS_IN_RIFT
+            entry["joined_count"] = max(1, _as_int(entry.get("joined_count"), 0))
+            entry["quest_index"] = quest_index
+            entry["quest_level"] = quest_level
+            if _as_int(entry.get("end_ts"), 0) <= now:
+                open_time = _as_int(row.get("open_time"), 0)
+                if open_time > 0:
+                    entry["end_ts"] = now + open_time
+            updated = True
+            break
+        if updated:
+            _ = _cracks_data(st)
+            db._save()
+
+    out = _ok_base()
+    out.update({
+        # The client expects `crack_index` in the response to match the quest
+        # identifier it should load, not the catalog index that was supplied in
+        # the request. See CrackSection.OnCreateCrack where the value is fed
+        # directly into `QuestMgr.Find(index, level)`.
+        "crack_index": int(quest_index),
+        "crack_level": int(quest_level),
+        "boss_data": boss_data,
+        "comrade_data": comrade_data,
+        "character_buff": [],
+    })
+    # Preserve the actual crack catalog entry for callers that inspect the
+    # extended payload (e.g. admin tooling or telemetry dumps).
+    out["catalog_crack_index"] = int(idx)
+    return out
+
+    boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
+    comrade_data: List[Dict[str, Any]] = []
+
 
     now = int(time.time())
     with db.lock:
@@ -699,6 +762,7 @@ def handle_create_crack(
     # extended payload (e.g. admin tooling or telemetry dumps).
     out["catalog_crack_index"] = int(idx)
     return out
+
 
 
 def handle_fail_crack(
