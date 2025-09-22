@@ -23,6 +23,7 @@ from .item_handler import (
     _sell_price_one,
     _skill_rolls,
     _transcendence_entry,
+
     db,
     item_type_num_for_index,
 )
@@ -88,6 +89,24 @@ def handle_item_transcendence(
         "item_result": invdata,
         "item_material": mat_resp,
     })
+
+    consumed: List[Dict[str, Any]] = []
+    for m in materials or []:
+        del_item = db.consume_item(udid, _as_int(m.get("item_index", 0)), _as_int(m.get("item_count", 1)))
+        if del_item:
+            consumed.append(del_item)
+    with db.lock:
+        p = db.get_player(udid)
+        slot = _find_slot(p["inventory"], inven_sn)
+        if slot:
+            lvl = int(slot.get("transcendence_level", 0)) + 1
+            slot["transcendence_level"] = lvl
+            slot["transcendence_exp"] = 0
+            db._save()
+    cur = db.get_currency(udid)
+    invdata = _build_inventorydata(slot if "slot" in locals() else None)
+    out = _ok_base()
+    out.update({"remain_gold": int(cur.get("gold", 0)), "transcendence_item": invdata, "upgrade_item": invdata, "del_item": consumed})
     return out
 
 
@@ -277,6 +296,25 @@ def _perform_transcendence_common(
 
     return invdata, material_updates, remain_currency
 
+
+    consumed: List[Dict[str, Any]] = []
+    for m in materials or []:
+        del_item = db.consume_item(udid, _as_int(m.get("item_index", 0)), _as_int(m.get("item_count", 1)))
+        if del_item:
+            consumed.append(del_item)
+    with db.lock:
+        p = db.get_player(udid)
+        slot = _find_slot(p["inventory"], inven_sn)
+        if slot:
+            lvl = int(slot.get("transcendence_level", 0)) + 1
+            slot["transcendence_level"] = lvl
+            slot["transcendence_exp"] = 0
+            db._save()
+    cur = db.get_currency(udid)
+    invdata = _build_inventorydata(slot if "slot" in locals() else None)
+    out = _ok_base()
+    out.update({"remain_gem": int(cur.get("gem", 0)), "transcendence_item": invdata, "upgrade_item": invdata, "del_item": consumed})
+    return out
 
 def handle_buy_limit_shard_slot(udid: str, inven_sn: int) -> Dict[str, Any]:
     limit_remain = 0

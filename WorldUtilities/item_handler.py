@@ -24,16 +24,23 @@ from player_db import (
 SCRIPT_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))  # up one level from WorldUtilities
 DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
 ITEM_CSV   = os.path.join(DB_DIR, "SystemData_Item.csv")
+
 PACKAGE_CSV = os.path.join(DB_DIR, "SystemData_Package.csv")
 PREMIUM_SHOP_CSV = os.path.join(DB_DIR, "SystemData_PremiumShop.csv")
 INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
 ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
+
+
+INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
+ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
+
 
 TRANSCENDENCE_TABLE_CANDIDATES = (
     os.path.join(INVENTORYDATA_DIR, "SystemData_Transcendence.txt"),
     os.path.join(DB_DIR, "SystemData_Transcendence.txt"),
     os.path.join(DB_DIR, "Getting_inventorydata", "SystemData_Transcendence.txt"),
 )
+
 
 RECIPE_CSV_CANDIDATES = (
     os.path.join(INVENTORYDATA_DIR, "SystemData_Recipe.csv"),
@@ -556,6 +563,7 @@ def _load_item_master() -> None:
                     "TranscendenceIndex": max(0, transcendence_index),
                     "TranscendenceExp": max(0, transcendence_exp),
                     "TranscendenceGold": max(0, transcendence_gold),
+
                 }
         for entry in cache.values():
             result_idx, recipe = _compose_result_from_entry(entry, cache)
@@ -658,6 +666,7 @@ def _transcendence_entry(index: int, level: int) -> Optional[Dict[str, int]]:
     if not data:
         return None
     return data.get(max(0, int(level)))
+
 
 
 def _parse_preview_list(raw: Optional[str]) -> List[int]:
