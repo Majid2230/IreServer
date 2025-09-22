@@ -398,14 +398,26 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
     if pid_in == 80247 and 'handle_collection_success' in globals():
         return handle_collection_success(udid, int(inner_in.get("index", 0)))
     if pid_in == 80249 and 'handle_item_transcendence' in globals():
-        sn  = int(inner_in.get("inven_sn", 0))
-        idx = int(inner_in.get("item_index", 0))
-        mats = inner_in.get("materials") or inner_in.get("ugr_stone") or []
+        main = inner_in.get("item_main") or {}
+        sn  = int(main.get("inven_sn") or inner_in.get("inven_sn", 0) or 0)
+        idx = int(main.get("item_index") or inner_in.get("item_index", 0) or 0)
+        mats = (
+            inner_in.get("item_material")
+            or inner_in.get("materials")
+            or inner_in.get("ugr_stone")
+            or []
+        )
         return handle_item_transcendence(udid, sn, idx, mats)
     if pid_in == 80251 and 'handle_item_transcendence_gem' in globals():
-        sn  = int(inner_in.get("inven_sn", 0))
-        idx = int(inner_in.get("item_index", 0))
-        mats = inner_in.get("materials") or inner_in.get("ugr_stone") or []
+        main = inner_in.get("item_main") or {}
+        sn  = int(main.get("inven_sn") or inner_in.get("inven_sn", 0) or 0)
+        idx = int(main.get("item_index") or inner_in.get("item_index", 0) or 0)
+        mats = (
+            inner_in.get("item_material")
+            or inner_in.get("materials")
+            or inner_in.get("ugr_stone")
+            or []
+        )
         return handle_item_transcendence_gem(udid, sn, idx, mats)
     if pid_in == 80253 and 'handle_buy_limit_shard_slot' in globals():
         return handle_buy_limit_shard_slot(udid, int(inner_in.get("inven_sn", 0)))
@@ -650,6 +662,21 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         step = int(inner_in.get("step", 1))
         return handle_achievement_claim(udid, idx, step)
     # ======= Expedition / Eco / Temple =======
+    if pid_in == 82810 and 'handle_dungeon_get_list' in globals():
+        return handle_dungeon_get_list(udid)
+    if pid_in == 82812 and 'handle_dungeon_create' in globals():
+        idx = int(inner_in.get("dungeon_index") or inner_in.get("index") or 0)
+        lvl = int(inner_in.get("dungeon_lev") or inner_in.get("dungeon_level") or 1)
+        buy_type = int(inner_in.get("buy_type") or inner_in.get("trade_type") or 1)
+        return handle_dungeon_create(udid, idx, lvl, buy_type)
+    if pid_in == 82814 and 'handle_dungeon_success' in globals():
+        return handle_dungeon_success(udid, inner_in)
+    if pid_in == 82816 and 'handle_dungeon_fail' in globals():
+        return handle_dungeon_fail(udid, inner_in)
+    if pid_in == 82818 and 'handle_dungeon_use_consumable' in globals():
+        use_type = int(inner_in.get("use_type") or 305)
+        trade_type = int(inner_in.get("trade_type") or inner_in.get("buy_type") or 1)
+        return handle_dungeon_use_consumable(udid, use_type, trade_type)
     if pid_in == 82205 and 'handle_expedition_end' in globals():
         exp_type = int(inner_in.get("type") or inner_in.get("expedition_type") or inner_in.get("index") or 0)
         return handle_expedition_end(udid, exp_type)
@@ -700,15 +727,32 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
 
     # ===== CRACK =====
     if pid_in == 82001 and 'handle_crack_share_del' in globals():
-        return handle_crack_share_del(udid, inner_in.get("crack_uid") or inner_in.get("share_uid"))
+        crack_ref = inner_in.get("crack_index")
+        if crack_ref is None:
+            crack_ref = inner_in.get("crack_uid") or inner_in.get("share_uid")
+        return handle_crack_share_del(udid, crack_ref)
     if pid_in == 82003 and 'handle_crack_list' in globals():
         return handle_crack_list(udid)
     if pid_in == 82005 and 'handle_crack_open' in globals():
-        return handle_crack_open(udid, int(inner_in.get("index", 0)))
+        idx = inner_in.get("crack_index")
+        if idx is None:
+            idx = inner_in.get("index", 0)
+        raw_is_gem = inner_in.get("is_gem", False)
+        if isinstance(raw_is_gem, str):
+            is_gem = raw_is_gem.strip().lower() in ("1", "true", "yes", "on")
+        else:
+            is_gem = bool(raw_is_gem)
+        return handle_crack_open(udid, int(idx or 0), is_gem=is_gem)
     if pid_in == 82007 and 'handle_crack_join' in globals():
-        return handle_crack_join(udid, index=int(inner_in.get("index", 0)), crack_uid=inner_in.get("crack_uid"))
+        idx = inner_in.get("crack_index")
+        if idx is None:
+            idx = inner_in.get("index", 0)
+        return handle_crack_join(udid, index=int(idx or 0))
     if pid_in == 82009 and 'handle_create_crack' in globals():
-        return handle_create_crack(udid, int(inner_in.get("index", 0)))
+        idx = inner_in.get("crack_index")
+        if idx is None:
+            idx = inner_in.get("index", 0)
+        return handle_create_crack(udid, int(idx or 0))
     if pid_in == 82013 and 'handle_fail_crack' in globals():
         return handle_fail_crack(udid, crack_uid=inner_in.get("crack_uid"))
     if pid_in == 82015 and 'handle_success_crack' in globals():
