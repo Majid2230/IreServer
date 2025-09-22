@@ -11,6 +11,7 @@ SCRIPT_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))  # Go u
 DB_DIR = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
 WORLD_BOSS_CSV = os.path.join(DB_DIR, "SystemData_WorldBoss.csv")
 CRACK_CSV      = os.path.join(DB_DIR, "SystemData_Crack.csv")
+QUEST_CSV      = os.path.join(DB_DIR, "SystemData_Quest.csv")
 
 # ---------- tiny helpers (duplicated locally to avoid circular imports) ----------
 def _ok_base() -> Dict[str, Any]:
@@ -40,6 +41,20 @@ def _parse_list_ints(s: Optional[str]) -> List[int]:
         except Exception:
             continue
         if n != 0: out.append(n)
+    return out
+
+
+def _parse_list_uids(s: Optional[str]) -> List[str]:
+    """Parse Quest CSV 'Monsters' tokens while preserving legacy formatting."""
+
+    if not s:
+        return []
+    out: List[str] = []
+    for chunk in str(s).replace("|", ",").split(","):
+        token = (chunk or "").strip()
+        if not token or token == "0":
+            continue
+        out.append(token)
     return out
 
 # ====================================================================================
@@ -272,6 +287,96 @@ class CrackCatalog:
 cracks = CrackCatalog()
 
 
+class TimeSpaceQuestCatalog:
+    def __init__(self, path: str = QUEST_CSV):
+        self.path = path
+        self._mtime = 0.0
+        self.by_index: Dict[int, Dict[int, Dict[str, Any]]] = {}
+        self._load(force=True)
+
+    def _load(self, force: bool = False):
+        if not os.path.isfile(self.path):
+            self.by_index = {}
+            self._mtime = 0.0
+            return
+
+        m = os.path.getmtime(self.path)
+        if not force and m <= self._mtime:
+            return
+
+        by: Dict[int, Dict[int, Dict[str, Any]]] = {}
+        with open(self.path, "r", encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                try:
+                    idx = _as_int(row.get("Index"), 0)
+                    lvl = _as_int(row.get("QuestLevel"), 0)
+                    if not idx or lvl <= 0:
+                        continue
+                    qtype = (row.get("QuestType") or "").strip().lower()
+                    if "crack" not in qtype:
+                        continue
+
+                    monsters_raw = (row.get("Monsters") or "")
+                    meta = {
+                        "index": idx,
+                        "level": lvl,
+                        "name": (row.get("Name") or "").strip(),
+                        "quest_type": (row.get("QuestType") or "").strip(),
+                        "play_level": _as_int(row.get("PlayLevel"), 0),
+                        "prev_index": _as_int(row.get("PrevIndex"), 0),
+                        "prev_level": _as_int(row.get("PrevLevel"), 0),
+                        "limit_time": _as_int(row.get("LimitTime"), 0),
+                        "exp": _as_int(row.get("EXP"), 0),
+                        "gold": _as_int(row.get("Gold"), 0),
+                        "event_exp": _as_int(row.get("EventExp"), 0),
+                        "event_gold": _as_int(row.get("EventGold"), 0),
+                        "reward_item_index": _as_int(row.get("RewardItemTable"), 0),
+                        "reward_item_count": _as_int(row.get("RewardItemCount"), 0),
+                        "event_reward_item_index": _as_int(row.get("EventRewardItemTable"), 0),
+                        "event_reward_item_count": _as_int(row.get("EventRewardItemCount"), 0),
+                        "recovery_potion": _as_int(row.get("RecoveryPotion"), 0),
+                        "revive_potion": _as_int(row.get("RevivePotion"), 0),
+                        "revive_limit": _as_int(row.get("ReviveLimit"), 0),
+                        "scene": (row.get("Scene") or "").strip(),
+                        "act": _as_int(row.get("Act"), 0),
+                        "add_friend": _as_int(row.get("AddFriend"), 0),
+                        "expedition": _as_int(row.get("Expedition"), 0),
+                        "event_flow": (row.get("EventFlow") or "").strip(),
+                        "monsters": _parse_list_uids(monsters_raw),
+                        "monsters_raw": monsters_raw,
+                        "recommend_level": _as_int(row.get("RecommendLevel"), 0),
+                        "recommend_attack": _as_int(row.get("RecommendAttack"), 0),
+                        "recommend_defense": _as_int(row.get("RecommendDefense"), 0),
+                        "subquests": [
+                            _as_int(row.get("SubQuest1"), 0),
+                            _as_int(row.get("SubQuest2"), 0),
+                            _as_int(row.get("SubQuest3"), 0),
+                        ],
+                        "drop_items": _parse_list_ints(row.get("DropItems")),
+                        "corrupt_buff": (row.get("CorruptBuff") or "").strip(),
+                        "companion_buff": (row.get("CompanionBuff") or "").strip(),
+                        "first_clear_reward": _as_int(row.get("FirstClearReward"), 0),
+                        "enable_auto_fight": _as_int(row.get("EnableAutoFight"), 0),
+                        "earn_guild_fame": _as_int(row.get("Earn_GuildFame"), 0),
+                    }
+                    by.setdefault(idx, {})[lvl] = meta
+                except Exception:
+                    pass
+
+        self.by_index = by
+        self._mtime = m
+
+    def levels(self, index: int) -> Dict[int, Dict[str, Any]]:
+        self._load()
+        return self.by_index.get(int(index), {})
+
+    def get(self, index: int, level: int) -> Optional[Dict[str, Any]]:
+        return self.levels(index).get(int(level))
+
+
+timespace_quests = TimeSpaceQuestCatalog()
+
+
 def _empty_itemdata() -> Dict[str, Any]:
     return {"inven_sn": 0, "item_index": 0, "item_type": 0, "item_count": 0}
 
@@ -351,9 +456,6 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
             "parts3_item": _empty_itemdata(),
         })
     return boss_entries
-
-
-
 def _resolve_crack_quest(
     catalog_index: int,
     *,
@@ -385,27 +487,46 @@ def _resolve_crack_quest(
     if not index_candidates:
         index_candidates.append(idx)
 
+
+    # First try the dedicated TimeSpace quest catalog – it keeps only crack quests
+    # so an exact index/level match guarantees the client receives the correct map.
+    level_map = timespace_quests.levels(idx)
+    for cand_level in level_candidates:
+        row = level_map.get(int(cand_level))
+        if row:
+            return int(idx), int(cand_level), row
+    if level_map:
+        first_level = sorted(level_map.keys())[0]
+        return int(idx), int(first_level), level_map[first_level]
+
     quest_module = _quests_module()
     resolved_row: Optional[Dict[str, Any]] = None
     resolved_index = index_candidates[0]
     resolved_level = level_candidates[0]
 
+
+    candidate: Optional[Tuple[int, int, Dict[str, Any]]] = None
     for cand_idx in index_candidates:
         for cand_level in level_candidates:
             try:
-                resolved_row = quest_module._quest_row(cand_idx, cand_level)  # type: ignore[attr-defined]
+                row = quest_module._quest_row(cand_idx, cand_level)  # type: ignore[attr-defined]
             except Exception:
-                resolved_row = None
-            if resolved_row:
-                resolved_index = cand_idx
-                resolved_level = cand_level
-                break
-        if resolved_row:
-            break
+                row = None
+            if not row:
+                continue
+            qtype = (row.get("quest_type") or "").strip().lower()
+            if "crack" not in qtype:
+                continue
+            if int(row.get("index", cand_idx)) == idx:
+                return int(idx), int(cand_level), row
+            if candidate is None:
+                candidate = (int(cand_idx), int(cand_level), row)
 
-    return int(resolved_index), max(1, int(resolved_level)), resolved_row
+    if candidate:
+        resolved_index, resolved_level, resolved_row = candidate
+        return int(resolved_index), max(1, int(resolved_level)), resolved_row
 
-
+    return int(idx), max(1, int(level_candidates[0])), None
 
 def _new_crack_sn(owner_sn: int, index: int) -> int:
     stamp = int(time.time() * 1000)
@@ -482,7 +603,6 @@ def _ensure_crack_state(udid: str) -> Dict[str, Any]:
                     status = CRACK_STATUS_SHARE if joined > 0 else CRACK_STATUS_STANDBY
                     entry["status_type"] = status
                     changed = True
-
             if _as_int(entry.get("quest_index"), 0) != quest_index:
                 entry["quest_index"] = quest_index
                 changed = True
@@ -621,9 +741,6 @@ def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[st
         quest_level_hint=_as_int(row.get("quest_level"), 0),
         catalog_row=row,
     )
-    quest_index = _as_int(row.get("quest_index"), 0)
-    quest_level = max(1, _as_int(row.get("quest_level"), 1))
-
     off_idx = _as_int(row.get("offering_index"), 0)
     off_cnt = max(0, _as_int(row.get("offering_amount"), 0))
     price = _as_int(row.get("summon_gem"), 0)
@@ -757,20 +874,6 @@ def handle_create_crack(
         request_level=_as_int((extra or {}).get("crack_level"), 0),
         catalog_row=row,
     )
-    idx = _as_int(index, 0)
-    if idx <= 0:
-        idx = cracks.first_index()
-    row = cracks.get(idx) or {}
-    quest_index = _as_int(row.get("quest_index"), 0) or idx
-    level_hint = _as_int((extra or {}).get("crack_level"), 0)
-    quest_level = max(1, level_hint or _as_int(row.get("quest_level"), 1))
-
-    quest_row = None
-    try:
-        quest_row = _quests_module()._quest_row(quest_index, quest_level)  # type: ignore[attr-defined]
-    except Exception:
-        quest_row = None
-
 
     boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
     comrade_data: List[Dict[str, Any]] = []
@@ -782,7 +885,6 @@ def handle_create_crack(
         for entry in st.get("open", []):
             entry_idx = _as_int(entry.get("crack_index"), 0)
             if entry_idx not in (idx, catalog_idx, requested_idx):
-            if _as_int(entry.get("crack_index"), 0) != idx:
                 continue
             entry["status_type"] = CRACK_STATUS_IN_RIFT
             entry["joined_count"] = max(1, _as_int(entry.get("joined_count"), 0))
@@ -812,60 +914,24 @@ def handle_create_crack(
     })
     # Preserve the actual crack catalog entry for callers that inspect the
     # extended payload (e.g. admin tooling or telemetry dumps).
-
     out["catalog_crack_index"] = int(catalog_idx or idx)
     return out
 
-    out["catalog_crack_index"] = int(idx)
-    return out
 
-    boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
-    comrade_data: List[Dict[str, Any]] = []
-
-
-    now = int(time.time())
-    with db.lock:
-        st = _ensure_crack_state(udid)
-        updated = False
-        for entry in st.get("open", []):
-            if _as_int(entry.get("crack_index"), 0) != idx:
-                continue
-            entry["status_type"] = 2
-            entry["joined_count"] = max(1, _as_int(entry.get("joined_count"), 0))
-            entry["quest_index"] = quest_index
-            entry["quest_level"] = quest_level
-            if _as_int(entry.get("end_ts"), 0) <= now:
-                open_time = _as_int(row.get("open_time"), 0)
-                if open_time > 0:
-                    entry["end_ts"] = now + open_time
-            updated = True
-            break
-        if updated:
-            _ = _cracks_data(st)
-            db._save()
-
-    out = _ok_base()
-    out.update({
-
-        # The client expects `crack_index` in the response to match the quest
-        # identifier it should load, not the catalog index that was supplied in
-        # the request. See CrackSection.OnCreateCrack where the value is fed
-        # directly into `QuestMgr.Find(index, level)`.
-        "crack_index": int(quest_index),
-
-        "crack_index": int(idx),
-
-        "crack_level": int(quest_level),
-        "boss_data": boss_data,
-        "comrade_data": comrade_data,
-        "character_buff": [],
-    })
-    # Preserve the actual crack catalog entry for callers that inspect the
-    # extended payload (e.g. admin tooling or telemetry dumps).
-    out["catalog_crack_index"] = int(idx)
-    return out
-
-
+    row = cracks.get(idx)
+    catalog_idx = idx
+    if not row:
+        for cand_idx, cand_row in list(cracks.by_index.items()):
+            if _as_int(cand_row.get("quest_index"), 0) == requested_idx:
+                row = cand_row
+                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
+                break
+            if _as_int(cand_idx, 0) == requested_idx and cand_row:
+                row = cand_row
+                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
+                break
+    if not row:
+        row = {}
 
 
 def handle_fail_crack(
@@ -898,12 +964,13 @@ def _add_character_exp(udid: str, exp_gain: int) -> int:
         p["character_exp"] = int(p.get("character_exp", 0)) + max(0, int(exp_gain))
         db._save()
         return int(p["character_exp"])
-
-
 def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
     slot = db.add_item(udid, int(item_index), int(count), equipped=False)
     return build_inventorydata(slot)
 
+def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
+    slot = db.add_item(udid, int(item_index), int(count), equipped=False)
+    return build_inventorydata(slot)
 
 def handle_success_crack(
     udid: str,
@@ -956,12 +1023,6 @@ def handle_success_crack(
         request_level=quest_level_hint,
         catalog_row=row,
     )
-    quest_index = _as_int((used_entry or {}).get("quest_index"), 0)
-    quest_level = max(1, _as_int((used_entry or {}).get("quest_level"), 0))
-    if quest_index <= 0:
-        quest_index = _as_int((row or {}).get("quest_index"), 0)
-    if quest_level <= 0:
-        quest_level = max(1, _as_int((row or {}).get("quest_level"), 1))
 
     req = extra or {}
     add_reward_gold = _as_int(req.get("add_reward_gold"), 0)
@@ -969,13 +1030,6 @@ def handle_success_crack(
     items_drop_in = req.get("items_drop") or []
     ach_updates = req.get("achieve_update_datas") or []
     quest_flags = req.get("quest") or []
-
-
-    q_row = None
-    try:
-        q_row = _quests_module()._quest_row(quest_index, quest_level)  # type: ignore[attr-defined]
-    except Exception:
-        q_row = None
 
     if q_row:
         reward_gold = _as_int(q_row.get("event_gold"), 0) or _as_int(q_row.get("gold"), 0)
@@ -1016,7 +1070,6 @@ def handle_success_crack(
 
     out = _ok_base()
     crack_index_out = quest_index or target_idx or _as_int((row or {}).get("index"), 0) or idx_hint
-    crack_index_out = target_idx or _as_int((row or {}).get("index"), 0) or idx_hint or quest_index
     out.update({
         "crack_index": int(crack_index_out),
         "crack_level": int(quest_level),
