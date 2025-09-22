@@ -1,7 +1,11 @@
 # Shop_Handler/logic.py
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any, List, Tuple, Optional
 from player_db import db
-from WorldUtilities.items_handler import build_inventorydata
+from WorldUtilities.items_handler import (
+    build_inventorydata,
+    expand_package_rewards,
+    roll_box_drop,
+)
 import time
 from .catalog import shop, next_reset_epoch, reset_due
 
@@ -57,60 +61,65 @@ def _deduct_for_purchase(udid: str, row: dict) -> Dict[str, int]:
     return db.get_currency(udid)
 
 def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,Any]]]:
-    """
-    Apply the reward described by CSV:
-      - Gem/Gold/Mileage/Bone ⇒ adjust currency
-      - Box/Forge ⇒ grant actual items from Preview list if present; else the BoxDropIndex token
-      - Package ⇒ add RewardIndex as a simple item stack (placeholder; no package expansion)
-    Returns (new_currency, reward_items_list) where reward_items_list contains InventoryData dicts.
-    """
+    """Apply the reward described by CSV and return (currency_after, reward_items)."""
     rtype  = (row.get("reward_type") or "").lower()
     amount = int(row.get("reward_amount") or 0)
-    items: List[Dict[str,Any]] = []
+    reward_items: List[Dict[str, Any]] = []
+    currency_delta = {"gem": 0, "gold": 0, "bone": 0, "mileage": 0}
 
-    # Currency rewards
-    if rtype == "gem" and amount > 0:
-        cur = db.adjust_currency(udid, gem=amount)
-        return cur, items
-    if rtype == "gold" and amount > 0:
-        cur = db.adjust_currency(udid, gold=amount)
-        return cur, items
-    if rtype == "mileage" and amount > 0:
-        cur = db.adjust_currency(udid, mileage=amount)
-        return cur, items
-    if rtype == "bone" and amount > 0:
-        cur = db.adjust_currency(udid, bone=amount)
-        return cur, items
+    # Currency rewards (direct)
+    if rtype in ("gem", "gold", "mileage", "bone") and amount > 0:
+        kwargs = {rtype: amount}
+        cur = db.adjust_currency(udid, **kwargs)
+        return cur, reward_items
 
-    # Items / Forge / Box
     if rtype == "box":
-        preview = row.get("preview") or []
-        count   = int(row.get("box_drop_count") or 1)
-        if preview:
-            # Give 'count' items from the preview list (deterministic first N; replace with RNG if you prefer)
-            for i in range(max(1, count)):
-                idx = preview[i % len(preview)]
-                slot = db.add_item(udid, idx, 1, equipped=False)
-                items.append(build_inventorydata(slot))
-            return db.get_currency(udid), items
-        # no Preview? fall back to box token
-        box_idx = int(row.get("box_drop_index") or 0)
-        box_cnt = int(row.get("box_drop_count") or 1)
-        if box_idx > 0 and box_cnt > 0:
-            slot = db.add_item(udid, box_idx, box_cnt, equipped=False)
-            items.append(build_inventorydata(slot))
-        return db.get_currency(udid), items
+        drop_source = int(row.get("box_drop_index") or 0)
+        if drop_source <= 0:
+            drop_source = int(row.get("reward_index") or 0) or int(row.get("index") or 0)
+        draw_count = max(1, int(row.get("box_drop_count") or 1))
+        drop_items, drop_currency = roll_box_drop(drop_source, draw_count)
+        for cur, val in drop_currency.items():
+            if cur in currency_delta:
+                currency_delta[cur] += int(val)
+        for item_idx, cnt in drop_items:
+            slot = db.add_item(udid, int(item_idx), int(cnt), equipped=False)
+            if slot:
+                reward_items.append(build_inventorydata(slot))
 
-    if rtype == "package":
+    elif rtype == "package":
+        pkg_idx = int(row.get("reward_index") or 0) or int(row.get("index") or 0)
+        pkg_count = max(1, amount or 1)
+        pkg_items, pkg_currency = expand_package_rewards(pkg_idx, pkg_count)
+        for cur, val in pkg_currency.items():
+            if cur in currency_delta:
+                currency_delta[cur] += int(val)
+        for item_idx, cnt in pkg_items:
+            slot = db.add_item(udid, int(item_idx), int(cnt), equipped=False)
+            if slot:
+                reward_items.append(build_inventorydata(slot))
+
+    elif rtype == "item":
         ridx = int(row.get("reward_index") or 0)
-        rcnt = int(row.get("reward_amount") or 1)
+        rcnt = max(1, amount or 1)
         if ridx > 0:
-            slot = db.add_item(udid, ridx, max(1, rcnt), equipped=False)
-            items.append(build_inventorydata(slot))
-        return db.get_currency(udid), items
+            slot = db.add_item(udid, ridx, rcnt, equipped=False)
+            if slot:
+                reward_items.append(build_inventorydata(slot))
 
-    # Unknown/None → no additional rewards
-    return db.get_currency(udid), items
+    # Apply any accumulated currency changes (box/package may award currency)
+    if any(currency_delta.values()):
+        cur = db.adjust_currency(
+            udid,
+            gem=currency_delta["gem"],
+            gold=currency_delta["gold"],
+            bone=currency_delta["bone"],
+            mileage=currency_delta["mileage"],
+        )
+    else:
+        cur = db.get_currency(udid)
+
+    return cur, reward_items
 
 # ---------- Public API (called from bmnet_handler) ----------
 
@@ -221,7 +230,12 @@ def _rng_like(n: int) -> int:
     n = (n * 2654435761) & 0xFFFFFFFF
     return n
 
-def _roll_blackmarket_indices(udid: str, count: int = BLACKMARKET_COUNT) -> List[int]:
+def _roll_blackmarket_indices(
+    udid: str,
+    count: int = BLACKMARKET_COUNT,
+    *,
+    salt: Optional[int] = None,
+) -> List[int]:
     """
     Pick a stable set of PremiumShop 'Index' values that are active+sold.
     Client maps these to item visuals/prices from SystemData_PremiumShop.
@@ -233,9 +247,12 @@ def _roll_blackmarket_indices(udid: str, count: int = BLACKMARKET_COUNT) -> List
     seed = 0
     for ch in (udid or ""):
         seed = (seed * 131 + ord(ch)) & 0xFFFFFFFF
-    seed = _rng_like(seed + int(time.time() // (24*3600)))  # change daily
+    day_seed = int(time.time() // (24 * 3600))
+    seed = _rng_like((seed ^ day_seed) & 0xFFFFFFFF)
+    if salt is not None:
+        seed = _rng_like((seed ^ int(salt) ^ 0xA5A5A5A5) & 0xFFFFFFFF)
     start = seed % len(pool)
-    step  = (seed % 7) + 3
+    step = ((seed >> 5) % 7) + 3
     out: List[int] = []
     i = start
     while len(out) < min(count, len(pool)):
@@ -260,10 +277,18 @@ def blackmarket_list_response(udid: str, refresh: bool = False) -> Dict[str, Any
             p["blackmarket"] = bm
         indices = bm.get("indices")
         cur_exp = int(bm.get("expire_at", 0))
+        salt = bm.get("salt")
+        try:
+            salt_int = int(salt)
+        except Exception:
+            salt_int = 0
         if refresh or not isinstance(indices, list) or not indices or now >= cur_exp:
-            indices = _roll_blackmarket_indices(udid)
+            if not salt_int or refresh:
+                salt_int = int(time.time() * 1000) & 0xFFFFFFFF
+            indices = _roll_blackmarket_indices(udid, salt=salt_int)
             bm["indices"] = indices
             bm["expire_at"] = expire_at
+            bm["salt"] = int(salt_int)
         db._save()
     remain_sec = max(0, int(bm.get("expire_at", expire_at)) - now)
     data = [{"Index": int(ix)} for ix in (indices or [])]
@@ -285,8 +310,10 @@ def blackmarket_refresh_response(udid: str) -> Dict[str, Any]:
             p["blackmarket"] = bm
         # keep daily expiry the same; only swap items
         old_exp = int(bm.get("expire_at", next_reset_epoch("daily")))
-        bm["indices"] = _roll_blackmarket_indices(udid)
+        salt = int(time.time() * 1000) & 0xFFFFFFFF
+        bm["indices"] = _roll_blackmarket_indices(udid, salt=salt)
         bm["expire_at"] = old_exp
+        bm["salt"] = int(salt)
         db._save()
     return {"error_code": 0, "result": 0, "success": True, "status": 0,
             "remaind_gem": int(cur.get("gem", 0))}

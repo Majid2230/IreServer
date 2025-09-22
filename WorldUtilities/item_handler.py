@@ -2,6 +2,7 @@
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
 from typing import Dict, Any, List, Optional, Tuple
+from collections import defaultdict
 import os
 import csv
 import random
@@ -23,6 +24,13 @@ from player_db import (
 SCRIPT_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))  # up one level from WorldUtilities
 DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
 ITEM_CSV   = os.path.join(DB_DIR, "SystemData_Item.csv")
+
+PACKAGE_CSV = os.path.join(DB_DIR, "SystemData_Package.csv")
+PREMIUM_SHOP_CSV = os.path.join(DB_DIR, "SystemData_PremiumShop.csv")
+INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
+ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
+
+
 INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
 ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
 
@@ -580,9 +588,16 @@ def _item_master(idx: int) -> Optional[Dict[str, Any]]:
     return _ITEM_MASTER.get(int(idx))
 
 
-
 _TRANSCENDENCE_MTIME = 0.0
 _TRANSCENDENCE_CACHE: Dict[int, Dict[int, Dict[str, int]]] = {}
+
+
+_PACKAGE_MTIME = 0.0
+_PACKAGE_CACHE: Dict[int, List[Dict[str, Any]]] = {}
+
+_BOX_PREVIEW_MTIME = 0.0
+_BOX_PREVIEW_CACHE: Dict[int, List[int]] = {}
+_BOX_PREVIEW_ALIAS: Dict[int, int] = {}
 
 
 def _transcendence_table_path() -> Optional[str]:
@@ -653,6 +668,231 @@ def _transcendence_entry(index: int, level: int) -> Optional[Dict[str, int]]:
     return data.get(max(0, int(level)))
 
 
+
+def _parse_preview_list(raw: Optional[str]) -> List[int]:
+    if not raw:
+        return []
+    out: List[int] = []
+    for tok in raw.replace(" ", "").split(","):
+        if not tok:
+            continue
+        try:
+            val = int(float(tok))
+        except Exception:
+            continue
+        if val:
+            out.append(val)
+    return out
+
+
+def _load_package_table() -> None:
+    global _PACKAGE_MTIME, _PACKAGE_CACHE
+    path = PACKAGE_CSV
+    if not path or not os.path.isfile(path):
+        _PACKAGE_CACHE = {}
+        _PACKAGE_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(path)
+        if _PACKAGE_CACHE and mtime <= _PACKAGE_MTIME:
+            return
+        cache: Dict[int, List[Dict[str, Any]]] = {}
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = int(float(row.get("Index", "0") or 0))
+                except Exception:
+                    continue
+                if not idx:
+                    continue
+                entry = {
+                    "reward_type": (row.get("RewardType") or "").strip(),
+                    "reward_amount": _as_int(row.get("RewardAmount"), 0),
+                    "item_index": _as_int(row.get("ItemIndex"), 0),
+                    "level_up": _as_int(row.get("LevelUp"), 0),
+                }
+                cache.setdefault(int(idx), []).append(entry)
+        _PACKAGE_CACHE = cache
+        _PACKAGE_MTIME = mtime
+    except Exception:
+        _PACKAGE_CACHE = {}
+        _PACKAGE_MTIME = 0.0
+
+
+def _package_entries(idx: int) -> List[Dict[str, Any]]:
+    _load_package_table()
+    return list(_PACKAGE_CACHE.get(int(idx), []))
+
+
+def _expand_package_rewards(
+    idx: int,
+    count: int = 1,
+    visited: Optional[set[int]] = None,
+) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    item_idx = int(idx or 0)
+    qty = int(count or 0)
+    if item_idx <= 0 or qty <= 0:
+        return [], {}
+    if visited is None:
+        visited = set()
+    if item_idx in visited:
+        return [], {}
+
+    entries = _package_entries(item_idx)
+    if entries:
+        visited.add(item_idx)
+        items: List[Tuple[int, int]] = []
+        currency: defaultdict[str, int] = defaultdict(int)
+        for entry in entries:
+            rtype = (entry.get("reward_type") or "").strip().lower()
+            amount = _as_int(entry.get("reward_amount"), 0) * qty
+            target = _as_int(entry.get("item_index"), 0)
+            if amount <= 0:
+                amount = qty if rtype in ("item", "box", "package", "") else 0
+
+            if rtype in ("item", "box", "package", ""):
+                if target <= 0 or amount <= 0:
+                    continue
+                sub_items, sub_cur = _expand_package_rewards(target, amount, visited)
+                if sub_items:
+                    items.extend(sub_items)
+                else:
+                    items.append((target, amount))
+                for cur, val in sub_cur.items():
+                    currency[cur] += int(val)
+            elif rtype in ("gold", "gem", "bone", "mileage"):
+                if amount > 0:
+                    currency[rtype] += int(amount)
+            else:
+                if target <= 0 or amount <= 0:
+                    continue
+                sub_items, sub_cur = _expand_package_rewards(target, amount, visited)
+                if sub_items:
+                    items.extend(sub_items)
+                else:
+                    items.append((target, amount))
+                for cur, val in sub_cur.items():
+                    currency[cur] += int(val)
+        visited.remove(item_idx)
+        return items, dict(currency)
+
+    return [(item_idx, qty)], {}
+
+
+def expand_package_rewards(idx: int, count: int = 1) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    """Public helper used by other handlers to expand package indices."""
+    return _expand_package_rewards(idx, count)
+
+
+def _load_box_preview_cache() -> None:
+    global _BOX_PREVIEW_CACHE, _BOX_PREVIEW_ALIAS, _BOX_PREVIEW_MTIME
+    path = PREMIUM_SHOP_CSV
+    if not path or not os.path.isfile(path):
+        _BOX_PREVIEW_CACHE = {}
+        _BOX_PREVIEW_ALIAS = {}
+        _BOX_PREVIEW_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(path)
+        if _BOX_PREVIEW_CACHE and mtime <= _BOX_PREVIEW_MTIME:
+            return
+        preview_map: Dict[int, set[int]] = {}
+        alias: Dict[int, int] = {}
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                drop_idx = _as_int(row.get("BoxDropIndex"), 0)
+                reward_idx = _as_int(row.get("RewardIndex"), 0)
+                product_idx = _as_int(row.get("Index"), 0)
+                reward_type = (row.get("RewardType") or "").strip().lower()
+                preview = _parse_preview_list(row.get("Preview"))
+                if preview:
+                    for key in (drop_idx, reward_idx, product_idx):
+                        if key > 0:
+                            preview_map.setdefault(key, set()).update(preview)
+                if reward_type == "box" and reward_idx > 0 and drop_idx > 0:
+                    alias.setdefault(reward_idx, drop_idx)
+                if reward_type == "box" and product_idx > 0 and drop_idx > 0:
+                    alias.setdefault(product_idx, drop_idx)
+        _BOX_PREVIEW_CACHE = {k: sorted(v) for k, v in preview_map.items() if v}
+        _BOX_PREVIEW_ALIAS = alias
+        _BOX_PREVIEW_MTIME = mtime
+    except Exception:
+        _BOX_PREVIEW_CACHE = {}
+        _BOX_PREVIEW_ALIAS = {}
+        _BOX_PREVIEW_MTIME = 0.0
+
+
+def _box_preview_pool(idx: int) -> List[int]:
+    _load_box_preview_cache()
+    pool = _BOX_PREVIEW_CACHE.get(int(idx))
+    if pool:
+        return list(pool)
+    alias = _BOX_PREVIEW_ALIAS.get(int(idx))
+    if alias:
+        pool = _BOX_PREVIEW_CACHE.get(alias)
+        if pool:
+            return list(pool)
+    return []
+
+
+def _resolve_box_drop_index(idx: int) -> int:
+    entries = _package_entries(idx)
+    if entries:
+        return int(idx)
+    _load_box_preview_cache()
+    alias = _BOX_PREVIEW_ALIAS.get(int(idx))
+    if alias:
+        return alias
+    if idx in _BOX_PREVIEW_CACHE:
+        return int(idx)
+    return int(idx)
+
+
+def _roll_box_drop_once(drop_idx: int) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    drop_idx = int(drop_idx or 0)
+    if drop_idx <= 0:
+        return [], {}
+    entries = _package_entries(drop_idx)
+    if entries:
+        choice = _RNG.choice(entries)
+        rtype = (choice.get("reward_type") or "").strip().lower()
+        amount = max(1, _as_int(choice.get("reward_amount"), 0))
+        target = _as_int(choice.get("item_index"), 0)
+        if rtype in ("gold", "gem", "bone", "mileage"):
+            return [], {rtype: amount}
+        if target <= 0:
+            return [], {}
+        sub_items, sub_cur = _expand_package_rewards(target, amount)
+        if sub_items or sub_cur:
+            return sub_items, sub_cur
+        return [(target, amount)], {}
+    pool = _box_preview_pool(drop_idx)
+    if pool:
+        item_idx = int(_RNG.choice(pool))
+        return [(item_idx, 1)], {}
+    fallback = [56350, 61350, 66350, 71350, 76350]
+    item_idx = fallback[_RNG.randrange(len(fallback))]
+    return [(int(item_idx), 1)], {}
+
+
+def _roll_box_drop(drop_idx: int, count: int = 1) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    total_items: List[Tuple[int, int]] = []
+    total_currency: defaultdict[str, int] = defaultdict(int)
+    draws = max(1, int(count or 0))
+    for _ in range(draws):
+        items, currency = _roll_box_drop_once(drop_idx)
+        total_items.extend(items)
+        for cur, val in currency.items():
+            total_currency[cur] += int(val)
+    return total_items, dict(total_currency)
+
+
+def roll_box_drop(drop_idx: int, count: int = 1) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    """Public helper for shop/handlers to roll a box drop table."""
+    resolved = _resolve_box_drop_index(drop_idx)
+    return _roll_box_drop(resolved, count)
 
 def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:
     """Apply known item metadata (type/bonus/socket limits) to an inventory slot."""
