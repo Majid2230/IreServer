@@ -316,8 +316,6 @@ def _perform_transcendence_common(
     out.update({"remain_gem": int(cur.get("gem", 0)), "transcendence_item": invdata, "upgrade_item": invdata, "del_item": consumed})
     return out
 
-
-
 def handle_buy_limit_shard_slot(udid: str, inven_sn: int) -> Dict[str, Any]:
     limit_remain = 0
     with db.lock:
