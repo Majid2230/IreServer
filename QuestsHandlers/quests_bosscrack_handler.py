@@ -281,6 +281,7 @@ CRACK_STATUS_STANDBY = 0
 CRACK_STATUS_SHARE = 1
 CRACK_STATUS_IN_RIFT = 2
 
+
 def _quests_module():
     import sys
     import importlib
@@ -352,6 +353,60 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
     return boss_entries
 
 
+
+def _resolve_crack_quest(
+    catalog_index: int,
+    *,
+    quest_level_hint: int = 0,
+    request_level: Optional[int] = None,
+    catalog_row: Optional[Dict[str, Any]] = None,
+) -> Tuple[int, int, Optional[Dict[str, Any]]]:
+    """Resolve the quest index/level for a crack entry.
+
+    Prefer the catalog index itself (TimeSpace crack quests reuse the same
+    identifier in SystemData_Quest). Fall back to the legacy QuestIndex column
+    when the dedicated quest row is missing.
+    """
+
+    idx = _as_int(catalog_index, 0)
+    level_candidates: List[int] = []
+    for lv in (request_level, quest_level_hint, _as_int((catalog_row or {}).get("quest_level"), 0), 1):
+        lv_int = _as_int(lv, 0)
+        if lv_int > 0 and lv_int not in level_candidates:
+            level_candidates.append(lv_int)
+    if not level_candidates:
+        level_candidates.append(1)
+
+    index_candidates: List[int] = []
+    for cand in (idx, _as_int((catalog_row or {}).get("quest_index"), 0)):
+        cand_int = _as_int(cand, 0)
+        if cand_int > 0 and cand_int not in index_candidates:
+            index_candidates.append(cand_int)
+    if not index_candidates:
+        index_candidates.append(idx)
+
+    quest_module = _quests_module()
+    resolved_row: Optional[Dict[str, Any]] = None
+    resolved_index = index_candidates[0]
+    resolved_level = level_candidates[0]
+
+    for cand_idx in index_candidates:
+        for cand_level in level_candidates:
+            try:
+                resolved_row = quest_module._quest_row(cand_idx, cand_level)  # type: ignore[attr-defined]
+            except Exception:
+                resolved_row = None
+            if resolved_row:
+                resolved_index = cand_idx
+                resolved_level = cand_level
+                break
+        if resolved_row:
+            break
+
+    return int(resolved_index), max(1, int(resolved_level)), resolved_row
+
+
+
 def _new_crack_sn(owner_sn: int, index: int) -> int:
     stamp = int(time.time() * 1000)
     base = max(1, int(owner_sn or 1))
@@ -389,6 +444,11 @@ def _ensure_crack_state(udid: str) -> Dict[str, Any]:
                 changed = True
                 continue
             row = cracks.get(idx) or {}
+            quest_index, quest_level, _ = _resolve_crack_quest(
+                idx,
+                quest_level_hint=_as_int(entry.get("quest_level"), 0) or _as_int(row.get("quest_level"), 0),
+                catalog_row=row,
+            )
             limit = _as_int(entry.get("limit_player"), _as_int(row.get("limit_player"), 0))
             joined = max(0, _as_int(entry.get("joined_count"), 0))
             end_ts = _as_int(entry.get("end_ts"), 0)
@@ -422,6 +482,13 @@ def _ensure_crack_state(udid: str) -> Dict[str, Any]:
                     status = CRACK_STATUS_SHARE if joined > 0 else CRACK_STATUS_STANDBY
                     entry["status_type"] = status
                     changed = True
+
+            if _as_int(entry.get("quest_index"), 0) != quest_index:
+                entry["quest_index"] = quest_index
+                changed = True
+            if _as_int(entry.get("quest_level"), 0) != quest_level:
+                entry["quest_level"] = quest_level
+                changed = True
             converted.append({
                 "crack_sn": int(sn),
                 "crack_index": idx,
@@ -549,6 +616,11 @@ def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[st
     if idx <= 0:
         idx = cracks.first_index()
     row = cracks.get(idx) or {}
+    quest_index, quest_level, _ = _resolve_crack_quest(
+        idx,
+        quest_level_hint=_as_int(row.get("quest_level"), 0),
+        catalog_row=row,
+    )
     quest_index = _as_int(row.get("quest_index"), 0)
     quest_level = max(1, _as_int(row.get("quest_level"), 1))
 
@@ -661,6 +733,30 @@ def handle_create_crack(
     *,
     extra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
+    requested_idx = _as_int(index, 0)
+    idx = requested_idx if requested_idx > 0 else cracks.first_index()
+
+    row = cracks.get(idx)
+    catalog_idx = idx
+    if not row:
+        for cand_idx, cand_row in list(cracks.by_index.items()):
+            if _as_int(cand_row.get("quest_index"), 0) == requested_idx:
+                row = cand_row
+                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
+                break
+            if _as_int(cand_idx, 0) == requested_idx and cand_row:
+                row = cand_row
+                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
+                break
+    if not row:
+        row = {}
+
+    quest_index, quest_level, quest_row = _resolve_crack_quest(
+        catalog_idx,
+        quest_level_hint=_as_int(row.get("quest_level"), 0),
+        request_level=_as_int((extra or {}).get("crack_level"), 0),
+        catalog_row=row,
+    )
     idx = _as_int(index, 0)
     if idx <= 0:
         idx = cracks.first_index()
@@ -684,6 +780,8 @@ def handle_create_crack(
         st = _ensure_crack_state(udid)
         updated = False
         for entry in st.get("open", []):
+            entry_idx = _as_int(entry.get("crack_index"), 0)
+            if entry_idx not in (idx, catalog_idx, requested_idx):
             if _as_int(entry.get("crack_index"), 0) != idx:
                 continue
             entry["status_type"] = CRACK_STATUS_IN_RIFT
@@ -714,6 +812,10 @@ def handle_create_crack(
     })
     # Preserve the actual crack catalog entry for callers that inspect the
     # extended payload (e.g. admin tooling or telemetry dumps).
+
+    out["catalog_crack_index"] = int(catalog_idx or idx)
+    return out
+
     out["catalog_crack_index"] = int(idx)
     return out
 
@@ -762,6 +864,7 @@ def handle_create_crack(
     # extended payload (e.g. admin tooling or telemetry dumps).
     out["catalog_crack_index"] = int(idx)
     return out
+
 
 
 
@@ -845,6 +948,14 @@ def handle_success_crack(
         except Exception:
             continue
 
+    quest_index_hint = _as_int((used_entry or {}).get("quest_index"), 0)
+    quest_level_hint = _as_int((used_entry or {}).get("quest_level"), 0)
+    quest_index, quest_level, q_row = _resolve_crack_quest(
+        target_idx or quest_index_hint or _as_int((row or {}).get("index"), 0),
+        quest_level_hint=quest_level_hint or _as_int((row or {}).get("quest_level"), 0),
+        request_level=quest_level_hint,
+        catalog_row=row,
+    )
     quest_index = _as_int((used_entry or {}).get("quest_index"), 0)
     quest_level = max(1, _as_int((used_entry or {}).get("quest_level"), 0))
     if quest_index <= 0:
@@ -858,6 +969,7 @@ def handle_success_crack(
     items_drop_in = req.get("items_drop") or []
     ach_updates = req.get("achieve_update_datas") or []
     quest_flags = req.get("quest") or []
+
 
     q_row = None
     try:
@@ -903,6 +1015,7 @@ def handle_success_crack(
     get_quest_items: List[Dict[str, Any]] = []
 
     out = _ok_base()
+    crack_index_out = quest_index or target_idx or _as_int((row or {}).get("index"), 0) or idx_hint
     crack_index_out = target_idx or _as_int((row or {}).get("index"), 0) or idx_hint or quest_index
     out.update({
         "crack_index": int(crack_index_out),
