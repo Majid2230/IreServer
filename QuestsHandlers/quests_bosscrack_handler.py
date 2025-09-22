@@ -681,11 +681,15 @@ def handle_create_crack(
 
     out = _ok_base()
     out.update({
+
         # The client expects `crack_index` in the response to match the quest
         # identifier it should load, not the catalog index that was supplied in
         # the request. See CrackSection.OnCreateCrack where the value is fed
         # directly into `QuestMgr.Find(index, level)`.
         "crack_index": int(quest_index),
+
+        "crack_index": int(idx),
+
         "crack_level": int(quest_level),
         "boss_data": boss_data,
         "comrade_data": comrade_data,
