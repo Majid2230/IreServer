@@ -398,14 +398,26 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
     if pid_in == 80247 and 'handle_collection_success' in globals():
         return handle_collection_success(udid, int(inner_in.get("index", 0)))
     if pid_in == 80249 and 'handle_item_transcendence' in globals():
-        sn  = int(inner_in.get("inven_sn", 0))
-        idx = int(inner_in.get("item_index", 0))
-        mats = inner_in.get("materials") or inner_in.get("ugr_stone") or []
+        main = inner_in.get("item_main") or {}
+        sn  = int(main.get("inven_sn") or inner_in.get("inven_sn", 0) or 0)
+        idx = int(main.get("item_index") or inner_in.get("item_index", 0) or 0)
+        mats = (
+            inner_in.get("item_material")
+            or inner_in.get("materials")
+            or inner_in.get("ugr_stone")
+            or []
+        )
         return handle_item_transcendence(udid, sn, idx, mats)
     if pid_in == 80251 and 'handle_item_transcendence_gem' in globals():
-        sn  = int(inner_in.get("inven_sn", 0))
-        idx = int(inner_in.get("item_index", 0))
-        mats = inner_in.get("materials") or inner_in.get("ugr_stone") or []
+        main = inner_in.get("item_main") or {}
+        sn  = int(main.get("inven_sn") or inner_in.get("inven_sn", 0) or 0)
+        idx = int(main.get("item_index") or inner_in.get("item_index", 0) or 0)
+        mats = (
+            inner_in.get("item_material")
+            or inner_in.get("materials")
+            or inner_in.get("ugr_stone")
+            or []
+        )
         return handle_item_transcendence_gem(udid, sn, idx, mats)
     if pid_in == 80253 and 'handle_buy_limit_shard_slot' in globals():
         return handle_buy_limit_shard_slot(udid, int(inner_in.get("inven_sn", 0)))
