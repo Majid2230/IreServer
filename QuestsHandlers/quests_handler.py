@@ -13,6 +13,7 @@
 #   - If the spawner index has no entry for a quest, we return an empty monster_data list.
 
 from typing import Dict, Any, List, Optional, Tuple, Iterable
+from collections import OrderedDict, defaultdict
 import os, csv, time, json
 
 from player_db import db  # JSON DB with RLock and atomic save
@@ -236,6 +237,7 @@ class ItemIndexSet:
         self._pkg_ids: set[int] = set()
         self._item_info: Dict[int, Dict[str, Any]] = {}
         self._pkg_info: Dict[int, Dict[str, Any]] = {}
+        self._pkg_entries: Dict[int, List[Dict[str, Any]]] = {}
         self._load(force=True)
 
     def _load(self, force: bool = False):
@@ -269,6 +271,7 @@ class ItemIndexSet:
             if force or m > self._mtime_pkg:
                 s: set[int] = set()
                 info: Dict[int, Dict[str, Any]] = {}
+                entries: Dict[int, List[Dict[str, Any]]] = {}
                 with open(self.package_csv, "r", encoding="utf-8-sig", newline="") as f:
                     for row in csv.DictReader(f):
                         try:
@@ -284,9 +287,17 @@ class ItemIndexSet:
                             "subgroup": "Package",
                             "grade": "0",
                         }
+                        entry = {
+                            "reward_type": (row.get("RewardType") or "").strip(),
+                            "reward_amount": _as_int(row.get("RewardAmount"), 0),
+                            "item_index": _as_int(row.get("ItemIndex"), 0),
+                            "level_up": _as_int(row.get("LevelUp"), 0),
+                        }
+                        entries.setdefault(idx, []).append(entry)
                 self._mtime_pkg = m
                 self._pkg_ids = s
                 self._pkg_info = info
+                self._pkg_entries = entries
                 updated = True
         if updated:
             combined: set[int] = set(self._item_ids)
@@ -310,6 +321,10 @@ class ItemIndexSet:
         if i in self._pkg_info:
             return self._pkg_info[i]
         return None
+
+    def package_entries(self, idx: int) -> List[Dict[str, Any]]:
+        self._load()
+        return list(self._pkg_entries.get(int(idx), []))
 
 _items_index = ItemIndexSet()
 
@@ -364,6 +379,64 @@ def _resolve_reward_item_index(idx: int) -> int:
 
     best = min(candidates, key=_candidate_priority)
     return best
+
+
+def _expand_reward_entries(
+    idx: int,
+    count: int = 1,
+    visited: Optional[set[int]] = None,
+) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    """
+    Expand a reward entry (item/package/currency) into concrete item drops and currency.
+
+    Returns (items, currency) where items is a list of (item_index, count).
+    Currency keys follow DB currency names: gem, gold, bone, mileage.
+    """
+    item_idx = int(idx or 0)
+    qty = int(count or 0)
+    if item_idx <= 0 or qty <= 0:
+        return [], {}
+
+    if visited is None:
+        visited = set()
+
+    if item_idx in visited:
+        return [], {}
+
+    if _items_index.exists_in_packages(item_idx):
+        visited.add(item_idx)
+        items: List[Tuple[int, int]] = []
+        currency: defaultdict[str, int] = defaultdict(int)
+        for entry in _items_index.package_entries(item_idx):
+            rtype = (entry.get("reward_type") or "").strip().lower()
+            amount = _as_int(entry.get("reward_amount"), 0) * qty
+            target = _as_int(entry.get("item_index"), 0)
+
+            if rtype in ("item", "box", "package", ""):
+                if target <= 0 or amount <= 0:
+                    continue
+                sub_items, sub_currency = _expand_reward_entries(target, amount, visited)
+                items.extend(sub_items)
+                for cur, val in sub_currency.items():
+                    currency[cur] += int(val)
+            elif rtype in ("gem", "gold", "bone", "mileage"):
+                if amount > 0:
+                    currency[rtype] += int(amount)
+            else:
+                if target <= 0 or amount <= 0:
+                    continue
+                sub_items, sub_currency = _expand_reward_entries(target, amount, visited)
+                items.extend(sub_items)
+                for cur, val in sub_currency.items():
+                    currency[cur] += int(val)
+
+        visited.remove(item_idx)
+        return items, dict(currency)
+
+    resolved = _resolve_reward_item_index(item_idx)
+    if resolved <= 0:
+        return [], {}
+    return [(resolved, qty)], {}
 
 
 # --------------------------------------------------------------------------------------
@@ -571,27 +644,31 @@ def _build_item_preview(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     Includes correct 'item_type' for every item.
     """
     out: List[Dict[str, Any]] = []
-    if not row: return out
+    if not row:
+        return out
 
-    added: set[int] = set()
+    counts: OrderedDict[int, int] = OrderedDict()
     qtype = (row.get("quest_type") or "").strip().lower()
     include_event_reward = qtype not in ("worldboss",)
 
     def add(idx: int, cnt: int = 1):
         raw_idx = int(idx)
         cnt = max(1, int(cnt))
-        resolved = _resolve_reward_item_index(raw_idx)
-        if resolved <= 0 or resolved in added:
+        if raw_idx <= 0 or cnt <= 0:
             return
-        if not _items_index.exists(resolved):
-            return
-        added.add(resolved)
-        out.append({
-            "inven_sn": 0,
-            "item_index": resolved,
-            "item_type": itemtype_resolver.item_type_num_for_index(resolved),
-            "item_count": cnt
-        })
+        items, _ = _expand_reward_entries(raw_idx, cnt)
+        if not items:
+            resolved = _resolve_reward_item_index(raw_idx)
+            if resolved <= 0:
+                return
+            items = [(resolved, cnt)]
+        for item_idx, amount in items:
+            if int(item_idx) <= 0 or int(amount) <= 0:
+                continue
+            if item_idx in counts:
+                counts[item_idx] += int(amount)
+            else:
+                counts[item_idx] = int(amount)
 
     # First clear reward
     fcr = int(row.get("first_clear_reward", 0))
@@ -612,6 +689,14 @@ def _build_item_preview(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     # Drop items preview
     for di in (row.get("drop_items") or []):
         add(int(di), 1)
+
+    for item_idx, total in counts.items():
+        out.append({
+            "inven_sn": 0,
+            "item_index": int(item_idx),
+            "item_type": itemtype_resolver.item_type_num_for_index(int(item_idx)),
+            "item_count": int(total),
+        })
 
     return out
 
@@ -780,20 +865,34 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
     """
     Grant reward items on SuccessQuest. Returns a list of InventoryData dicts (with item_type resolved by DB layer).
     """
-    items: List[Dict[str, Any]] = []
-    if not row: return items
+    out_items: List[Dict[str, Any]] = []
+    if not row:
+        return out_items
 
     qtype = (row.get("quest_type") or "").strip().lower()
     include_event_reward = qtype not in ("worldboss",)
 
+    counts: OrderedDict[int, int] = OrderedDict()
+
+    def merge_items(pairs: List[Tuple[int, int]]):
+        for item_idx, amount in pairs:
+            if int(item_idx) <= 0 or int(amount) <= 0:
+                continue
+            if item_idx in counts:
+                counts[item_idx] += int(amount)
+            else:
+                counts[item_idx] = int(amount)
+
     def give(idx: int, cnt: int = 1):
         if idx <= 0 or cnt <= 0:
             return
-        resolved = _resolve_reward_item_index(idx)
-        if resolved <= 0:
-            return
-        slot = db.add_item(udid, int(resolved), int(cnt), equipped=False)
-        items.append(build_inventorydata(slot))
+        items_list, _ = _expand_reward_entries(idx, cnt)
+        if not items_list:
+            resolved = _resolve_reward_item_index(idx)
+            if resolved <= 0:
+                return
+            items_list = [(resolved, cnt)]
+        merge_items(items_list)
 
     if is_first_clear:
         fcr = int(row.get("first_clear_reward", 0))
@@ -809,7 +908,11 @@ def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clea
         if eridx > 0 and ercnt > 0:
             give(eridx, ercnt)
 
-    return items
+    for item_idx, total in counts.items():
+        slot = db.add_item(udid, int(item_idx), int(total), equipped=False)
+        out_items.append(build_inventorydata(slot))
+
+    return out_items
 
 
 def _normalize_best_rank(best_rank_raw) -> Dict[str, Dict[str, int]]:
@@ -972,6 +1075,9 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
     monster_data = _build_spawn_monsters_from_spawner_index(row)
     item_preview = _build_item_preview(row)
 
+    subquests = []
+    if row:
+        subquests = [int(sq) for sq in (row.get("subquests") or []) if int(sq or 0) > 0]
     out = _ok_base()
     out.update({
         "monster_data": monster_data,   # [] if no spawner mapping for this quest
@@ -980,6 +1086,8 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
         "object_data": [],
         "is_first_try": bool(first_try),
         "character_buff": [],
+        "subquest_index": subquests,
+        "event_flow_index": _as_int(row.get("event_flow"), 0) if row else 0,
     })
     return out
 
@@ -1032,43 +1140,60 @@ def handle_success_quest(udid: str,
         key = f"{int(quest_index)}:{int(quest_level)}"
         first_clear_before = not bool((q.get("cleared_map") or {}).get(key))
 
+    event_flow_idx = _as_int(row.get("event_flow"), 0) if (first_clear_before and row) else 0
     tutorial_idx = int(((p.get("tutorial") or {}).get("index", 0)) or 0)
 
     # --- Build UI lists (ItemData) ---
-    def _itemdata(idx: int, cnt: int = 1) -> Dict[str, Any]:
-        resolved = _resolve_reward_item_index(idx)
-        if resolved <= 0:
-            resolved = int(idx)
-        count = max(1, int(cnt))
-        return {
-            "inven_sn": 0,
-            "item_index": int(resolved),
-            "item_type": itemtype_resolver.item_type_num_for_index(int(resolved)),
-            "item_count": count,
-        }
+    def _itemdatas(idx: int, cnt: int = 1) -> List[Dict[str, Any]]:
+        datas: List[Dict[str, Any]] = []
+        pairs, _ = _expand_reward_entries(idx, cnt)
+        if not pairs:
+            resolved = _resolve_reward_item_index(idx)
+            if resolved > 0:
+                pairs = [(resolved, cnt)]
+            else:
+                pairs = []
+        aggregated: OrderedDict[int, int] = OrderedDict()
+        for item_idx, amount in pairs:
+            if int(item_idx) <= 0 or int(amount) <= 0:
+                continue
+            if item_idx in aggregated:
+                aggregated[item_idx] += int(amount)
+            else:
+                aggregated[item_idx] = int(amount)
+        for item_idx, amount in aggregated.items():
+            datas.append({
+                "inven_sn": 0,
+                "item_index": int(item_idx),
+                "item_type": itemtype_resolver.item_type_num_for_index(int(item_idx)),
+                "item_count": int(amount),
+            })
+        return datas
 
     get_first_clear_item: List[Dict[str, Any]] = []
     get_quest_Items: List[Dict[str, Any]] = []
     if first_clear_before and row:
         fcr = int(row.get("first_clear_reward", 0))
-        if fcr > 0: get_first_clear_item.append(_itemdata(fcr, 1))
+        if fcr > 0:
+            get_first_clear_item.extend(_itemdatas(fcr, 1))
     if row:
         ridx = _as_int(row.get("reward_item_index"), 0)
         rcnt = _as_int(row.get("reward_item_count"), 0)
-        if ridx > 0 and rcnt > 0: get_quest_Items.append(_itemdata(ridx, rcnt))
+        if ridx > 0 and rcnt > 0:
+            get_quest_Items.extend(_itemdatas(ridx, rcnt))
         qtype = (row.get("quest_type") or "").strip().lower()
         if qtype not in ("worldboss",):
             eridx = _as_int(row.get("event_reward_item_index"), 0)
             ercnt = _as_int(row.get("event_reward_item_count"), 0)
             if eridx > 0 and ercnt > 0:
-                get_quest_Items.append(_itemdata(eridx, ercnt))
+                get_quest_Items.extend(_itemdatas(eridx, ercnt))
 
     get_items_drop: List[Dict[str, Any]] = []
     for rec in (items_drop_in or []):
         idx = _as_int(rec.get("item_index"), 0)
         cnt = _as_int(rec.get("item_count"), 0)
         if idx > 0 and cnt > 0:
-            get_items_drop.append(_itemdata(idx, cnt))
+            get_items_drop.extend(_itemdatas(idx, cnt))
 
     # --- Persist items (drops + table rewards) ---
     total_remain_items: List[Dict[str, Any]] = []
@@ -1101,8 +1226,15 @@ def handle_success_quest(udid: str,
         q["clear_count"][key] = int(q["clear_count"].get(key, 0)) + 1
         q["active"] = None
         # Refresh tutorial cache for response after quest update
-        tut = p.get("tutorial") or {}
-        tutorial_idx = int((tut.get("index", tutorial_idx) or 0))
+        tut = p.get("tutorial")
+        if not isinstance(tut, dict):
+            tut = {"skipped": True, "completed": True, "index": 0}
+            p["tutorial"] = tut
+        if event_flow_idx > 0:
+            tut["index"] = int(event_flow_idx)
+            tutorial_idx = int(event_flow_idx)
+        else:
+            tutorial_idx = int((tut.get("index", tutorial_idx) or 0))
         db._save()
 
     # --- Echo achievements as MyAchievementData[] ---
