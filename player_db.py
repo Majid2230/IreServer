@@ -1026,6 +1026,58 @@ class PlayerDB:
                     out[idx] = {"count": int(v or 0), "last_buy": 0, "scope": "none"}
             return out
 
+    def clean_shop_resets(self, udid: str, reset_due_cb):
+        """
+        Drop expired limited-purchase counters so PremiumShop products refresh
+        at the start of their next period. `reset_due_cb` should be a callable
+        taking (scope:str, last_buy_ts:int) -> bool.
+        Returns True if any records were modified.
+        """
+        key = udid or "no-udid"
+        with self.lock:
+            p = self._get_or_create_player_nolock(key)
+            purchases = p.get("shop_purchases")
+            if not isinstance(purchases, dict):
+                p["shop_purchases"] = {}
+                self._save()
+                return True
+
+            if not callable(reset_due_cb):
+                return False
+
+            changed = False
+            for idx in list(purchases.keys()):
+                entry = purchases.get(idx)
+                if not isinstance(entry, dict):
+                    # Legacy numeric counter – nothing to reset automatically.
+                    continue
+
+                scope_raw = entry.get("scope") or "none"
+                scope = str(scope_raw).strip().lower() or "none"
+                if scope not in ("daily", "weekly", "monthly"):
+                    continue
+
+                try:
+                    last_buy = int(entry.get("last_buy", 0) or 0)
+                except Exception:
+                    last_buy = 0
+
+                try:
+                    due = bool(reset_due_cb(scope, last_buy))
+                except Exception:
+                    due = False
+
+                if not due:
+                    continue
+
+                # Reset by removing the entry entirely – callers fall back to 0.
+                purchases.pop(idx, None)
+                changed = True
+
+            if changed:
+                self._save()
+            return changed
+
     def snapshot_character_data(self, udid: str) -> Dict[str, Any]:
         with self.lock:
             p = self._get_or_create_player_nolock(udid or "no-udid")
