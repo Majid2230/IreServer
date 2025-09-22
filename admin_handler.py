@@ -22,7 +22,7 @@ __all__ = [
     "admin_player_snapshot", "admin_set_quest_flag", "admin_set_quest_flag_bulk",
     "admin_set_active_quest",
     "admin_clear_active_quest", "admin_set_tutorial", "admin_set_currency",
-    "admin_adjust_currency", "admin_add_item", "admin_remove_item",
+    "admin_adjust_currency", "admin_add_item", "admin_add_items_bulk", "admin_remove_item",
     "admin_set_name_and_weapon", "admin_repair_quest_keys",
 ]
 
@@ -309,6 +309,53 @@ def _parse_quest_key_list(text: Optional[str]) -> List[Tuple[int, int]]:
         if single:
             out.append(single)
 
+    return out
+
+
+def _parse_item_list(text: Optional[str]) -> List[Tuple[int, int]]:
+    """Parse a loose list of item indices with optional counts or ranges."""
+
+    def _item_pairs_from_token(token: str) -> List[Tuple[int, int]]:
+        tok = (token or "").strip()
+        if not tok:
+            return []
+
+        # Support simple ranges like "30001-30010" (inclusive).
+        if "-" in tok and not tok.startswith("-"):
+            left_s, right_s = tok.split("-", 1)
+            left_i = _parse_int_or_none(left_s.strip())
+            right_i = _parse_int_or_none(right_s.strip())
+            if left_i is not None and right_i is not None and left_i and right_i:
+                step = 1 if right_i >= left_i else -1
+                return [(i, 1) for i in range(int(left_i), int(right_i) + step, step)]
+
+        # Accept separators for count (x, *, :, /, |).
+        for sep in ("x", "X", "*", ":", "/", "|"):
+            if sep in tok:
+                left_s, right_s = tok.split(sep, 1)
+                idx = _parse_int_or_none(left_s.strip())
+                cnt = _parse_int_or_none(right_s.strip())
+                if idx is None or int(idx) <= 0:
+                    return []
+                if cnt is None or int(cnt) <= 0:
+                    cnt = 1
+                return [(int(idx), int(cnt))]
+
+        idx = _parse_int_or_none(tok)
+        if idx is None or int(idx) <= 0:
+            return []
+        return [(int(idx), 1)]
+
+    if not text:
+        return []
+
+    buf = str(text).replace("\r", " ")
+    for ch in ("\n", ",", ";"):
+        buf = buf.replace(ch, " ")
+
+    out: List[Tuple[int, int]] = []
+    for token in buf.split():
+        out.extend(_item_pairs_from_token(token))
     return out
 
 
@@ -668,9 +715,14 @@ _TPL_PLAYER = """
         <div><label>Item Index</label><input type="number" name="item_index" required/></div>
         <div><label>Count</label><input type="number" name="count" value="1"/></div>
       </div>
-      <label>Equipped?</label>
-      <select name="equipped"><option value="0">No</option><option value="1">Yes</option></select>
+      <label><input type="checkbox" name="equipped" value="1"/> Equip immediately</label>
       <div class="mt"><button class="btn btn-primary" type="submit">Add Item</button></div>
+    </form>
+    <form class="mt" method="post" action="{{ url_for('adminui.inventory_add_bulk') }}">
+      <input type="hidden" name="udid" value="{{ snap.udid }}"/>
+      <label>Item IDs<span class="note">(commas/spaces/newlines; optional counts like 30001x5; ranges 30001-30010)</span></label>
+      <textarea name="items" placeholder="30001,30002,30003"></textarea>
+      <div class="mt"><button class="btn" type="submit">Add Items</button></div>
     </form>
 
     <div class="muted mt">Slots: {{ snap.inventory_slots }} &nbsp;•&nbsp; Next SN: {{ snap.next_inven_sn }}</div>
@@ -728,7 +780,7 @@ def set_name_weapon():
     wtype = int(request.form.get("weapon_item_type") or 0)
     dtype = request.form.get("device_type")
     dtype = int(dtype) if dtype not in (None,"") else None
-    db.set_name_and_weapon(udid, name, wtype, dtype)
+    admin_set_name_and_weapon(udid, name, wtype, dtype)
     return redirect(url_for("adminui.player_page", udid=udid, m="Saved identity"))
 
 # ---- currency
@@ -737,11 +789,13 @@ def currency_set():
     udid = request.form.get("udid") or "no-udid"
     gem = request.form.get("gem"); gold = request.form.get("gold")
     bone = request.form.get("bone"); mileage = request.form.get("mileage")
-    db.set_currency(udid,
+    admin_set_currency(
+        udid,
         gem=int(gem) if gem not in (None,"") else None,
         gold=int(gold) if gold not in (None,"") else None,
         bone=int(bone) if bone not in (None,"") else None,
-        mileage=int(mileage) if mileage not in (None,"") else None)
+        mileage=int(mileage) if mileage not in (None,"") else None,
+    )
     return redirect(url_for("adminui.player_page", udid=udid, m="Currency set"))
 
 @adminui.post("/currency/adjust")
@@ -751,7 +805,7 @@ def currency_adjust():
     gold = int(request.form.get("gold") or 0)
     bone = int(request.form.get("bone") or 0)
     mileage = int(request.form.get("mileage") or 0)
-    db.adjust_currency(udid, gem=gem, gold=gold, bone=bone, mileage=mileage)
+    admin_adjust_currency(udid, gem=gem, gold=gold, bone=bone, mileage=mileage)
     return redirect(url_for("adminui.player_page", udid=udid, m="Currency adjusted"))
 
 # ---- inventory
@@ -761,16 +815,46 @@ def inventory_add():
     idx = int(request.form.get("item_index") or 0)
     cnt = int(request.form.get("count") or 1)
     eq  = bool(int(request.form.get("equipped") or 0))
-    db.add_item(udid, idx, cnt, equipped=eq)
-    return redirect(url_for("adminui.player_page", udid=udid, m="Added"))
+    resp = admin_add_item(udid, idx, cnt, equipped=eq)
+    slot = resp.get("added") or {}
+    if slot:
+        msg = f"Added {slot.get('item_index', idx)} x{cnt}"
+    else:
+        msg = "Item not added"
+    return redirect(url_for("adminui.player_page", udid=udid, m=msg))
+
+@adminui.post("/inventory/add_bulk")
+def inventory_add_bulk():
+    udid = request.form.get("udid") or "no-udid"
+    entries = _parse_item_list(request.form.get("items"))
+    if not entries:
+        return redirect(url_for("adminui.player_page", udid=udid, m="No items parsed"))
+    resp = admin_add_items_bulk(udid, entries)
+    if not resp.get("ok"):
+        msg = resp.get("error", "Bulk add failed")
+    else:
+        updated = int(resp.get("succeeded", 0) or 0)
+        requested = int(resp.get("requested", len(entries)) or len(entries))
+        total = int(resp.get("total_count", sum(cnt for _, cnt in entries)) or 0)
+        if updated:
+            msg = f"Added {total} items ({updated}/{requested} entries)"
+        else:
+            msg = "No items added"
+    return redirect(url_for("adminui.player_page", udid=udid, m=msg))
 
 @adminui.post("/inventory/remove")
 def inventory_remove():
     udid = request.form.get("udid") or "no-udid"
     idx = int(request.form.get("item_index") or 0)
     cnt = int(request.form.get("count") or 1)
-    _ = db.consume_item(udid, idx, cnt)
-    return redirect(url_for("adminui.player_page", udid=udid, m="Removed"))
+    resp = admin_remove_item(udid, idx, cnt)
+    removed = resp.get("removed") or {}
+    if removed:
+        remaining = int(removed.get("item_count", 0) or 0)
+        msg = f"Removed {removed.get('item_index', idx)} (remaining {remaining})"
+    else:
+        msg = "Item not found"
+    return redirect(url_for("adminui.player_page", udid=udid, m=msg))
 
 # ---- quests (from dropdown)
 @adminui.post("/quest/flag")
@@ -818,30 +902,25 @@ def quest_flag_bulk():
     if rank_i is not None and rank_i > 0 and not clear_b:
         clear_b = True
 
-    updated = 0
-    with db.lock:
-        p = db.get_player(udid)
-        q = _normalize_quests(p)
-        for idx, lv in keys:
-            if _apply_quest_flag_inplace(
-                q,
-                int(idx),
-                int(lv),
-                clear=bool(clear_b),
-                rank=None if rank_i is None else int(rank_i),
-                tries=None if tries_i is None else int(tries_i),
-                clears=None if clears_i is None else int(clears_i),
-                fails=None if fails_i is None else int(fails_i),
-            ):
-                updated += 1
-        if updated:
-            db._save()
+    resp = admin_set_quest_flag_bulk(
+        udid,
+        keys,
+        clear=clear_b,
+        rank=None if rank_i is None else int(rank_i),
+        tries=None if tries_i is None else int(tries_i),
+        clears=None if clears_i is None else int(clears_i),
+        fails=None if fails_i is None else int(fails_i),
+    )
 
-    total = len(keys)
-    if updated:
-        msg = f"Bulk quest update applied to {updated}/{total}"
+    if not resp.get("ok"):
+        msg = resp.get("error", "Bulk quest update failed")
     else:
-        msg = "No quest changes"
+        updated = int(resp.get("updated", 0) or 0)
+        total = int(resp.get("requested", len(keys)) or len(keys))
+        if updated:
+            msg = f"Bulk quest update applied to {updated}/{total}"
+        else:
+            msg = "No quest changes"
     return redirect(url_for("adminui.player_page", udid=udid, m=msg))
 
 def _apply_quest_flag(udid: str, idx: int, lv: int, *, clear, rank, star, tries, clears, fails):
@@ -862,24 +941,21 @@ def _apply_quest_flag(udid: str, idx: int, lv: int, *, clear, rank, star, tries,
     if rank_i is not None and rank_i > 0 and not clear_b:
         clear_b = True
 
-    changed = False
-    with db.lock:
-        p = db.get_player(udid)
-        q = _normalize_quests(p)
-        changed = _apply_quest_flag_inplace(
-            q,
-            int(idx),
-            int(lv),
-            clear=bool(clear_b),
-            rank=None if rank_i is None else int(rank_i),
-            tries=None if tries_i is None else int(tries_i),
-            clears=None if clears_i is None else int(clears_i),
-            fails=None if fails_i is None else int(fails_i),
-        )
-        if changed:
-            db._save()
+    resp = admin_set_quest_flag(
+        udid,
+        int(idx),
+        int(lv),
+        clear=bool(clear_b),
+        rank=None if rank_i is None else int(rank_i),
+        tries=None if tries_i is None else int(tries_i),
+        clears=None if clears_i is None else int(clears_i),
+        fails=None if fails_i is None else int(fails_i),
+    )
 
-    msg = "Quest flag saved" if changed else "No quest changes"
+    if not resp.get("ok"):
+        msg = resp.get("error", "Quest update failed")
+    else:
+        msg = "Quest flag saved" if int(resp.get("updated", 0) or 0) else "No quest changes"
     return redirect(url_for("adminui.player_page", udid=udid, m=msg))
 
 @adminui.post("/quest/active")
@@ -888,21 +964,14 @@ def quest_active():
     qkey = request.form.get("quest_key") or "0:1"
     idx_s, lv_s = qkey.split(":")
     idx = int(idx_s); lv = int(lv_s)
-    with db.lock:
-        p = db.get_player(udid)
-        q = _normalize_quests(p)
-        q["active"] = {"quest_index": idx, "quest_level": lv, "start_ts": int(time.time())}
-        db._save()
-    return redirect(url_for("adminui.player_page", udid=udid, m="Active set"))
+    resp = admin_set_active_quest(udid, idx, lv)
+    msg = "Active set" if resp.get("active") else "Active quest updated"
+    return redirect(url_for("adminui.player_page", udid=udid, m=msg))
 
 @adminui.get("/quest/active/clear")
 def quest_active_clear():
     udid = request.args.get("udid") or "no-udid"
-    with db.lock:
-        p = db.get_player(udid)
-        q = _normalize_quests(p)
-        q["active"] = None
-        db._save()
+    admin_clear_active_quest(udid)
     return redirect(url_for("adminui.player_page", udid=udid, m="Active cleared"))
 
 # ---- tutorial
@@ -910,16 +979,10 @@ def quest_active_clear():
 def tutorial_set():
     udid = request.form.get("udid") or "no-udid"
     skipped = request.form.get("skipped"); completed = request.form.get("completed"); idx = request.form.get("index")
-    with db.lock:
-        p = db.get_player(udid)
-        t = p.get("tutorial")
-        if not isinstance(t, dict):
-            t = {"skipped": False, "completed": False, "index": 0}
-            p["tutorial"] = t
-        if skipped in ("0","1"): t["skipped"] = (skipped == "1")
-        if completed in ("0","1"): t["completed"] = (completed == "1")
-        if idx not in (None,""): t["index"] = int(idx)
-        db._save()
+    skipped_b = None if skipped not in ("0", "1") else bool(int(skipped))
+    completed_b = None if completed not in ("0", "1") else bool(int(completed))
+    index_i = None if idx in (None, "") else int(idx)
+    admin_set_tutorial(udid, skipped_b, completed_b, index_i)
     return redirect(url_for("adminui.player_page", udid=udid, m="Tutorial saved"))
 
 # --------------------------- JSON admin helpers (for ire_server.py) ---------------------------
@@ -1114,12 +1177,55 @@ def admin_add_item(udid: str, index: int, count: int = 1, equipped: bool = False
     slot = db.add_item(udid, int(index), int(count), equipped=bool(equipped))
     return {"ok": True, "added": slot}
 
+def admin_add_items_bulk(udid: str, items: Iterable[Tuple[int, int]], equipped: bool = False) -> Dict[str, Any]:
+    normalized: List[Tuple[int, int]] = []
+    total_count = 0
+    for idx, cnt in items:
+        try:
+            idx_i = int(idx)
+            cnt_i = int(cnt)
+        except Exception:
+            continue
+        if idx_i <= 0 or cnt_i <= 0:
+            continue
+        normalized.append((idx_i, cnt_i))
+        total_count += cnt_i
+
+    if not normalized:
+        return {
+            "ok": False,
+            "error": "No valid items provided",
+            "requested": 0,
+            "succeeded": 0,
+            "total_count": 0,
+            "added": [],
+        }
+
+    added_slots: List[Dict[str, Any]] = []
+    succeeded = 0
+    for idx_i, cnt_i in normalized:
+        slot = db.add_item(udid, idx_i, cnt_i, equipped=bool(equipped))
+        if slot:
+            succeeded += 1
+        added_slots.append(slot)
+
+    return {
+        "ok": True,
+        "requested": len(normalized),
+        "succeeded": succeeded,
+        "total_count": total_count,
+        "equipped": bool(equipped),
+        "added": added_slots,
+    }
+
 def admin_remove_item(udid: str, index: int, count: int = 1) -> Dict[str, Any]:
     removed = db.consume_item(udid, int(index), int(count))
     return {"ok": True, "removed": removed}
 
 def admin_set_name_and_weapon(udid: str, name: Optional[str], weapon_item_type: Optional[int], device_type: Optional[int]) -> Dict[str, Any]:
-    db.set_name_and_weapon(udid, name or "", int(weapon_item_type or 0), int(device_type or 0))
+    wtype = 0 if weapon_item_type is None else int(weapon_item_type)
+    dtype = None if device_type is None else int(device_type)
+    db.set_name_and_weapon(udid, name or "", wtype, dtype)
     return {"ok": True}
 
 def admin_repair_quest_keys(udid: str) -> Dict[str, Any]:
