@@ -281,7 +281,6 @@ CRACK_STATUS_STANDBY = 0
 CRACK_STATUS_SHARE = 1
 CRACK_STATUS_IN_RIFT = 2
 
-
 def _quests_module():
     import sys
     import importlib
@@ -676,6 +675,7 @@ def handle_create_crack(
     except Exception:
         quest_row = None
 
+
     boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
     comrade_data: List[Dict[str, Any]] = []
 
@@ -716,6 +716,53 @@ def handle_create_crack(
     # extended payload (e.g. admin tooling or telemetry dumps).
     out["catalog_crack_index"] = int(idx)
     return out
+
+    boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
+    comrade_data: List[Dict[str, Any]] = []
+
+
+    now = int(time.time())
+    with db.lock:
+        st = _ensure_crack_state(udid)
+        updated = False
+        for entry in st.get("open", []):
+            if _as_int(entry.get("crack_index"), 0) != idx:
+                continue
+            entry["status_type"] = 2
+            entry["joined_count"] = max(1, _as_int(entry.get("joined_count"), 0))
+            entry["quest_index"] = quest_index
+            entry["quest_level"] = quest_level
+            if _as_int(entry.get("end_ts"), 0) <= now:
+                open_time = _as_int(row.get("open_time"), 0)
+                if open_time > 0:
+                    entry["end_ts"] = now + open_time
+            updated = True
+            break
+        if updated:
+            _ = _cracks_data(st)
+            db._save()
+
+    out = _ok_base()
+    out.update({
+
+        # The client expects `crack_index` in the response to match the quest
+        # identifier it should load, not the catalog index that was supplied in
+        # the request. See CrackSection.OnCreateCrack where the value is fed
+        # directly into `QuestMgr.Find(index, level)`.
+        "crack_index": int(quest_index),
+
+        "crack_index": int(idx),
+
+        "crack_level": int(quest_level),
+        "boss_data": boss_data,
+        "comrade_data": comrade_data,
+        "character_buff": [],
+    })
+    # Preserve the actual crack catalog entry for callers that inspect the
+    # extended payload (e.g. admin tooling or telemetry dumps).
+    out["catalog_crack_index"] = int(idx)
+    return out
+
 
 
 def handle_fail_crack(

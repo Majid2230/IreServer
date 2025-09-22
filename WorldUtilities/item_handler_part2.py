@@ -19,6 +19,7 @@ from .item_handler import (
     _skill_rolls,
     _upgrade_cost,
     _upgrade_next,
+    roll_box_drop,
     db,
     inventory_default_slot_count,
     inventory_slot_apply,
@@ -442,6 +443,13 @@ def handle_change_item_skill(udid: str, inven_sn: int) -> Dict[str, Any]:
 
 
 def _box_reward_index(box_idx: int) -> int:
+
+    """Compatibility helper returning one rolled item index from a box drop table."""
+    items, _ = roll_box_drop(int(box_idx), 1)
+    if items:
+        idx, _ = items[-1]
+        return int(idx)
+
     pool = [56350, 61350, 66350, 71350, 76350]
     h = _rng_like(int(box_idx))
     return pool[h % len(pool)]
@@ -479,6 +487,32 @@ def handle_get_item_in_box(udid: str, inven_sn: int, item_index: int) -> Dict[st
                 "item_count": 0,
                 "item_state": 0,
             }
+    drop_items, drop_currency = roll_box_drop(int(item_index), 1)
+    granted_slots: List[Dict[str, Any]] = []
+    for itm_idx, cnt in drop_items:
+        slot = db.add_item(udid, int(itm_idx), int(cnt), equipped=False)
+        if slot:
+            granted_slots.append(slot)
+
+    currency_after = None
+    if drop_currency:
+        currency_after = db.adjust_currency(
+            udid,
+            gem=drop_currency.get("gem", 0),
+            gold=drop_currency.get("gold", 0),
+            bone=drop_currency.get("bone", 0),
+            mileage=drop_currency.get("mileage", 0),
+        )
+    else:
+        currency_after = db.get_currency(udid)
+
+    reward_slot = granted_slots[-1] if granted_slots else None
+    out = _ok_base()
+    out.update(
+        {
+            "remain_gold": int(currency_after.get("gold", 0)),
+            "get_item": _build_inventorydata(reward_slot),
+
     reward_idx = _box_reward_index(int(item_index))
     reward = db.add_item(udid, reward_idx, 1, equipped=False)
     cur = db.get_currency(udid)
@@ -487,6 +521,7 @@ def handle_get_item_in_box(udid: str, inven_sn: int, item_index: int) -> Dict[st
         {
             "remain_gold": int(cur.get("gold", 0)),
             "get_item": _build_inventorydata(reward),
+
             "remain_item": _build_inventorydata(remain_slot_snapshot),
         }
     )

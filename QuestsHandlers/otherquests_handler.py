@@ -2,10 +2,25 @@ from typing import Dict, Any, Optional, List, Tuple
 import os, csv, time
 
 from player_db import db  # JSON DB with RLock and atomic save
+from WorldUtilities.item_handler import build_inventorydata, _build_itemdata
+from .quests_handler import (
+    quests,
+    _build_spawn_monsters_from_spawner_index,
+    _drop_items_for_row,
+    _add_character_exp,
+)
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
 DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
 EXP_CSV    = os.path.join(DB_DIR, "SystemData_Expedition.csv")
+DUNGEON_TXT = os.path.join(
+    os.path.abspath(os.path.join(SCRIPT_DIR, os.pardir)),
+    "DaungenFiles",
+    "SystemData_Dungeon",
+    "Assets",
+    "TextAssets",
+    "SystemData_Dungeon.txt",
+)
 
 # Optional guide tip provider
 try:
@@ -112,6 +127,111 @@ class ExpeditionCatalog:
 exped = ExpeditionCatalog()
 
 # =============================================================================
+# Dungeon catalog (SystemData_Dungeon.txt)
+# =============================================================================
+
+def _parse_int_list(text: Optional[str]) -> List[int]:
+    if not text:
+        return []
+    raw = str(text).replace("|", ",").replace(" ", "")
+    vals: List[int] = []
+    for chunk in raw.split(","):
+        if not chunk:
+            continue
+        try:
+            vals.append(int(float(chunk)))
+        except Exception:
+            continue
+    return vals
+
+
+class DungeonCatalog:
+    """Parse SystemData_Dungeon.txt (Unity text asset) for dungeon metadata."""
+
+    def __init__(self, path: str = DUNGEON_TXT):
+        self.path = path
+        self._mtime = 0.0
+        self.by_index: Dict[int, Dict[str, Any]] = {}
+        self._order: List[int] = []
+        self._load(force=True)
+
+    def _load(self, force: bool = False):
+        if not os.path.isfile(self.path):
+            self.by_index = {}
+            self._order = []
+            self._mtime = 0.0
+            return
+        m = os.path.getmtime(self.path)
+        if not force and m <= self._mtime:
+            return
+
+        catalog: Dict[int, Dict[str, Any]] = {}
+        order: List[int] = []
+        with open(self.path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    idx = _as_int(row.get("Index"), 0)
+                    if idx <= 0:
+                        continue
+                    entry = {
+                        "index": idx,
+                        "name": (row.get("Name") or "").strip(),
+                        "tab": _as_int(row.get("Tab"), 0),
+                        "open_gem": _as_int(row.get("OpenGem"), 0),
+                        "wait_time": max(0, _as_int(row.get("WaitingTimeForFreePlay"), 0)),
+                        "exp": _as_int(row.get("EXP"), 0),
+                        "gold": _as_int(row.get("Gold"), 0),
+                        "quest_indices": _parse_int_list(row.get("QuestIndex")),
+                        "title_image": (row.get("TitleImage") or "").strip(),
+                    }
+                    if not entry["quest_indices"]:
+                        entry["quest_indices"] = [idx]
+                    catalog[idx] = entry
+                    order.append(idx)
+                except Exception:
+                    continue
+        self.by_index = catalog
+        self._order = sorted(order)
+        self._mtime = m
+
+    def get(self, index: int) -> Optional[Dict[str, Any]]:
+        self._load()
+        return self.by_index.get(int(index))
+
+    def all(self) -> List[Dict[str, Any]]:
+        self._load()
+        return [self.by_index[i] for i in self._order]
+
+
+dungeons = DungeonCatalog()
+
+# Dungeon helpers/constants
+REVIVE_ITEM_INDEX = 97400
+REVIVE_TRADE_GEM = 1
+REVIVE_TRADE_ITEM = 4
+
+
+def _revive_gem_price() -> int:
+    """Lookup the gem price used when reviving inside dungeons."""
+    cache_attr = "_revive_price"
+    price = getattr(_revive_gem_price, cache_attr, None)
+    if isinstance(price, int) and price > 0:
+        return price
+    item_csv = os.path.join(DB_DIR, "SystemData_Item.csv")
+    value = 20  # sensible default if table missing
+    try:
+        with open(item_csv, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                if _as_int(row.get("Index"), 0) == 95001:
+                    value = max(1, _as_int(row.get("BuyPrice"), value))
+                    break
+    except Exception:
+        pass
+    setattr(_revive_gem_price, cache_attr, value)
+    return value
+# =============================================================================
 # Expedition player state (server-only)  — uses p['exped_state'], not p['expedition']
 # =============================================================================
 def _ensure_exped_state(udid: str) -> Dict[str, Any]:
@@ -130,6 +250,121 @@ def _ensure_exped_state(udid: str) -> Dict[str, Any]:
         st.setdefault("last_collect", {})
         db._save()
         return st
+
+
+def _ensure_dungeon_state(udid: str) -> Dict[str, Any]:
+    with db.lock:
+        p = db.get_player(udid)
+        st = p.get("dungeon_state")
+        if not isinstance(st, dict):
+            st = {"runs": {}, "session": {}}
+            p["dungeon_state"] = st
+        st.setdefault("runs", {})
+        st.setdefault("session", {})
+        db._save()
+        return st
+
+
+def _dungeon_status_and_cleanup(udid: str, meta: Dict[str, Any]) -> Tuple[int, int]:
+    """Return (try_count, remain_time) and reset try count if cooldown expired."""
+    now = _now()
+    wait = max(0, int(meta.get("wait_time", 0)))
+    try_count = 1
+    remain = 0
+    with db.lock:
+        p = db.get_player(udid)
+        st = _ensure_dungeon_state(udid)
+        runs = st.setdefault("runs", {})
+        rec = runs.setdefault(str(int(meta["index"])), {"try_count": 1, "last_play_ts": 0})
+        last = int(rec.get("last_play_ts", 0) or 0)
+        try_count = max(1, int(rec.get("try_count", 1) or 1))
+        remain = max(0, (last + wait) - now) if wait > 0 else 0
+        if wait > 0 and remain <= 0 and try_count != 1:
+            rec["try_count"] = 1
+            try_count = 1
+            db._save()
+    return try_count, remain
+
+
+def _active_session(udid: str) -> Dict[str, Any]:
+    st = _ensure_dungeon_state(udid)
+    return dict(st.get("session", {}))
+
+
+def _start_dungeon_session(udid: str, meta: Dict[str, Any], dungeon_level: int, try_count: int, buy_type: int) -> None:
+    with db.lock:
+        p = db.get_player(udid)
+        st = _ensure_dungeon_state(udid)
+        st.setdefault("session", {})
+        session = {
+            "active_index": int(meta["index"]),
+            "dungeon_level": int(dungeon_level or 1),
+            "start_ts": _now(),
+            "try_count": int(try_count),
+            "buy_type": int(buy_type),
+            "death_count": 0,
+        }
+        # Capture revive limit from quest row if available
+        quest_indices = meta.get("quest_indices") or [meta["index"]]
+        row = quests.get_exact(int(quest_indices[0]), int(dungeon_level or 1))
+        revive_limit = 0
+        if row and "revive_limit" in row:
+            try:
+                revive_limit = int(row.get("revive_limit", 0) or 0)
+            except Exception:
+                revive_limit = 0
+        session["revive_limit"] = max(0, revive_limit)
+        st["session"] = session
+        runs = st.setdefault("runs", {})
+        rec = runs.setdefault(str(int(meta["index"])), {"try_count": 1, "last_play_ts": 0})
+        rec.setdefault("try_count", int(try_count))
+        db._save()
+
+
+def _finish_dungeon_session(udid: str, meta: Dict[str, Any], success: bool) -> Tuple[int, int]:
+    """
+    Mark the current dungeon session as finished.
+    Returns (used_try_count, remain_time).
+    """
+    now = _now()
+    wait = max(0, int(meta.get("wait_time", 0)))
+    with db.lock:
+        p = db.get_player(udid)
+        st = _ensure_dungeon_state(udid)
+        session = st.get("session") or {}
+        used_try = int(session.get("try_count", 1) or 1)
+        runs = st.setdefault("runs", {})
+        rec = runs.setdefault(str(int(meta["index"])), {"try_count": 1, "last_play_ts": 0})
+        rec["last_play_ts"] = now
+        if wait <= 0:
+            rec["try_count"] = 1
+            remain = 0
+        else:
+            rec["try_count"] = max(1, used_try + 1)
+            remain = max(0, (rec.get("last_play_ts", now) + wait) - now)
+        st["session"] = {}
+        db._save()
+    return used_try, remain
+
+
+def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[str, Any]]:
+    quest_indices = meta.get("quest_indices") or [meta["index"]]
+    info: List[Dict[str, Any]] = []
+    base_sn = int(meta["index"]) * 100
+    for idx, quest_idx in enumerate(quest_indices, start=1):
+        row = quests.get_exact(int(quest_idx), int(dungeon_level or 1))
+        if row is None:
+            row = quests.get_exact(int(quest_idx), 1)
+        monster_data = _build_spawn_monsters_from_spawner_index(row)
+        info.append({
+            "dungeon_sn": base_sn + idx,
+            "dungeon_index": int(quest_idx),
+            "monster_data": monster_data,
+            "item_data": [],
+            "object_data": [],
+            "boss_data": [],
+        })
+    return info
 
 def _active_buffs_payload(st: Dict[str, Any]) -> List[Dict[str, Any]]:
     now = _now()
@@ -187,6 +422,248 @@ def _grant_expedition_reward(udid: str, row: Optional[Dict[str, Any]]):
 def _can_pay(udid: str, kind: str, amount: int) -> bool:
     if amount <= 0: return True
     c = db.get_currency(udid); return int(c.get(kind, 0)) >= int(amount)
+
+# =============================================================================
+# Dungeon handlers
+# =============================================================================
+
+def handle_dungeon_get_list(udid: str) -> Dict[str, Any]:
+    entries: List[Dict[str, Any]] = []
+    for meta in dungeons.all():
+        try_count, remain = _dungeon_status_and_cleanup(udid, meta)
+        entries.append({
+            "dungeon_index": int(meta["index"]),
+            "dungeon_remain_time": int(remain),
+            "dungeon_try_count": int(try_count),
+        })
+    out = _ok()
+    out["dungeon_list"] = entries
+    return out
+
+
+def handle_dungeon_create(udid: str, dungeon_index: int, dungeon_level: int = 1, buy_type: int = REVIVE_TRADE_GEM) -> Dict[str, Any]:
+    meta = dungeons.get(int(dungeon_index))
+    if not meta:
+        out = _ok()
+        out.update({"success": False, "error_code": 1, "reason": "unknown-dungeon"})
+        return out
+
+    try_count, _ = _dungeon_status_and_cleanup(udid, meta)
+    item_data = _build_itemdata(0, 0, 0, 0)
+    cur = db.get_currency(udid)
+
+    if int(buy_type) == REVIVE_TRADE_GEM:
+        cost = int(meta.get("open_gem", 0)) * max(1, int(try_count))
+        if cost > 0 and int(cur.get("gem", 0)) < cost:
+            out = _ok()
+            out.update({
+                "success": False,
+                "error_code": 2,
+                "reason": "not-enough-gem",
+                "remain_gem": int(cur.get("gem", 0)),
+                "remain_gold": int(cur.get("gold", 0)),
+                "remain_bone": int(cur.get("bone", 0)),
+            })
+            return out
+        if cost > 0:
+            cur = db.adjust_currency(udid, gem=-cost)
+    elif int(buy_type) == REVIVE_TRADE_ITEM:
+        consumed = db.consume_item(udid, REVIVE_ITEM_INDEX, 1)
+        if not consumed:
+            cur = db.get_currency(udid)
+            out = _ok()
+            out.update({
+                "success": False,
+                "error_code": 3,
+                "reason": "not-enough-item",
+                "remain_gem": int(cur.get("gem", 0)),
+                "remain_gold": int(cur.get("gold", 0)),
+                "remain_bone": int(cur.get("bone", 0)),
+            })
+            return out
+        item_data = _build_itemdata(
+            consumed.get("inven_sn", 0),
+            consumed.get("item_index", 0),
+            consumed.get("item_type", 0),
+            consumed.get("item_count", 0),
+        )
+        cur = db.get_currency(udid)
+    else:
+        cur = db.get_currency(udid)
+
+    _start_dungeon_session(udid, meta, dungeon_level, try_count, buy_type)
+
+    out = _ok()
+    out.update({
+        "dungeonData": _build_dungeon_info(meta, dungeon_level),
+        "item_data": item_data,
+        "remain_gem": int(cur.get("gem", 0)),
+        "remain_gold": int(cur.get("gold", 0)),
+        "remain_bone": int(cur.get("bone", 0)),
+        "character_buff": _active_buffs_payload(_ensure_exped_state(udid)),
+    })
+    return out
+
+
+def handle_dungeon_success(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    dungeon_index = _as_int(payload.get("dungeon_index"), 0)
+    dungeon_level = _as_int(payload.get("dungeon_level"), 1)
+    meta = dungeons.get(dungeon_index) or {
+        "index": dungeon_index,
+        "quest_indices": [dungeon_index],
+        "exp": 0,
+        "gold": 0,
+        "wait_time": 0,
+    }
+    _finish_dungeon_session(udid, meta, success=True)
+
+    row = quests.get_exact(int(dungeon_index), int(dungeon_level))
+    if row is None:
+        row = quests.get_exact(int(dungeon_index), 1)
+
+    reward_exp = int(row.get("exp", meta.get("exp", 0))) if row else int(meta.get("exp", 0))
+    reward_gold = int(row.get("gold", meta.get("gold", 0))) if row else int(meta.get("gold", 0))
+    reward_bone = 0
+
+    extra_exp = _as_int(payload.get("add_reward_exp"), 0)
+    extra_gold = _as_int(payload.get("add_reward_gold"), 0)
+    extra_bone = _as_int(payload.get("add_reward_bone"), 0)
+
+    drops: List[Dict[str, Any]] = []
+    for rec in payload.get("items_drop", []) or []:
+        idx = _as_int(rec.get("item_index"), 0)
+        cnt = _as_int(rec.get("item_count"), 0)
+        if idx > 0 and cnt > 0:
+            slot = db.add_item(udid, idx, cnt, equipped=False)
+            drops.append(build_inventorydata(slot))
+
+    cur = db.adjust_currency(udid, gold=int(reward_gold + extra_gold), bone=int(extra_bone))
+    remain_gold = int(cur.get("gold", 0))
+    remain_bone = int(cur.get("bone", 0))
+    remain_exp = _add_character_exp(udid, int(reward_exp + extra_exp))
+
+    quest_flags = payload.get("quest") or []
+    try:
+        stars = sum(1 for v in quest_flags if bool(v))
+    except Exception:
+        stars = 0
+    if stars >= 3:
+        clear_rank = 2
+    elif stars == 2:
+        clear_rank = 3
+    elif stars == 1:
+        clear_rank = 4
+    else:
+        clear_rank = 5
+
+    achievements: List[Dict[str, Any]] = []
+    for rec in payload.get("achieve_update_datas") or []:
+        try:
+            idx = _as_int(rec.get("index"), 0)
+            grd = _as_int(rec.get("grade"), 0)
+            cnt = _as_int(rec.get("count"), 0)
+            achievements.append({
+                "index": idx,
+                "grade": grd,
+                "current_complete_count": cnt,
+                "state": 0,
+                "completed": bool(cnt > 0),
+            })
+        except Exception:
+            continue
+
+    out = _ok()
+    out.update({
+        "clear_rank": int(clear_rank),
+        "get_exp": int(extra_exp),
+        "reward_exp": int(reward_exp),
+        "remain_exp": int(remain_exp),
+        "get_gold": int(extra_gold),
+        "reward_gold": int(reward_gold),
+        "remain_gold": int(remain_gold),
+        "get_bone": int(extra_bone),
+        "reward_bone": int(reward_bone),
+        "remain_bone": int(remain_bone),
+        "get_items_drop": drops,
+        "achieve_update_datas": achievements,
+        "shop_index": 0,
+    })
+    return out
+
+
+def handle_dungeon_fail(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    dungeon_index = _as_int(payload.get("dungeon_index"), 0)
+    meta = dungeons.get(dungeon_index)
+    if meta:
+        _finish_dungeon_session(udid, meta, success=False)
+
+    achievements: List[Dict[str, Any]] = []
+    for rec in payload.get("achieve_update_datas") or []:
+        try:
+            idx = _as_int(rec.get("index"), 0)
+            grd = _as_int(rec.get("grade"), 0)
+            cnt = _as_int(rec.get("count"), 0)
+            achievements.append({
+                "index": idx,
+                "grade": grd,
+                "current_complete_count": cnt,
+                "state": 0,
+                "completed": bool(cnt > 0),
+            })
+        except Exception:
+            continue
+
+    out = _ok()
+    out["achieve_update_datas"] = achievements
+    return out
+
+
+def handle_dungeon_use_consumable(udid: str, use_type: int = 0, trade_type: int = REVIVE_TRADE_GEM) -> Dict[str, Any]:
+    remain_count = 0
+    return_type = int(use_type or 305) if use_type else 305
+    cur = db.get_currency(udid)
+
+    if int(trade_type) == REVIVE_TRADE_GEM:
+        price_unit = _revive_gem_price()
+        with db.lock:
+            p = db.get_player(udid)
+            st = _ensure_dungeon_state(udid)
+            session = st.get("session") or {}
+            death = int(session.get("death_count", 0) or 0)
+            revive_limit = int(session.get("revive_limit", 0) or 0)
+            new_death = death + 1
+            cost = price_unit * max(1, new_death) * 3
+            if int(p.get("currency", {}).get("gem", cur.get("gem", 0))) < cost:
+                # Do not update death count if we can't afford it.
+                remain_count = max(0, revive_limit - death)
+                out = _ok()
+                out.update({
+                    "remain_count": int(remain_count),
+                    "return_type": return_type,
+                    "remain_gem": int(cur.get("gem", 0)),
+                    "remain_gold": int(cur.get("gold", 0)),
+                    "remain_bone": int(cur.get("bone", 0)),
+                    "reason": "not-enough-gem",
+                })
+                return out
+            session["death_count"] = new_death
+            st["session"] = session
+            db._save()
+            cur = db.adjust_currency(udid, gem=-cost)
+            revive_limit = int(session.get("revive_limit", revive_limit))
+            remain_count = max(0, revive_limit - new_death) if revive_limit > 0 else max(0, -new_death)
+    else:
+        remain_count = 0
+
+    out = _ok()
+    out.update({
+        "remain_count": int(remain_count),
+        "return_type": return_type,
+        "remain_gem": int(cur.get("gem", 0)),
+        "remain_gold": int(cur.get("gold", 0)),
+        "remain_bone": int(cur.get("bone", 0)),
+    })
+    return out
 
 # =============================================================================
 # Expedition handlers (server-only state in p['exped_state'])
