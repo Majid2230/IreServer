@@ -298,7 +298,9 @@ public static class BuildDungeonBundle
         }
 
         string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        string patchRelative = Path.Combine(PatchRelativeRoot, options.ClientVersion, options.PatchVersion);
+        string patchRelative = Path.Combine(
+            Path.Combine(PatchRelativeRoot, options.ClientVersion),
+            options.PatchVersion);
 
         HashSet<string> destinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
