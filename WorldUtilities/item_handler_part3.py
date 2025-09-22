@@ -312,8 +312,6 @@ def _perform_transcendence_common(
 
     return invdata, material_updates, remain_currency
 
-
-
 def handle_buy_limit_shard_slot(udid: str, inven_sn: int) -> Dict[str, Any]:
     limit_remain = 0
     with db.lock:

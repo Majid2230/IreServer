@@ -456,8 +456,6 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
             "parts3_item": _empty_itemdata(),
         })
     return boss_entries
-
-
 def _resolve_crack_quest(
     catalog_index: int,
     *,
@@ -489,6 +487,7 @@ def _resolve_crack_quest(
     if not index_candidates:
         index_candidates.append(idx)
 
+
     # First try the dedicated TimeSpace quest catalog – it keeps only crack quests
     # so an exact index/level match guarantees the client receives the correct map.
     level_map = timespace_quests.levels(idx)
@@ -504,6 +503,7 @@ def _resolve_crack_quest(
     resolved_row: Optional[Dict[str, Any]] = None
     resolved_index = index_candidates[0]
     resolved_level = level_candidates[0]
+
 
     candidate: Optional[Tuple[int, int, Dict[str, Any]]] = None
     for cand_idx in index_candidates:
@@ -527,7 +527,6 @@ def _resolve_crack_quest(
         return int(resolved_index), max(1, int(resolved_level)), resolved_row
 
     return int(idx), max(1, int(level_candidates[0])), None
-
 
 def _new_crack_sn(owner_sn: int, index: int) -> int:
     stamp = int(time.time() * 1000)
@@ -742,7 +741,6 @@ def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[st
         quest_level_hint=_as_int(row.get("quest_level"), 0),
         catalog_row=row,
     )
-
     off_idx = _as_int(row.get("offering_index"), 0)
     off_cnt = max(0, _as_int(row.get("offering_amount"), 0))
     price = _as_int(row.get("summon_gem"), 0)
@@ -920,6 +918,22 @@ def handle_create_crack(
     return out
 
 
+    row = cracks.get(idx)
+    catalog_idx = idx
+    if not row:
+        for cand_idx, cand_row in list(cracks.by_index.items()):
+            if _as_int(cand_row.get("quest_index"), 0) == requested_idx:
+                row = cand_row
+                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
+                break
+            if _as_int(cand_idx, 0) == requested_idx and cand_row:
+                row = cand_row
+                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
+                break
+    if not row:
+        row = {}
+
+
 def handle_fail_crack(
     udid: str,
     crack_ref: Optional[str] = None,
@@ -950,12 +964,13 @@ def _add_character_exp(udid: str, exp_gain: int) -> int:
         p["character_exp"] = int(p.get("character_exp", 0)) + max(0, int(exp_gain))
         db._save()
         return int(p["character_exp"])
-
-
 def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
     slot = db.add_item(udid, int(item_index), int(count), equipped=False)
     return build_inventorydata(slot)
 
+def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
+    slot = db.add_item(udid, int(item_index), int(count), equipped=False)
+    return build_inventorydata(slot)
 
 def handle_success_crack(
     udid: str,
