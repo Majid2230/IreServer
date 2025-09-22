@@ -12,6 +12,7 @@ DB_DIR = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_D
 WORLD_BOSS_CSV = os.path.join(DB_DIR, "SystemData_WorldBoss.csv")
 CRACK_CSV      = os.path.join(DB_DIR, "SystemData_Crack.csv")
 QUEST_CSV      = os.path.join(DB_DIR, "SystemData_Quest.csv")
+MONSTER_CSV    = os.path.join(DB_DIR, "SystemData_Monster.csv")
 
 # ---------- tiny helpers (duplicated locally to avoid circular imports) ----------
 def _ok_base() -> Dict[str, Any]:
@@ -163,6 +164,45 @@ def handle_worldboss_level_down(udid: str) -> Dict[str, Any]:
     out.update({"boss_level": int(st["level"]), "remain_gem": int(cur.get("gem", 0))})
     return out
 
+def _worldboss_quest_row(boss_index: int, desired_level: int) -> Tuple[int, int, Optional[Dict[str, Any]]]:
+    quest_module = _quests_module()
+    idx = int(boss_index)
+    level = max(1, int(desired_level or 1))
+
+    try:
+        row = quest_module._quest_row(idx, level)  # type: ignore[attr-defined]
+    except Exception:
+        row = None
+    if row:
+        return idx, level, row
+
+    levels: List[Tuple[int, Dict[str, Any]]] = []
+    try:
+        catalog = getattr(quest_module, "quests", None)
+        by_key = getattr(catalog, "by_key", {}) if catalog is not None else {}
+        if isinstance(by_key, dict):
+            for (q_idx, q_lv), q_row in by_key.items():
+                if int(q_idx) == idx:
+                    levels.append((int(q_lv), q_row))
+    except Exception:
+        levels = []
+
+    if not levels:
+        return idx, level, None
+
+    levels.sort(key=lambda item: item[0])
+    for lv, q_row in levels:
+        if lv == level:
+            return idx, lv, q_row
+
+    lower = [item for item in levels if item[0] <= level]
+    if lower:
+        lv, q_row = lower[-1]
+        return idx, lv, q_row
+
+    lv, q_row = levels[0]
+    return idx, lv, q_row
+
 def handle_create_worldboss(udid: str, boss_index: int = 0) -> Dict[str, Any]:
     st = _ensure_worldboss_state(udid)
     idx = int(boss_index or st.get("index", 0) or worldboss.first_index())
@@ -170,21 +210,33 @@ def handle_create_worldboss(udid: str, boss_index: int = 0) -> Dict[str, Any]:
     price = 0
     if row:
         price = int(row.get("event_start_price") or row.get("start_price") or 0)
+    level_hint = _as_int(st.get("level"), 0)
+    if level_hint <= 0:
+        level_hint = _as_int(row.get("boss_level"), 0) if row else 1
+    if level_hint <= 0:
+        level_hint = 1
+    quest_index, quest_level, quest_row = _worldboss_quest_row(idx, level_hint)
     if price > 0:
         _ = db.adjust_currency(udid, gem=-price)
     now = int(time.time())
     with db.lock:
+        st = _ensure_worldboss_state(udid)
         st["index"] = idx
         st["last_open"] = now
         st["active"] = True
+        st["level"] = int(quest_level)
         db._save()
     cur = db.get_currency(udid)
+    boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
     out = _ok_base()
     out.update({
         "boss_index": idx,
-        "boss_level": int(st.get("level", row.get("boss_level", 1) if row else 1)),
+        "boss_level": int(quest_level),
         "remain_gem": int(cur.get("gem", 0)),
         "open_ts": now,
+        "boss_data": boss_data,
+        "comrade_data": [],
+        "character_buff": [],
     })
     return out
 
@@ -377,6 +429,50 @@ class TimeSpaceQuestCatalog:
 timespace_quests = TimeSpaceQuestCatalog()
 
 
+class MonsterPartsCatalog:
+    def __init__(self, path: str = MONSTER_CSV):
+        self.path = path
+        self._mtime = 0.0
+        self.by_index: Dict[int, Tuple[Tuple[int, int], Tuple[int, int], Tuple[int, int]]] = {}
+        self._load(force=True)
+
+    def _load(self, force: bool = False):
+        if not os.path.isfile(self.path):
+            self.by_index = {}
+            self._mtime = 0.0
+            return
+        m = os.path.getmtime(self.path)
+        if not force and m <= self._mtime:
+            return
+
+        parts_map: Dict[int, Tuple[Tuple[int, int], Tuple[int, int], Tuple[int, int]]] = {}
+        with open(self.path, "r", encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                try:
+                    idx = _as_int(row.get("Index"), 0)
+                    if not idx:
+                        continue
+                    parts: List[Tuple[int, int]] = []
+                    for slot in (1, 2, 3):
+                        drop_idx = _as_int(row.get(f"Parts{slot}DropIndex"), 0)
+                        loop_cnt = _as_int(row.get(f"Parts{slot}DropLoopCount"), 0)
+                        parts.append((drop_idx, loop_cnt))
+                    parts_map[idx] = (parts[0], parts[1], parts[2])
+                except Exception:
+                    continue
+
+        self.by_index = parts_map
+        self._mtime = m
+
+    def get(self, monster_index: int) -> Tuple[Tuple[int, int], Tuple[int, int], Tuple[int, int]]:
+        self._load()
+        default = ((0, 0), (0, 0), (0, 0))
+        return self.by_index.get(int(monster_index), default)
+
+
+monster_parts = MonsterPartsCatalog()
+
+
 def _empty_itemdata() -> Dict[str, Any]:
     return {"inven_sn": 0, "item_index": 0, "item_type": 0, "item_count": 0}
 
@@ -410,6 +506,19 @@ def _itemdata_entry(item_index: int, count: int = 1) -> Dict[str, Any]:
     }
 
 
+def _monster_part_itemdatas(monster_index: int) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    parts = monster_parts.get(monster_index)
+    out: List[Dict[str, Any]] = []
+    for drop_idx, loop_cnt in parts:
+        if int(drop_idx) > 0 and int(loop_cnt) > 0:
+            out.append(_itemdata_entry(int(drop_idx), int(loop_cnt)))
+        else:
+            out.append(_empty_itemdata())
+    while len(out) < 3:
+        out.append(_empty_itemdata())
+    return out[0], out[1], out[2]
+
+
 def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int, quest_level: int) -> List[Dict[str, Any]]:
     if not quest_row:
         return []
@@ -422,6 +531,62 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         base_spawns = []
 
     if not base_spawns:
+        drop_preview: List[Dict[str, Any]] = []
+        try:
+            drop_preview = qh._drop_items_for_row(quest_row)  # type: ignore[attr-defined]
+        except Exception:
+            drop_preview = []
+
+        boss_spawns: List[Dict[str, Any]] = []
+        try:
+            raw_spawners = qh.spawner_index.find_spawners_for_quest(  # type: ignore[attr-defined]
+                quest_index,
+                include_types=("Boss", "Monster"),
+            )
+        except Exception:
+            raw_spawners = []
+
+        if raw_spawners:
+            try:
+                slots = qh._monster_slots_for_row(quest_row)  # type: ignore[attr-defined]
+            except Exception:
+                slots = [0, 0, 0, 0, 0]
+            try:
+                default_idx = qh._default_monster_index(slots, quest_level)  # type: ignore[attr-defined]
+            except Exception:
+                default_idx = _as_int((quest_row or {}).get("default_monster"), 0)
+
+            filtered: List[Dict[str, Any]] = []
+            for sp in raw_spawners:
+                sp_type = str(sp.get("type", "")).strip().lower()
+                if sp_type == "boss":
+                    filtered.append(sp)
+            if not filtered:
+                filtered = list(raw_spawners)
+
+            for i, sp in enumerate(filtered, start=1):
+                chosen = int(default_idx or 0)
+                if 1 <= i <= len(slots):
+                    slot_val = _as_int(slots[i - 1], 0)
+                    if slot_val > 0:
+                        chosen = slot_val
+                if chosen <= 0:
+                    continue
+                guid = str(sp.get("guid") or sp.get("uid") or "").strip()
+                p1, p2, p3 = _monster_part_itemdatas(int(chosen))
+                boss_spawns.append({
+                    "uid": guid or f"auto-{quest_index}-{quest_level}-{i}",
+                    "spawner_type": 2,
+                    "index": int(chosen),
+                    "drop_items": list(drop_preview),
+                    "parts1_item": p1,
+                    "parts2_item": p2,
+                    "parts3_item": p3,
+                })
+
+        if boss_spawns:
+            return boss_spawns
+
         monsters_raw = quest_row.get("monsters_raw") if quest_row else None
         indices = _parse_list_ints(monsters_raw) if monsters_raw else []
         if not indices:
@@ -431,14 +596,15 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         for i, idx in enumerate(indices or [], start=1):
             if idx <= 0:
                 continue
+            p1, p2, p3 = _monster_part_itemdatas(int(idx))
             boss_entries.append({
                 "uid": f"auto-{quest_index}-{quest_level}-{i}",
                 "spawner_type": 2,
                 "index": int(idx),
-                "drop_items": [],
-                "parts1_item": _empty_itemdata(),
-                "parts2_item": _empty_itemdata(),
-                "parts3_item": _empty_itemdata(),
+                "drop_items": list(drop_preview),
+                "parts1_item": p1,
+                "parts2_item": p2,
+                "parts3_item": p3,
             })
         return boss_entries
 
@@ -446,14 +612,16 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         idx = _as_int(entry.get("index"), 0)
         if idx <= 0:
             continue
+        guid = str(entry.get("uid", "")).strip()
+        p1, p2, p3 = _monster_part_itemdatas(idx)
         boss_entries.append({
-            "uid": str(entry.get("uid", "")),
+            "uid": guid or f"auto-{quest_index}-{quest_level}-{len(boss_entries) + 1}",
             "spawner_type": 2,
             "index": idx,
             "drop_items": list(entry.get("drop_items", [])),
-            "parts1_item": _empty_itemdata(),
-            "parts2_item": _empty_itemdata(),
-            "parts3_item": _empty_itemdata(),
+            "parts1_item": p1,
+            "parts2_item": p2,
+            "parts3_item": p3,
         })
     return boss_entries
 def _resolve_crack_quest(
