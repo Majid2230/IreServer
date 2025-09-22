@@ -491,19 +491,18 @@ def _resolve_crack_quest(
     # First try the dedicated TimeSpace quest catalog – it keeps only crack quests
     # so an exact index/level match guarantees the client receives the correct map.
     level_map = timespace_quests.levels(idx)
-    for cand_level in level_candidates:
-        row = level_map.get(int(cand_level))
-        if row:
-            return int(idx), int(cand_level), row
     if level_map:
-        first_level = sorted(level_map.keys())[0]
+        for cand_level in level_candidates:
+            row = level_map.get(int(cand_level))
+            if row:
+                return int(idx), int(cand_level), row
+        first_level = min(level_map.keys())
         return int(idx), int(first_level), level_map[first_level]
 
     quest_module = _quests_module()
     resolved_row: Optional[Dict[str, Any]] = None
     resolved_index = index_candidates[0]
     resolved_level = level_candidates[0]
-
 
     candidate: Optional[Tuple[int, int, Dict[str, Any]]] = None
     for cand_idx in index_candidates:
@@ -524,7 +523,25 @@ def _resolve_crack_quest(
 
     if candidate:
         resolved_index, resolved_level, resolved_row = candidate
+        # If we eventually discovered a matching TimeSpace quest row while
+        # walking the legacy catalog, prefer it over the fallback quest index.
+        # Some deployments ship trimmed SystemData_Quest tables that only keep
+        # the crack entries, so re-check here to avoid leaking the Normal quest
+        # identifiers back to the client.
+        ts_map = timespace_quests.levels(idx)
+        if ts_map:
+            row = ts_map.get(int(resolved_level))
+            if not row:
+                first_level = min(ts_map.keys())
+                resolved_level = int(first_level)
+                row = ts_map[first_level]
+            return int(idx), int(resolved_level), row
         return int(resolved_index), max(1, int(resolved_level)), resolved_row
+
+    ts_map = timespace_quests.levels(idx)
+    if ts_map:
+        first_level = min(ts_map.keys())
+        return int(idx), int(first_level), ts_map[first_level]
 
     return int(idx), max(1, int(level_candidates[0])), None
 
@@ -917,22 +934,22 @@ def handle_create_crack(
     out["catalog_crack_index"] = int(catalog_idx or idx)
     return out
 
-
-    row = cracks.get(idx)
-    catalog_idx = idx
-    if not row:
-        for cand_idx, cand_row in list(cracks.by_index.items()):
-            if _as_int(cand_row.get("quest_index"), 0) == requested_idx:
-                row = cand_row
-                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
-                break
-            if _as_int(cand_idx, 0) == requested_idx and cand_row:
-                row = cand_row
-                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
-                break
-    if not row:
-        row = {}
-
+    out = _ok_base()
+    out.update({
+        # The client expects `crack_index` in the response to match the quest
+        # identifier it should load, not the catalog index that was supplied in
+        # the request. See CrackSection.OnCreateCrack where the value is fed
+        # directly into `QuestMgr.Find(index, level)`.
+        "crack_index": int(quest_index),
+        "crack_level": int(quest_level),
+        "boss_data": boss_data,
+        "comrade_data": comrade_data,
+        "character_buff": [],
+    })
+    # Preserve the actual crack catalog entry for callers that inspect the
+    # extended payload (e.g. admin tooling or telemetry dumps).
+    out["catalog_crack_index"] = int(catalog_idx or idx)
+    return out
 
 def handle_fail_crack(
     udid: str,
@@ -964,10 +981,13 @@ def _add_character_exp(udid: str, exp_gain: int) -> int:
         p["character_exp"] = int(p.get("character_exp", 0)) + max(0, int(exp_gain))
         db._save()
         return int(p["character_exp"])
+
 def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
     slot = db.add_item(udid, int(item_index), int(count), equipped=False)
     return build_inventorydata(slot)
 
+
+  
 def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
     slot = db.add_item(udid, int(item_index), int(count), equipped=False)
     return build_inventorydata(slot)
