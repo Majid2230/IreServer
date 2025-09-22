@@ -313,7 +313,6 @@ def _perform_transcendence_common(
     return invdata, material_updates, remain_currency
 
 
-
     consumed: List[Dict[str, Any]] = []
     for m in materials or []:
         del_item = db.consume_item(udid, _as_int(m.get("item_index", 0)), _as_int(m.get("item_count", 1)))
