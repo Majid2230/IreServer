@@ -83,30 +83,29 @@ def handle_item_transcendence(
     invdata, mat_resp, remain = _perform_transcendence_common(
         udid, inven_sn, item_index, materials, use_gem=False
     )
-    out = _ok_base()
-    out.update({
-        "remain_gold": int(remain.get("gold", 0)),
-        "item_result": invdata,
-        "item_material": mat_resp,
-    })
+    del_items = [
+        {
+            "inven_sn": _as_int(entry.get("inven_sn", 0)),
+            "item_index": _as_int(entry.get("item_index", 0)),
+            "item_type": _as_int(
+                entry.get("item_type", item_type_num_for_index(entry.get("item_index", 0)))
+            ),
+            "item_count": _as_int(entry.get("item_count", 0)),
+        }
+        for entry in mat_resp
+    ]
 
-    consumed: List[Dict[str, Any]] = []
-    for m in materials or []:
-        del_item = db.consume_item(udid, _as_int(m.get("item_index", 0)), _as_int(m.get("item_count", 1)))
-        if del_item:
-            consumed.append(del_item)
-    with db.lock:
-        p = db.get_player(udid)
-        slot = _find_slot(p["inventory"], inven_sn)
-        if slot:
-            lvl = int(slot.get("transcendence_level", 0)) + 1
-            slot["transcendence_level"] = lvl
-            slot["transcendence_exp"] = 0
-            db._save()
-    cur = db.get_currency(udid)
-    invdata = _build_inventorydata(slot if "slot" in locals() else None)
     out = _ok_base()
-    out.update({"remain_gold": int(cur.get("gold", 0)), "transcendence_item": invdata, "upgrade_item": invdata, "del_item": consumed})
+    out.update(
+        {
+            "remain_gold": int(remain.get("gold", 0)),
+            "item_result": invdata,
+            "item_material": mat_resp,
+            "transcendence_item": invdata,
+            "upgrade_item": invdata,
+            "del_item": del_items,
+        }
+    )
     return out
 
 
@@ -116,13 +115,30 @@ def handle_item_transcendence_gem(
     invdata, mat_resp, remain = _perform_transcendence_common(
         udid, inven_sn, item_index, materials, use_gem=True
     )
+    del_items = [
+        {
+            "inven_sn": _as_int(entry.get("inven_sn", 0)),
+            "item_index": _as_int(entry.get("item_index", 0)),
+            "item_type": _as_int(
+                entry.get("item_type", item_type_num_for_index(entry.get("item_index", 0)))
+            ),
+            "item_count": _as_int(entry.get("item_count", 0)),
+        }
+        for entry in mat_resp
+    ]
+
     out = _ok_base()
-    out.update({
-        "remain_gem": int(remain.get("gem", 0)),
-        "remain_gold": int(remain.get("gold", 0)),
-        "item_result": invdata,
-        "item_material": mat_resp,
-    })
+    out.update(
+        {
+            "remain_gem": int(remain.get("gem", 0)),
+            "remain_gold": int(remain.get("gold", 0)),
+            "item_result": invdata,
+            "item_material": mat_resp,
+            "transcendence_item": invdata,
+            "upgrade_item": invdata,
+            "del_item": del_items,
+        }
+    )
     return out
 
 
@@ -295,6 +311,7 @@ def _perform_transcendence_common(
         db._save()
 
     return invdata, material_updates, remain_currency
+
 
 
     consumed: List[Dict[str, Any]] = []
