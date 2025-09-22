@@ -662,6 +662,21 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         step = int(inner_in.get("step", 1))
         return handle_achievement_claim(udid, idx, step)
     # ======= Expedition / Eco / Temple =======
+    if pid_in == 82810 and 'handle_dungeon_get_list' in globals():
+        return handle_dungeon_get_list(udid)
+    if pid_in == 82812 and 'handle_dungeon_create' in globals():
+        idx = int(inner_in.get("dungeon_index") or inner_in.get("index") or 0)
+        lvl = int(inner_in.get("dungeon_lev") or inner_in.get("dungeon_level") or 1)
+        buy_type = int(inner_in.get("buy_type") or inner_in.get("trade_type") or 1)
+        return handle_dungeon_create(udid, idx, lvl, buy_type)
+    if pid_in == 82814 and 'handle_dungeon_success' in globals():
+        return handle_dungeon_success(udid, inner_in)
+    if pid_in == 82816 and 'handle_dungeon_fail' in globals():
+        return handle_dungeon_fail(udid, inner_in)
+    if pid_in == 82818 and 'handle_dungeon_use_consumable' in globals():
+        use_type = int(inner_in.get("use_type") or 305)
+        trade_type = int(inner_in.get("trade_type") or inner_in.get("buy_type") or 1)
+        return handle_dungeon_use_consumable(udid, use_type, trade_type)
     if pid_in == 82205 and 'handle_expedition_end' in globals():
         exp_type = int(inner_in.get("type") or inner_in.get("expedition_type") or inner_in.get("index") or 0)
         return handle_expedition_end(udid, exp_type)

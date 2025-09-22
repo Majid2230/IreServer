@@ -2,11 +2,9 @@
 from __future__ import annotations
 
 from . import item_handler as _item_handler_module
-
-# Re-export helpers that start with an underscore (they are not pulled in by import *)
+from .item_handler import *  # noqa: F401,F403
 _ok_base = _item_handler_module._ok_base
 
-from .item_handler import *  # noqa: F401,F403
 
 if hasattr(_item_handler_module, "__all__"):
     __all__ = list(_item_handler_module.__all__)
