@@ -14,7 +14,7 @@
 
 from typing import Dict, Any, List, Optional, Tuple, Iterable
 from collections import OrderedDict, defaultdict
-import os, csv, time, json
+import os, csv, time, json, random
 
 from player_db import db  # JSON DB with RLock and atomic save
 from WorldUtilities.items_handler import (
@@ -628,7 +628,13 @@ def _drop_items_for_row(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     items: List[Dict[str, Any]] = []
     if not row: return items
     kept = [di for di in (row.get("drop_items") or []) if _items_index.exists(di)]
-    for di in kept[:4]:
+    if not kept:
+        return items
+
+    picks = list(kept)
+    random.shuffle(picks)
+
+    for di in picks[:3]:
         items.append({
             "inven_sn": 0,
             "item_index": int(di),
