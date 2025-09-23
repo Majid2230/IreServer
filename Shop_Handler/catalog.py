@@ -200,6 +200,11 @@ class ShopCatalog:
                     mileage_bonus = _parse_int(row.get("Mileage"), 0)
                     preview = _parse_preview(row.get("Preview"))
 
+                    free_timer = _parse_int(row.get("FreeTimer"), 0)
+                    must_buy   = _parse_int(row.get("MustBuyIndex"), 0)
+                    start_exp  = _parse_int(row.get("StartBuyExp"), -1)
+                    end_exp    = _parse_int(row.get("EndBuyExp"), 0)
+
                     by[idx] = {
                         "index": idx,
                         "name": name,
@@ -220,6 +225,10 @@ class ShopCatalog:
                         "box_drop_count": int(box_cnt),
                         "mileage_bonus": int(mileage_bonus),
                         "preview": preview,
+                        "free_timer": int(free_timer),
+                        "must_buy_index": int(must_buy),
+                        "start_buy_exp": int(start_exp),
+                        "end_buy_exp": int(end_exp),
                     }
                 except Exception:
                     # swallow bad rows but keep going
