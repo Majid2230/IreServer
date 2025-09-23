@@ -14,6 +14,8 @@ from .item_handler import (
     _disassemble_entry,
     _ensure_sockets,
     _find_slot,
+    _bonus_upgrade_entry,
+    _bonus_upgrade_max_point,
     _item_master,
     _item_stack_limit,
     _ok_base,
@@ -21,7 +23,6 @@ from .item_handler import (
     _recipe_for_item_index,
     _resolve_compose_result_index,
     _sell_price_one,
-    _skill_rolls,
     _transcendence_entry,
 
     db,
@@ -382,53 +383,126 @@ def handle_bonus_passive_upgrade(
     item_material: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     main_sn = _as_int((item_main or {}).get("inven_sn", 0))
-    target_slot = None
+    skill_type = _as_int(up_type, 0)
+    target_slot: Optional[Dict[str, Any]] = None
+    invdata: Dict[str, Any] = _build_inventorydata(None)
+    remain_currency: Dict[str, int] = {"gold": 0, "gem": 0, "bone": 0, "mileage": 0}
+    requirements: Counter[int] = Counter()
+    did_upgrade = False
+
     with db.lock:
-        p = db.get_player(udid)
+        player = db.get_player(udid)
+        inventory = player.get("inventory") or []
+        currency = player.get("currency") or {}
+        if not isinstance(currency, dict):
+            currency = {}
+            player["currency"] = currency
+        currency.setdefault("gold", 0)
+        currency.setdefault("gem", 0)
+        currency.setdefault("bone", 0)
+        currency.setdefault("mileage", 0)
+
         if main_sn:
-            target_slot = _find_slot(p["inventory"], main_sn)
+            target_slot = _find_slot(inventory, main_sn)
         if not target_slot and item_main:
             want_idx = _as_int(item_main.get("item_index", 0))
-            for s in p["inventory"]:
-                if _as_int(s.get("item_index", 0)) == want_idx:
-                    target_slot = s
-                    break
+            if want_idx:
+                for slot in inventory:
+                    if _as_int(slot.get("item_index", 0)) == want_idx:
+                        target_slot = slot
+                        break
+
         if target_slot:
+            _apply_item_template(target_slot)
             skills = target_slot.get("items_skill")
-            if not isinstance(skills, list) or not skills:
-                target_slot["items_skill"] = _skill_rolls(
-                    _as_int(target_slot.get("item_index", 0)),
-                    _as_int(target_slot.get("inven_sn", 0)),
-                    1,
-                )
+            if not isinstance(skills, list):
+                skills = []
+                target_slot["items_skill"] = skills
+
+            existing_entry: Optional[Dict[str, Any]] = None
+            if skill_type:
+                for entry in skills:
+                    if _as_int(entry.get("skill_index", 0)) == skill_type:
+                        existing_entry = entry
+                        break
+            if not existing_entry and skills:
+                existing_entry = skills[0]
+
+            new_entry_needed = False
+            if existing_entry is not None:
+                skill_entry = existing_entry
+            elif skill_type:
+                skill_entry = {"skill_index": int(skill_type), "skill_point": 0}
+                new_entry_needed = True
             else:
-                skills[0]["skill_point"] = int(skills[0].get("skill_point", 1)) + 1
+                skill_entry = None
+
+            if skill_entry is not None:
+                current_point = max(0, _as_int(skill_entry.get("skill_point", 0)))
+                recipe = _bonus_upgrade_entry(current_point)
+                max_point = _bonus_upgrade_max_point()
+                if recipe and (max_point <= 0 or current_point < max_point):
+                    requirements = Counter()
+                    for idx, amount in recipe.get("Materials", []):
+                        if idx > 0 and amount > 0:
+                            requirements[int(idx)] += int(amount)
+                    provided = Counter()
+                    for mat in item_material or []:
+                        idx = _as_int(mat.get("item_index", 0))
+                        cnt = max(0, _as_int(mat.get("item_count", 0)))
+                        if idx > 0 and cnt > 0:
+                            provided[idx] += cnt
+                    has_materials = all(provided.get(idx, 0) >= need for idx, need in requirements.items())
+                    gem_cost = max(0, int(recipe.get("Gem", 0)))
+                    if has_materials and int(currency.get("gem", 0)) >= gem_cost:
+                        currency["gem"] = max(0, int(currency.get("gem", 0)) - gem_cost)
+                        if skill_type:
+                            skill_entry["skill_index"] = int(skill_type)
+                        skill_entry["skill_point"] = current_point + 1
+                        if new_entry_needed:
+                            skills.append(skill_entry)
+                        _apply_item_template(target_slot)
+                        did_upgrade = True
+            invdata = _build_inventorydata(target_slot)
+        remain_currency = {k: int(currency.get(k, 0)) for k in ("gold", "gem", "bone", "mileage")}
+        if did_upgrade:
             db._save()
 
     consumed: List[Dict[str, Any]] = []
-    for m in (item_material or []):
-        cnt = _as_int(m.get("item_count", 0))
-        if cnt <= 0:
-            continue
-        di = db.consume_item(udid, _as_int(m.get("item_index", 0)), cnt)
-        if di:
-            consumed.append(di)
+    if did_upgrade and requirements:
+        remaining = Counter(requirements)
+        for mat in item_material or []:
+            idx = _as_int(mat.get("item_index", 0))
+            cnt = max(0, _as_int(mat.get("item_count", 0)))
+            if idx <= 0 or cnt <= 0:
+                continue
+            needed = remaining.get(idx, 0)
+            if needed <= 0:
+                continue
+            use_cnt = min(cnt, needed)
+            if use_cnt <= 0:
+                continue
+            di = db.consume_item(udid, idx, use_cnt)
+            if di:
+                consumed.append(di)
+            remaining[idx] -= use_cnt
 
-    cur = db.get_currency(udid)
     out = _ok_base()
-    out.update({
-        "remain_gem": int(cur.get("gem", 0)),
-        "item_result": _build_inventorydata(target_slot if "target_slot" in locals() else None),
-        "item_material": [
-            _build_itemdata(
-                _as_int(d.get("inven_sn", 0)),
-                _as_int(d.get("item_index", 0)),
-                _as_int(d.get("item_type", 0)),
-                _as_int(d.get("item_count", 0)),
-            )
-            for d in consumed
-        ],
-    })
+    out.update(
+        {
+            "remain_gem": int(remain_currency.get("gem", 0)),
+            "item_result": invdata,
+            "item_material": [
+                _build_itemdata(
+                    _as_int(d.get("inven_sn", 0)),
+                    _as_int(d.get("item_index", 0)),
+                    _as_int(d.get("item_type", item_type_num_for_index(d.get("item_index", 0)))),
+                    _as_int(d.get("item_count", 0)),
+                )
+                for d in consumed
+            ],
+        }
+    )
     return out
 
 
