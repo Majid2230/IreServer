@@ -116,6 +116,7 @@ def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,An
         for item_idx, cnt in drop_items:
             slot = db.add_item(udid, int(item_idx), int(cnt), equipped=False)
             if slot:
+                slot["get_item_count"] = int(cnt)
                 reward_items.append(build_inventorydata(slot))
 
     elif rtype == "package":
@@ -128,6 +129,7 @@ def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,An
         for item_idx, cnt in pkg_items:
             slot = db.add_item(udid, int(item_idx), int(cnt), equipped=False)
             if slot:
+                slot["get_item_count"] = int(cnt)
                 reward_items.append(build_inventorydata(slot))
 
     elif rtype == "item":
@@ -136,6 +138,7 @@ def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,An
         if ridx > 0:
             slot = db.add_item(udid, ridx, rcnt, equipped=False)
             if slot:
+                slot["get_item_count"] = int(rcnt)
                 reward_items.append(build_inventorydata(slot))
 
     # Apply any accumulated currency changes (box/package may award currency)
