@@ -506,6 +506,7 @@ def _itemdata_entry(item_index: int, count: int = 1) -> Dict[str, Any]:
     }
 
 
+
 def _monster_part_itemdatas(
     monster_index: int,
     drop_indices: Optional[List[int]] = None,
@@ -519,17 +520,6 @@ def _monster_part_itemdatas(
                 break
     if last_drop > 0:
         return _itemdata_entry(last_drop, 1), _empty_itemdata(), _empty_itemdata()
-
-    parts = monster_parts.get(monster_index)
-    out: List[Dict[str, Any]] = []
-    for drop_idx, loop_cnt in parts:
-        if int(drop_idx) > 0 and int(loop_cnt) > 0:
-            out.append(_itemdata_entry(int(drop_idx), int(loop_cnt)))
-        else:
-            out.append(_empty_itemdata())
-    while len(out) < 3:
-        out.append(_empty_itemdata())
-    return out[0], out[1], out[2]
 
 
 def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int, quest_level: int) -> List[Dict[str, Any]]:
@@ -594,12 +584,15 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
                 if chosen <= 0:
                     continue
                 guid = str(sp.get("guid") or sp.get("uid") or "").strip()
+
                 p1, p2, p3 = _monster_part_itemdatas(int(chosen), quest_drop_indices)
+
                 boss_spawns.append({
                     "uid": guid or f"auto-{quest_index}-{quest_level}-{i}",
                     "spawner_type": 2,
                     "index": int(chosen),
                     "drop_items": list(drop_preview),
+
                     "parts1_item": p1,
                     "parts2_item": p2,
                     "parts3_item": p3,
@@ -617,7 +610,9 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         for i, idx in enumerate(indices or [], start=1):
             if idx <= 0:
                 continue
+
             p1, p2, p3 = _monster_part_itemdatas(int(idx), quest_drop_indices)
+
             boss_entries.append({
                 "uid": f"auto-{quest_index}-{quest_level}-{i}",
                 "spawner_type": 2,
@@ -634,7 +629,9 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         if idx <= 0:
             continue
         guid = str(entry.get("uid", "")).strip()
+
         p1, p2, p3 = _monster_part_itemdatas(idx, quest_drop_indices)
+
         boss_entries.append({
             "uid": guid or f"auto-{quest_index}-{quest_level}-{len(boss_entries) + 1}",
             "spawner_type": 2,
