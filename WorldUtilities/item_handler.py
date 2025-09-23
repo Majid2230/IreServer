@@ -41,6 +41,12 @@ TRANSCENDENCE_TABLE_CANDIDATES = (
     os.path.join(DB_DIR, "Getting_inventorydata", "SystemData_Transcendence.txt"),
 )
 
+BONUS_UPGRADE_TABLE_CANDIDATES = (
+    os.path.join(INVENTORYDATA_DIR, "SystemData_BonusPassiveUpgrade.txt"),
+    os.path.join(DB_DIR, "SystemData_BonusPassiveUpgrade.txt"),
+    os.path.join(DB_DIR, "Getting_inventorydata", "SystemData_BonusPassiveUpgrade.txt"),
+)
+
 
 RECIPE_CSV_CANDIDATES = (
     os.path.join(INVENTORYDATA_DIR, "SystemData_Recipe.csv"),
@@ -592,6 +598,10 @@ _TRANSCENDENCE_MTIME = 0.0
 _TRANSCENDENCE_CACHE: Dict[int, Dict[int, Dict[str, int]]] = {}
 
 
+_BONUS_UPGRADE_MTIME = 0.0
+_BONUS_UPGRADE_CACHE: Dict[int, Dict[str, Any]] = {}
+
+
 _PACKAGE_MTIME = 0.0
 _PACKAGE_CACHE: Dict[int, List[Dict[str, Any]]] = {}
 
@@ -602,6 +612,13 @@ _BOX_PREVIEW_ALIAS: Dict[int, int] = {}
 
 def _transcendence_table_path() -> Optional[str]:
     for cand in TRANSCENDENCE_TABLE_CANDIDATES:
+        if cand and os.path.isfile(cand):
+            return cand
+    return None
+
+
+def _bonus_upgrade_table_path() -> Optional[str]:
+    for cand in BONUS_UPGRADE_TABLE_CANDIDATES:
         if cand and os.path.isfile(cand):
             return cand
     return None
@@ -666,6 +683,82 @@ def _transcendence_entry(index: int, level: int) -> Optional[Dict[str, int]]:
     if not data:
         return None
     return data.get(max(0, int(level)))
+
+
+def _load_bonus_upgrade_table() -> None:
+    global _BONUS_UPGRADE_CACHE, _BONUS_UPGRADE_MTIME
+    path = _bonus_upgrade_table_path()
+    if not path:
+        _BONUS_UPGRADE_CACHE = {}
+        _BONUS_UPGRADE_MTIME = 0.0
+        return
+    try:
+        mtime = os.path.getmtime(path)
+        if _BONUS_UPGRADE_CACHE and mtime <= _BONUS_UPGRADE_MTIME:
+            return
+        cache: Dict[int, Dict[str, Any]] = {}
+        with open(path, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                try:
+                    point = int(float(row.get("SkillPoint", "0") or 0))
+                except Exception:
+                    continue
+                if point <= 0:
+                    continue
+                try:
+                    gem = int(float(row.get("Gem", "0") or 0))
+                except Exception:
+                    gem = 0
+                try:
+                    unlock = int(float(row.get("UnlockPrice", "0") or 0))
+                except Exception:
+                    unlock = 0
+                try:
+                    need_level = int(float(row.get("MakeNeedLevel", "0") or 0))
+                except Exception:
+                    need_level = 0
+                mats: List[Tuple[int, int]] = []
+                raw = (row.get("Materials") or "").replace(" ", "")
+                if raw:
+                    for token in raw.split("|"):
+                        if not token or ":" not in token:
+                            continue
+                        idx_s, amt_s = token.split(":", 1)
+                        try:
+                            idx = int(float(idx_s or 0))
+                            amt = int(float(amt_s or 0))
+                        except Exception:
+                            continue
+                        if idx > 0 and amt > 0:
+                            mats.append((idx, amt))
+                cache[int(point)] = {
+                    "SkillPoint": int(point),
+                    "Gem": max(0, gem),
+                    "UnlockPrice": max(0, unlock),
+                    "MakeNeedLevel": max(0, need_level),
+                    "Materials": mats,
+                }
+        _BONUS_UPGRADE_CACHE = cache
+        _BONUS_UPGRADE_MTIME = mtime
+    except Exception:
+        _BONUS_UPGRADE_CACHE = {}
+        _BONUS_UPGRADE_MTIME = 0.0
+
+
+def _bonus_upgrade_entry(skill_point: int) -> Optional[Dict[str, Any]]:
+    _load_bonus_upgrade_table()
+    return _BONUS_UPGRADE_CACHE.get(int(skill_point))
+
+
+def _bonus_upgrade_max_point() -> int:
+    _load_bonus_upgrade_table()
+    if not _BONUS_UPGRADE_CACHE:
+        return 0
+    try:
+        return max(_BONUS_UPGRADE_CACHE.keys())
+    except ValueError:
+        return 0
 
 
 
