@@ -443,7 +443,7 @@ def handle_bonus_passive_upgrade(
                 target_point = current_point + 1
                 recipe = _bonus_upgrade_entry(target_point)
                 max_point = _bonus_upgrade_max_point()
-
+                if recipe and (max_point <= 0 or target_point <= max_point):
                     requirements = Counter()
                     for idx, amount in recipe.get("Materials", []):
                         if idx > 0 and amount > 0:

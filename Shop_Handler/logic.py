@@ -6,6 +6,7 @@ from WorldUtilities.items_handler import (
     expand_package_rewards,
     roll_box_drop,
 )
+from datetime import datetime, timezone
 import time
 from .catalog import shop, next_reset_epoch, reset_due
 
@@ -16,19 +17,49 @@ BLACKMARKET_COUNT = 6
 BLACKMARKET_REFRESH_GEM = 100
 
 
+_ZERO_REBUY_ISO = datetime(1970, 1, 1, tzinfo=timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _iso_utc(ts: Optional[int]) -> str:
+    """Serialize a UNIX timestamp as ISO8601 UTC (JsonFx -> DateTime)."""
+    if not ts or ts <= 0:
+        return _ZERO_REBUY_ISO
+    try:
+        dt = datetime.fromtimestamp(int(ts), tz=timezone.utc).replace(microsecond=0)
+    except Exception:
+        return _ZERO_REBUY_ISO
+    return dt.isoformat().replace("+00:00", "Z")
+
+
 def _product_entry(row: dict, count: int, last_buy: int) -> Dict[str, Any]:
     """
     Build one ProductData entry for Res_MyShopInfo and for get_data inside Res_PremiumShopBuyItem.
-    re_buy_date must be 0 for unlimited; for limited use the next period start epoch.
+    re_buy_date must be an ISO8601 timestamp when a cooldown/limit applies (JsonFx expects DateTime).
     """
     limited   = bool(row.get("limited", False))
     scope     = row.get("scope") or "none"
     limit_cnt = int(row.get("limit_count", 0))
-    re_buy_date = 0 if not limited else next_reset_epoch(scope)
+    free_timer = int(row.get("free_timer", 0) or 0)
+    last_buy_ts = int(last_buy or 0)
+    now = int(time.time())
+
+    cooldown_epoch = 0
+    if free_timer > 0 and last_buy_ts > 0:
+        next_free = last_buy_ts + free_timer
+        if next_free > now:
+            cooldown_epoch = next_free
+
+    if limited and limit_cnt > 0 and int(count) >= limit_cnt:
+        reset_at = next_reset_epoch(scope)
+        if reset_at and reset_at > now:
+            cooldown_epoch = max(cooldown_epoch, reset_at)
+        elif last_buy_ts:
+            cooldown_epoch = max(cooldown_epoch, last_buy_ts)
+
     return {
         "index":       int(row["index"]),
         "buy_count":   int(count),
-        "re_buy_date": re_buy_date,
+        "re_buy_date": _iso_utc(cooldown_epoch),
         # harmless UX extras (client ignores if unknown)
         "limited":     limited,
         "limit_count": limit_cnt,
@@ -164,7 +195,7 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
             "remain_bone": cur.get("bone", 0),
             "del_item": None,
             "reward_items": None,
-            "get_data": {"index": int(index), "buy_count": 0, "re_buy_date": 0},
+            "get_data": {"index": int(index), "buy_count": 0, "re_buy_date": _iso_utc(0)},
             "server_note": "unknown-or-inactive-index"
         }
 
