@@ -12,7 +12,6 @@ DB_DIR = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_D
 WORLD_BOSS_CSV = os.path.join(DB_DIR, "SystemData_WorldBoss.csv")
 CRACK_CSV      = os.path.join(DB_DIR, "SystemData_Crack.csv")
 QUEST_CSV      = os.path.join(DB_DIR, "SystemData_Quest.csv")
-MONSTER_CSV    = os.path.join(DB_DIR, "SystemData_Monster.csv")
 
 # ---------- tiny helpers (duplicated locally to avoid circular imports) ----------
 def _ok_base() -> Dict[str, Any]:
@@ -429,50 +428,6 @@ class TimeSpaceQuestCatalog:
 timespace_quests = TimeSpaceQuestCatalog()
 
 
-class MonsterPartsCatalog:
-    def __init__(self, path: str = MONSTER_CSV):
-        self.path = path
-        self._mtime = 0.0
-        self.by_index: Dict[int, Tuple[Tuple[int, int], Tuple[int, int], Tuple[int, int]]] = {}
-        self._load(force=True)
-
-    def _load(self, force: bool = False):
-        if not os.path.isfile(self.path):
-            self.by_index = {}
-            self._mtime = 0.0
-            return
-        m = os.path.getmtime(self.path)
-        if not force and m <= self._mtime:
-            return
-
-        parts_map: Dict[int, Tuple[Tuple[int, int], Tuple[int, int], Tuple[int, int]]] = {}
-        with open(self.path, "r", encoding="utf-8-sig", newline="") as f:
-            for row in csv.DictReader(f):
-                try:
-                    idx = _as_int(row.get("Index"), 0)
-                    if not idx:
-                        continue
-                    parts: List[Tuple[int, int]] = []
-                    for slot in (1, 2, 3):
-                        drop_idx = _as_int(row.get(f"Parts{slot}DropIndex"), 0)
-                        loop_cnt = _as_int(row.get(f"Parts{slot}DropLoopCount"), 0)
-                        parts.append((drop_idx, loop_cnt))
-                    parts_map[idx] = (parts[0], parts[1], parts[2])
-                except Exception:
-                    continue
-
-        self.by_index = parts_map
-        self._mtime = m
-
-    def get(self, monster_index: int) -> Tuple[Tuple[int, int], Tuple[int, int], Tuple[int, int]]:
-        self._load()
-        default = ((0, 0), (0, 0), (0, 0))
-        return self.by_index.get(int(monster_index), default)
-
-
-monster_parts = MonsterPartsCatalog()
-
-
 def _empty_itemdata() -> Dict[str, Any]:
     return {"inven_sn": 0, "item_index": 0, "item_type": 0, "item_count": 0}
 
@@ -511,15 +466,28 @@ def _monster_part_itemdatas(
     monster_index: int,
     drop_indices: Optional[List[int]] = None,
 ) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
-    last_drop = 0
+    parts: List[Dict[str, Any]] = []
+    if drop_indices:
+        for raw_idx in drop_indices:
+            item_idx = _as_int(raw_idx, 0)
+            if item_idx <= 0:
+                continue
+            if int(item_type_num_for_index(item_idx)) == 300:
+                parts.append(_itemdata_entry(item_idx, 1))
+            if len(parts) == 3:
+                break
+    if parts:
+        while len(parts) < 3:
+            parts.append(_empty_itemdata())
+        return parts[0], parts[1], parts[2]
+
     if drop_indices:
         for raw_idx in reversed(drop_indices):
-            idx = _as_int(raw_idx, 0)
-            if idx > 0:
-                last_drop = idx
-                break
-    if last_drop > 0:
-        return _itemdata_entry(last_drop, 1), _empty_itemdata(), _empty_itemdata()
+            item_idx = _as_int(raw_idx, 0)
+            if item_idx > 0:
+                return _itemdata_entry(item_idx, 1), _empty_itemdata(), _empty_itemdata()
+
+    return _empty_itemdata(), _empty_itemdata(), _empty_itemdata()
 
 
 def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int, quest_level: int) -> List[Dict[str, Any]]:
