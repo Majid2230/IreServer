@@ -439,9 +439,11 @@ def handle_bonus_passive_upgrade(
 
             if skill_entry is not None:
                 current_point = max(0, _as_int(skill_entry.get("skill_point", 0)))
-                recipe = _bonus_upgrade_entry(current_point)
+
+                target_point = current_point + 1
+                recipe = _bonus_upgrade_entry(target_point)
                 max_point = _bonus_upgrade_max_point()
-                if recipe and (max_point <= 0 or current_point < max_point):
+
                     requirements = Counter()
                     for idx, amount in recipe.get("Materials", []):
                         if idx > 0 and amount > 0:
@@ -458,7 +460,8 @@ def handle_bonus_passive_upgrade(
                         currency["gem"] = max(0, int(currency.get("gem", 0)) - gem_cost)
                         if skill_type:
                             skill_entry["skill_index"] = int(skill_type)
-                        skill_entry["skill_point"] = current_point + 1
+
+                        skill_entry["skill_point"] = target_point
                         if new_entry_needed:
                             skills.append(skill_entry)
                         _apply_item_template(target_slot)
@@ -674,9 +677,12 @@ def handle_compose_item(
                     provided_counts[idx] += cnt * craft_total
             for entry in (compose_sub or []):
                 idx = _as_int(entry.get("item_index", 0))
-                cnt = max(0, _as_int(entry.get("item_count", 0)))
-                if idx > 0 and cnt > 0:
-                    provided_counts[idx] += cnt
+                cnt = _as_int(entry.get("item_count", 0))
+                if idx <= 0:
+                    continue
+                if cnt <= 0:
+                    cnt = 1
+                provided_counts[idx] += cnt
             missing = {
                 idx: needed - provided_counts.get(idx, 0)
                 for idx, needed in required_counts.items()
@@ -702,13 +708,27 @@ def handle_compose_item(
                 )
                 return out
 
-        def _consume_entries(entries: List[Dict[str, Any]], *, per_craft: bool = False) -> List[Dict[str, Any]]:
+        def _consume_entries(
+            entries: List[Dict[str, Any]],
+            *,
+            per_craft: bool = False,
+            default_count: int = 0,
+        ) -> List[Dict[str, Any]]:
             result: List[Dict[str, Any]] = []
             multiplier = craft_total if per_craft else 1
             for entry in entries or []:
                 sn = _as_int(entry.get("inven_sn", 0))
                 idx = _as_int(entry.get("item_index", 0))
-                use_cnt = max(0, _as_int(entry.get("item_count", 0))) * multiplier
+                raw = entry.get("item_count", None)
+                if raw is None:
+                    cnt = int(default_count)
+                else:
+                    cnt = _as_int(raw, default_count)
+                if cnt <= 0:
+                    cnt = int(default_count)
+                if cnt <= 0:
+                    continue
+                use_cnt = cnt * multiplier
                 slot = _find_slot(inv, sn)
                 if not slot and idx > 0:
                     for candidate in inv:
@@ -737,8 +757,8 @@ def handle_compose_item(
                 )
             return result
 
-        material_out = _consume_entries(compose_material, per_craft=True)
-        sub_out = _consume_entries(compose_sub)
+        material_out = _consume_entries(compose_material, per_craft=True, default_count=0)
+        sub_out = _consume_entries(compose_sub, default_count=1)
 
         target_info = _item_master(result_idx) or info
         if compose_main_slot and result_idx > 0:
