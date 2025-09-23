@@ -439,6 +439,7 @@ def handle_bonus_passive_upgrade(
 
             if skill_entry is not None:
                 current_point = max(0, _as_int(skill_entry.get("skill_point", 0)))
+
                 target_point = current_point + 1
                 recipe = _bonus_upgrade_entry(target_point)
                 max_point = _bonus_upgrade_max_point()
@@ -459,6 +460,7 @@ def handle_bonus_passive_upgrade(
                         currency["gem"] = max(0, int(currency.get("gem", 0)) - gem_cost)
                         if skill_type:
                             skill_entry["skill_index"] = int(skill_type)
+
                         skill_entry["skill_point"] = target_point
                         if new_entry_needed:
                             skills.append(skill_entry)
