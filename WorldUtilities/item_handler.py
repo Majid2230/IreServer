@@ -1186,6 +1186,94 @@ def _as_int(v, default=0) -> int:
     except Exception:
         return int(default)
 
+
+_INVENTORY_SLOT_KEY_CANDIDATES = (
+    "inven_sn",
+    "invensn",
+    "inventory_sn",
+    "inventorysn",
+    "inventory_slot",
+    "inventoryslot",
+    "inventory_slot_id",
+    "inventoryslotid",
+    "slot",
+    "slot_sn",
+    "slotsn",
+    "slot_id",
+    "slotid",
+    "slot_uid",
+    "slotuid",
+    "slot_num",
+    "slotnum",
+    "slot_no",
+    "slotno",
+    "slot_number",
+    "slotnumber",
+    "slot_index",
+    "slotindex",
+    "slot_pos",
+    "slotpos",
+    "item_sn",
+    "itemsn",
+    "item_slot",
+    "itemslot",
+    "uid",
+)
+
+
+def _entry_inven_sn(entry, default: int = 0) -> int:
+    """Coerce assorted slot identifiers from packets into an inventory serial number."""
+
+    def _coerce(value) -> int:
+        try:
+            return int(value)
+        except Exception:
+            return int(default)
+
+    if isinstance(entry, dict):
+        # 1) Exact key matches (fast path for known payloads)
+        for key in _INVENTORY_SLOT_KEY_CANDIDATES:
+            if key in entry:
+                try:
+                    return int(entry[key])
+                except Exception:
+                    continue
+
+        # 2) Case-insensitive / underscore-insensitive lookup
+        lowered: Dict[str, Any] = {}
+        normalized: Dict[str, Any] = {}
+        for raw_key, value in entry.items():
+            if not isinstance(raw_key, str):
+                continue
+            low = raw_key.lower()
+            lowered.setdefault(low, value)
+            normalized.setdefault(low.replace("_", ""), value)
+
+        for key in _INVENTORY_SLOT_KEY_CANDIDATES:
+            low_key = key.lower()
+            for candidate in (low_key, low_key.replace("_", "")):
+                if candidate in lowered:
+                    return _coerce(lowered[candidate])
+                if candidate in normalized:
+                    return _coerce(normalized[candidate])
+
+        # 3) Fuzzy match: any field mentioning inventory slot semantics
+        for norm_key, value in lowered.items():
+            if not isinstance(norm_key, str):
+                continue
+            if ("inven" in norm_key) or ("inventory" in norm_key) or ("slot" in norm_key):
+                coerced = _coerce(value)
+                if coerced:
+                    return coerced
+            elif norm_key.endswith("sn") or norm_key.endswith("uid"):
+                coerced = _coerce(value)
+                if coerced:
+                    return coerced
+
+        return int(default)
+
+    return _coerce(entry)
+
 # InventoryData / ItemData builders the client expects
 def _build_itemdata(inven_sn: int, item_index: int, item_type: int, item_count: int) -> Dict[str, Any]:
     return {
