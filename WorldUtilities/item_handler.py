@@ -1196,6 +1196,7 @@ _INVENTORY_SLOT_KEY_CANDIDATES = (
     "inventoryslot",
     "inventory_slot_id",
     "inventoryslotid",
+
     "inventory_slot_no",
     "inventoryslotno",
     "inventory_slot_uid",
@@ -1224,11 +1225,13 @@ _INVENTORY_SLOT_KEY_CANDIDATES = (
     "uid",
 )
 
+
 _INVENTORY_SLOT_DESCEND_EXCLUDE = ("skill", "socket", "quest", "drop", "reward", "mail", "achieve", "buff")
 
 
 def _entry_inven_sn(entry, default: int = 0) -> int:
     """Coerce assorted slot identifiers from packets into an inventory serial number."""
+
 
     def _coerce(value) -> Optional[int]:
         try:
@@ -1273,6 +1276,7 @@ def _entry_inven_sn(entry, default: int = 0) -> int:
                         if hit is not None:
                             return hit
 
+
             # 3) Nested payloads: recurse into child dict/list values, excluding obvious non-item blobs
             for raw_key, value in obj.items():
                 if isinstance(raw_key, str):
@@ -1301,6 +1305,7 @@ def _entry_inven_sn(entry, default: int = 0) -> int:
         except Exception:
             return 0
     return int(found)
+
 
 # InventoryData / ItemData builders the client expects
 def _build_itemdata(inven_sn: int, item_index: int, item_type: int, item_count: int) -> Dict[str, Any]:
