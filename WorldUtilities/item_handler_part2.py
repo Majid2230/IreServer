@@ -9,6 +9,7 @@ from .item_handler import (
     _as_int,
     _build_inventorydata,
     _build_itemdata,
+    _entry_inven_sn,
     _ensure_sockets,
     _find_slot,
     _item_master,
@@ -80,7 +81,7 @@ def handle_item_upgrade(
         inv = p.get("inventory") or []
 
         for mat in (ugr_stone or []):
-            msn = _as_int(mat.get("inven_sn", 0))
+            msn = _entry_inven_sn(mat)
             midx = _as_int(mat.get("item_index", 0))
             mtyp = _as_int(mat.get("item_type", 0))
             usec = max(0, _as_int(mat.get("item_count", 0)))
@@ -211,7 +212,7 @@ def handle_item_sell(udid: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
         inv = p["inventory"]
         by_sn = {int(s.get("inven_sn", 0)): s for s in inv}
         for it in (items or []):
-            sn = _as_int(it.get("inven_sn", 0))
+            sn = _entry_inven_sn(it)
             idx = _as_int(it.get("item_index", 0))
             cnt = _as_int(it.get("item_count", 0))
             if cnt <= 0:
@@ -553,7 +554,7 @@ def handle_bonus_reset(
         )
         if del_item:
             del_list.append(del_item)
-    main_sn = _as_int((bonusreset_item or {}).get("inven_sn", 0))
+    main_sn = _entry_inven_sn(bonusreset_item)
     with db.lock:
         p = db.get_player(udid)
         slot = _find_slot(p["inventory"], main_sn)

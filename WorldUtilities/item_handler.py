@@ -1,7 +1,7 @@
 # items_handler.py - Items / crafting / sockets / upgrade / collections / presets handlers
 # Drop-in rewrite with a local ItemType resolver (fixes empty Hone list when item_type=0)
 
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional, Tuple, Set
 from collections import defaultdict
 import os
 import csv
@@ -1185,6 +1185,125 @@ def _as_int(v, default=0) -> int:
         return int(v)
     except Exception:
         return int(default)
+
+
+_INVENTORY_SLOT_KEY_CANDIDATES = (
+    "inven_sn",
+    "invensn",
+    "inventory_sn",
+    "inventorysn",
+    "inventory_slot",
+    "inventoryslot",
+    "inventory_slot_id",
+    "inventoryslotid",
+    "slot",
+    "slot_sn",
+    "slotsn",
+    "slot_id",
+    "slotid",
+    "slot_uid",
+    "slotuid",
+    "slot_num",
+    "slotnum",
+    "slot_no",
+    "slotno",
+    "slot_number",
+    "slotnumber",
+    "slot_index",
+    "slotindex",
+    "slot_pos",
+    "slotpos",
+    "item_sn",
+    "itemsn",
+    "item_slot",
+    "itemslot",
+    "uid",
+)
+
+
+def _entry_inven_sn(entry, default: int = 0) -> int:
+    """Coerce assorted slot identifiers from packets into an inventory serial number."""
+
+    def _coerce(value) -> Optional[int]:
+        try:
+            coerced = int(value)
+        except Exception:
+            return None
+        return coerced if coerced != 0 else None
+
+    def _search(obj: Any, seen: Set[int]) -> Optional[int]:
+        obj_id = id(obj)
+        if obj_id in seen:
+            return None
+        seen.add(obj_id)
+
+        if isinstance(obj, dict):
+            # 1) Exact key matches (fast path for known payloads)
+            for key in _INVENTORY_SLOT_KEY_CANDIDATES:
+                if key in obj:
+                    hit = _coerce(obj.get(key))
+                    if hit is not None:
+                        return hit
+
+            # 2) Case-insensitive / underscore-insensitive lookup
+            lowered: Dict[str, Any] = {}
+            normalized: Dict[str, Any] = {}
+            for raw_key, value in obj.items():
+                if not isinstance(raw_key, str):
+                    continue
+                low = raw_key.lower()
+                lowered.setdefault(low, value)
+                normalized.setdefault(low.replace("_", ""), value)
+
+            for key in _INVENTORY_SLOT_KEY_CANDIDATES:
+                low_key = key.lower()
+                for candidate in (low_key, low_key.replace("_", "")):
+                    if candidate in lowered:
+                        hit = _coerce(lowered[candidate])
+                        if hit is not None:
+                            return hit
+                    if candidate in normalized:
+                        hit = _coerce(normalized[candidate])
+                        if hit is not None:
+                            return hit
+
+            # 3) Fuzzy match: any field mentioning inventory slot semantics
+            for norm_key, value in lowered.items():
+                if not isinstance(norm_key, str):
+                    continue
+                if ("inven" in norm_key) or ("inventory" in norm_key) or ("slot" in norm_key):
+                    hit = _coerce(value)
+                    if hit is not None:
+                        return hit
+                elif norm_key.endswith("sn") or norm_key.endswith("uid"):
+                    hit = _coerce(value)
+                    if hit is not None:
+                        return hit
+
+            # 4) Nested payloads: recurse into child dict/list values
+            for value in obj.values():
+                nested = _search(value, seen)
+                if nested is not None:
+                    return nested
+
+            return None
+
+        if isinstance(obj, (list, tuple, set)):
+            for item in obj:
+                nested = _search(item, seen)
+                if nested is not None:
+                    return nested
+            return None
+
+        return _coerce(obj)
+
+    found = _search(entry, set())
+    if found is None:
+        try:
+            return int(default)
+        except Exception:
+            return 0
+    return int(found)
 
 # InventoryData / ItemData builders the client expects
 def _build_itemdata(inven_sn: int, item_index: int, item_type: int, item_count: int) -> Dict[str, Any]:
