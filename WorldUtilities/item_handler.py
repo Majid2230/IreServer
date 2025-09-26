@@ -1196,6 +1196,11 @@ _INVENTORY_SLOT_KEY_CANDIDATES = (
     "inventoryslot",
     "inventory_slot_id",
     "inventoryslotid",
+
+    "inventory_slot_no",
+    "inventoryslotno",
+    "inventory_slot_uid",
+    "inventoryslotuid",
     "slot",
     "slot_sn",
     "slotsn",
@@ -1221,8 +1226,13 @@ _INVENTORY_SLOT_KEY_CANDIDATES = (
 )
 
 
+_INVENTORY_SLOT_DESCEND_EXCLUDE = ("skill", "socket", "quest", "drop", "reward", "mail", "achieve", "buff")
+
+
 def _entry_inven_sn(entry, default: int = 0) -> int:
     """Coerce assorted slot identifiers from packets into an inventory serial number."""
+
+
     def _coerce(value) -> Optional[int]:
         try:
             coerced = int(value)
@@ -1266,25 +1276,17 @@ def _entry_inven_sn(entry, default: int = 0) -> int:
                         if hit is not None:
                             return hit
 
-            # 3) Fuzzy match: any field mentioning inventory slot semantics
-            for norm_key, value in lowered.items():
-                if not isinstance(norm_key, str):
-                    continue
-                if ("inven" in norm_key) or ("inventory" in norm_key) or ("slot" in norm_key):
-                    hit = _coerce(value)
-                    if hit is not None:
-                        return hit
-                elif norm_key.endswith("sn") or norm_key.endswith("uid"):
-                    hit = _coerce(value)
-                    if hit is not None:
-                        return hit
 
-            # 4) Nested payloads: recurse into child dict/list values
-            for value in obj.values():
-                nested = _search(value, seen)
-                if nested is not None:
-                    return nested
-
+            # 3) Nested payloads: recurse into child dict/list values, excluding obvious non-item blobs
+            for raw_key, value in obj.items():
+                if isinstance(raw_key, str):
+                    lowered_key = raw_key.lower()
+                    if any(excl in lowered_key for excl in _INVENTORY_SLOT_DESCEND_EXCLUDE):
+                        continue
+                if isinstance(value, (dict, list, tuple, set)):
+                    nested = _search(value, seen)
+                    if nested is not None:
+                        return nested
             return None
 
         if isinstance(obj, (list, tuple, set)):
