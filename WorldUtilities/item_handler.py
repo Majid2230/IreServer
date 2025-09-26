@@ -1223,7 +1223,6 @@ _INVENTORY_SLOT_KEY_CANDIDATES = (
 
 def _entry_inven_sn(entry, default: int = 0) -> int:
     """Coerce assorted slot identifiers from packets into an inventory serial number."""
-
     def _coerce(value) -> Optional[int]:
         try:
             coerced = int(value)
@@ -1304,6 +1303,7 @@ def _entry_inven_sn(entry, default: int = 0) -> int:
         except Exception:
             return 0
     return int(found)
+
 
 # InventoryData / ItemData builders the client expects
 def _build_itemdata(inven_sn: int, item_index: int, item_type: int, item_count: int) -> Dict[str, Any]:
