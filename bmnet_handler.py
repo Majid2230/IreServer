@@ -5,6 +5,7 @@ import inspect
 from Shop_Handler import build_myshop_info, buy_shop_item_response, blackmarket_list_response, blackmarket_refresh_response  # export exists via __init__.py
 from QuestsHandlers import *
 from WorldUtilities import *
+from WorldUtilities.item_handler import _entry_inven_sn
 # Explicit aliases to AVOID shadowing by wildcard imports above:
 from QuestsHandlers.otherquests_handler import (
     get_character_buffs as world_get_character_buffs,
@@ -13,6 +14,11 @@ from QuestsHandlers.otherquests_handler import (
 )
 
 def _ok_base(): return {"error_code": 0, "result": 0, "success": True, "status": 0}
+
+
+def _packet_inven_sn(payload: Dict[str, Any], default: int = 0) -> int:
+    """Extract an inventory serial number from varied client field names."""
+    return _entry_inven_sn(payload, default)
 
 AUTO_BUFFS_ENABLED = False
 
@@ -329,12 +335,12 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         return handle_item_material_buy(udid, idx, cnt)
 
     if pid_in == 80205 and 'handle_item_change' in globals():
-        sn   = int(inner_in.get("inven_sn", 0))
+        sn   = _packet_inven_sn(inner_in)
         idx  = int(inner_in.get("item_index", 0))
         return handle_item_change(udid, sn, idx)
 
     if pid_in == 80211 and 'handle_item_upgrade' in globals():
-        sn   = int(inner_in.get("inven_sn", 0))
+        sn   = _packet_inven_sn(inner_in)
         idx  = int(inner_in.get("item_index", 0))
         lvl  = int(inner_in.get("level_point", 0))
         stones = inner_in.get("ugr_stone") or []
@@ -351,15 +357,15 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         return handle_use_consumable(udid, use_t, trade_t)
 
     if pid_in == 80223 and 'handle_item_enchant_reg' in globals():
-        sn      = int(inner_in.get("inven_sn", 0))
+        sn      = _packet_inven_sn(inner_in)
         idx     = int(inner_in.get("item_index", 0))
-        shard_sn  = int(inner_in.get("shard_inven_sn", 0))
+        shard_sn  = _packet_inven_sn({"inven_sn": inner_in.get("shard_inven_sn")})
         shard_idx = int(inner_in.get("shard_item_index", 0))
         shard_slot= int(inner_in.get("shard_slot_num", 0))
         return handle_item_enchant_reg(udid, sn, idx, shard_sn, shard_idx, shard_slot)
 
     if pid_in == 80225 and 'handle_item_enchant_del' in globals():
-        sn      = int(inner_in.get("inven_sn", 0))
+        sn      = _packet_inven_sn(inner_in)
         idx     = int(inner_in.get("item_index", 0))
         shard_idx = int(inner_in.get("shard_item_index", 0))
         shard_slot= int(inner_in.get("shard_slot_num", 0))
@@ -379,13 +385,13 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         return handle_inventory_reg_list(udid)
 
     if pid_in == 80235 and 'handle_buy_shard_slot' in globals():
-        return handle_buy_shard_slot(udid, int(inner_in.get("inven_sn", 0)))
+        return handle_buy_shard_slot(udid, _packet_inven_sn(inner_in))
 
     if pid_in == 80237 and 'handle_change_item_skill' in globals():
-        return handle_change_item_skill(udid, int(inner_in.get("inven_sn", 0)))
+        return handle_change_item_skill(udid, _packet_inven_sn(inner_in))
 
     if pid_in == 80239 and 'handle_get_item_in_box' in globals():
-        return handle_get_item_in_box(udid, int(inner_in.get("inven_sn", 0)), int(inner_in.get("item_index", 0)))
+        return handle_get_item_in_box(udid, _packet_inven_sn(inner_in), int(inner_in.get("item_index", 0)))
 
     if pid_in == 80241 and 'handle_add_preset_slot' in globals():
         return handle_add_preset_slot(udid, int(inner_in.get("presetslot_count", 0)))
@@ -399,7 +405,7 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         return handle_collection_success(udid, int(inner_in.get("index", 0)))
     if pid_in == 80249 and 'handle_item_transcendence' in globals():
         main = inner_in.get("item_main") or {}
-        sn  = int(main.get("inven_sn") or inner_in.get("inven_sn", 0) or 0)
+        sn  = _packet_inven_sn(main) or _packet_inven_sn(inner_in)
         idx = int(main.get("item_index") or inner_in.get("item_index", 0) or 0)
         mats = (
             inner_in.get("item_material")
@@ -410,7 +416,7 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         return handle_item_transcendence(udid, sn, idx, mats)
     if pid_in == 80251 and 'handle_item_transcendence_gem' in globals():
         main = inner_in.get("item_main") or {}
-        sn  = int(main.get("inven_sn") or inner_in.get("inven_sn", 0) or 0)
+        sn  = _packet_inven_sn(main) or _packet_inven_sn(inner_in)
         idx = int(main.get("item_index") or inner_in.get("item_index", 0) or 0)
         mats = (
             inner_in.get("item_material")
@@ -420,14 +426,14 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         )
         return handle_item_transcendence_gem(udid, sn, idx, mats)
     if pid_in == 80253 and 'handle_buy_limit_shard_slot' in globals():
-        return handle_buy_limit_shard_slot(udid, int(inner_in.get("inven_sn", 0)))
+        return handle_buy_limit_shard_slot(udid, _packet_inven_sn(inner_in))
     if pid_in == 80255 and 'handle_item_upgrade_exp' in globals():
-        sn  = int(inner_in.get("inven_sn", 0))
+        sn  = _packet_inven_sn(inner_in)
         idx = int(inner_in.get("item_index", 0))
         mats = inner_in.get("materials") or []
         return handle_item_upgrade_exp(udid, sn, idx, mats)
     if pid_in == 80257 and 'handle_item_lock' in globals():
-        sn   = int(inner_in.get("inven_sn", 0))
+        sn   = _packet_inven_sn(inner_in)
         is_l = inner_in.get("is_lock")
         l2   = inner_in.get("lock_state")
         return handle_item_lock(udid, sn, is_l, l2)

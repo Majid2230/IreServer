@@ -14,6 +14,7 @@ from .item_handler import (
     _disassemble_entry,
     _ensure_sockets,
     _find_slot,
+    _entry_inven_sn,
     _bonus_upgrade_entry,
     _bonus_upgrade_max_point,
     _item_master,
@@ -86,7 +87,7 @@ def handle_item_transcendence(
     )
     del_items = [
         {
-            "inven_sn": _as_int(entry.get("inven_sn", 0)),
+            "inven_sn": _entry_inven_sn(entry),
             "item_index": _as_int(entry.get("item_index", 0)),
             "item_type": _as_int(
                 entry.get("item_type", item_type_num_for_index(entry.get("item_index", 0)))
@@ -118,7 +119,7 @@ def handle_item_transcendence_gem(
     )
     del_items = [
         {
-            "inven_sn": _as_int(entry.get("inven_sn", 0)),
+            "inven_sn": _entry_inven_sn(entry),
             "item_index": _as_int(entry.get("item_index", 0)),
             "item_type": _as_int(
                 entry.get("item_type", item_type_num_for_index(entry.get("item_index", 0)))
@@ -148,7 +149,7 @@ def _normalize_transcendence_materials(materials: List[Dict[str, Any]]) -> List[
     for entry in materials or []:
         if not isinstance(entry, dict):
             continue
-        sn = _as_int(entry.get("inven_sn") or entry.get("slot") or entry.get("uid") or 0)
+        sn = _entry_inven_sn(entry)
         idx = _as_int(entry.get("item_index") or entry.get("index") or 0)
         cnt = _as_int(entry.get("item_count") or entry.get("count") or 1)
         if cnt <= 0:
@@ -158,7 +159,7 @@ def _normalize_transcendence_materials(materials: List[Dict[str, Any]]) -> List[
 
 
 def _find_material_slot(inv: List[Dict[str, Any]], entry: Dict[str, int], skip_sn: int) -> Optional[Dict[str, Any]]:
-    sn = _as_int(entry.get("inven_sn", 0))
+    sn = _entry_inven_sn(entry)
     if sn:
         slot = _find_slot(inv, sn)
         if slot and _as_int(slot.get("inven_sn", 0)) != skip_sn:
@@ -382,7 +383,7 @@ def handle_bonus_passive_upgrade(
     item_main: Dict[str, Any],
     item_material: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    main_sn = _as_int((item_main or {}).get("inven_sn", 0))
+    main_sn = _entry_inven_sn(item_main)
     skill_type = _as_int(up_type, 0)
     target_slot: Optional[Dict[str, Any]] = None
     invdata: Dict[str, Any] = _build_inventorydata(None)
@@ -514,7 +515,7 @@ def handle_disassemble_item(udid: str, items: List[Dict[str, Any]]) -> Dict[str,
     removed: List[Dict[str, Any]] = []
     awarded_slots: OrderedDict[int, Dict[str, Any]] = OrderedDict()
     for it in (items or []):
-        sn = _as_int(it.get("inven_sn", 0))
+        sn = _entry_inven_sn(it)
         idx = _as_int(it.get("item_index", 0))
         cnt = _as_int(it.get("item_count", 0))
         if cnt <= 0:
@@ -577,7 +578,7 @@ def handle_compose_item(
     compose_sub: List[Dict[str, Any]],
     compose_material: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    main_sn = _as_int((compose_main or {}).get("inven_sn", 0))
+    main_sn = _entry_inven_sn(compose_main)
     base_idx = _as_int((compose_main or {}).get("item_index", 0))
     compose_main_slot: Optional[Dict[str, Any]] = None
     material_out: List[Dict[str, Any]] = []
@@ -717,7 +718,7 @@ def handle_compose_item(
             result: List[Dict[str, Any]] = []
             multiplier = craft_total if per_craft else 1
             for entry in entries or []:
-                sn = _as_int(entry.get("inven_sn", 0))
+                sn = _entry_inven_sn(entry)
                 idx = _as_int(entry.get("item_index", 0))
                 raw = entry.get("item_count", None)
                 if raw is None:
@@ -734,7 +735,7 @@ def handle_compose_item(
                     for candidate in inv:
                         if _as_int(candidate.get("item_index", 0)) == idx and _as_int(candidate.get("item_count", 0)) >= use_cnt:
                             slot = candidate
-                            sn = _as_int(candidate.get("inven_sn", sn))
+                            sn = _entry_inven_sn(candidate, sn)
                             break
                 remain_cnt = 0
                 if slot and idx > 0 and _as_int(slot.get("item_index", 0)) == idx:
@@ -782,7 +783,7 @@ def handle_compose_item(
     if compose_main_slot:
         main_idx = _as_int(compose_main_slot.get("item_index", result_idx))
         compose_main_out = _build_itemdata(
-            _as_int(compose_main_slot.get("inven_sn", main_sn)),
+            _entry_inven_sn(compose_main_slot, main_sn),
             main_idx,
             item_type_num_for_index(main_idx),
             _as_int(compose_main_slot.get("item_count", result_total)),
@@ -790,7 +791,7 @@ def handle_compose_item(
         compose_result = _build_inventorydata(compose_main_slot)
     else:
         compose_main_out = _build_itemdata(
-            main_sn,
+            int(main_sn),
             base_idx,
             item_type_num_for_index(base_idx),
             max(1, craft_total if craft_total else craft_count),
