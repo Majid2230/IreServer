@@ -9,6 +9,7 @@ from .item_handler import (
     _as_int,
     _build_inventorydata,
     _build_itemdata,
+    _entry_inven_sn,
     _ensure_sockets,
     _find_slot,
     _item_master,
@@ -19,6 +20,7 @@ from .item_handler import (
     _skill_rolls,
     _upgrade_cost,
     _upgrade_next,
+    item_type_num_for_index,
     roll_box_drop,
     db,
     inventory_default_slot_count,
@@ -52,16 +54,52 @@ __all__ = [
 
 def handle_item_change(udid: str, inven_sn: int, new_item_index: int) -> Dict[str, Any]:
     sn = _as_int(inven_sn)
+    updated_slot: Optional[Dict[str, Any]] = None
+
     with db.lock:
-        p = db.get_player(udid)
-        inv = p["inventory"]
-        for slot in inv:
-            if _as_int(slot.get("inven_sn", 0)) == sn:
-                slot["item_index"] = _as_int(new_item_index)
-                break
-        db._save()
+        player = db.get_player(udid)
+        inventory = player.get("inventory") or []
+        target_slot = _find_slot(inventory, sn)
+
+        if target_slot is not None:
+            new_idx = _as_int(new_item_index, target_slot.get("item_index", 0))
+            if new_idx > 0:
+                target_slot["item_index"] = new_idx
+                _apply_item_template(target_slot, idx=new_idx)
+
+            equip_type = int(target_slot.get("item_type", 0) or 0)
+            if equip_type == 0 and new_idx > 0:
+                equip_type = item_type_num_for_index(new_idx)
+                if equip_type:
+                    target_slot["item_type"] = equip_type
+
+            # Equip the chosen slot and unequip conflicting gear of the same type.
+            target_slot["item_state"] = 1
+            if equip_type in (1, 2, 3):  # weapon / armor / accessory buckets
+                for other in inventory:
+                    if other is target_slot:
+                        continue
+                    try:
+                        if int(other.get("item_state", 0)) != 1:
+                            continue
+                    except Exception:
+                        continue
+                    other_type = int(other.get("item_type", 0) or 0)
+                    if other_type == 0:
+                        other_idx = _as_int(other.get("item_index", 0))
+                        if other_idx > 0:
+                            other_type = item_type_num_for_index(other_idx)
+                            other["item_type"] = other_type
+                    if other_type == equip_type:
+                        other["item_state"] = 0
+
+            updated_slot = dict(target_slot)
+            db._save()
+
     out = _ok_base()
     out["inven_sn"] = sn
+    if updated_slot is not None:
+        out["item_result"] = _build_inventorydata(updated_slot)
     return out
 
 
@@ -80,7 +118,7 @@ def handle_item_upgrade(
         inv = p.get("inventory") or []
 
         for mat in (ugr_stone or []):
-            msn = _as_int(mat.get("inven_sn", 0))
+            msn = _entry_inven_sn(mat)
             midx = _as_int(mat.get("item_index", 0))
             mtyp = _as_int(mat.get("item_type", 0))
             usec = max(0, _as_int(mat.get("item_count", 0)))
@@ -211,7 +249,7 @@ def handle_item_sell(udid: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
         inv = p["inventory"]
         by_sn = {int(s.get("inven_sn", 0)): s for s in inv}
         for it in (items or []):
-            sn = _as_int(it.get("inven_sn", 0))
+            sn = _entry_inven_sn(it)
             idx = _as_int(it.get("item_index", 0))
             cnt = _as_int(it.get("item_count", 0))
             if cnt <= 0:
@@ -553,7 +591,7 @@ def handle_bonus_reset(
         )
         if del_item:
             del_list.append(del_item)
-    main_sn = _as_int((bonusreset_item or {}).get("inven_sn", 0))
+    main_sn = _entry_inven_sn(bonusreset_item)
     with db.lock:
         p = db.get_player(udid)
         slot = _find_slot(p["inventory"], main_sn)
