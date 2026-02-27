@@ -179,7 +179,7 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
 
     # ----- character create (80101)
     if pid_in == 80101:
-        name        = (inner_in.get("character_name") or "Hero").strip()
+        name        = (inner_in.get("character_name") or "Hero").strip()[:64] or "Hero"
         weapon_type = int(inner_in.get("weapon_item_type", 0))
         device_type = inner_in.get("device_type")
         device_type = int(device_type) if device_type is not None else None
@@ -321,7 +321,7 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
 
     # ------ Res_CharacternameChange
     if pid_in == 80109:
-        name = (inner_in.get("character_name") or "").strip()
+        name = (inner_in.get("character_name") or "").strip()[:64]
         if name:
             db.set_name_and_weapon(udid, name, 0)
         return _ok_base()
