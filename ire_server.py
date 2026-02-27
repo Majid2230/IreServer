@@ -2,7 +2,7 @@
 # IRE bootstrap + encrypted patch handshake + bundle serving
 from admin_handler import *
 
-import os, json, time, zlib
+import os, json, time, zlib, secrets
 from datetime import datetime
 from flask import Flask, request, make_response, abort
 
@@ -19,17 +19,39 @@ HTTP_PORT    = int(os.environ.get("IRE_HTTP_PORT", "80"))
 BUNDLES_DIR = os.path.abspath(os.environ.get("IRE_BUNDLES_DIR", os.path.join(SCRIPT_DIR, "Bundles")))
 BUNDLE_VERSION   = os.environ.get("IRE_BUNDLE_VER", "2.5.1")
 BUNDLE_BUILD_NUM = os.environ.get("IRE_BUILD_NUM", "251")
-LOGFILE          = os.path.abspath(os.environ.get("IRE_HTTP_LOG", "http_capture.log"))
+LOGFILE          = os.path.abspath(os.environ.get("IRE_HTTP_LOG", os.path.join(SCRIPT_DIR, "http_capture.log")))
+LOG_MAX_BYTES    = int(os.environ.get("IRE_LOG_MAX_BYTES", str(10 * 1024 * 1024)))  # default 10 MB
 
 app = Flask(__name__)
 app.url_map.strict_slashes = False
 
 def _log_line(s: str):
     try:
+        if LOG_MAX_BYTES > 0:
+            try:
+                if os.path.getsize(LOGFILE) >= LOG_MAX_BYTES:
+                    rotated = LOGFILE + ".1"
+                    try:
+                        if os.path.exists(rotated):
+                            os.remove(rotated)
+                    except Exception:
+                        pass
+                    os.rename(LOGFILE, rotated)
+            except OSError:
+                pass
         with open(LOGFILE, "a", encoding="utf-8") as f:
             f.write(s + "\n")
     except Exception:
         pass
+
+
+def _check_admin_auth() -> bool:
+    """Return True if the request carries a valid admin token (constant-time check)."""
+    token = os.environ.get("IRE_ADMIN_TOKEN", "")
+    if not token:
+        return False
+    provided = request.headers.get("X-Admin-Token") or request.values.get("token") or ""
+    return secrets.compare_digest(provided, token)
 
 @app.before_request
 def _prelog():
@@ -260,19 +282,41 @@ def patch_handshake():
     return _send_envelope(pid_in, inner_out, set_udid=udid if udid else None)
 
 # ====== Admin/debug endpoints (existing) ======
+def _admin_auth_response():
+    """Return a 401/503 response if admin auth fails, or None if auth passed."""
+    if not os.environ.get("IRE_ADMIN_TOKEN", ""):
+        r = make_response('{"error":"admin disabled"}', 503)
+        r.headers["Content-Type"] = "application/json; charset=utf-8"
+        return r
+    if not _check_admin_auth():
+        r = make_response('{"error":"unauthorized"}', 401)
+        r.headers["Content-Type"] = "application/json; charset=utf-8"
+        r.headers["WWW-Authenticate"] = 'Bearer realm="IreAdmin"'
+        return r
+    return None
+
 @app.get("/admin/players")
 def admin_players():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = {"db_path": PLAYER_DB_PATH, "players": playerdb.list_players()}
     return _text_resp(json.dumps(data, ensure_ascii=False), mime="application/json; charset=utf-8")
 
 @app.get("/admin/player/<udid>")
 def admin_player(udid):
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     p = playerdb.get_player(udid)
     return _text_resp(json.dumps(p, ensure_ascii=False, indent=2), mime="application/json; charset=utf-8")
 
 # ====== NEW Admin endpoints ======
 @app.get("/admin/snapshot/<udid>")
 def admin_snapshot(udid):
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     return _text_resp(json.dumps(admin_player_snapshot(udid), ensure_ascii=False), mime="application/json; charset=utf-8")
 
 
@@ -292,6 +336,9 @@ def _admin_bool(value, default=False):
 
 @app.post("/admin/quest/flag")
 def admin_quest_flag():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     idx  = int(data.get("index", request.values.get("index", 0)))
@@ -321,6 +368,9 @@ def admin_quest_flag():
 
 @app.post("/admin/quest/flag/bulk")
 def admin_quest_flag_bulk():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
 
@@ -399,6 +449,9 @@ def admin_quest_flag_bulk():
 
 @app.post("/admin/quest/active")
 def admin_quest_active():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     idx  = int(data.get("index", 0))
@@ -408,6 +461,9 @@ def admin_quest_active():
 
 @app.post("/admin/quest/active/clear")
 def admin_quest_active_clear():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     resp = admin_clear_active_quest(udid)
@@ -415,6 +471,9 @@ def admin_quest_active_clear():
 
 @app.post("/admin/tutorial")
 def admin_tutorial():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     skipped = data.get("skipped")
@@ -425,6 +484,9 @@ def admin_tutorial():
 
 @app.post("/admin/currency/set")
 def admin_currency_set():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     resp = admin_set_currency(
@@ -438,6 +500,9 @@ def admin_currency_set():
 
 @app.post("/admin/currency/adjust")
 def admin_currency_adjust():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     resp = admin_adjust_currency(
@@ -451,6 +516,9 @@ def admin_currency_adjust():
 
 @app.post("/admin/inventory/add")
 def admin_inventory_add():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     idx  = int(data.get("item_index", 0))
@@ -461,6 +529,9 @@ def admin_inventory_add():
 
 @app.post("/admin/inventory/remove")
 def admin_inventory_remove():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     idx  = int(data.get("item_index", 0))
@@ -470,6 +541,9 @@ def admin_inventory_remove():
 
 @app.post("/admin/player/set_name_weapon")
 def admin_set_name_weapon():
+    auth_err = _admin_auth_response()
+    if auth_err:
+        return auth_err
     data = request.get_json(force=True, silent=True) or {}
     udid = data.get("udid") or request.values.get("udid") or "no-udid"
     name = data.get("character_name")

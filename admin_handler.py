@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Dict, Any, Iterable, List, Optional, Tuple
 import time
 
-from flask import Blueprint, request, redirect, url_for, render_template_string, Flask
+from flask import Blueprint, request, redirect, url_for, render_template_string, Flask, make_response as _mk_resp
 
 from player_db import (
     db,  # JSON DB with RLock and atomic save
@@ -28,6 +28,28 @@ __all__ = [
 
 # Blueprint (can be registered on an existing Flask app)
 adminui = Blueprint("adminui", __name__, url_prefix="/adminui")
+
+
+def _adminui_check_auth():
+    """Enforce admin token on every /adminui/* request (constant-time check)."""
+    import os, secrets as _secrets
+    token = os.environ.get("IRE_ADMIN_TOKEN", "")
+    if not token:
+        r = _mk_resp('Admin UI disabled: set IRE_ADMIN_TOKEN to enable.', 503)
+        r.headers["Content-Type"] = "text/plain; charset=utf-8"
+        return r
+    provided = (request.headers.get("X-Admin-Token")
+                or request.values.get("token")
+                or "")
+    if not _secrets.compare_digest(provided, token):
+        r = _mk_resp("Unauthorized", 401)
+        r.headers["Content-Type"] = "text/plain; charset=utf-8"
+        r.headers["WWW-Authenticate"] = 'Bearer realm="IreAdmin"'
+        return r
+    return None
+
+
+adminui.before_request(_adminui_check_auth)
 
 # --------------------------- helpers ---------------------------
 def _quest_options() -> List[Dict[str, Any]]:

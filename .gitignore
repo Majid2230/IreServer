@@ -6,3 +6,8 @@ DaungenFiles/Dungeon.10birds/*.manifest
 # Locally staged patch payloads
 patch/**/*.10birds
 patch/**/*.manifest
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
