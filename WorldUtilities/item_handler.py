@@ -5,14 +5,14 @@ from typing import Dict, Any, List, Optional, Tuple, Set
 from collections import defaultdict
 import os
 import csv
+import json
+from functools import lru_cache
 import random
+from expansion import gear
 
 
 from player_db import (
     db,
-    inventory_slot_apply,
-    inventory_slot_normalize,
-    inventory_default_slot_count,
     _item_stack_limit,
 )
 
@@ -26,7 +26,6 @@ DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRI
 ITEM_CSV   = os.path.join(DB_DIR, "SystemData_Item.csv")
 
 PACKAGE_CSV = os.path.join(DB_DIR, "SystemData_Package.csv")
-PREMIUM_SHOP_CSV = os.path.join(DB_DIR, "SystemData_PremiumShop.csv")
 INVENTORYDATA_DIR = os.path.join(SCRIPT_DIR, "inventorydata")
 ITEM_BONUS_CSV = os.path.join(INVENTORYDATA_DIR, "SystemData_ItemBonus.csv")
 
@@ -355,94 +354,19 @@ _ITEM_MASTER: Dict[int, Dict[str, Any]] = {}
 _ITEM_BONUS_MTIME = 0.0
 _ITEM_BONUS: Dict[int, Dict[str, int]] = {}
 
-_RECIPE_MTIME = 0.0
-_RECIPE_BY_INDEX: Dict[int, Dict[str, Any]] = {}
-_RECIPE_BY_RESULT: Dict[int, Dict[str, Any]] = {}
+@lru_cache(maxsize=1)
+def _recipe_table():
+    # This is the same table used to generate the Android inventory patch.
+    # The old recipe CSV contains quest/difficulty tuples, not ingredients.
+    with open(os.path.join(DB_DIR, "SystemData_Recipe.json"), encoding="utf-8") as f:
+        return {row["Index"]: row for row in json.load(f)}
 
-def _compose_result_from_entry(info: Dict[str, Any], cache: Optional[Dict[int, Dict[str, Any]]] = None) -> Tuple[int, Optional[Dict[str, Any]]]:
-    """Determine the compose target index (and recipe if available) for a given item entry."""
-    lookup = cache if cache is not None else _ITEM_MASTER
-    try:
-        base_idx = int(info.get("Index", 0) or 0)
-    except Exception:
-        base_idx = 0
-    try:
-        compose_idx = int(info.get("ComposeIndex", 0) or 0)
-    except Exception:
-        compose_idx = 0
-    if base_idx <= 0:
-        return base_idx, None
 
-    _load_recipe_table()
-    recipe = _RECIPE_BY_INDEX.get(compose_idx) if compose_idx > 0 else None
-    if recipe is None and compose_idx > 0:
-        recipe = _RECIPE_BY_RESULT.get(compose_idx)
-    if recipe is None and base_idx in _RECIPE_BY_INDEX:
-        recipe = _RECIPE_BY_INDEX.get(base_idx)
-    if recipe is None and base_idx in _RECIPE_BY_RESULT:
-        recipe = _RECIPE_BY_RESULT.get(base_idx)
-    if recipe is None and compose_idx > 0:
-        offset = compose_idx - 500000
-        if offset > 0:
-            recipe = _RECIPE_BY_INDEX.get(offset) or _RECIPE_BY_RESULT.get(offset)
-    if recipe:
-        try:
-            res_idx = int(recipe.get("ResultIndex", 0) or 0)
-        except Exception:
-            res_idx = 0
-        if res_idx > 0 and res_idx != base_idx:
-            return res_idx, recipe
+@lru_cache(maxsize=1)
+def _collection_table():
+    with open(os.path.join(DB_DIR, "SystemData_Collection.json"), encoding="utf-8") as f:
+        return {(row["Index"], row["Category"] + 1, row["Grade"]): row for row in json.load(f)}
 
-    # Fallback: try ComposeIndex-derived candidates
-    if compose_idx > 0:
-        offsets = (1, 0, -1, 2, -2)
-        for delta in offsets:
-            cand = compose_idx - 500000 + delta
-            if cand <= 0 or cand == base_idx:
-                continue
-            if cand in lookup:
-                return cand, None
-        if compose_idx in lookup and compose_idx != base_idx:
-            return compose_idx, None
-
-    # Last resort: scan for nearest higher-grade entry in the same group/name
-    base_group = (info.get("Group") or "").strip()
-    base_name = (info.get("Name") or "").strip()
-    try:
-        base_grade = int(info.get("Grade", 0) or 0)
-    except Exception:
-        base_grade = 0
-    best_idx = base_idx
-    best_grade = None
-    for other in (lookup or {}).values():
-        try:
-            other_idx = int(other.get("Index", 0) or 0)
-        except Exception:
-            continue
-        if other_idx == base_idx:
-            continue
-        if (other.get("Group") or "").strip() != base_group:
-            continue
-        try:
-            other_grade = int(other.get("Grade", 0) or 0)
-        except Exception:
-            other_grade = 0
-        if other_grade <= base_grade:
-            continue
-        other_name = (other.get("Name") or "").strip()
-        if base_name and other_name == base_name:
-            if best_grade is None or other_grade < best_grade or (
-                other_grade == best_grade and other_idx < best_idx
-            ):
-                best_idx = other_idx
-                best_grade = other_grade
-            continue
-        if best_grade is None or other_grade < best_grade or (
-            other_grade == best_grade and other_idx < best_idx
-        ):
-            best_idx = other_idx
-            best_grade = other_grade
-    return best_idx, None
 
 def item_type_num_for_index(item_index: int) -> int:
     """Resolve numeric ItemType enum for a given Index using SystemData_Item.csv."""
@@ -556,6 +480,11 @@ def _load_item_master() -> None:
                     "TypeName": item_type_name,
                     "Grade": grade,
                     "ComposeIndex": compose_index,
+                    "Compose": int(row.get("Compose") or 0),
+                    "BuyType": row.get("BuyType") or "None",
+                    "SellType": row.get("SellType") or "None",
+                    "AddShardSlotPrice": int(row.get("AddShardSlotPrice") or 0),
+                    "BonusReset": int(row.get("BonusReset") or 0),
                     "ReforgingSkillPrice": reforging_price,
                     "MinSkillCount": max(0, min_skill),
                     "MaxSkillCount": max(0, max_skill),
@@ -571,17 +500,6 @@ def _load_item_master() -> None:
                     "TranscendenceGold": max(0, transcendence_gold),
 
                 }
-        for entry in cache.values():
-            result_idx, recipe = _compose_result_from_entry(entry, cache)
-            entry["ComposeResultIndex"] = int(result_idx)
-            if recipe:
-                entry["ComposeResultCount"] = int(recipe.get("ResultCount", 1) or 1)
-                entry["ComposePrice"] = int(recipe.get("Price", 0) or 0)
-                entry["ComposeMaterials"] = list(recipe.get("Materials", []))
-            else:
-                entry.setdefault("ComposeResultCount", 1)
-                entry.setdefault("ComposePrice", 0)
-                entry.setdefault("ComposeMaterials", [])
         _ITEM_MASTER = cache
         _ITEM_MASTER_MTIME = mtime
     except Exception:
@@ -605,9 +523,6 @@ _BONUS_UPGRADE_CACHE: Dict[int, Dict[str, Any]] = {}
 _PACKAGE_MTIME = 0.0
 _PACKAGE_CACHE: Dict[int, List[Dict[str, Any]]] = {}
 
-_BOX_PREVIEW_MTIME = 0.0
-_BOX_PREVIEW_CACHE: Dict[int, List[int]] = {}
-_BOX_PREVIEW_ALIAS: Dict[int, int] = {}
 
 
 def _transcendence_table_path() -> Optional[str]:
@@ -665,7 +580,7 @@ def _load_transcendence_table() -> None:
                     "Level": level,
                     "Exp": max(0, int(exp)),
                     "Gem": max(0, int(gem)),
-                    "SumExp": max(0, int(sum_exp)),
+                    "SumExp": max(0, int(sum_exp) - exp),  # earned before this step
                 }
                 cache.setdefault(int(idx), {})[level] = entry
         _TRANSCENDENCE_CACHE = cache
@@ -718,20 +633,10 @@ def _load_bonus_upgrade_table() -> None:
                     need_level = int(float(row.get("MakeNeedLevel", "0") or 0))
                 except Exception:
                     need_level = 0
-                mats: List[Tuple[int, int]] = []
-                raw = (row.get("Materials") or "").replace(" ", "")
-                if raw:
-                    for token in raw.split("|"):
-                        if not token or ":" not in token:
-                            continue
-                        idx_s, amt_s = token.split(":", 1)
-                        try:
-                            idx = int(float(idx_s or 0))
-                            amt = int(float(amt_s or 0))
-                        except Exception:
-                            continue
-                        if idx > 0 and amt > 0:
-                            mats.append((idx, amt))
+                # The Android confirmation uses only Materials[0]. Match the
+                # local patch's stackable amber instead of the archived revive
+                # tokens (max stack 1, impossible quantities of 3 to 150).
+                mats = [(97200, 3 * point)]
                 cache[int(point)] = {
                     "SkillPoint": int(point),
                     "Gem": max(0, gem),
@@ -760,22 +665,6 @@ def _bonus_upgrade_max_point() -> int:
     except ValueError:
         return 0
 
-
-
-def _parse_preview_list(raw: Optional[str]) -> List[int]:
-    if not raw:
-        return []
-    out: List[int] = []
-    for tok in raw.replace(" ", "").split(","):
-        if not tok:
-            continue
-        try:
-            val = int(float(tok))
-        except Exception:
-            continue
-        if val:
-            out.append(val)
-    return out
 
 
 def _load_package_table() -> None:
@@ -822,6 +711,7 @@ def _expand_package_rewards(
     idx: int,
     count: int = 1,
     visited: Optional[set[int]] = None,
+    *, immediate_only: bool = False,
 ) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
     item_idx = int(idx or 0)
     qty = int(count or 0)
@@ -838,6 +728,8 @@ def _expand_package_rewards(
         items: List[Tuple[int, int]] = []
         currency: defaultdict[str, int] = defaultdict(int)
         for entry in entries:
+            if immediate_only and entry["level_up"]:
+                continue
             rtype = (entry.get("reward_type") or "").strip().lower()
             amount = _as_int(entry.get("reward_amount"), 0) * qty
             target = _as_int(entry.get("item_index"), 0)
@@ -847,7 +739,7 @@ def _expand_package_rewards(
             if rtype in ("item", "box", "package", ""):
                 if target <= 0 or amount <= 0:
                     continue
-                sub_items, sub_cur = _expand_package_rewards(target, amount, visited)
+                sub_items, sub_cur = _expand_package_rewards(target, amount, visited, immediate_only=immediate_only)
                 if sub_items:
                     items.extend(sub_items)
                 else:
@@ -860,7 +752,7 @@ def _expand_package_rewards(
             else:
                 if target <= 0 or amount <= 0:
                     continue
-                sub_items, sub_cur = _expand_package_rewards(target, amount, visited)
+                sub_items, sub_cur = _expand_package_rewards(target, amount, visited, immediate_only=immediate_only)
                 if sub_items:
                     items.extend(sub_items)
                 else:
@@ -873,119 +765,108 @@ def _expand_package_rewards(
     return [(item_idx, qty)], {}
 
 
+# PostSendType.WeaponUpgradePackage / ArmorUpgradePackage. The historical
+# products are one-time grants. LevelUp is the required *character* level,
+# as specified by the localized package text. The stones have no level field.
+_MILESTONE_MAIL = {128300: 151, 128301: 151, 128302: 151,
+                   128310: 152, 128311: 152, 128312: 152}
+
+
+def grant_package_rewards(udid: str, idx: int, count: int = 1):
+    """Register level rewards and return only the immediate items and currencies.
+
+    Called in the shop purchase transaction. Do not infer ownership from old
+    purchases: earlier saves already received every package line at purchase.
+    """
+    if idx in _MILESTONE_MAIL:
+        with db.lock:
+            player = db.get_player(udid)
+            player.setdefault("level_packages", {}).setdefault(str(idx), 0)
+            db._save()
+    return _expand_package_rewards(idx, count, immediate_only=True)
+
+
+def deliver_package_milestones(udid: str):
+    """Post each earned reward once, including all levels passed in a single run."""
+    import time
+    from .postfriend_handler import _seed_posts_if_empty
+
+    with db.lock:
+        player = db.get_player(udid)
+        level = player["character_level"]
+        registered = player.get("level_packages", {})
+        for key, delivered in registered.items():
+            idx = int(key)
+            if idx not in _MILESTONE_MAIL:
+                continue
+            due = [entry for entry in _package_entries(idx) if delivered < entry["level_up"] <= level]
+            if not due:
+                continue
+            _seed_posts_if_empty(udid)
+            posts = player["posts"]
+            sn = max((post["post_sn"] for post in posts), default=0)
+            for offset, row in enumerate(due, 1):
+                item = dict(item_index=row["item_index"], item_count=row["reward_amount"])
+                if row["reward_type"] != "Item" or item["item_count"] <= 0 or not _item_master(item["item_index"]):
+                    raise ValueError(f"Invalid level reward in package {idx}")
+                posts.append(dict(post_sn=sn + offset, post_type=_MILESTONE_MAIL[idx],
+                                  title=f"Reinforcement package, level {row['level_up']}",
+                                  created_at=int(time.time()), expire_at=0,
+                                  is_attach_received=False, items=[item]))
+            registered[key] = max(row["level_up"] for row in due)
+            db._save()
+
+
 def expand_package_rewards(idx: int, count: int = 1) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
     """Public helper used by other handlers to expand package indices."""
     return _expand_package_rewards(idx, count)
 
 
-def _load_box_preview_cache() -> None:
-    global _BOX_PREVIEW_CACHE, _BOX_PREVIEW_ALIAS, _BOX_PREVIEW_MTIME
-    path = PREMIUM_SHOP_CSV
-    if not path or not os.path.isfile(path):
-        _BOX_PREVIEW_CACHE = {}
-        _BOX_PREVIEW_ALIAS = {}
-        _BOX_PREVIEW_MTIME = 0.0
-        return
-    try:
-        mtime = os.path.getmtime(path)
-        if _BOX_PREVIEW_CACHE and mtime <= _BOX_PREVIEW_MTIME:
-            return
-        preview_map: Dict[int, set[int]] = {}
-        alias: Dict[int, int] = {}
-        with open(path, "r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                drop_idx = _as_int(row.get("BoxDropIndex"), 0)
-                reward_idx = _as_int(row.get("RewardIndex"), 0)
-                product_idx = _as_int(row.get("Index"), 0)
-                reward_type = (row.get("RewardType") or "").strip().lower()
-                preview = _parse_preview_list(row.get("Preview"))
-                if preview:
-                    for key in (drop_idx, reward_idx, product_idx):
-                        if key > 0:
-                            preview_map.setdefault(key, set()).update(preview)
-                if reward_type == "box" and reward_idx > 0 and drop_idx > 0:
-                    alias.setdefault(reward_idx, drop_idx)
-                if reward_type == "box" and product_idx > 0 and drop_idx > 0:
-                    alias.setdefault(product_idx, drop_idx)
-        _BOX_PREVIEW_CACHE = {k: sorted(v) for k, v in preview_map.items() if v}
-        _BOX_PREVIEW_ALIAS = alias
-        _BOX_PREVIEW_MTIME = mtime
-    except Exception:
-        _BOX_PREVIEW_CACHE = {}
-        _BOX_PREVIEW_ALIAS = {}
-        _BOX_PREVIEW_MTIME = 0.0
-
-
-def _box_preview_pool(idx: int) -> List[int]:
-    _load_box_preview_cache()
-    pool = _BOX_PREVIEW_CACHE.get(int(idx))
-    if pool:
-        return list(pool)
-    alias = _BOX_PREVIEW_ALIAS.get(int(idx))
-    if alias:
-        pool = _BOX_PREVIEW_CACHE.get(alias)
-        if pool:
-            return list(pool)
-    return []
-
-
-def _resolve_box_drop_index(idx: int) -> int:
-    entries = _package_entries(idx)
-    if entries:
-        return int(idx)
-    _load_box_preview_cache()
-    alias = _BOX_PREVIEW_ALIAS.get(int(idx))
-    if alias:
-        return alias
-    if idx in _BOX_PREVIEW_CACHE:
-        return int(idx)
-    return int(idx)
-
-
-def _roll_box_drop_once(drop_idx: int) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
-    drop_idx = int(drop_idx or 0)
-    if drop_idx <= 0:
-        return [], {}
-    entries = _package_entries(drop_idx)
-    if entries:
-        choice = _RNG.choice(entries)
-        rtype = (choice.get("reward_type") or "").strip().lower()
-        amount = max(1, _as_int(choice.get("reward_amount"), 0))
-        target = _as_int(choice.get("item_index"), 0)
-        if rtype in ("gold", "gem", "bone", "mileage"):
-            return [], {rtype: amount}
-        if target <= 0:
+def roll_box_drop(drop_idx: int, count: int = 1, *, inventory=()) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
+    """Appraise owned portable boxes. Unknown inputs must not consume a box."""
+    from .item_handler_boxes import draw
+    items = []
+    for _ in range(count):
+        chosen = draw(ITEM_CSV, drop_idx, _RNG, inventory=inventory)
+        if chosen is None:
             return [], {}
-        sub_items, sub_cur = _expand_package_rewards(target, amount)
-        if sub_items or sub_cur:
-            return sub_items, sub_cur
-        return [(target, amount)], {}
-    pool = _box_preview_pool(drop_idx)
-    if pool:
-        item_idx = int(_RNG.choice(pool))
-        return [(item_idx, 1)], {}
-    fallback = [56350, 61350, 66350, 71350, 76350]
-    item_idx = fallback[_RNG.randrange(len(fallback))]
-    return [(int(item_idx), 1)], {}
+        items.append(chosen)
+    return items, {}
 
 
-def _roll_box_drop(drop_idx: int, count: int = 1) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
-    total_items: List[Tuple[int, int]] = []
-    total_currency: defaultdict[str, int] = defaultdict(int)
-    draws = max(1, int(count or 0))
-    for _ in range(draws):
-        items, currency = _roll_box_drop_once(drop_idx)
-        total_items.extend(items)
-        for cur, val in currency.items():
-            total_currency[cur] += int(val)
-    return total_items, dict(total_currency)
+def roll_shop_box_drop(product_index, drop_idx, count=1):
+    """Some forge offers change the grade, odds or quantity of a portable box."""
+    from .item_handler_boxes import draw
+    items = []
+    for _ in range(count):
+        chosen = draw(ITEM_CSV, drop_idx, _RNG, product_index)
+        if chosen is None:
+            # Abort the shop transaction instead of charging for an empty roll.
+            raise ValueError(f"Unknown shop box {product_index}/{drop_idx}")
+        items.append(chosen)
+    return items, {}
 
 
-def roll_box_drop(drop_idx: int, count: int = 1) -> Tuple[List[Tuple[int, int]], Dict[str, int]]:
-    """Public helper for shop/handlers to roll a box drop table."""
-    resolved = _resolve_box_drop_index(drop_idx)
-    return _roll_box_drop(resolved, count)
+def grant_box_item(udid, item_idx, count, *, forge=False):
+    """Materialize equipment properties on the saved slot before sending it."""
+    with db.lock:
+        info = _item_master(item_idx)
+        if not info or count <= 0:
+            raise ValueError(f"Invalid box reward {item_idx} x {count}")
+        reward = db.add_item(udid, item_idx, count)
+        if info["Category"] not in ("Weapon", "Armor", "Accessory"):
+            return reward
+        slot = _find_slot(db.get_player(udid)["inventory"], reward["inven_sn"])
+        _apply_item_template(slot, info=info)
+        if forge and info["Grade"] >= 21:
+            _ensure_sockets(slot, info["MaxShardSlot"])
+        if gear.is_regalia(item_idx) or item_idx in (25004, 25011, 81000, 81001, 86000, 86001, 91000, 91001):
+            amount = _RNG.randint(info["MinSkillCount"], info["MaxSkillCount"])
+            if amount:
+                slot["items_skill"] = _skill_rolls(item_idx, slot["inven_sn"], amount)
+        db._save()
+        return dict(slot)
+
 
 def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:
     """Apply known item metadata (type/bonus/socket limits) to an inventory slot."""
@@ -998,27 +879,24 @@ def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]]
         return
     slot["item_index"] = int(info.get("Index", slot.get("item_index", 0)))
     slot["item_type"] = item_type_num_for_index(slot.get("item_index", 0))
-    slot["bonusattack"] = int(info.get("BonusAttackPower", slot.get("bonusattack", 0)))
-    slot["bonuselement"] = int(info.get("BonusElementPower", slot.get("bonuselement", 0)))
-    slot["bonusabnormal"] = int(info.get("BonusAbnormalPower", slot.get("bonusabnormal", 0)))
+    for name, key in (("bonusattack", "BonusAttackPower"), ("bonuselement", "BonusElementPower"),
+                      ("bonusabnormal", "BonusAbnormalPower")):
+        slot[name] = int(slot.get("bonus_roll", {}).get(name, info.get(key, slot.get(name, 0))))
 
     sockets = list(slot.get("items_socket") or [])
     min_slots = int(info.get("MinShardSlot", 0) or 0)
-    limit_slots = int(info.get("LimitShardSlot", 0) or 0)
     if min_slots > 0:
         while len(sockets) < min_slots:
-            sockets.append({"socket_arr": len(sockets), "socket_index": 0, "isfree": True})
-    if limit_slots > 0 and len(sockets) > limit_slots:
-        sockets = sockets[:limit_slots]
+            sockets.append({"socket_arr": len(sockets) + 1, "socket_index": 0, "isfree": True})
     # Ensure socket_arr indexes are consistent
     for idx_socket, sock in enumerate(sockets):
         if isinstance(sock, dict):
-            sock["socket_arr"] = idx_socket
+            sock["socket_arr"] = idx_socket + 1
             sock.setdefault("socket_index", 0)
             sock.setdefault("isfree", bool(sock.get("isfree", True)))
     slot["items_socket"] = sockets
 
-    # Clamp stored skills to the configured max (do not auto-add to avoid fabricating data)
+    # Generate minimum skills consistently for legacy slots with no persisted roll.
     skills = list(slot.get("items_skill") or [])
     min_skill = int(info.get("MinSkillCount", 0) or 0)
     max_skill = int(info.get("MaxSkillCount", 0) or 0)
@@ -1033,150 +911,6 @@ def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]]
     slot["items_skill"] = skills
 
 
-def _recipe_csv_path() -> Optional[str]:
-    for path in RECIPE_CSV_CANDIDATES:
-        if path and os.path.isfile(path):
-            return path
-    return None
-
-
-def _load_recipe_table() -> None:
-    global _RECIPE_MTIME, _RECIPE_BY_INDEX, _RECIPE_BY_RESULT
-    recipe_path = _recipe_csv_path()
-    if not recipe_path:
-        _RECIPE_BY_INDEX = {}
-        _RECIPE_BY_RESULT = {}
-        _RECIPE_MTIME = 0.0
-        return
-    try:
-        mtime = os.path.getmtime(recipe_path)
-        if _RECIPE_BY_INDEX and _RECIPE_BY_RESULT and mtime <= _RECIPE_MTIME:
-            return
-        by_index: Dict[int, Dict[str, Any]] = {}
-        by_result: Dict[int, Dict[str, Any]] = {}
-        with open(recipe_path, "r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                try:
-                    idx = int(float(row.get("Index", "0") or 0))
-                except Exception:
-                    continue
-                try:
-                    result_idx = int(float(row.get("ResultIndex", "0") or 0))
-                except Exception:
-                    result_idx = 0
-                try:
-                    result_cnt = int(float(row.get("ResultCount", "0") or 0))
-                except Exception:
-                    result_cnt = 0
-                try:
-                    price = int(float(row.get("Price", "0") or 0))
-                except Exception:
-                    price = 0
-                mats: List[Dict[str, int]] = []
-                for key_idx, key_val in (("MaterialIndex1", "MaterialValue1"),
-                                          ("MaterialIndex2", "MaterialValue2"),
-                                          ("MaterialIndex3", "MaterialValue3")):
-                    try:
-                        mat_idx = int(float(row.get(key_idx, "0") or 0))
-                        mat_val = int(float(row.get(key_val, "0") or 0))
-                    except Exception:
-                        mat_idx = 0
-                        mat_val = 0
-                    if mat_idx > 0 and mat_val > 0:
-                        mats.append({"Index": mat_idx, "Value": mat_val})
-                entry = {
-                    "Index": idx,
-                    "ResultIndex": result_idx,
-                    "ResultCount": max(1, result_cnt or 0),
-                    "Price": max(0, price),
-                    "Materials": mats,
-                }
-                by_index[idx] = entry
-                if result_idx > 0 and result_idx not in by_result:
-                    by_result[result_idx] = entry
-        _RECIPE_BY_INDEX = by_index
-        _RECIPE_BY_RESULT = by_result
-        _RECIPE_MTIME = mtime
-    except Exception:
-        _RECIPE_BY_INDEX = {}
-        _RECIPE_BY_RESULT = {}
-        _RECIPE_MTIME = 0.0
-
-
-def _recipe_for_item_index(item_idx: int) -> Optional[Dict[str, Any]]:
-    _load_recipe_table()
-    idx = int(item_idx)
-    if idx <= 0:
-        return None
-    info = _item_master(idx) or {}
-    compose_idx = int(info.get("ComposeIndex", 0) or 0)
-    if compose_idx and compose_idx in _RECIPE_BY_INDEX:
-        return _RECIPE_BY_INDEX[compose_idx]
-    if idx in _RECIPE_BY_INDEX:
-        return _RECIPE_BY_INDEX[idx]
-    if idx in _RECIPE_BY_RESULT:
-        return _RECIPE_BY_RESULT[idx]
-    return None
-
-
-_COMPOSE_OFFSETS = (
-    1, 2, 3, 4, 5, 7, 8, 9, 10, 15, 20, 25, 30, 50, 70, 90, 100,
-    1000, 10000, 50000, 100000, 200000, 300000, 400000, 500000, 600000,
-    700000, 800000
-)
-
-
-def _resolve_compose_result_index(base_index: int) -> int:
-    """Best-effort guess for the crafted item index based on CSV metadata."""
-    base = _item_master(base_index)
-    if not base:
-        return int(base_index)
-    base_name = (base.get("Name") or "").strip()
-    base_group = (base.get("Group") or "").strip()
-    base_grade = int(base.get("Grade", 0) or 0)
-
-    # Prefer the lowest higher-grade entry in the same group.
-    candidate_idx = None
-    candidate_grade = None
-    for other in _ITEM_MASTER.values():
-        if not other:
-            continue
-        if (other.get("Group") or "").strip() != base_group:
-            continue
-        try:
-            other_grade = int(other.get("Grade", 0) or 0)
-        except Exception:
-            other_grade = 0
-        if other_grade <= base_grade:
-            continue
-        idx = int(other.get("Index", 0) or 0)
-        if idx == base_index:
-            continue
-        if candidate_idx is None or other_grade < candidate_grade or (
-            other_grade == candidate_grade and idx < candidate_idx
-        ):
-            candidate_idx = idx
-            candidate_grade = other_grade
-    if candidate_idx:
-        return candidate_idx
-
-    for off in _COMPOSE_OFFSETS:
-        cand_idx = int(base_index) + int(off)
-        cand = _item_master(cand_idx)
-        if not cand:
-            continue
-        cand_name = (cand.get("Name") or "").strip()
-        cand_group = (cand.get("Group") or "").strip()
-        cand_grade = int(cand.get("Grade", 0) or 0)
-        if base_name and cand_name == base_name:
-            return cand_idx
-        if cand_group and base_group and cand_group == base_group and cand_grade >= base_grade:
-            return cand_idx
-    return int(base_index)
-# --------------------------------------------------------------------------------------
-# OK envelope / helpers
-# --------------------------------------------------------------------------------------
 def _ok_base() -> Dict[str, Any]:
     return {"error_code": 0, "result": 0, "success": True, "status": 0}
 
@@ -1345,6 +1079,8 @@ def _build_inventorydata(slot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "bonusabnormal": slot.get("bonusabnormal", 0),
         "get_item_count": slot.get("get_item_count", slot.get("item_count", 0)),
     }
+    if "bonus_roll" in slot:
+        normalized["bonus_roll"] = slot["bonus_roll"]
     _apply_item_template(normalized)
     item_index = int(normalized.get("item_index", 0))
     item_count = int(normalized.get("item_count", 0))
@@ -1387,13 +1123,100 @@ def _find_slot(inv: List[Dict[str, Any]], sn: int) -> Optional[Dict[str, Any]]:
             return s
     return None
 
+def _owned_materials(inventory, entries, *, exclude_sn=0):
+    """Resolve packet item lines against the exact saved slots before spending anything."""
+    if not isinstance(entries, list) or not entries:
+        return None
+    slots = {s["inven_sn"]: s for s in inventory}
+    seen, result = set(), []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return None
+        sn = _entry_inven_sn(entry)
+        count = _as_int(entry.get("item_count", 0))
+        slot = slots.get(sn)
+        if (not slot or sn == exclude_sn or sn in seen or slot.get("item_state") or slot.get("is_lock")
+                or slot["item_index"] != _as_int(entry.get("item_index")) or not 0 < count <= slot["item_count"]):
+            return None
+        seen.add(sn)
+        result.append((slot, count))
+    return result
+
+
+def single_stack_reward(player, index, amount, *, preview=False):
+    """Grant one material stack inside a packet, or just check capacity."""
+    # Res_PlunderSuccess, Res_PlunderAttackerEnd and Res_GetAchieveReward
+    # have one serial. InventoryMgr.AddItem adds the delta to that slot.
+    limit = _item_stack_limit(index)
+    if not 0 < amount <= limit:
+        return 304, None
+    inventory = player["inventory"]
+    slot = next((s for s in inventory if s["item_index"] == index and not s.get("item_state")
+                 and s["item_count"] + amount <= limit), None)
+    if slot is None and len(inventory) >= player["inven_index"]:
+        return 324, None
+    if preview:
+        return 0, None
+    if slot is None:
+        slot = dict(inven_sn=player["next_inven_sn"], item_index=index,
+                    item_count=0, item_state=0, is_lock=False)
+        player["next_inven_sn"] += 1
+        inventory.append(slot)
+    slot["item_count"] += amount
+    return 0, dict(slot, get_item_count=amount)
+
+
+def _inventory_output_error(player, outputs, inputs=()):
+    """Check capacity after costs, for replies with a single slot per item ID."""
+    spent = {s["inven_sn"]: n for s, n in inputs}
+    inventory = player["inventory"]
+    size = len(inventory)
+    first_stack = {}
+    for slot in inventory:
+        left = slot["item_count"] - spent.get(slot["inven_sn"], 0)
+        if not left:
+            size -= 1
+        elif slot["item_index"] in outputs and not slot.get("item_state"):
+            space = _item_stack_limit(slot["item_index"]) - left
+            if space > 0:
+                first_stack.setdefault(slot["item_index"], space)
+    for idx, amount in outputs.items():
+        if amount <= 0 or amount > first_stack.get(idx, _item_stack_limit(idx)):
+            return 304  # split stacks cannot be represented by a single result
+        if idx not in first_stack:
+            size += 1
+    return 324 if size > max(len(inventory), player["inven_index"]) else 0
+
+
+def _consume_materials(udid, materials):
+    updated = []
+    for slot, count in materials:
+        sn, idx = slot["inven_sn"], slot["item_index"]
+        result = db.consume_inventory_slot(udid, sn, count)
+        if not result:
+            raise ValueError("Validated material no longer available")
+        updated.append(_build_itemdata(sn, idx, item_type_num_for_index(idx), result["remaining"]))
+    return updated
+
+
+def _socket_state(slot):
+    """The isfree flag records a built-in socket, regardless of its contents."""
+    info = _item_master(slot["item_index"]) if slot else None
+    if not info or not info["LimitShardSlot"]:
+        return None, [], 0
+    _ensure_sockets(slot, info["MinShardSlot"])
+    sockets = slot["items_socket"]
+    paid = sum(not s.get("isfree", True) for s in sockets)
+    return info, sockets, paid
+
+
 def _ensure_sockets(slot: Dict[str, Any], upto_count: int) -> None:
     sockets = slot.get("items_socket")
     if not isinstance(sockets, list):
         sockets = []
     cur = len(sockets)
     for i in range(cur, max(cur, upto_count)):
-        sockets.append({"socket_arr": i, "socket_index": 0, "isfree": True})
+        sockets.append({"socket_arr": i + 1, "socket_index": 0, "isfree": True})
     slot["items_socket"] = sockets
 
 
@@ -1403,6 +1226,9 @@ def _rng_like(n: int) -> int:
     return n
 
 def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[str, int]]:
+    # A read-only inventory refresh must not reroll an unsaved skill.
+    # Paid reforges change the supplied serial seed and save the result.
+    rng = random.Random(f"{item_index}/{inven_sn}")
     info = _item_master(item_index) or {}
     pool = [int(v) for v in _skill_pool_for_info(info)]
     if not pool:
@@ -1441,10 +1267,10 @@ def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[st
     rolls: List[Dict[str, int]] = []
     for idx in range(use_count):
         if idx < unique_target and available:
-            choice = available.pop(_RNG.randrange(len(available)))
+            choice = available.pop(rng.randrange(len(available)))
         else:
-            choice = pool[_RNG.randrange(len(pool))]
-        point = _RNG.randint(min_point, max_point)
+            choice = pool[rng.randrange(len(pool))]
+        point = rng.randint(min_point, max_point)
         rolls.append({"skill_index": int(choice), "skill_point": int(point)})
     return rolls
 
@@ -1697,7 +1523,7 @@ def _add_exp_and_level(slot: Dict[str, Any], exp_gain: int) -> None:
 # Actual handler implementations now live in item_handler_part2 and
 # item_handler_part3. They are imported at the end of this module so the
 # original import paths keep working.
-MAX_SHARD_SOCKETS = 6
+MAX_SHARD_SOCKETS = 8
 
 def _load_item_bonus_table() -> None:
     """Map Index -> bonus attack/element/abnormal extracted from Unity data."""

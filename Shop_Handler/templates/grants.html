@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ire · Local rewards</title>
+<style>
+*{box-sizing:border-box}body{background:#121516;color:#eee7d9;font:16px/1.5 system-ui;margin:0}
+main{max-width:960px;margin:auto;padding:6vh 5vw}header{border-bottom:1px solid #64523b;padding-bottom:1.5rem}
+h1{font:2.6rem Georgia,serif;margin:.35em 0}p,small{color:#b9bab9}b{color:#dbb578;letter-spacing:.16em;font-size:.75rem}
+article{display:flex;align-items:center;gap:1em;justify-content:space-between;border-bottom:1px solid #30363a;padding:1em 0}
+button,select,input{border:1px solid #786140;background:#232526;color:inherit;font:inherit;border-radius:.3rem;padding:.45rem .85rem}
+button{cursor:pointer;background:#e4c48f;color:#171819;font-weight:600}button:hover{background:#ffe1af}
+details{margin-top:.3rem;max-width:38rem;font-size:.88rem;color:#c5c9c8}summary{cursor:pointer;color:#d6b981}
+form{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}input{min-width:12em;flex:1}
+article form{flex-shrink:0}ul{padding-left:1rem}strong{overflow-wrap:anywhere}
+button:disabled{background:transparent;color:#aaa;cursor:default}aside{padding:.8rem 1rem;background:#233d32;margin-top:1em}
+</style>
+<main><header><b>IRE &nbsp; / &nbsp; LOCAL SERVER</b><h1>Character rewards</h1>
+{% if sn %}
+<p><strong>{{remaining}} of {{daily_limit}} virtual USD left today.</strong> Resets at 00:00 UTC. No real payment is involved.</p>
+<p>Choose a character, then grant a reward. Sign back into the game to see the updated inventory.</p>
+<form><label>Character &nbsp;<select name="character">{% for n,name in characters %}
+<option value="{{n}}" {% if n==sn %}selected{% endif %}>{{name}} · {{n}}</option>{% endfor %}</select></label>
+<input aria-label="Search by reward or product" name="find" placeholder="Search rewards or item numbers" value="{{query}}">
+<button>Show rewards</button></form>
+<p>{{"{:,}".format(wallet.gem)}} gems &nbsp; · &nbsp; {{"{:,}".format(wallet.gold)}} gold &nbsp; · &nbsp; {{"{:,}".format(wallet.mileage)}} mileage</p>
+{% if granted %}<aside role="status">{{granted}} granted. Your local save has been updated.</aside>{% endif %}
+{% else %}<p>Create a character in the game first. Refresh this page to see its available rewards.</p>{% endif %}
+</header>
+{% for p in products %}<article><div><strong>{{p.name}}</strong><br><small>Virtual {{p.cost}} &nbsp; · &nbsp; {{p.index}} &nbsp; · &nbsp; {{p.reward}}</small>
+<details><summary>Contents</summary><ul>{% for line in p.lines %}<li>{{line}}</li>{% endfor %}</ul></details></div>
+<form method="post" action="/local-shop">
+<input type="hidden" name="character" value="{{sn}}">
+<input type="hidden" name="find" value="{{query}}">
+<input type="hidden" name="product" value="{{p.index}}">
+<input type="hidden" name="token" value="{{p.token}}">
+<button {% if p.status %}disabled{% endif %}>{{p.status or 'Grant'}}</button></form></article>{% else %}{% if sn %}<p>No rewards match this search.</p>{% endif %}{% endfor %}
+</main></html>

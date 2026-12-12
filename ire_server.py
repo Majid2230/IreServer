@@ -1,51 +1,93 @@
 # ire_server.py
 # IRE bootstrap + encrypted patch handshake + bundle serving
-from admin_handler import *
-
-import os, json, time, zlib
-from datetime import datetime
+import hmac
+import json
+import os
+import time
+import zlib
+from client_check import CORE, LOCAL_REVISIONS, MODES, unity_header
+from urllib.parse import parse_qs
+from pathlib import Path
 from flask import Flask, request, make_response, abort
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
-os.environ.setdefault("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data"))
+DATA_DIR = os.environ.setdefault("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data"))
 
+from admin_handler import *
 from crypto_utils import _aes_encode_urlsafe, _aes_decode_urlsafe
 from bmnet_handler import handle as bmnet_handle
 from player_db import DB_PATH as PLAYER_DB_PATH, db as playerdb
 
-HTTP_BIND_IP = os.environ.get("IRE_HTTP_BIND", "0.0.0.0")
-HTTP_PORT    = int(os.environ.get("IRE_HTTP_PORT", "80"))
+HTTP_BIND_IP = os.environ.get("IRE_HTTP_BIND", "127.0.0.1")
+HTTP_PORT    = int(os.environ.get("IRE_HTTP_PORT", "8080"))
 
 BUNDLES_DIR = os.path.abspath(os.environ.get("IRE_BUNDLES_DIR", os.path.join(SCRIPT_DIR, "Bundles")))
+EXTRA_BUNDLES = os.path.abspath(os.environ.get("IRE_EXTRA_BUNDLES", os.path.join(SCRIPT_DIR, "patch")))
+DUNGEON_FALLBACK = os.environ.get("IRE_DUNGEON_FALLBACK", "1") == "1"
+BOOT_FILES = ("defaultdata.10birds", "premiumshop.10birds", "localize.en")
 BUNDLE_VERSION   = os.environ.get("IRE_BUNDLE_VER", "2.5.1")
 BUNDLE_BUILD_NUM = os.environ.get("IRE_BUILD_NUM", "251")
-LOGFILE          = os.path.abspath(os.environ.get("IRE_HTTP_LOG", "http_capture.log"))
+PUBLIC_URL = os.environ.get("IRE_PUBLIC_URL", f"http://127.0.0.1:{HTTP_PORT}").rstrip("/")
+PATCH_URL = PUBLIC_URL + "/patch/"
+ADMIN_TOKEN = os.environ.get("IRE_ADMIN_TOKEN", "")
+TRACE = os.environ.get("IRE_TRACE") == "1"
+
+from Shop_Handler.local import local as local_shop
+from WorldUtilities.local_devices import AmbiguousSoloSave, owner
+from QuestsHandlers.encounters import solo
 
 app = Flask(__name__)
+app.register_blueprint(local_shop)
 app.url_map.strict_slashes = False
+app.url_map.merge_slashes = False
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 
-def _log_line(s: str):
-    try:
-        with open(LOGFILE, "a", encoding="utf-8") as f:
-            f.write(s + "\n")
-    except Exception:
-        pass
 
 @app.before_request
-def _prelog():
-    try:
-        body = request.get_data(as_text=True)
-    except Exception:
-        body = ""
-    _log_line(json.dumps({
-        "time": datetime.utcnow().isoformat()+"Z",
-        "method": request.method,
-        "host": request.host,
-        "path": request.path,
-        "query": request.query_string.decode("utf-8","ignore"),
-        "headers": {k:v for k,v in request.headers.items()},
-        "body": body
-    }, ensure_ascii=False))
+def protect_admin():
+    if request.path == "/" or request.path.startswith("/admin"):
+        if not ADMIN_TOKEN:
+            abort(404)
+        auth = request.authorization
+        token = request.headers.get("X-Admin-Token") or (auth.password if auth and auth.type == "basic" else "")
+        if not token or not hmac.compare_digest(token.encode(), ADMIN_TOKEN.encode()):
+            return "", 401, {"WWW-Authenticate": 'Basic realm="Ire local admin"'}
+
+
+@app.get("/healthz")
+def health():
+    builds = {}
+    for build in ("250", "251"):
+        marker = bundle_path(f"Android/{build}/bundle_version.txt")
+        revision = b""
+        if marker:
+            with open(marker, "rb") as file:
+                revision = file.read(32)
+        missing = []
+        if not revision.isdigit() or int(build.encode() + revision) > 2**31 - 1:
+            missing.append("bundle_version.txt")
+            revision = b"0"
+        paths = {}
+        for name in CORE + MODES:
+            path = paths[name] = bundle_path(f"Android/{build}/{revision.decode()}/{name}")
+            if path:
+                with open(path, "rb") as file:
+                    if unity_header(file.read(128), os.fstat(file.fileno()).st_size):
+                        continue
+            missing.append(name)
+        builds[build] = {
+            "missing": missing, "revision": revision.decode(),
+            "local_catalog": build == "251" and revision.decode() in LOCAL_REVISIONS and "premiumshop.10birds" not in missing,
+            "english_boot": not set(missing).intersection(("bundle_version.txt", *BOOT_FILES)),
+            "english_campaign": not set(missing).intersection(("bundle_version.txt", *CORE)),
+            "dungeon_fallback": build == "251" and bool(paths["dungeon.10birds"]) and
+                                "/Android/250/" in paths["dungeon.10birds"],
+        }
+    available = [key for key, value in builds.items() if value["english_campaign"]]
+    ready = BUNDLE_BUILD_NUM in available and Path(DATA_DIR, "SystemData_Quest.csv").is_file()
+    return {"status": "ready" if ready else "missing-data", "android_builds": available,
+            "solo": solo(), "assets": builds}, 200 if ready else 503
+
 
 def _bytes_resp(b: bytes, code=200, mime="text/plain; charset=utf-8", gzip=False):
     headers = {"Content-Type": mime, "Cache-Control": "no-store"}
@@ -63,8 +105,8 @@ def _text_resp(s: str, code=200, mime="text/plain; charset=utf-8", gzip=False):
     return _bytes_resp(s.encode("utf-8"), code, mime, gzip)
 
 def _safe_join(base_dir: str, rel_path: str) -> str:
-    target = os.path.abspath(os.path.join(base_dir, rel_path.replace("/", os.sep)))
-    base   = os.path.abspath(base_dir)
+    target = os.path.realpath(os.path.join(base_dir, rel_path.replace("/", os.sep)))
+    base   = os.path.realpath(base_dir)
     if not (target == base or target.startswith(base + os.sep)):
         abort(403)
     return target
@@ -72,6 +114,8 @@ def _safe_join(base_dir: str, rel_path: str) -> str:
 def _unix_time() -> int: return int(time.time())
 
 def _send_envelope(pid, inner_obj, set_udid: str | None = None):
+    if TRACE:
+        print("BMNet", pid, "result", inner_obj.get("error_code"), flush=True)
     packet_str = json.dumps(inner_obj, separators=(",",":"))
     outer = {"pid": int(pid) + 1, "packet": packet_str}
     enc = _aes_encode_urlsafe(json.dumps(outer, separators=(",",":")).encode("utf-8"))
@@ -79,7 +123,7 @@ def _send_envelope(pid, inner_obj, set_udid: str | None = None):
     resp.headers["Content-Type"] = "text/plain; charset=utf-8"
     resp.headers["Cache-Control"] = "no-store"
     if set_udid:
-        resp.set_cookie("IREUD", set_udid, path="/", samesite="Lax")
+        resp.set_cookie("IREUD", set_udid, path="/", httponly=True, samesite="Lax")
     return resp
 
 # ====== Service + bundles ======
@@ -94,170 +138,131 @@ def service_check():
 
 @app.get("/svr_info/Android/svr_<ver>.txt")
 def svr_txt(ver):
-    return _text_resp("http://ire10.com/patch/", gzip=True)
+    return _text_resp(PATCH_URL, gzip=request.accept_encodings["gzip"] > 0)
 
-@app.route("/patch/<path:relpath>", methods=["GET","HEAD"])
-def serve_patch_files(relpath):
-    def try_send(candidate_rel):
-        fs_path = _safe_join(BUNDLES_DIR, candidate_rel)
-        if os.path.isfile(fs_path):
-            size = os.path.getsize(fs_path)
-            rng = request.headers.get("Range")
-
-            def headers_common(h):
-                h["Cache-Control"] = "no-store"; h["Accept-Ranges"] = "bytes"; h["Content-Type"] = "application/octet-stream"
-
-            if not rng:
-                with open(fs_path, "rb") as f: data = f.read()
-                resp = make_response(data, 200); headers_common(resp.headers); resp.headers["Content-Length"] = str(size); return resp
-
-            try:
-                unit, spec = rng.split("=")
-                if unit.strip().lower() != "bytes": raise ValueError()
-                start_s, end_s = (spec.split("-")+[""])[:2]
-                if start_s == "":
-                    length = int(end_s); start = max(0, size - length); end = size - 1
-                else:
-                    start = int(start_s); end = int(end_s) if end_s else size - 1
-                if start > end or start >= size: raise ValueError()
-            except Exception:
-                resp = make_response(b"", 416); headers_common(resp.headers); resp.headers["Content-Range"] = f"bytes */{size}"; return resp
-
-            length = end - start + 1
-            with open(fs_path, "rb") as f:
-                f.seek(start); data = f.read(length)
-            resp = make_response(data, 206)
-            headers_common(resp.headers)
-            resp.headers["Content-Range"] = f"bytes {start}-{end}/{size}"
-            resp.headers["Content-Length"] = str(len(data))
-            return resp
-        return None
-
-    resp = try_send(relpath)
-    if resp: return resp
-
+def bundle_path(relpath):
+    """Support the Android revision 0 layout and the repository's repeated build numbers."""
     parts = relpath.split("/")
-    if len(parts) >= 3 and parts[0].lower() == "android":
-        v1 = parts[1]
-        if len(parts) >= 4 and parts[2] == "":
-            fixed_path = "/".join([parts[0], v1, v1] + parts[3:])
-            resp = try_send(fixed_path)
-            if resp:
-                return resp
+    if len(parts) not in (3, 4) or parts[0].lower() != "android" or not parts[1].isdigit():
+        return None
+    build, name = parts[1], parts[-1]
+    revision = parts[2] if len(parts) == 4 else "0"
+    if revision and not revision.isdigit():
+        return None
+    if name != "bundle_version.txt" and not (name.endswith(".10birds") or name.startswith("localize.")):
+        return None
+    candidates = [f"Android/{build}/{revision or '0'}/{name}"]
+    if revision in ("", "0", build) or (build == "251" and revision in LOCAL_REVISIONS):
+        candidates.extend((f"Android/{build}/{build}/{name}", f"Android/{build}/{name}"))
+    if name == "dungeon.10birds" and build == "251" and revision in ("", "0", "251") and DUNGEON_FALLBACK:
+        candidates.append("Android/250/250/dungeon.10birds")
+    if build == "251" and revision in LOCAL_REVISIONS and name.startswith("localize.") and name[9:] in (
+            "kr", "de", "es", "fr", "it", "pt", "br", "ru", "th", "vn", "cs", "ct", "jp"):
+        candidates.append(f"Android/251/{revision}/localize.fallback")
+    for relative in dict.fromkeys(candidates):
+        for root in (EXTRA_BUNDLES, BUNDLES_DIR):
+            path = _safe_join(root, relative)
+            if os.path.isfile(path):
+                return path
+    return None
 
-        if len(parts) >= 4:
-            v2 = parts[2]
-            if v1 == v2:
-                collapsed = "/".join([parts[0], v1] + parts[3:])
-                resp = try_send(collapsed)
-                if resp:
-                    return resp
-            if v2 == "0":
-                fixed_path = "/".join([parts[0], v1, v1] + parts[3:])
-                resp = try_send(fixed_path)
-                if resp:
-                    return resp
-            if v1 != v2 and v2 != "0":
-                inserted = "/".join([parts[0], v1, v1] + parts[2:])
-                resp = try_send(inserted)
-                if resp:
-                    return resp
 
-    _log_line(f"# 404 bundle path (tried variants) for: {relpath}")
-    abort(404)
+@app.route("/patch/<path:relpath>", methods=["GET", "HEAD"])
+def serve_patch_files(relpath):
+    from flask import send_file
+    path = bundle_path(relpath)
+    if TRACE and path:
+        print("Bundle", os.path.basename(path), flush=True)
+    if path is None:
+        abort(404)
+    response = send_file(path, mimetype="application/octet-stream", conditional=True, etag=True)
+    response.headers["Accept-Ranges"] = "bytes"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 # ====== Game handshake/router ======
 
 @app.post("/patch/")
 @app.post("/patch")
 def patch_handshake():
-    # Accept AES payload or raw JSON (dev)
-    payload = request.values.get("payload", "")
-    raw = request.get_data(as_text=True) or ""
-    if not payload and raw.startswith("payload="):
-        payload = raw[len("payload="):]
-
-    outer_in = None
-    if payload:
-        try:
-            plain = _aes_decode_urlsafe(payload).decode("utf-8","ignore")
-            _log_line("# DECODED PATCH PAYLOAD: " + plain)
-            outer_in = json.loads(plain)
-        except Exception as e:
-            _log_line(f"# DECODE ERROR: {e}")
-
-    if outer_in is None and raw.strip().startswith("{"):
-        try:
-            outer_in = json.loads(raw)
-            _log_line("# RAW JSON PATCH (no AES), accepted for dev")
-        except Exception as e:
-            _log_line(f"# RAW JSON PARSE ERROR: {e}")
-
-    if outer_in is None:
-        inner = {
-            "error_code": 0, "need_patch": 0, "files": [], "file_count": 0, "total_size": 0,
-            "file_url": "http://ire10.com/patch/", "bundle_version": "", "version": "", "version_string": "",
-            "isag": False, "udid": "ok", "character_sn": 0, "sns_type": 0, "device_login": True,
-            "tutorial_complete": False, "first_time": True, "has_played_before": False,
-            "server_time": _unix_time(), "server_time_str": datetime.utcnow().isoformat()+"Z",
-            "ret":0,"result":0,"code":0,"status":0,"ok":True,"success":True,"error":0
-        }
-        return _send_envelope(0, inner)
-
-    pid_in = int(outer_in.get("pid", 0))
-    pkt = outer_in.get("packet","{}")
+    # Unity WWWForm sends a single payload with a JSON string nested in the envelope.
     try:
-        inner_in = json.loads(pkt) if isinstance(pkt, str) else (pkt or {})
+        raw = request.get_data(as_text=True)
+        if raw.lstrip().startswith("{"):
+            outer = json.loads(raw)
+        else:
+            payload = parse_qs(raw, max_num_fields=8)["payload"][0]
+            outer = json.loads(_aes_decode_urlsafe(payload))
+        pid = int(outer["pid"])
+        packet = outer["packet"]
+        if isinstance(packet, str):
+            packet = json.loads(packet)
+        if not isinstance(packet, dict) or not 0 < pid < 2**31 - 1:
+            raise ValueError("invalid packet")
+    except (ValueError, TypeError, KeyError, IndexError, RecursionError):
+        return _text_resp("Invalid BMNet packet", 400)
+
+    device = packet.get("device_uid") if pid == 10001 else packet.get("android_uid") if pid == 80001 else None
+    udid = device or request.cookies.get("IREUD") or request.headers.get("X-Device-UID")
+    if not isinstance(udid, str) or not udid.strip() or len(udid) > 256 or not udid.isprintable():
+        return _send_envelope(pid, {"error_code": 100, "success": False})
+
+    if pid == 10001:
+        try:
+            sn = playerdb.get_character_sn_if_any(owner(udid))
+        except AmbiguousSoloSave:
+            return _send_envelope(pid, {"error_code": 100, "success": False})
+        except (OSError, ValueError):
+            app.logger.error("Cannot read the save. Check the database before retrying.")
+            return _send_envelope(pid, {"error_code": 9998, "success": False})
+        return _send_envelope(pid, {
+            "error_code": 0, "file_url": PATCH_URL, "udid": udid, "isag": False,
+            "character_sn": sn, "device_login": bool(sn), "first_time": not sn,
+            "server_time": _unix_time(),
+        }, set_udid=udid)
+
+    try:
+        with playerdb.packet():
+            account = owner(udid)
+            previous_run = playerdb.data["players"].get(account, {}).get("battle")
+            result = bmnet_handle(pid, packet, {"udid": account})
+            if not isinstance(result, dict) or "error_code" not in result:
+                raise RuntimeError("No BMNet response")
+            if result["error_code"] == 0:
+                from WorldUtilities.postfriend_handler import apply_progress
+                apply_progress(account, pid, packet, result, previous_run)
+            # Android 251 touches SendBird before setting the guild on creation
+            # and before re-enabling the close button on disband. Offline the
+            # guild chat URL is null. Reload the saved membership via login,
+            # preserving the actual result for commit or rollback below.
+            refresh = (
+                ((pid == 84105 and result["error_code"] in (0, 1106))
+                 or (pid == 84115 and result["error_code"] == 0))
+                and solo() and os.environ.get("IRE_GUILD_RELOAD") == "1"
+            )
+            wire = {"error_code": 100} if refresh else result
+            response = _send_envelope(pid, wire, set_udid=udid if pid == 80001 else None)
+            if result["error_code"]:
+                # Some handlers perform several writes before detecting a failed action.
+                raise RejectedPacket(response)
+            return response
+    except RejectedPacket as exc:
+        return exc.response
+    except AmbiguousSoloSave:
+        return _send_envelope(pid, {"error_code": 100, "success": False})
+    except (TypeError, ValueError, KeyError, IndexError, OverflowError):
+        app.logger.warning("Invalid fields for BMNet request %d", pid, exc_info=True)
+        return _send_envelope(pid, {"error_code": 9999, "success": False})
     except Exception:
-        inner_in = {}
+        app.logger.exception("BMNet handler failed for request %d", pid)
+        return _send_envelope(pid, {"error_code": 9998, "success": False})
 
-    # UDID resolution with cookie fallback
-    udid = (inner_in.get("android_uid")
-            or inner_in.get("device_uid")
-            or inner_in.get("udid")
-            or request.headers.get("X-Device-UID")
-            or request.cookies.get("IREUD")
-            or "no-udid")
-    _log_line(f"# UDID_USED: {udid}")
 
-    if pid_in < 80000:
-        # First handshake: decide first_time based on DB & UDID without creating anything
-        try:
-            db_exists = playerdb.db_file_exists()
-            has_player = playerdb.player_exists(udid) if db_exists else False
-            ch_sn      = playerdb.get_character_sn_if_any(udid) if has_player else 0
-            has_char   = (int(ch_sn) > 0)
-            first_time = not (db_exists and has_player and has_char)
-        except Exception:
-            ch_sn = 0
-            first_time = True
+class RejectedPacket(Exception):
+    def __init__(self, response):
+        self.response = response
 
-        inner = {
-            "error_code": 0, "message": "",
-            "need_patch": 0, "files": [], "file_count": 0, "total_size": 0,
-            "file_url": "http://ire10.com/patch/",
-            "bundle_version": "", "version": "", "version_string": "",
-            "isag": False, "udid": udid, "character_sn": int(ch_sn), "sns_type": 0,
-            "device_login": (not first_time),
-            "tutorial_complete": (not first_time),
-            "tutorial_skipped": False, "skip_tutorial": False,
-            "first_time": first_time, "has_played_before": (not first_time),
-            "server_time": _unix_time(), "server_time_str": datetime.utcnow().isoformat()+"Z",
-            "ret":0,"result":0,"code":0,"status":0,"ok":True,"success":True,"error":0
-        }
-        return _send_envelope(pid_in, inner, set_udid=udid if udid else None)
-
-    # Route to BMNet handler
-    try:
-        inner_out = bmnet_handle(pid_in, inner_in, {"udid": udid})
-    except Exception as e:
-        _log_line(f"# BMNET HANDLER ERROR pid={pid_in}: {e}")
-        ch_sn = playerdb.get_character_sn_if_any(udid)
-        inner_out = {"error_code": 0, "result": 0, "success": True, "status": 0,
-                     "character_sn": int(ch_sn),
-                     "server_note": f"handler-exception-pid-{pid_in}"}
-
-    return _send_envelope(pid_in, inner_out, set_udid=udid if udid else None)
 
 # ====== Admin/debug endpoints (existing) ======
 @app.get("/admin/players")
@@ -485,9 +490,5 @@ if __name__ == "__main__":
     print(f"[BUNDLES  ] {BUNDLES_DIR}")
     print(f"[VERSIONS ] string={BUNDLE_VERSION} build={BUNDLE_BUILD_NUM}")
     print(f"[PLAYERDB ] {PLAYER_DB_PATH}")
-    try:
-        import waitress
-        waitress.serve(app, listen=f"{HTTP_BIND_IP}:{HTTP_PORT}")
-    except Exception:
-        
-        app.run(host=HTTP_BIND_IP, port=HTTP_PORT)
+    import waitress
+    waitress.serve(app, host=HTTP_BIND_IP, port=HTTP_PORT, max_request_body_size=1024 * 1024)

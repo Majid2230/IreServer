@@ -1,0 +1,219 @@
+// Link the standalone Unity player to the emulator's local services.
+// The build operates in memory on a fresh copy of the supplied gameplay code.
+// Leave combat, packet serialization and the save/progression rules unchanged.
+using System;
+using System.Linq;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+
+public static class LocalPlatform
+{
+    public static void Apply(ModuleDefinition app, ModuleDefinition extension)
+    {
+        new PlayerBindings(app, extension).Link();
+    }
+
+    sealed class PlayerBindings
+    {
+        readonly ModuleDefinition app;
+        readonly TypeDefinition services;
+        readonly MethodReference callbackConstructor;
+
+        public PlayerBindings(ModuleDefinition app, ModuleDefinition extension)
+        {
+            this.app = app;
+            services = extension.GetType("Ire.LocalServices");
+            // Use the game's own System.Action type. Desktop Mono and the
+            // Android player bind System.Action in different runtime profiles.
+            callbackConstructor = (MethodReference)Method("UpdateGUI", "Login").Body.Instructions
+                .First(i => i.OpCode == OpCodes.Newobj &&
+                    ((MethodReference)i.Operand).DeclaringType.FullName == "System.Action`1<System.Object>").Operand;
+        }
+
+        MethodDefinition Method(string type, string name)
+        {
+            return app.GetType("Ire." + type).Methods.Single(m => m.Name == name);
+        }
+
+        MethodReference Local(string name)
+        {
+            return app.ImportReference(services.Methods.Single(m => m.Name == name && m.IsStatic));
+        }
+
+        static ILProcessor Begin(MethodDefinition m)
+        {
+            m.Body = new MethodBody(m);
+            return m.Body.GetILProcessor();
+        }
+
+        void Bind(string type, string name, string service, bool passSelf = false)
+        {
+            var m = Method(type, name);
+            var fn = Local(service);
+            if (fn.Parameters.Count != (passSelf ? 1 : 0) || fn.ReturnType.FullName != m.ReturnType.FullName ||
+                (passSelf && (m.IsStatic || fn.Parameters[0].ParameterType.FullName != m.DeclaringType.FullName)))
+                throw new InvalidOperationException("Local service signature mismatch at " + m.FullName);
+            var il = Begin(m);
+            if (passSelf) il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Call, fn);
+            il.Emit(OpCodes.Ret);
+        }
+
+        void Unavailable(string type, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                var m = Method(type, name);
+                var il = Begin(m);
+                switch (m.ReturnType.FullName)
+                {
+                    case "System.Void": break;
+                    case "System.Boolean": il.Emit(OpCodes.Ldc_I4_0); break;
+                    default: throw new InvalidOperationException(m.FullName);
+                }
+                il.Emit(OpCodes.Ret);
+            }
+        }
+
+        void Callback(string type, string entry, string handler, string service, string itemField = null)
+        {
+            var m = Method(type, entry);
+            var target = new GenericInstanceMethod(Method(type, handler));
+            target.GenericArguments.Add(app.TypeSystem.Object);
+            var il = Begin(m);
+            if (itemField != null)
+            {
+                il.Emit(OpCodes.Ldarg_1);
+                il.Emit(OpCodes.Ldarg_0);
+                il.Emit(OpCodes.Ldfld, m.DeclaringType.Fields.Single(f => f.Name == itemField));
+            }
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldftn, target);
+            il.Emit(OpCodes.Newobj, callbackConstructor);
+            il.Emit(OpCodes.Call, Local(service));
+            il.Emit(OpCodes.Ret);
+        }
+
+        void LevelProgress()
+        {
+            // Keep the game's level calculation and the level-up flag. The
+            // original called a marketing SDK at a handful of milestone levels.
+            var m = Method("Player", "set_EXP");
+            var level = m.DeclaringType.Fields.Single(f => f.Name == "level");
+            var raised = m.DeclaringType.Fields.Single(f => f.Name == "levelup");
+            var points = m.DeclaringType.Fields.Single(f => f.Name == "exp");
+            var rowLevel = app.GetType("Ire.SDataPlayer").Fields.Single(f => f.Name == "Level");
+            var il = Begin(m);
+            var store = il.Create(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Stfld, points);
+            m.Body.Variables.Add(new VariableDefinition(level.FieldType));
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Call, Method("Player", "GetPlayerData"));
+            il.Emit(OpCodes.Ldfld, rowLevel);
+            il.Emit(OpCodes.Stloc_0);
+            il.Emit(OpCodes.Ldloc_0);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, level);
+            il.Emit(OpCodes.Ble, store);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldc_I4_1);
+            il.Emit(OpCodes.Stfld, raised);
+            il.Append(store);
+            il.Emit(OpCodes.Ldloc_0);
+            il.Emit(OpCodes.Stfld, level);
+            il.Emit(OpCodes.Ret);
+        }
+
+        void SoloNetwork()
+        {
+            // First login runs the arena ping coroutine even if the arena
+            // menu is hidden. Select the game's built-in offline backend.
+            var backend = app.GetType("Ire.ArenaNetworkMgr");
+            var offline = backend.NestedTypes.Single(t => t.Name == "NetworkType")
+                .Fields.Single(f => f.Name == "None");
+            foreach (var type in new[] { "CampMgr", "ArenaConnector", "ArenaConnectAndJoinLobby", "NetMatchMgr" })
+            {
+                var write = Method(type, "Awake").Body.Instructions.Single(i => i.OpCode == OpCodes.Stsfld &&
+                    ((FieldReference)i.Operand).DeclaringType == backend && ((FieldReference)i.Operand).Name == "networkType");
+                if (write.Previous.OpCode != OpCodes.Ldc_I4_1) throw new InvalidOperationException(type);
+                write.Previous.OpCode = OpCodes.Ldc_I4;
+                write.Previous.Operand = Convert.ToInt32(offline.Constant);
+            }
+        }
+
+        void CampUI()
+        {
+            var m = Method("CampMgr", "Awake");
+            var il = m.Body.GetILProcessor();
+            foreach (var ret in m.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToArray())
+            {
+                ret.OpCode = OpCodes.Ldarg_0;
+                var call = il.Create(OpCodes.Call, Local("Camp"));
+                il.InsertAfter(ret, call);
+                il.InsertAfter(call, il.Create(OpCodes.Ret));
+            }
+            // Replace old external links with a local message, preserving
+            // cleanup and scene changes in the calling menu actions.
+            foreach (var type in new[] { "CampMgr", "Option", "NoticeSection", "UpdateGUI", "WebController" })
+            foreach (var fn in app.GetType("Ire." + type).Methods.Where(v => v.HasBody))
+            foreach (var op in fn.Body.Instructions)
+            {
+                var dest = op.Operand as MethodReference;
+                if (dest != null && dest.FullName == "System.Void UnityEngine.Application::OpenURL(System.String)")
+                    op.Operand = Local("ExternalLink");
+            }
+        }
+
+        public void Link()
+        {
+            Bind("GameCore", "Awake", "Activate", true);
+            Bind("InitGUI", "Start", "StartPlayer", true);
+            Bind("Util", "GetAndroid_UID", "Profile");
+            Bind("Util", "GetDevice_UID", "Profile");
+            Callback("UpdateGUI", "Login", "OnGameLogin", "Login");
+            Callback("LoginGUI", "Start", "OnGameLogin", "Login");
+
+            // Social account and device linking remain unavailable offline.
+            // Player achievements still run against the local game server.
+            Unavailable("GameCore", "InitSNS", "IsSNSConnected", "TryConnectSNS",
+                "InitNaverCafeHome", "HideNaverCafeHome", "MatchNaverCafeID",
+                "RegisterGCM", "SendOneSignalTags", "OnApplicationPause",
+                "InitAds", "ShowAds", "IsAdsReady", "FacebookInit");
+            Unavailable("ChatMgr", "Init", "Connect", "Disconnect", "IsConnected",
+                "EnterOpenChannel", "EnterGroupChannel", "QueryChannelList", "LeaveChannel");
+            Unavailable("Option", "OnPickerOpen");
+            Bind("GameCore", "OpenArticle", "Guide");
+            Bind("GameCore", "ShowNaverCafeHome", "Guide");
+            Bind("CampMgr", "ViewGuide", "Guide");
+            Bind("CampMgr", "ViewNotice", "Guide");
+            Bind("CampMgr", "GameCenter", "LocalOnly");
+            Bind("ChatUI", "VisibleChannel", "LocalOnly");
+            Bind("CampMgr", "OpenArenaServerList", "LocalOnly");
+            Bind("CampMgr", "ClickArena", "LocalOnly");
+            Bind("CampMgr", "GoToArena", "LocalOnly");
+            Bind("WebViewSection", "Init", "Guide");
+            SoloNetwork();
+            CampUI();
+
+            var telemetry = app.GetType("Ire.GameCore").Methods
+                .Where(m => m.Name.StartsWith("Send_", StringComparison.Ordinal) || m.Name == "SendClearAllQuest")
+                .Select(m => m.Name).ToArray();
+            Unavailable("GameCore", telemetry);
+            LevelProgress();
+
+            Bind("InAppPurchaseMgr", "Init", "LocalShop", true);
+            Bind("Shop", "GetPaymentProducts", "ShopPanel", true);
+            Unavailable("InAppPurchaseMgr", "Purchase", "Reissue", "RetrieveProducts");
+            var price = Begin(Method("InAppPurchaseMgr", "GetLocalizedPrice"));
+            price.Emit(OpCodes.Ldstr, "Free");
+            price.Emit(OpCodes.Ret);
+            Callback("Shop", "ConfirmPurchase", "OnBuyItem", "Claim", "cur_item");
+            Callback("BlackMarketSection", "ConfirmPurchase", "OnTradeItem", "Claim", "cur_trade");
+            Bind("CampMgr", "ViewAdsForGem", "Daily", true);
+            Callback("TempleTaskViewer", "ViewAds", "OnBuyBuff", "Temple");
+            Console.WriteLine("Standalone Unity services linked, local guest and catalog rewards enabled.");
+        }
+    }
+}

@@ -15,14 +15,17 @@ import os, csv, json, time
 
 # Persistent player DB
 from player_db import db  # get_player(), lock, etc.
+from . import encounters
+from expansion.world_rules import GATES
 
 # Catalogs / helpers from existing modules
 #   - Expedition state + buffs + minimal catalog access (exped.get(type, grade))
 #   - BloodMemory state (bm)
 from .otherquests_handler import (
+    expedition_task,
+    eco_purchases,
     exped,                      # numeric (type, grade) -> row (may be partial)
     _ensure_exped_state,        # per-player expedition state
-    _ensure_bm_state,           # per-player blood memory state
     get_character_buffs,        # small list of active character buffs
 )
 
@@ -98,42 +101,6 @@ class _WorldSchedule:
         return (season_end > 0) and (now_ts >= season_end)
 
 SCHED = _WorldSchedule()
-
-# ---------- Expedition textual fallback ----------
-# In case SystemData_Expedition.csv uses 'Type' text (Mine/Catacomb/Refinery)
-_TEXT_TYPE_TO_ID = {
-    "mine": 1, "catacomb": 2, "refinery": 3,
-    "eco": 1, "temple": 2, "gate": 3, "refinery1": 3,
-}
-def _type_id_from_text(s: str) -> Optional[int]:
-    if not s: return None
-    return _TEXT_TYPE_TO_ID.get(str(s).strip().lower())
-
-def _expedition_csv_row_by_text(t_id: int, grade: int) -> Optional[Dict[str, Any]]:
-    if not os.path.isfile(EXP_CSV):
-        return None
-    try:
-        with open(EXP_CSV, "r", encoding="utf-8-sig", newline="") as f:
-            for row in csv.DictReader(f):
-                mapped = _type_id_from_text(row.get("Type", ""))
-                if mapped is None or mapped != int(t_id): continue
-                if _i(row.get("Grade"), 0) != int(grade): continue
-                return {
-                    "index": _i(row.get("Index"), t_id),
-                    "name": (row.get("Name") or "").strip(),
-                    "npc":  (row.get("NPC") or "").strip(),
-                    "play_time": _i(row.get("PlayTime"), 0),
-                    "plunder_gold": _i(row.get("Plunder_Gold"), 0),
-                    "plunder_bone": _i(row.get("Plunder_Bone"), 0),
-                }
-    except Exception:
-        return None
-    return None
-
-def _expedition_row(t_id: int, grade: int) -> Optional[Dict[str, Any]]:
-    row = exped.get(int(t_id), int(grade))  # from otherquests_handler (numeric)
-    if row: return row
-    return _expedition_csv_row_by_text(int(t_id), int(grade))
 
 # ---------- EventFlow (optional) ----------
 class _EventFlow:
@@ -218,70 +185,96 @@ def _eventflow_hint_for_player(udid: str) -> Dict[str, Any]:
     return {"index": 0}
 
 # ---------- Builders ----------
-def _expedition_tiles(udid: str) -> List[Dict[str, Any]]:
-    now = _now()
-    st = _ensure_exped_state(udid)
-    levels = st.get("levels", {})
-    last   = st.get("last_collect", {})
-    temple_rem = max(0, _i(st.get("buffs", {}).get("temple_end_ts", 0)) - now)
+# A missing task, rather than a zero timer, makes Android show a sealed tile.
+# Four statues have matching first-clear guides. The Dainn guide is unused
+# in the supplied CSV, so use his first campaign appearance as the local gate.
+_STATUE_GATE = {176000: 20014, 176010: 20025, 176020: 20039, 176030: 20054, 176040: 20060}
 
-    tiles: List[Dict[str, Any]] = []
-    # 3 main expedition types used across builds: 1..3
-    for t in (1, 2, 3):
-        g = _i(levels.get(str(int(t)), 1), 1)
-        row = _expedition_row(t, g) or {}
-        total = _i(row.get("play_time"), 0)
-        last_ts = _i(last.get(str(int(t)), 0), 0)
-        remain  = max(0, total - max(0, now - last_ts)) if (total > 0 and last_ts > 0) else 0
-        status  = 1 if remain > 0 else 0
-        plname  = (row.get("name") or row.get("npc") or "")
-        tiles.append({
-            "expedition_index": _i(row.get("index"), t),
-            "expedition_level": int(g),
-            "total_sec": int(total),
-            "remain_sec": int(remain),
-            "shield_remain_sec": int(temple_rem),
-            "expedition_status": int(status),
-            "plunder_name": plname[:32],
-        })
-    return tiles
 
-def _worldboss_tile(udid: str) -> List[Dict[str, Any]]:
-    st = _ensure_worldboss_state(udid)
-    row = WB.get(int(st.get("index", WB.first_index())))
-    now = _now()
-    retry = _i((row or {}).get("retry_wait"), 0)
-    last_open = _i(st.get("last_open", 0), 0)
-    remain = max(0, (last_open + retry) - now)
-    return [{
-        "index": int(st.get("index", WB.first_index())),
-        "total_sec": int(retry),
-        "remain_sec": int(remain),
-    }]
+def _campaign_checkpoint(player):
+    from .quests_handler import _collect_cleared_map
+    result = 0
+    # Main campaign prerequisites are linear. A later clear proves the
+    # earlier ones on old saves that only recorded the highest stage.
+    for key, done in _collect_cleared_map(player.get("quests")).items():
+        index, _, level = key.partition(":")
+        if done and index.isdecimal() and level.isdecimal() and 20000 <= int(index) <= 20063:
+            result = max(result, 20063 if int(level) > 1 else int(index))
+    return result
+
+
+def _expedition_tiles(udid, checkpoint):
+    from .quests_handler import quests
+    state = _ensure_exped_state(udid)
+    gates = {r["expedition"]: r["index"] for r in quests.by_key.values() if r.get("expedition")}
+    result = []
+    for t in exped.all_types():
+        grade = state["levels"][str(t)]
+        row = exped.get(t, grade)
+        if not row:
+            continue
+        # Old local profiles may have upgraded or collected before unlock
+        # checks existed. Preserve access to earned production and buffs.
+        used = (grade > 1 or str(t) in state["last_collect"] or
+                str(row["index"]) in state.get("held", {}))
+        if used or checkpoint >= gates.get(row["index"], 0):
+            result.append(expedition_task(udid, row))
+    return result
+
+
+def expansion_unlocked(udid, index):
+    """The Hunt opens with the first statue. Additional hunts follow Kerr."""
+    from .quests_handler import _collect_cleared_map
+    if index not in GATES:
+        return True
+    player = db.get_player(udid)
+    state = player.get("world_bosses", {}).get(str(index), {})
+    if state.get("tries") or state.get("clear_count") or state.get("top", 1) > 1:
+        return True
+    stage, required = GATES[index]
+    if required == 1:
+        return _campaign_checkpoint(player) >= stage
+    cleared = _collect_cleared_map(player.get("quests"))
+    # An old highest-stage-only save may omit a previous finale.
+    return any(done and 20001 <= int(k) <= 20063 and
+               (int(lv) > required or (int(k) == stage and int(lv) == required))
+               for key, done in cleared.items() for k, _, lv in (key.partition(":"),)
+               if k.isdecimal() and lv.isdecimal())
+
+
+def _worldboss_tile(udid, checkpoint):
+    from .quests_bosscrack_handler import bonus_left
+    result = []
+    existing = db.get_player(udid).get("world_bosses", {})
+    for index in sorted(WB.by_index):
+        if not expansion_unlocked(udid, index):
+            continue
+        prior = existing.get(str(index), {})
+        used = prior.get("tries") or prior.get("clear_count") or prior.get("top", 1) > 1
+        if not used and checkpoint < _STATUE_GATE.get(index, 0):
+            continue
+        st = _ensure_worldboss_state(udid, index)
+        result.append({"index": index, "total_sec": 86400,
+                       "remain_sec": bonus_left(WB.by_grade[index, st["grade"]], _now())})
+    return result
+
 
 def _bloodmemory_info(udid: str) -> Dict[str, Any]:
-    bm = _ensure_bm_state(udid)
-    return {
-        "status": 1 if bool(bm.get("active", False)) else 0,
-        "bm_index": _i(bm.get("index"), 0),
-        "remain_sec": 0,  # no server-side timer defined
-    }
+    from .challenges import blood_event
+    return blood_event()
+
 
 def _bloodyday_proc() -> Dict[str, int]:
     return SCHED.bloodyday_window()
 
 def _plunder_flags(udid: str) -> Dict[str, bool]:
     st = _ensure_exped_state(udid)
-    lv = st.get("levels", {})
-    def has_plunder(t: int) -> bool:
-        g = _i(lv.get(str(int(t)), 1), 1)
-        row = _expedition_row(t, g) or {}
-        return _i(row.get("plunder_gold"), 0) > 0 or _i(row.get("plunder_bone"), 0) > 0
-    return {"Mine": has_plunder(1), "Catacomb": has_plunder(2), "Refinery": has_plunder(3)}
+    held = st.get("held", {})
+    return {name: str(exped.get(t, 1)["index"]) in held for t, name in
+            ((2, "Mine"), (3, "Catacomb"), (4, "Refinery"))}
 
 def _eco_flag(udid: str) -> int:
-    st = _ensure_exped_state(udid)
-    return 1 if _i(st.get("buffs", {}).get("eco_end_ts", 0), 0) > _now() else 0
+    return eco_purchases(udid)
 
 def _is_salvation_season_end() -> bool:
     return bool(SCHED.salvation_season_end())
@@ -292,12 +285,16 @@ def handle_worldzone_world(udid: str) -> Dict[str, Any]:
     Build Res_Worldzone (82502) for a given player UDID.
     Compatible with existing builds and adds 'eventflow_hint' non-destructively.
     """
+    from Shop_Handler.logic import free_draw_remaining
+    from WorldUtilities import daily
+    from WorldUtilities.postfriend_handler import get_post_list
     p = db.get_player(udid)
+    checkpoint = _campaign_checkpoint(p) if encounters.solo() else 20063
     out = _ok()
     out.update({
         # Expedition / Boss / Events
-        "expedition": _expedition_tiles(udid),
-        "boss": _worldboss_tile(udid),
+        "expedition": _expedition_tiles(udid, checkpoint),
+        "boss": _worldboss_tile(udid, checkpoint),
         "bloodmemory": _bloodmemory_info(udid),
         "bloodyday": _bloodyday_proc(),
         **_plunder_flags(udid),
@@ -305,17 +302,17 @@ def handle_worldzone_world(udid: str) -> Dict[str, Any]:
         "issalvationsseasonend": _is_salvation_season_end(),
 
         # QoL additions used by your builds
-        "is_new_post": bool(p.get("posts")),     # red-dot for mailbox
-        "is_new_friend_request": False,
-        "freebuy_remind_sec": 0,
+        "is_new_post": bool(get_post_list(udid)["post_list"]),     # red-dot for mailbox
+        "is_new_friend_request": encounters.friend_alert(p),
+        "freebuy_remind_sec": free_draw_remaining(p),
 
         # World events (kept as before for compatibility with 82507 style)
         "event_type": 0,
         "event_status": 0,
         "event_remind_sec": 0,
 
-        # Tutorial index (keep your DB semantics: 20000+ for new players)
-        "tutorial_index": int((p.get("tutorial") or {}).get("index", 20000) or 20000),
+        # Share the camp event-flow cursor. Zero means no active tutorial.
+        "tutorial_index": daily.camp_tutorial_index(p),
 
         # Live character buff list
         "character_buff": get_character_buffs(udid),

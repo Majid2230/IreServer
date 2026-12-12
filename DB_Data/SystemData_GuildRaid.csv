@@ -1,0 +1,4 @@
+RaidIndex,SummonPrice,Difficulty,IngameBattleTimer,RecoveryPotion,BattleEndTimer,RaidEndTimer,ResummonTimer,LimitBattleCount,LimitHelpChance,TotalHealthPoint,MaxContribution,RewardIndex,DropItems,BossEquipments,CompanionBuff,Scene,BossImage,EnableAutoFight
+750000,1,1,180,3,86400,86400,3600,3,5,100000,50000,750000,"97370,97371,97372","32400,37400,42400,47400,56800,61800,66800,71800,76800",205,GuildRaid_Sasin_01,Falsegod_GuildRaidBoss_01,1
+750000,1,2,180,3,86400,86400,3600,3,5,100000,200000,750000,"97370,97371,97372","32400,37400,42400,47400,56800,61800,66800,71800,76800",210,GuildRaid_Sasin_01,Falsegod_GuildRaidBoss_01,1
+750000,1,3,180,3,86400,86400,3600,3,5,100000,800000,750000,"97370,97371,97372","32400,37400,42400,47400,56800,61800,66800,71800,76800",215,GuildRaid_Sasin_01,Falsegod_GuildRaidBoss_01,1

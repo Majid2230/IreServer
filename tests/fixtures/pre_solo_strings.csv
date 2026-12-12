@@ -1,0 +1,692 @@
+Keyword,Name,Contents,Tooltip
+MILEAGE,Mileage,"[sprite ""Icon_Mileage""] Monthly mileage: {0}",
+EXTINCTIONMILEAGE,"[sprite ""Icon_Mileage""]Monthly Mileage: {0}",Mileage expires in {0} (UTC+9).,
+INITIALIZESUMMON,"Reset Summon
+[sprite ""Icon_Gem""] 30",,
+1vs1REQUEST,"1 v 1
+Challenge",Waiting for response from {0}.,
+2vs2REQUEST,"2 v 2
+Team",Waiting for response from {0}.,
+GAMECENTERACHIEVEMENT,"Game Center
+Achievements",View Game Center Achievements.,
+GOOGLEPLAYACHIEVEMENT,"Google Play
+Achievements",View Google Play Achievements.,
+NEEDSUBEQUIPMENT,"{0} [color #E5C100]MAX[/color]
+required",,
+PROLOGUESTART,"Lv8 or above 
+10,000 Gold reward (Challenge)",Start,
+SHARDOPEN,"Open
+▼",,
+SHARDCLOSE,"Close
+▲",,
+REFORGING,"Change
+Bonus Skill",,
+LOCKSLOT,"Locked
+[color #FFA500]Unlock in Imbue[/color]",,
+STREAKWINLOSE,"{0}:{1} (win:loss)
+(win streak: {2})","{0}:{1} (win:loss)
+(loss streak: {2})",
+BRAZILIAN,"Português 
+do Brasil",,
+PostMonthlyGemReward,Monthly Subscription,Day {0} out of 29 from [color #FFA500]Subscription[/color],
+PostMonthlyDungeonReward,Expansion Pass,Day {0} out of 29 from [color #FFA500]Expansion Pass[/color],
+IMPORT,"Import 
+game info",,
+EXPORT,"Export 
+game info",,
+GOOGLEGUESTLOGINWARNING,Caution,"Game data may be lost if you login as Guest. Please, login to Google Play.
+Mind that your game data will be deleted if you log in with a Google Play account which created a Champion previously.",
+MonthlyGem,Monthly Subscription,"Previously purchased.
+Gems provided for {0} day(s).",
+USER_SESSION_END,Info,[color #FF0066]Connection timed out due to prolonged inactivity.[/color],
+BILLING_ERROR,Info,[color #FF0066]Failed to purchase gems. Try again.[/color],
+ALREADY_EXIST_MOTHLY_ITEM,Info,[color #FF0066]Purchase after existing subscription ends.[/color],
+125100,Gem Subscription,"[color #FFA500]Receive 7,000 gems for 30 days![/color]
+
+[color #FF4444]※ Gems given only on daily login.
+※ Able to purchase again after 30 days.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]
+1,200 gems upon purchase.
+200 gems daily for 29 days (Inbox).",
+125101,Expansion Subscription,"[color #FFA500]Receive 4,100 gems / 60 expansion keys / 300 lesser ambers![/color]
+
+[color #FF4444]※ Rewards given only on daily login.
+※ Able to purchase again after 30 days.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]
+1,200 gems and 2 expansion keys upon purchase.
+100 gems / 2 expansion keys / 10 lesser ambers daily for 29 days (Inbox).",
+125102,Premium Subscription,"[color #FFA500]Receive 4,900 gems / 17,400 bone shards / 2.9mil. gold![/color]
+
+[color #FF4444]※ Rewards given only on daily login.
+※ Able to purchase again after 30 days.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]
+2,000 gems upon purchase.
+100 gems / 600 bone shards / 100k gold daily for 29 days (Inbox).",
+125105,Nickname Pass,"[color #FFA500]Change your in-game name you want![/color]
+
+[color #FF4444]※ Pass sent to inventory upon purchase.
+※ Tap ""use"" to change in-game name.
+※ 1 pass consumed to change in-game name.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+125110,Gem x300,Purchase gem x300. ,
+125120,Gem x500,"[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x500",
+125130,"Gem x1,000 
++100 ","[color #FFA500]10% Bonus![/color]
+Receive 100 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x1,000
+[color #FFA500][Bonus][/color] Gem x100",
+125140,"Gem x3,000 
++450 ","[color #FFA500]15% Bonus![/color]
+Receive 450 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x3,000
+[color #FFA500][Bonus][/color] Gem x450",
+125141,"Gem x3,000
++450","[color #FFA500]20% off during event period![/color]
+[color #FFA500]15% Bonus![/color]
+Receive 450 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x3,000
+[color #FFA500][Bonus][/color] Gem x450",
+125142,"Gem x3,000
++450","[color #FFA500]Double mileage during event period![/color]
+[color #FFA500]15% Bonus![/color]
+Receive 450 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x3,000
+[color #FFA500][Bonus][/color] Gem x450",
+125150,"Gem x5,000
++1,000 ","[color #FFA500]20% Bonus![/color]
+Receive 1,000 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x5,000
+[color #FFA500][Bonus][/color] Gem x1,000",
+125151,"Gem x5,000
++1,000","[color #FFA500]20% off during event period![/color]
+[color #FFA500]20% Bonus![/color]
+Receive 1,000 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x5,000
+[color #FFA500][Bonus][/color] Gem x1,000",
+125152,"Gem x5,000
++1,000","[color #FFA500]Double mileage during event period![/color]
+[color #FFA500]20% Bonus![/color]
+Receive 1,000 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x5,000
+[color #FFA500][Bonus][/color] Gem x1,000",
+125160,"Gem x10,000
++2,500 ","[color #FFA500]25% Bonus![/color]
+Receive 2,500 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x10,000
+[color #FFA500][Bonus][/color] Gem x2,500",
+125161,"Gem x10,000
++2,500","[color #FFA500]20% off during event period![/color]
+[color #FFA500]25% Bonus![/color]
+Receive 2,500 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x10,000
+[color #FFA500][Bonus][/color] Gem x2,500",
+125162,"Gem x10,000
++2,500","[color #FFA500]Double mileage during event period![/color]
+[color #FFA500]25% Bonus![/color]
+Receive 2,500 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x10,000
+[color #FFA500][Bonus][/color] Gem x2,500",
+125166,"Gem x10,000
++2,500","[color #FFA500]40% off during event period![/color]
+[color #FFA500]25% Bonus![/color]
+Receive 2,500 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x10,000
+[color #FFA500][Bonus][/color] Gem x2,500",
+125145,"Gem x3,000
++1,950","[color #FFA500]50% bonus + double mileage UNTIL 2017-01-02 (KST, UTC +9)[/color]
+
+Purchase gem x3,000
+[color #FFA500][Bonus] Gem x450[/color]
+[color #FFA500][Bonus] Gem x1,500[/color]",
+125155,"Gem x5,000
++3,500","[color #FFA500]50% bonus + double mileage UNTIL 2017-01-02 (KST, UTC +9)[/color]
+
+Purchase gem x5,000
+[color #FFA500][Bonus] Gem x1,000[/color]
+[color #FFA500][Bonus] Gem x2,500[/color]",
+125163,"[3rd Anniversary] Gem x10,000 +2,500","[color #FFA500]90% off for limited time only![/color]
+[color #FFA500]25% Bonus![/color]
+Receive 2,500 more gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x10,000
+[color #FFA500][Bonus][/color] Gem x2,500",
+125164,"[Half Price] Gem x10,000
++ 2,500","[color #FFA500]50% OFF![/color]
+For new players with Lv50 or lower.
+[color #FFA500]25% bonus![/color]
+Receive 2,500 gems.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x10,000
+[color #FFA500][Bonus][/color] Gem x2,500",
+125165,"Gem x10,000
++7,500","[color #FFA500]50% bonus + double mileage UNTIL 2017-01-02 (KST, UTC +9)[/color]
+
+Purchase gem x10,000
+[color #FFA500][Bonus] Gem x2,500[/color]
+[color #FFA500][Bonus] Gem x5,000[/color]",
+125400,Udaeus equipment (Gold),"[color #FFA500]Collect Grade S Udaeus equipment (Gold), and complete Codex![/color]
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+125401,Impaler Udaeus Equipment,"[color #FFA500]Collect Grade S Impaler Udaeus Equipment, and complete Codex![/color]
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+125620,"Bone Shard x3,000
++300 ","Purchase bone shard x3,000. 
+[color #FFA500]※ +300[/color]",
+125630,"Bone Shard x9,000
++1,350 ","Purchase bone shard x9,000. 
+[color #FFA500]※ +1,350[/color]",
+125631,"Bone Shard x9,000
++5,850 ","Purchase bone shard x9,000. 
+[color #FFA500]※ +1,350[/color]
+[color #FFA500]※ +4,500 during sale period[/color]",
+125640,"Bone Shard x15,000
++3,000 ","Purchase bone shard x15,000. 
+[color #FFA500]※ +3,000[/color]",
+125641,"Bone Shard x15,000
++10,500 ","Purchase bone shard x15,000. 
+[color #FFA500]※ +3,000[/color]
+[color #FFA500]※ +7,500 during sale period[/color]",
+126000,Bloodied Cloak,"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126001,Bloodied Cloak,"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126002,Lyrius's Cloak,"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126003,Pale Cloak,"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126004,Deer Pelt,"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126005,Sunken Knight's Cloak (Blue),"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126006,Sunken Knight's Cloak (Red),"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126007,Aker's Cloak,"
+[color #FFA500]1 slot to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+126008,Deathly Cloak,"Limited Halloween Item 
+[color #FFA500]2 slots to imbue skill shard![/color]
+
+[color #FFA500]※ Tap to preview.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127153,Guild Gem Package Lv 1,"Immediately get 1,100 gems!
+Guild members receive 50 gems in Inbox!
+
+[color #FF4444]
+※ Only sold to guild constituents.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127154,Guild Gem Package Lv 2,"Immediately get 2,200 gems!
+Guild members receive 100 gems in Inbox!
+
+[color #FF4444]
+※ Only sold to guild constituents.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127155,Guild Gem Package Lv 3,"Immediately get 3,450 gems!
+Guild members receive 150 gems in Inbox!
+
+[color #FF4444]
+※ Only sold to guild constituents.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127156,Guild Gem Package Lv 4,"Immediately get 6,000 gems!
+Guild members receive 250 gems in Inbox!
+
+[color #FF4444]
+※ Only sold to guild constituents.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127157,Guild Gem Package Lv 5,"Immediately get 12,500 gems!
+Guild members receive 500 gems in Inbox!
+
+[color #FF4444]
+※ Only sold to guild constituents.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127500,Gem x200,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]
+Gem x200",
+127501,Feronia's Splinter x10,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127502,"Bone Shard x1,500","[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]
+Bone Shard x1,500",
+127503,Feronia's Shred x10,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127504,Amber x25,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127505,S+ Weapon Shard x3,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127506,Expansion Key x5,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127507,S+ Armour Shard x3,"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127508,Unknown Accessory x1 (A),"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+127509,Unknown Shard x2 (A),"[color #FFA500]Great Deal![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128000,Etchy Package,"Equip high level Flame weapons and Flame RES armour.
+
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128001,Pelorus Package,"Equip high level Wind weapons and Wind RES armour.
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128002,Thonius Package,"Equip high level Lightning weapons and Lightning RES armour.
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128003,Udaeus Package,"Equip high level Night weapons and Night RES armour.
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128005,[Grade A] Etchy Package,"Equip high level Flame weapons and Flame RES armour.
+
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128006,[Grade A] Pelorus Package,"Equip high level Wind weapons and Wind RES armour.
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128007,[Grade A] Thonius Package,"Equip high level Lightning weapons and Lightning RES armour.
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128008,[Grade A] Udaeus Package,"Equip high level Night weapons and Night RES armour.
+[color #FFA500]※ Appraise in Inventory.
+※ Tap to preview.
+
+[Item(s)][/color]",
+128010,Starter Pack,"[color #FFA500]※ Unable to cancel this item after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128011,Starter Pack,"[color #FFA500]※ Unable to cancel this item after purchase.[/color]
+[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128012,Level-up Package I,"[color #FFA500]Boost your level from 1 to 20 at once![/color]
+Amazing cost-effective item!
+
+[color #FF4444]※ Able to gain 8,400 XP points with soldier's scrolls included.
+※ Use scrolls in inventory.
+※ Sell Gold Sack in inventory for gold currency.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128020,Intermediate Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128021,Intermediate Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
+[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128022,Level-up Package II,"[color #FFA500]Boost your level from 20 to 35 at once![/color]
+Amazing cost-effective item!
+
+[color #FF4444]※ Able to gain 67,200 XP points with soldier's scrolls included.
+※ Use scrolls in inventory.
+※ Sell Gold Sack in inventory for gold currency.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128030,Advanced Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128031,Advanced Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
+[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128032,Level-up Package III,"[color #FFA500]Boost your level from 35 to 50 at once![/color]
+Amazing cost-effective item!
+
+[color #FF4444]※ Able to gain 268,800 XP points with soldier's scrolls included.
+※ Use scrolls in inventory.
+※ Sell Gold Sack in inventory for gold currency.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128040,Champion's Bundle,"[color #FFA500]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128041,Champion's Bundle,"[color #FFA500]※ Unable to cancel after purchase.[/color]
+[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128042,Level-up Package IV,"[color #FFA500]Boost your level from 50 to 65 at once![/color]
+Amazing cost-effective item!
+
+[color #FF4444]※ Able to gain 1,792,000 XP points with soldier's scrolls included.
+※ Use scrolls in inventory.
+※ Sell Gold Sack in inventory for gold currency.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128300,Weapon Reinforcement Package,"1,000 gems upon purchase.
+[color #00AE00]Grade C weapon shard[/color] x10 given when reaching level 15.
+[color #00AED3]Grade B weapon shard[/color] x10 given when reaching level 25. 
+[color #AE00B9]Grade A weapon shard[/color] x10 given when reaching level 35.
+[color #FFA500]※ Level-limited items given via Inbox.
+※ Unable to cancel after purchase.[/color]",
+128301,Weapon Reinforcement Package II,"1,000 gems upon purchase.
+[color #00AE00]Unknown rare weapon[/color] x2 given when reaching level 30.
+[color #00AED3]Grade B weapon shard[/color] x15 given when reaching level 32. 
+[color #00AED3]Unknown rare weapon[/color] x2 given when reaching level 34. 
+[color #00AED3]Grade B weapon shard[/color] x15 given when reaching level 36. 
+[color #00AED3]Unknown rare weapon[/color] x3 given when reaching level 38. 
+[color #AE00B9]Grade A weapon shard[/color] x15 given when reaching level 40. 
+[color #FFA500]※ Level-limited items given via Inbox.
+※ Unable to cancel after purchase.[/color]",
+128302,Weapon Reinforcement Package,"[color #FFA500]※ 50% discount UNTIL 2017-01-02 (KST, UTC +9)[/color]
+
+1,000 gems upon purchase
+[color #00AE00]Grade C weapon shard[/color] x15 when reaching level 15.
+[color #00AED3]Grade B weapon shard[/color] x15 when reaching level 25.
+[color #AE00B9]Grade A weapon shard[/color] x15 when reaching level 35.
+[color #FFA500]※ Level-limited items given via Inbox.
+※ Unable to cancel after purchase.[/color]",
+128310,Armour Reinforcement Package,"1,000 gems upon purchase.
+[color #00AE00]Grade C armour shard[/color] x10 given when reaching level 15.
+[color #00AED3]Grade B armour shard[/color] x10 given when reaching level 25.
+[color #AE00B9]Grade A armour shard[/color] x10 given when reaching level 35.
+[color #FFA500]※ Level-limited items given via Inbox.
+※ Unable to cancel after purchase.[/color]",
+128311,Armour Reinforcement Package II,"1,000 gems upon purchase.
+[color #00AE00]Unknown rare armour[/color] x2 given when reaching level 30.
+[color #00AED3]Grade B armour shard[/color] x15 given when reaching level 32. 
+[color #00AED3]Unknown rare armour[/color] x2 given when reaching level 34. 
+[color #00AED3]Grade B armour shard[/color] x15 given when reaching level 36. 
+[color #00AED3]Unknown rare armour[/color] x3 given when reaching level 38. 
+[color #AE00B9]Grade A armour shard[/color] x15 given when reaching level 40. 
+[color #FFA500]※ Level-limited items given via Inbox.[/color]
+※ Unable to cancel after purchase.[/color]",
+128312,Armour Reinforcement Package,"[color #FFA500]※ 50% discount UNTIL 2017-01-02 (KST, UTC +9)[/color]
+
+1,000 gems upon purchase.
+[color #00AE00]Grade C armour shard[/color] x15 when reaching level 15
+[color #00AED3]Grade B armour shard[/color] x15 when reaching level 25
+[color #AE00B9]Grade A armour shard[/color] x15 when reaching level 35
+[color #FFA500]※ Level-limited items given via Inbox.
+※ Unable to cancel after purchase.[/color]",
+128315,Peculiar Package (Gauntlet),"[color #FFA500]10% chance of S+MAX otherworldly gauntlet![/color]
+S+ gauntlet x3 inside!
+
+[color #FF4444]※ Appraise in inventory.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128316,Peculiar Package (Blade),"[color #FFA500]10% chance of S+MAX otherworldly blade![/color]
+S+ blade x3 inside!
+
+[color #FF4444]※ Appraise in inventory.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128317,Peculiar Package (Lance),"[color #FFA500]10% chance of S+MAX otherworldly lance![/color]
+S+ lance x3 inside!
+
+[color #FF4444]※ Appraise in inventory.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128318,Peculiar Package (Dual),"[color #FFA500]10% chance of S+MAX otherworldly dual![/color]
+S+ dual x3 inside!
+
+[color #FF4444]※ Appraise in inventory.
+※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128320,Rift Weapon Package,"[color #FFA500]Buy Grade [color #DE9000]S[/color] Rift weapon![/color]
+
+[color #FFA500][Rift bosses][/color]
+* Rifthound / Shadow Soldier / Lyrius the Spared
+* Dust / The Gatekeeper / Vidar the Spartoi / Destroyer's Overwatch
+* Advocate's Shadow / Munin's Shadow / Rector's Shadow
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+[color #FF4444]※ Forge[/color] [color #DE9000]Grade S[/color] [color #FF4444]or above to have max. slots.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128330,Expansion Weapon Package,"[color #FFA500]Grade [color #DE9000]S[/color] Expansion weapon![/color]
+
+[color #FFA500][Bosses][/color]
+* Morgan
+* Eastern Advocate
+* Rector
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+[color #FF4444]※ Forge[/color] [color #DE9000]Grade S[/color] [color #FF4444]or above to have max. slots.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128340,Expansion/Rift Armour Package,"[color #FFA500]Buy 3 Expansion/Rift armour parts with Grade [color #DE9000]S[/color]![/color]
+
+[color #FFA500][Bosses][/color]
+* Sunken Knight / Morgan / Eastern Advocate / Rector
+* The Faint / Pale Shadow of the Son / Lyrius the Spared / The Gatekeeper
+* Advocate's Shadow / Munin's Shadow / Rector's Shadow
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+[color #FF4444]※ Forge[/color] [color #DE9000]Grade S[/color] [color #FF4444]or above to have max. slots.[/color]
+[color #FF4444]※ Sell Gold Sack in inventory for gold currency.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128350,Holiday Package,"[color #FFA500]Happy Holidays![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128351,Holiday Package,"[color #FFA500]Happy New Year![/color]
+
+[color #FF4444]※ Unable to cancel after purchase.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128650,Gold x2mil.,"[color #FFA500]For the price of 300k gold, get 2mil. gold for 1 day only![/color]
+
+[color #FF4444]※ Sell Gold Sack in inventory for gold currency.
+※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128651,Bone shard x10k,"[color #FFA500]For the price of 3k bone shards, get 10k bone shards for 1 day only![/color]
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]
+Bone shard x10k",
+128652,Amber x260,"[color #FFA500]For the price of 80 ambers, get 260 ambers for 1 day only![/color]
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128653,S+ weapon shard x20,"[color #FFA500]Cost effective! Up to 4.74 times than regularly forging 15 S+ weapon shards![/color]
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128654,S+ armour shard x20,"[color #FFA500]Cost effective! Up to 4.74 times than regularly forging 15 S+ armour shards![/color]
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128655,Transcend recipe (weapon),"[color #FFA500]Transcend weapon from +0 to +29 at once![/color]
+Broken Sword suitable only as recipe to transcend.
+
+[color #FF4444]※ Broken Sword has equivalent effectiveness to otherworldly equipment as recipe.
+※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128656,Transcend recipe (armour),"[color #FFA500]Transcend armour from +0 to +29 at once![/color]
+Broken Helm suitable only as recipe to transcend.
+
+[color #FF4444]※ Broken Helm has equivalent effectiveness to otherworldly equipment as recipe.
+※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128657,Hone package (weapon),"[color #FFA500]Save week-long efforts for $9.99![/color]
+Surplus essence can be used to hone other weapons.
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+128700,Unlock Slot Package,"[color #FFA500]Best value for 8 slot equipment for 1 day only![/color]
+Able to unlock 8 slots from 3 (Savings: up to 50 gems and 10 refined ambers).
+
+[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
+
+[color #FFA500][Item(s)][/color]",
+GUILDINTRO,Introduction,"Introduce your guild to other players.
+Enter up to 100 characters.",
+PostMonthlyPremiumReward,Premium Subscription,Day {0} out of 29 from [color #FFA500]Premium Subscription[/color],
+PostGuildGemReward,Guild Gem Package Purchased,[color #FFA500]{0}[/color] sent [color #FFA500]Gems[/color].,
+SUMMONGUILDMEMBER,Summon Member,Guild summon: 3 summons per member. Total summon count shared by all members.,
+SUMMONGUILDMEMBERCOUNT,Summon,Summon member: {0} / 2,

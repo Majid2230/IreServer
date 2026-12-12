@@ -2,8 +2,9 @@
 # Reads DB_Data/SystemData_PremiumShop.csv and exposes normalized shop metadata + period helpers
 
 import csv, os, time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List, Optional
+from .budget import price_cents
 
 # Resolve DB_Data relative to this folder; can override with env IRE_DB_DATA_DIR
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -34,7 +35,7 @@ def _parse_dt(s: Optional[str]) -> Optional[datetime]:
     try:
         if not s or s.startswith("1899-12-31"):
             return None
-        return datetime.strptime(s.strip(), "%Y-%m-%d %H:%M:%S")
+        return datetime.strptime(s.strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
     except Exception:
         return None
 
@@ -56,22 +57,26 @@ def _scope_from_row(subcat: str, limit_buy_count: int) -> str:
     if "daily"   in sub: return "daily"
     if "weekly"  in sub: return "weekly"
     if "monthly" in sub: return "monthly"
-    if int(limit_buy_count) > 0: return "daily"   # default for limited if not labeled
+    if int(limit_buy_count) > 0: return "once"
     return "none"
 
 def _now() -> int: return int(time.time())
 
+def _utc_now():
+    return datetime.fromtimestamp(_now(), timezone.utc)
+
+
 def _today_start():
-    now = datetime.now()
+    now = _utc_now()
     return now.replace(hour=0, minute=0, second=0, microsecond=0)
 
 def _week_start():
-    now = datetime.now()
+    now = _utc_now()
     start = now - timedelta(days=now.weekday())
     return start.replace(hour=0, minute=0, second=0, microsecond=0)
 
 def _month_start():
-    now = datetime.now()
+    now = _utc_now()
     return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 def period_end_epoch(scope: str) -> int:
@@ -80,7 +85,7 @@ def period_end_epoch(scope: str) -> int:
     elif scope == "weekly":
         t = _week_start() + timedelta(days=7)
     elif scope == "monthly":
-        now = datetime.now()
+        now = _utc_now()
         if now.month == 12:
             t = now.replace(year=now.year + 1, month=1, day=1,
                             hour=0, minute=0, second=0, microsecond=0)
@@ -97,7 +102,8 @@ def seconds_until_period_end(scope: str) -> int:
 
 def is_reset_due(scope: str, last_buy_ts: int) -> bool:
     if not last_buy_ts: return False
-    dt = datetime.fromtimestamp(int(last_buy_ts))
+    if scope == "subscription": return _now() >= last_buy_ts + 30 * 86400
+    dt = datetime.fromtimestamp(int(last_buy_ts), timezone.utc)
     if scope == "daily":   return dt < _today_start()
     if scope == "weekly":  return dt < _week_start()
     if scope == "monthly": return dt < _month_start()
@@ -111,7 +117,7 @@ class ShopCatalog:
         currency: 'gem'|'gold'|'mileage'|'pay'|'free'|None,
         price, final_price,
         discount_active: bool,
-        limited: bool, limit_count: int, scope: 'none'|'daily'|'weekly'|'monthly',
+        limited: bool, limit_count: int, scope: 'none'|'once'|'daily'|'weekly'|'monthly'|'subscription',
         sell: bool,
         sale_window: (start_dt|None, end_dt|None),
         reward_type: 'Gem'|'Gold'|'Mileage'|'Bone'|'Package'|'Box'|'None',
@@ -151,7 +157,7 @@ class ShopCatalog:
                     # currency used to pay
                     buy_t = (row.get("BuyType") or "").strip()   # Gold/Gem/Mileage/Pay/Free
                     cur_map = {"Gem":"gem", "Gold":"gold", "Mileage":"mileage",
-                               "Pay":"pay", "Free":"free"}
+                               "Pay":"pay", "Free":"free", "Item":"item"}
                     currency = cur_map.get(buy_t, None)
 
                     # pricing (final price includes event/discount where applicable)
@@ -161,7 +167,7 @@ class ShopCatalog:
                     disc        = _parse_int(row.get("Discount"), 0)
                     sale_start  = _parse_dt(row.get("SaleStartDate"))
                     sale_end    = _parse_dt(row.get("SaleEndDate"))
-                    sale_active = bool(sale_start and sale_end and sale_start <= datetime.now() <= sale_end)
+                    sale_active = bool(sale_start and sale_end and sale_start <= _utc_now() <= sale_end)
 
                     if currency in ("gem", "gold", "mileage"):
                         base_price = int(round(buy_price))
@@ -184,6 +190,9 @@ class ShopCatalog:
                     # limit window
                     subc  = (row.get("SubCategory") or "").strip()
                     limit = _parse_int(row.get("LimitBuyCount"), 0)
+                    # Shop.IsBought checks a future re_buy_date to open the next step.
+                    if subc in ("MonthlyStep", "MonthlyGuild") and not limit:
+                        limit = 1
                     scope = _scope_from_row(subc, limit)
                     limited = (scope != "none")
 
@@ -205,12 +214,27 @@ class ShopCatalog:
                     start_exp  = _parse_int(row.get("StartBuyExp"), -1)
                     end_exp    = _parse_int(row.get("EndBuyExp"), 0)
 
+                    # Local restoration catalog. Include the retired offers and
+                    # their original rewards. A subscription runs for 30 days.
+                    virtual_cents = 0
+                    if currency == "pay":
+                        virtual_cents = price_cents(row["BuyPrice"])
+                        base_price = final_price = 0
+                        sell = True
+                        sale_start = sale_end = None
+                        sale_active = False
+                        if r_daily:
+                            limit, limited, scope = 1, True, "subscription"
+
                     by[idx] = {
                         "index": idx,
                         "name": name,
+                        "category": (row.get("Category") or "").strip(),
                         "currency": currency,
+                        "buy_index": _parse_int(row.get("BuyIndex")),
                         "price": base_price,
                         "final_price": final_price,
+                        "virtual_cents": virtual_cents,
                         "discount_active": sale_active,
                         "limited": limited,
                         "limit_count": int(limit),
@@ -245,10 +269,8 @@ class ShopCatalog:
         if not meta or not meta.get("sell", True):
             return False
         start, end = meta.get("sale_window", (None, None))
-        if start and end:
-            now = datetime.now()
-            return start <= now <= end
-        return True
+        now = _utc_now()
+        return (not start or start <= now) and (not end or now <= end)
 
 # Singleton + re‑exports for convenience
 shop = ShopCatalog()

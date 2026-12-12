@@ -1,0 +1,23 @@
+namespace Ire {public static class EditionMap {public static string Scene(string id) {switch(id){case "176050": return "176000";
+case "176060": return "176030";
+case "176070": return "176040";
+case "176080": return "176000";
+case "175300": return "175105";
+case "175301": return "175206";
+case "175302": return "175210";
+case "175303": return "175104";
+case "175304": return "175209";
+case "175400": return "175208";
+case "175401": return "175206";
+case "175402": return "175210";
+case "175403": return "175207";
+case "175404": return "175209";
+case "175500": return "175105";
+case "175501": return "175207";
+case "175502": return "175206";
+case "175503": return "175209";
+case "175504": return "175208";
+case "175600": return "175105";
+case "175601": return "175206";
+case "175602": return "175210";
+default:return id;}}}}

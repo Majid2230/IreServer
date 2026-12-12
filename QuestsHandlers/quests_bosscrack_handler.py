@@ -2,6 +2,9 @@
 # WorldBoss + Crack logic extracted from quests_handler, exported with the same names.
 from typing import Dict, Any, List, Optional, Tuple
 import os, csv, time
+from . import encounters, reward_skills, discovery
+from expansion import rifts, world_rules
+from .objectives import quest_rank, subquest_exp
 
 from player_db import db  # persistent DB with thread lock
 from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index
@@ -64,6 +67,7 @@ class WorldBossCatalog:
     def __init__(self, path: str = WORLD_BOSS_CSV):
         self.path = path
         self._mtime = 0.0
+        self.by_grade = {}
         self.by_index: Dict[int, Dict[str, Any]] = {}
         self._load(force=True)
 
@@ -73,13 +77,14 @@ class WorldBossCatalog:
         m = os.path.getmtime(self.path)
         if not force and m <= self._mtime: return
 
+        grades = {}
         by: Dict[int, Dict[str, Any]] = {}
         with open(self.path, "r", encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
                 try:
                     idx = _as_int(row.get("Index"), 0)
                     if not idx: continue
-                    by[idx] = {
+                    data = {
                         "index": idx,
                         "boss_grade": _as_int(row.get("BossGrade"), 0),
                         "name": (row.get("Name") or "").strip(),
@@ -91,10 +96,14 @@ class WorldBossCatalog:
                         "levelup_reward_gem": _as_int(row.get("LevelupRewardGem"), 0),
                         "boss_level": _as_int(row.get("BossLevel"), 1),
                         "bonus_drop_items": _parse_list_ints(row.get("BonusDropItems")),
-                        "bonus_days": _parse_list_ints(row.get("BonusDays")),
+                        "bonus_days": _parse_list_uids(row.get("BonusDays")),
                     }
-                except Exception:
-                    pass
+                    grades[idx, data["boss_grade"]] = data
+                    if idx not in by or data["boss_grade"] < by[idx]["boss_grade"]:
+                        by[idx] = data
+                except (ValueError, TypeError):
+                    continue
+        self.by_grade = grades
         self.by_index = by
         self._mtime = m
 
@@ -106,188 +115,221 @@ class WorldBossCatalog:
 
 worldboss = WorldBossCatalog()
 
-def _ensure_worldboss_state(udid: str) -> Dict[str, Any]:
-    with db.lock:
-        p = db.get_player(udid)
-        st = p.get("worldboss")
-        if not isinstance(st, dict):
-            idx = worldboss.first_index()
-            row = worldboss.get(idx)
-            st = {
-                "index": idx,
-                "level": int(row["boss_level"] if row else 1),
-                "clear_count": 0,
-                "last_open": 0,
-                "active": False
-            }
-            p["worldboss"] = st
-            db._save()
-        return st
-
-def handle_get_worldboss(udid: str) -> Dict[str, Any]:
-    st = _ensure_worldboss_state(udid)
-    row = worldboss.get(int(st["index"]))
-    now = int(time.time())
-    retry = int(row.get("retry_wait", 0) if row else 0)
-    remain = max(0, (int(st.get("last_open", 0)) + retry) - now)
-
-    out = _ok_base()
-    out.update({
-        "boss_index": int(st["index"]),
-        "boss_name": (row.get("name") if row else ""),
-        "boss_grade": int(row.get("boss_grade", 0) if row else 0),
-        "boss_level": int(st.get("level", 1)),
-        "clear_count": int(st.get("clear_count", 0)),
-        "levelup_clear_count": int(row.get("levelup_clear_count", 0) if row else 0),
-        "retry_remain_sec": int(remain),
-        "start_price": int((row.get("event_start_price") or row.get("start_price") or 0) if row else 0),
-        "leveldown_price": int(row.get("leveldown_price", 0) if row else 0),
-        "levelup_reward_gem": int(row.get("levelup_reward_gem", 0) if row else 0),
-        "bonus_drop_items": list(row.get("bonus_drop_items", []) if row else []),
-        "bonus_days": list(row.get("bonus_days", []) if row else []),
-        "is_open": bool(st.get("active", False)),
+def _ensure_worldboss_state(udid, index=0):
+    p = db.get_player(udid)
+    index = int(index or p.get("current_boss") or worldboss.first_index())
+    return p.setdefault("world_bosses", {}).setdefault(str(index), {
+        "index": index, "grade": 1, "top": 1, "clear_count": 0,
+        "last_open": 0, "active": False, "tries": 0,
     })
-    return out
 
-def handle_worldboss_level_down(udid: str) -> Dict[str, Any]:
+
+def bonus_left(row, now):
+    # WorldBossTaskViewer's timer marks the daily bonus pool, not an
+    # entry cooldown. The original RetryWaitingTime is zero for all 140 rows.
+    weekday = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[time.gmtime(now).tm_wday]
+    return 86400 - now % 86400 if weekday in row["bonus_days"] else 0
+
+
+def _free_down(st):
+    return max(0, st.get("free_down_at", 0) - int(time.time()))
+
+
+def _boss_mail(udid, row):
+    # WORLDBOSSLEVELUP and PostWorldbossLevelup specify inbox delivery.
+    from WorldUtilities.postfriend_handler import _seed_posts_if_empty
+    _seed_posts_if_empty(udid)
+    posts = db.get_player(udid)["posts"]
+    reached = worldboss.by_grade[row["index"], row["boss_grade"]+1]["boss_level"]
+    posts.append(dict(post_sn=max(m["post_sn"] for m in posts)+1, post_type=150,
+                      title=str(reached), day_count=reached, quest_index=row["index"],
+                      created_at=int(time.time()), expire_at=0, is_attach_received=False,
+                      gem=row["levelup_reward_gem"]))
+
+
+def _guild_fame(player, quest):
+    guild = db.data.get("guilds", {}).get(str(player.get("guild_sn")))
+    if guild and str(player["character_sn"]) in guild["members"]:
+        from WorldUtilities import guilds
+        visible = guilds.visible_guilds(player)
+        if str(player["guild_sn"]) not in visible:
+            return
+        guilds.season(visible, int(time.time()))
+        guild["members"][str(player["character_sn"])]["contribution"] += quest["earn_guild_fame"]
+
+
+def handle_get_worldboss(udid, boss_index=0):
+    st = _ensure_worldboss_state(udid, boss_index)
+    if not worldboss.get(st["index"]):
+        return {"error_code": 401}
+    return dict(_ok_base(), boss_index=st["index"], clear_count=st["clear_count"],
+                boss_grade=st["grade"], boss_top_grade=st["top"], remain_free_level_down_sec=_free_down(st))
+
+
+def handle_worldboss_level_down(udid, boss_index=0):
+    st = _ensure_worldboss_state(udid, boss_index)
+    if not worldboss.get(st["index"]) or st["active"] or st["grade"] <= 1:
+        return {"error_code": 403}
+    if _free_down(st):
+        row = worldboss.by_grade[st["index"], st["grade"]]
+        gap = db.get_player(udid)["character_level"] - row["boss_level"]
+        price = row["leveldown_price"] + max(0, gap)*5
+        if db.get_currency(udid)["gem"] < price:
+            return {"error_code": 302}
+        db.adjust_currency(udid, gem=-price)
+    else:
+        # One free reduction per boss every 24 hours is a local rule.
+        st["free_down_at"] = int(time.time()) + 86400
+    st.update(grade=st["grade"] - 1, clear_count=0, tries=0)
+    db._save()
+    return dict(_ok_base(), remain_gem=db.get_currency(udid)["gem"], clear_count=0,
+                boss_grade=st["grade"], remain_free_grade_down_sec=_free_down(st))
+
+
+def cancel_unaffordable_boss(udid):
+    """An interrupted boss cannot be reopened below WorldBossSection's price.
+
+    Only a fresh Android login may cancel an unexpired, unused solo entry.
+    The receipt belongs to the battle, so a result, expiry or another scene
+    invalidates it. Older saves without a verified debit are left untouched.
+    """
+    player = db.get_player(udid)
+    battle = player.get("battle", {})
+    receipt = battle.get("boss_payment")
+    if not receipt or battle.get("mode") != "boss" or battle["expires"] <= time.time():
+        return
+    index = player.get("current_boss")
+    st = player.get("world_bosses", {}).get(str(index))
+    if (not st or not st.get("active") or not st.get("start") or not st.get("tries")
+            or st.get("revives_used") or st.get("summon_used")
+            or (index, st["grade"]) != (battle["quest_index"], battle["quest_level"])):
+        return
+    row = worldboss.by_grade.get((index, st["grade"]))
+    if (not row or receipt["bone"] != row["start_price"]
+            or player["currency"]["bone"] >= row["start_price"]):
+        return
+    encounters.end(player)
+    st.update(tries=st["tries"] - 1, last_open=receipt["previous_open"])
+    db.adjust_currency(udid, bone=receipt["bone"])
+
+
+def handle_create_worldboss(udid, boss_index=0, grade=0):
+    from .otherquests_handler import get_character_buffs
+
+    st = _ensure_worldboss_state(udid, boss_index)
+    index, level = st["index"], st["grade"]
+    if index in world_rules.GATES:
+        from .world_handler import expansion_unlocked
+        if not expansion_unlocked(udid, index):
+            return {"error_code": 403}
+    if grade and grade != level:
+        return {"error_code": 403}
+    row = worldboss.by_grade.get((index, level))
+    quest = _quests_module().quests.get_exact(index, level)
+    if not row or not quest:
+        return {"error_code": 401}
+    if st["active"] and st.get("start"):
+        if encounters.solo():
+            # 82705 replaces both cached client values, including any changes
+            # from mail, login rewards and blessings since the paid start.
+            return dict(st["start"], remain_bone=db.get_currency(udid)["bone"],
+                        character_buff=get_character_buffs(udid))
+        return st["start"]
+    if (index, level + 1) not in worldboss.by_grade and st["clear_count"] >= 3:
+        return {"error_code": 403}
+    if bonus_left(row, int(time.time())):
+        quest = dict(quest, drop_items=row["bonus_drop_items"])
+    bosses = _build_boss_spawn_data(quest, index, level)
+    if not bosses:
+        return {"error_code": 9995}
+    player = db.get_player(udid)
+    price = row["start_price"]
+    if player["currency"]["bone"] < price:
+        return {"error_code": 317}
+    cur = db.adjust_currency(udid, bone=-price)
+    encounters.begin(player, "boss", quest)
+    if encounters.solo():
+        player["battle"]["boss_payment"] = dict(bone=price, previous_open=st.get("last_open", 0))
+    player["current_boss"] = index
+    points = _quests_module().spawner_index.find_spawners_for_quest(index, ("Companion",))
+    result = dict(_ok_base(), remain_bone=cur["bone"], boss_index=index, boss_grade=level,
+                  boss_data=bosses, comrade_data=encounters.allies(udid, points),
+                  is_first_try=st["tries"] == 0, character_buff=get_character_buffs(udid))
+    st.update(last_open=int(time.time()), active=True, tries=st["tries"] + 1, start=result,
+              quest_index=index, quest_level=level,
+              loot=encounters.loot_budget(bosses))
+    db._save()
+    return result
+
+
+def handle_fail_worldboss(udid):
     st = _ensure_worldboss_state(udid)
-    row = worldboss.get(int(st["index"]))
-    price = int(row.get("leveldown_price", 0) if row else 0)
-    if price > 0:
-        _ = db.adjust_currency(udid, gem=-price)
-    with db.lock:
-        st["level"] = max(1, int(st.get("level", 1)) - 1)
-        db._save()
-    cur = db.get_currency(udid)
-    out = _ok_base()
-    out.update({"boss_level": int(st["level"]), "remain_gem": int(cur.get("gem", 0))})
-    return out
+    if not st["active"]:
+        return {"error_code": 9997}
+    encounters.end(db.get_player(udid))
+    db._save()
+    return dict(_ok_base(), achieve_update_datas=[])
 
-def _worldboss_quest_row(boss_index: int, desired_level: int) -> Tuple[int, int, Optional[Dict[str, Any]]]:
-    quest_module = _quests_module()
-    idx = int(boss_index)
-    level = max(1, int(desired_level or 1))
 
-    try:
-        row = quest_module._quest_row(idx, level)  # type: ignore[attr-defined]
-    except Exception:
-        row = None
-    if row:
-        return idx, level, row
+def _clear_bonuses(packet, reward_exp, reward_gold, *, world_boss=False):
+    if encounters.solo():
+        return reward_skills.bonuses(packet, reward_exp, reward_gold, world_boss=world_boss)
+    return reward_skills.Bonuses(max(0, int(packet.get("add_reward_exp", 0))),
+                                 max(0, int(packet.get("add_reward_gold", 0))))
 
-    levels: List[Tuple[int, Dict[str, Any]]] = []
-    try:
-        catalog = getattr(quest_module, "quests", None)
-        by_key = getattr(catalog, "by_key", {}) if catalog is not None else {}
-        if isinstance(by_key, dict):
-            for (q_idx, q_lv), q_row in by_key.items():
-                if int(q_idx) == idx:
-                    levels.append((int(q_lv), q_row))
-    except Exception:
-        levels = []
 
-    if not levels:
-        return idx, level, None
-
-    levels.sort(key=lambda item: item[0])
-    for lv, q_row in levels:
-        if lv == level:
-            return idx, lv, q_row
-
-    lower = [item for item in levels if item[0] <= level]
-    if lower:
-        lv, q_row = lower[-1]
-        return idx, lv, q_row
-
-    lv, q_row = levels[0]
-    return idx, lv, q_row
-
-def handle_create_worldboss(udid: str, boss_index: int = 0) -> Dict[str, Any]:
+def handle_success_worldboss(udid, packet):
     st = _ensure_worldboss_state(udid)
-    idx = int(boss_index or st.get("index", 0) or worldboss.first_index())
-    row = worldboss.get(idx)
-    price = 0
-    if row:
-        price = int(row.get("event_start_price") or row.get("start_price") or 0)
-    level_hint = _as_int(st.get("level"), 0)
-    if level_hint <= 0:
-        level_hint = _as_int(row.get("boss_level"), 0) if row else 1
-    if level_hint <= 0:
-        level_hint = 1
-    quest_index, quest_level, quest_row = _worldboss_quest_row(idx, level_hint)
-    if price > 0:
-        _ = db.adjust_currency(udid, gem=-price)
-    now = int(time.time())
-    with db.lock:
-        st = _ensure_worldboss_state(udid)
-        st["index"] = idx
-        st["last_open"] = now
-        st["active"] = True
-        st["level"] = int(quest_level)
-        db._save()
-    cur = db.get_currency(udid)
-    boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
-    out = _ok_base()
-    out.update({
-        "boss_index": idx,
-        "boss_level": int(quest_level),
-        "remain_gem": int(cur.get("gem", 0)),
-        "open_ts": now,
-        "boss_data": boss_data,
-        "comrade_data": [],
-        "character_buff": [],
-    })
-    return out
+    if not st["active"]:
+        return {"error_code": 9997}
+    index, grade = st["index"], st["grade"]
+    row = worldboss.by_grade[index, grade]
+    quest = _quests_module().quests.get_exact(index, grade)
+    if not encounters.valid_summons(st, packet):
+        return {"error_code": 1010}
+    if not encounters.valid_pickups(st.get("loot", {}), packet.get("items_drop") or []):
+        return {"error_code": 306}
+    player = db.get_player(udid)
+    reward_exp, reward_gold = encounters.level_rewards(player, quest)
+    bonuses = _clear_bonuses(packet, reward_exp, reward_gold, world_boss=True)
+    if bonuses is None:
+        return {"error_code": 9999}
+    # encounters.end clears this boss's offered loot.
+    bonus_items = discovery.rewards(bonuses.discovery_bp, st.get("loot"))
+    rank = quest_rank(quest, packet, st.get("revives_used", 0))
+    encounters.end(player)
+    st["clear_count"] += 1
+    first = grade not in st.setdefault("cleared", [])
+    if first:
+        st["cleared"].append(grade)
+    level_up = gem = 0
+    if st["clear_count"] >= row["levelup_clear_count"] and (index, grade+1) in worldboss.by_grade:
+        st.update(grade=grade+1, clear_count=0, tries=0)
+        level_up = 1
+        if st["grade"] > st["top"]:
+            st["top"] = st["grade"]
+            gem = row["levelup_reward_gem"]
+            level_up = 2 if gem else 1
+            if gem:
+                _boss_mail(udid, row)
+            from expansion.vanilla_world import promotion
+            promotion(udid, st, row, worldboss)
+    drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in packet.get("items_drop") or []]
+    slots = encounters.grant(udid, drops + bonus_items)
+    _guild_fame(player, quest)
+    extra_exp = bonuses.exp + subquest_exp(quest, packet, reward_exp)
+    extra_gold = bonuses.gold
+    cur = db.adjust_currency(udid, gold=reward_gold + extra_gold)
+    exp = _add_character_exp(udid, reward_exp + extra_exp)
+    db._save()
+    return dict(_ok_base(), boss_index=index, boss_level=grade, level_up_type=level_up,
+                ClearCount=st["clear_count"], clear_rank=rank,
+                get_exp=extra_exp, reward_exp=reward_exp, remain_exp=exp, get_gold=extra_gold,
+                reward_gold=reward_gold, remain_gold=cur["gold"], get_items_drop=drops,
+                get_quest_Items=bonus_items, total_remain_items=slots, achieve_update_datas=[],
+                is_new_clear=first, shop_index=0)
 
-def handle_fail_worldboss(udid: str) -> Dict[str, Any]:
-    st = _ensure_worldboss_state(udid)
-    row = worldboss.get(int(st["index"]))
-    now = int(time.time())
-    retry = int(row.get("retry_wait", 0) if row else 0)
-    with db.lock:
-        st["active"] = False
-        db._save()
-    out = _ok_base()
-    out.update({
-        "retry_remain_sec": max(0, (int(st.get("last_open", now)) + retry) - now),
-        "boss_level": int(st.get("level", 1)),
-        "is_open": False,
-    })
-    return out
 
-def handle_success_worldboss(udid: str, reward_gem: int = 0) -> Dict[str, Any]:
-    st = _ensure_worldboss_state(udid)
-    row = worldboss.get(int(st["index"]))
-    lvlup_cnt = int(row.get("levelup_clear_count", 0) if row else 0)
-    lvlup_bonus = int(row.get("levelup_reward_gem", 0) if row else 0)
-
-    with db.lock:
-        st["active"] = False
-        st["clear_count"] = int(st.get("clear_count", 0)) + 1
-        did_level_up = (lvlup_cnt > 0 and st["clear_count"] >= lvlup_cnt)
-        if did_level_up:
-            st["level"] = int(st.get("level", 1)) + 1
-            st["clear_count"] = 0
-        db._save()
-
-    total_reward = int(reward_gem) + (lvlup_bonus if did_level_up else 0)
-    if total_reward > 0:
-        _ = db.adjust_currency(udid, gem=total_reward)
-    cur = db.get_currency(udid)
-
-    out = _ok_base()
-    out.update({
-        "boss_level": int(st["level"]),
-        "clear_count": int(st["clear_count"]),
-        "get_gem": int(total_reward),
-        "remain_gem": int(cur.get("gem", 0)),
-        "did_level_up": bool(did_level_up),
-    })
-    return out
-
-# ====================================================================================
-# Crack CSV loader + handlers (names kept identical to original)
-# ====================================================================================
 class CrackCatalog:
     def __init__(self, path: str = CRACK_CSV):
         self.path = path
@@ -465,6 +507,7 @@ def _itemdata_entry(item_index: int, count: int = 1) -> Dict[str, Any]:
 def _monster_part_itemdatas(
     monster_index: int,
     drop_indices: Optional[List[int]] = None,
+    *, breakable: bool = False,
 ) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     parts: List[Dict[str, Any]] = []
     if drop_indices:
@@ -477,6 +520,11 @@ def _monster_part_itemdatas(
             if len(parts) == 3:
                 break
     if parts:
+        # The original boss and rift rows have one roll on each breakable
+        # part. DropItem.PickUp reads Grade even on a single part drop, so
+        # index zero would cause a null lookup on a chest or tail pickup.
+        if breakable:
+            return tuple(dict(parts[n % len(parts)]) for n in range(3))
         while len(parts) < 3:
             parts.append(_empty_itemdata())
         return parts[0], parts[1], parts[2]
@@ -495,638 +543,300 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         return []
 
     qh = _quests_module()
-    boss_entries: List[Dict[str, Any]] = []
-    quest_drop_indices: List[int] = []
-    raw_drop_indices = quest_row.get("drop_items") if quest_row else None
-    if isinstance(raw_drop_indices, list):
-        quest_drop_indices = [
-            _as_int(v, 0)
-            for v in raw_drop_indices
-            if _as_int(v, 0) > 0
-        ]
-    try:
-        base_spawns = qh._build_spawn_monsters_from_spawner_index(quest_row)  # type: ignore[attr-defined]
-    except Exception:
-        base_spawns = []
-
-    if not base_spawns:
-        drop_preview: List[Dict[str, Any]] = []
-        try:
-            drop_preview = qh._drop_items_for_row(quest_row)  # type: ignore[attr-defined]
-        except Exception:
-            drop_preview = []
-
-        boss_spawns: List[Dict[str, Any]] = []
-        try:
-            raw_spawners = qh.spawner_index.find_spawners_for_quest(  # type: ignore[attr-defined]
-                quest_index,
-                include_types=("Boss", "Monster"),
-            )
-        except Exception:
-            raw_spawners = []
-
-        if raw_spawners:
-            try:
-                slots = qh._monster_slots_for_row(quest_row)  # type: ignore[attr-defined]
-            except Exception:
-                slots = [0, 0, 0, 0, 0]
-            try:
-                default_idx = qh._default_monster_index(slots, quest_level)  # type: ignore[attr-defined]
-            except Exception:
-                default_idx = _as_int((quest_row or {}).get("default_monster"), 0)
-
-            filtered: List[Dict[str, Any]] = []
-            for sp in raw_spawners:
-                sp_type = str(sp.get("type", "")).strip().lower()
-                if sp_type == "boss":
-                    filtered.append(sp)
-            if not filtered:
-                filtered = list(raw_spawners)
-
-            for i, sp in enumerate(filtered, start=1):
-                chosen = int(default_idx or 0)
-                if 1 <= i <= len(slots):
-                    slot_val = _as_int(slots[i - 1], 0)
-                    if slot_val > 0:
-                        chosen = slot_val
-                if chosen <= 0:
-                    continue
-                guid = str(sp.get("guid") or sp.get("uid") or "").strip()
-
-                p1, p2, p3 = _monster_part_itemdatas(int(chosen), quest_drop_indices)
-
-                boss_spawns.append({
-                    "uid": guid or f"auto-{quest_index}-{quest_level}-{i}",
-                    "spawner_type": 2,
-                    "index": int(chosen),
-                    "drop_items": list(drop_preview),
-
-                    "parts1_item": p1,
-                    "parts2_item": p2,
-                    "parts3_item": p3,
-                })
-
-        if boss_spawns:
-            return boss_spawns
-
-        monsters_raw = quest_row.get("monsters_raw") if quest_row else None
-        indices = _parse_list_ints(monsters_raw) if monsters_raw else []
-        if not indices:
-            default_idx = _as_int(quest_row.get("default_monster"), 0) if quest_row else 0
-            if default_idx > 0:
-                indices = [default_idx]
-        for i, idx in enumerate(indices or [], start=1):
-            if idx <= 0:
+    entries = qh.spawner_index.find_spawners_for_quest(quest_index, ("Boss",))
+    raw_slots = qh._monster_slots_for_row(quest_row)
+    slots = [i for i in raw_slots if i and qh.monsters.get(i)]
+    if not entries or not slots:
+        return []
+    result = []
+    for sp in entries:
+        shadow = False
+        # Blood Memory numbers its spawners explicitly. Dungeon boss scenes
+        # contain both MonsterSpawner and BossSpawner with unrelated UIDs.
+        if quest_row["quest_type"] == "BloodMemory" and sp.get("name", "").startswith("Boss_"):
+            number = int(sp["name"].split("_")[1])
+            if not 1 <= number <= len(raw_slots) or not raw_slots[number - 1]:
                 continue
-
-            p1, p2, p3 = _monster_part_itemdatas(int(idx), quest_drop_indices)
-
-            boss_entries.append({
-                "uid": f"auto-{quest_index}-{quest_level}-{i}",
-                "spawner_type": 2,
-                "index": int(idx),
-                "drop_items": list(drop_preview),
-                "parts1_item": p1,
-                "parts2_item": p2,
-                "parts3_item": p3,
-            })
-        return boss_entries
-
-    for entry in base_spawns:
-        idx = _as_int(entry.get("index"), 0)
-        if idx <= 0:
-            continue
-        guid = str(entry.get("uid", "")).strip()
-
-        p1, p2, p3 = _monster_part_itemdatas(idx, quest_drop_indices)
-
-        boss_entries.append({
-            "uid": guid or f"auto-{quest_index}-{quest_level}-{len(boss_entries) + 1}",
-            "spawner_type": 2,
-            "index": idx,
-            "drop_items": list(entry.get("drop_items", [])),
-            "parts1_item": p1,
-            "parts2_item": p2,
-            "parts3_item": p3,
-        })
-    return boss_entries
-def _resolve_crack_quest(
-    catalog_index: int,
-    *,
-    quest_level_hint: int = 0,
-    request_level: Optional[int] = None,
-    catalog_row: Optional[Dict[str, Any]] = None,
-) -> Tuple[int, int, Optional[Dict[str, Any]]]:
-    """Resolve the quest index/level for a crack entry.
-
-    Prefer the catalog index itself (TimeSpace crack quests reuse the same
-    identifier in SystemData_Quest). Fall back to the legacy QuestIndex column
-    when the dedicated quest row is missing.
-    """
-
-    idx = _as_int(catalog_index, 0)
-    level_candidates: List[int] = []
-    for lv in (request_level, quest_level_hint, _as_int((catalog_row or {}).get("quest_level"), 0), 1):
-        lv_int = _as_int(lv, 0)
-        if lv_int > 0 and lv_int not in level_candidates:
-            level_candidates.append(lv_int)
-    if not level_candidates:
-        level_candidates.append(1)
-
-    index_candidates: List[int] = []
-    for cand in (idx, _as_int((catalog_row or {}).get("quest_index"), 0)):
-        cand_int = _as_int(cand, 0)
-        if cand_int > 0 and cand_int not in index_candidates:
-            index_candidates.append(cand_int)
-    if not index_candidates:
-        index_candidates.append(idx)
+            idx = raw_slots[number - 1]
+            if not qh.monsters.get(idx):
+                return []
+        elif quest_row["quest_type"] == "Dungeon":
+            idx = slots[-1]
+        elif quest_row["quest_type"] == "TimeSpaceCrack" and rifts.scene_id(quest_index) != quest_index:
+            # New quests bind the chosen actor directly. Reusing a rig at a
+            # different level must not change the original card's selection.
+            idx = slots[0]
+        elif quest_row["quest_type"] == "TimeSpaceCrack":
+            # The upper tiers reuse the low-tier species ID in Monsters.
+            # Resolve the original model at this rift's recommended level.
+            resource = qh.monsters.get(slots[0])["resource"]
+            shadow = sp.get("parent") == "LyriusShadow" and sp.get("name") == "Shadow"
+            if shadow:
+                resource = "EliteBoss/LyriusShadow_EliteBoss_001"
+            matches = [m["index"] for m in qh.monsters.by_index.values()
+                       if m["resource"] == resource and m["level"] == quest_row["recommend_level"]
+                       and not (181000 <= m["index"] < 183000)]
+            if len(matches) != 1:
+                return []
+            idx = matches[0]
+        else:
+            idx = slots[0]
+        # The recovered winter cards have equipment-only main pools.
+        # Their breakable parts receive shards without diluting those pools.
+        materials = [96200] if quest_index in (175050,175150,175250) else quest_row.get("drop_items") or []
+        p1, p2, p3 = _monster_part_itemdatas(
+            idx, [] if shadow else materials,
+            breakable=quest_row["quest_type"] in ("WorldBoss", "TimeSpaceCrack"))
+        result.append(dict(uid=sp["guid"], spawner_type=2, index=idx,
+                           drop_items=qh._drop_items_for_row(quest_row),
+                           parts1_item=p1, parts2_item=p2, parts3_item=p3))
+    return result
 
 
-    # First try the dedicated TimeSpace quest catalog – it keeps only crack quests
-    # so an exact index/level match guarantees the client receives the correct map.
-    level_map = timespace_quests.levels(idx)
-    if level_map:
-        for cand_level in level_candidates:
-            row = level_map.get(int(cand_level))
-            if row:
-                return int(idx), int(cand_level), row
-        first_level = min(level_map.keys())
-        return int(idx), int(first_level), level_map[first_level]
-
-    quest_module = _quests_module()
-    resolved_row: Optional[Dict[str, Any]] = None
-    resolved_index = index_candidates[0]
-    resolved_level = level_candidates[0]
-
-    candidate: Optional[Tuple[int, int, Dict[str, Any]]] = None
-    for cand_idx in index_candidates:
-        for cand_level in level_candidates:
-            try:
-                row = quest_module._quest_row(cand_idx, cand_level)  # type: ignore[attr-defined]
-            except Exception:
-                row = None
-            if not row:
-                continue
-            qtype = (row.get("quest_type") or "").strip().lower()
-            if "crack" not in qtype:
-                continue
-            if int(row.get("index", cand_idx)) == idx:
-                return int(idx), int(cand_level), row
-            if candidate is None:
-                candidate = (int(cand_idx), int(cand_level), row)
-
-    if candidate:
-        resolved_index, resolved_level, resolved_row = candidate
-        # If we eventually discovered a matching TimeSpace quest row while
-        # walking the legacy catalog, prefer it over the fallback quest index.
-        # Some deployments ship trimmed SystemData_Quest tables that only keep
-        # the crack entries, so re-check here to avoid leaking the Normal quest
-        # identifiers back to the client.
-        ts_map = timespace_quests.levels(idx)
-        if ts_map:
-            row = ts_map.get(int(resolved_level))
-            if not row:
-                first_level = min(ts_map.keys())
-                resolved_level = int(first_level)
-                row = ts_map[first_level]
-            return int(idx), int(resolved_level), row
-        return int(resolved_index), max(1, int(resolved_level)), resolved_row
-
-    ts_map = timespace_quests.levels(idx)
-    if ts_map:
-        first_level = min(ts_map.keys())
-        return int(idx), int(first_level), ts_map[first_level]
-
-    return int(idx), max(1, int(level_candidates[0])), None
-
-def _new_crack_sn(owner_sn: int, index: int) -> int:
-    stamp = int(time.time() * 1000)
-    base = max(1, int(owner_sn or 1))
-    return base * 1_000_000 + (int(index) % 1_000_000) * 1000 + (stamp % 1000)
+# Each paid rift lives on the summoner. Participants reference the same
+# record by serial, so a clear never removes another participant's attempt.
+# The HTTP dispatcher holds db.packet() across each request.
+def _ensure_crack_state(udid):
+    player = db.get_player(udid)
+    state = player.setdefault("cracks", {})
+    state.setdefault("open", [])
+    return state
 
 
-def _ensure_crack_state(udid: str) -> Dict[str, Any]:
-    with db.lock:
-        p = db.get_player(udid)
-        player_sn = _as_int(p.get("character_sn"), 0)
-        st = p.get("cracks")
-        changed = False
-        if not isinstance(st, dict):
-            st = {"open": [], "joined": []}
-            p["cracks"] = st
-            changed = True
-        open_list = st.get("open")
-        if not isinstance(open_list, list):
-            open_list = []
-            st["open"] = open_list
-            changed = True
-        if not isinstance(st.get("joined"), list):
-            st["joined"] = []
-            changed = True
-        now = int(time.time())
-        converted: List[Dict[str, Any]] = []
-        for entry in open_list:
-            if not isinstance(entry, dict):
-                changed = True
-                continue
-            idx = _as_int(entry.get("crack_index"), 0)
-            if idx <= 0:
-                idx = _as_int(entry.get("index"), 0)
-            if idx <= 0:
-                changed = True
-                continue
-            row = cracks.get(idx) or {}
-            quest_index, quest_level, _ = _resolve_crack_quest(
-                idx,
-                quest_level_hint=_as_int(entry.get("quest_level"), 0) or _as_int(row.get("quest_level"), 0),
-                catalog_row=row,
-            )
-            limit = _as_int(entry.get("limit_player"), _as_int(row.get("limit_player"), 0))
-            joined = max(0, _as_int(entry.get("joined_count"), 0))
-            end_ts = _as_int(entry.get("end_ts"), 0)
-            if end_ts <= 0:
-                open_ts = _as_int(entry.get("open_ts"), now)
-                open_time = max(0, _as_int(row.get("open_time"), 0))
-                end_ts = open_ts + open_time
-            owner_sn = _as_int(entry.get("owner_sn"), _as_int(entry.get("owner"), player_sn))
-            sn = entry.get("crack_sn")
-            if not sn:
-                uid_text = entry.get("uid")
-                try:
-                    sn = int(str(uid_text).replace("-", "")) if uid_text else None
-                except Exception:
-                    sn = None
-            if not sn:
-                sn = _new_crack_sn(owner_sn or 1, idx)
-            name = entry.get("master_character_name") or p.get("character_name", "") or ""
-            status = _as_int(entry.get("status_type"), 0)
-            if owner_sn and owner_sn == player_sn:
-                if status != CRACK_STATUS_IN_RIFT and joined >= 1:
-                    status = CRACK_STATUS_IN_RIFT
-                    entry["status_type"] = status
-                    changed = True
-            else:
-                if status == CRACK_STATUS_STANDBY and joined > 0:
-                    status = CRACK_STATUS_SHARE
-                    entry["status_type"] = status
-                    changed = True
-                elif status not in (CRACK_STATUS_STANDBY, CRACK_STATUS_SHARE, CRACK_STATUS_IN_RIFT):
-                    status = CRACK_STATUS_SHARE if joined > 0 else CRACK_STATUS_STANDBY
-                    entry["status_type"] = status
-                    changed = True
-            if _as_int(entry.get("quest_index"), 0) != quest_index:
-                entry["quest_index"] = quest_index
-                changed = True
-            if _as_int(entry.get("quest_level"), 0) != quest_level:
-                entry["quest_level"] = quest_level
-                changed = True
-            converted.append({
-                "crack_sn": int(sn),
-                "crack_index": idx,
-                "master_character_name": str(name),
-                "status_type": status,
-                "limit_player": max(0, limit),
-                "joined_count": joined,
-                "end_ts": max(now, int(end_ts)),
-                "owner_sn": int(owner_sn or 0),
-                "uid": str(entry.get("uid") or sn),
-            })
-        if converted != open_list:
-            st["open"] = converted
-            changed = True
-        if changed:
-            db._save()
-        return st
+def _can_enter(player, row):
+    # CrackSection uses Util.IsClearedQuest, which checks the highest
+    # completed difficulty for this stage (including restored old saves).
+    cleared = _quests_module()._collect_cleared_map(player.get("quests", {}))
+    return any(cleared.get(f"{row['quest_index']}:{level}") for level in range(row["quest_level"], 7))
 
 
-def _cracks_data(state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
+def _available(udid):
+    """One visible row per index, as required by CrackTabControl.SetList."""
     now = int(time.time())
-    out: List[Dict[str, Any]] = []
-    changed = False
-    keep: List[Dict[str, Any]] = []
-    for entry in state.get("open", []):
-        if not isinstance(entry, dict):
-            changed = True
+    p = db.get_player(udid)
+    sn = p["character_sn"]
+    visible = {}
+    for owner in ([p] if encounters.solo() else db.data["players"].values()):
+        if not owner.get("cracks"):
             continue
-        idx = _as_int(entry.get("crack_index"), 0)
-        if idx <= 0:
-            changed = True
-            continue
-        row = cracks.get(idx) or {}
-        limit = entry.get("limit_player")
-        if limit is None:
-            limit = _as_int(row.get("limit_player"), 0)
-            entry["limit_player"] = max(0, int(limit))
-            changed = True
-        limit_int = max(0, int(limit))
-        joined = max(0, _as_int(entry.get("joined_count"), 0))
-        remain = max(0, limit_int - joined) if limit_int else 0
-        open_time = max(0, _as_int(row.get("open_time"), 0))
-        end_ts = _as_int(entry.get("end_ts"), 0)
-        if end_ts <= 0:
-            end_ts = now + open_time
-            entry["end_ts"] = end_ts
-            changed = True
-        play_end_sec = max(0, end_ts - now)
-        sn = entry.get("crack_sn")
-        if not sn:
-            sn = _new_crack_sn(entry.get("owner_sn") or 1, idx)
-            entry["crack_sn"] = int(sn)
-            changed = True
-        name = entry.get("master_character_name")
-        if name is None:
-            name = ""
-            entry["master_character_name"] = name
-            changed = True
-        out.append({
-            "crack_sn": int(sn),
-            "crack_index": idx,
-            "play_end_sec": play_end_sec,
-            "master_character_name": str(name),
-            "add_member_count": remain,
-            "status_type": _as_int(entry.get("status_type"), 0),
-        })
-        keep.append(entry)
-    if len(keep) != len(state.get("open", [])):
-        state["open"] = keep
-        changed = True
-    return out, changed
-
-def _grant_crack_reward(udid: str, row: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    if not row:
-        return {"currency": db.get_currency(udid), "items": []}
-    rtype = (row.get("reward_type") or "").lower()
-    amt   = int(row.get("reward_amount") or 0)
-    idx   = int(row.get("reward_index") or 0)
-    items: List[Dict[str, Any]] = []
-
-    if rtype == "gem" and amt > 0:     cur = db.adjust_currency(udid, gem=amt);     return {"currency": cur, "items": items}
-    if rtype == "gold" and amt > 0:    cur = db.adjust_currency(udid, gold=amt);    return {"currency": cur, "items": items}
-    if rtype == "mileage" and amt > 0: cur = db.adjust_currency(udid, mileage=amt); return {"currency": cur, "items": items}
-    if rtype == "bone" and amt > 0:    cur = db.adjust_currency(udid, bone=amt);    return {"currency": cur, "items": items}
-    if rtype in ("package", "box") and idx > 0:
-        items.append(db.add_item(udid, idx, max(1, amt or 1), equipped=False))
-        return {"currency": db.get_currency(udid), "items": items}
-    return {"currency": db.get_currency(udid), "items": items}
-
-def handle_crack_share_del(udid: str, crack_ref: Optional[str]) -> Dict[str, Any]:
-    st = _ensure_crack_state(udid)
-    uid = str(crack_ref) if crack_ref is not None else None
-    idx = _as_int(crack_ref, 0)
-    with db.lock:
-        filtered: List[Dict[str, Any]] = []
-        for entry in st.get("open", []):
-            if uid and str(entry.get("uid")) == uid:
+        state = owner["cracks"]
+        live = state["open"] = [r for r in state.get("open", []) if r.get("end_ts", 0) > now]
+        for rift in live:
+            index = rift.get("crack_index")
+            if not cracks.get(index or 0) or not rift.get("crack_sn"):
                 continue
-            if idx > 0 and _as_int(entry.get("crack_index"), 0) == idx:
+            # Older local saves only kept joined_count and the owner.
+            participants = rift.setdefault("participants", [owner["character_sn"]])
+            if sn in rift.get("completed", []) or sn in rift.get("hidden", []):
                 continue
-            filtered.append(entry)
-        removed = len(filtered) != len(st.get("open", []))
-        st["open"] = filtered
-        cracks_data, changed = _cracks_data(st)
-        if removed or changed:
-            db._save()
-    out = _ok_base()
-    out["cracks_data"] = cracks_data
-    return out
+            if sn in participants:
+                visible[index] = rift
+            elif sn in rift.get("invited", []) and udid in owner.get("friends", []):
+                visible.setdefault(index, rift)
+    return visible
 
 
-def handle_crack_list(udid: str) -> Dict[str, Any]:
-    st = _ensure_crack_state(udid)
-    with db.lock:
-        cracks_data, changed = _cracks_data(st)
-        if changed:
-            db._save()
-    out = _ok_base()
-    out["cracks_data"] = cracks_data
-    return out
-
-
-def handle_crack_open(udid: str, index: int, *, is_gem: bool = False) -> Dict[str, Any]:
-    idx = _as_int(index, 0)
-    if idx <= 0:
-        idx = cracks.first_index()
-    row = cracks.get(idx) or {}
-    quest_index, quest_level, _ = _resolve_crack_quest(
-        idx,
-        quest_level_hint=_as_int(row.get("quest_level"), 0),
-        catalog_row=row,
-    )
-    off_idx = _as_int(row.get("offering_index"), 0)
-    off_cnt = max(0, _as_int(row.get("offering_amount"), 0))
-    price = _as_int(row.get("summon_gem"), 0)
-
-    used_gem = bool(is_gem)
-    consumed_slot = None
-    if off_idx > 0 and off_cnt > 0 and not used_gem:
-        consumed_slot = db.consume_item(udid, off_idx, off_cnt)
-        if not consumed_slot:
-            used_gem = True  # fallback to gem if the player has no offerings left
-
-    cur_before = db.get_currency(udid)
-    if used_gem and price > 0 and cur_before.get("gem", 0) < price:
-        st = _ensure_crack_state(udid)
-        cracks_data, _ = _cracks_data(st)
-        out = _ok_base()
-        out.update({
-            "error_code": 1,
-            "result": 1,
-            "status": 1,
-            "success": False,
-            "remain_gem": int(cur_before.get("gem", 0)),
-            "item_data": _empty_itemdata(),
-            "cracks_data": cracks_data,
-            "server_note": "crack-open-not-enough-gem",
-        })
-        return out
-
-    if used_gem and price > 0:
-        cur = db.adjust_currency(udid, gem=-price)
-    else:
-        cur = cur_before
-
+def _cards(udid):
+    sn = db.get_player(udid)["character_sn"]
     now = int(time.time())
-    with db.lock:
-        st = _ensure_crack_state(udid)
-        p = db.get_player(udid)
-        owner_sn = _as_int(p.get("character_sn"), 0) or 1
-        owner_name = (p.get("character_name") or "").strip()
-        limit = max(0, _as_int(row.get("limit_player"), 0))
-        open_time = max(0, _as_int(row.get("open_time"), 0))
-        crack_sn = _new_crack_sn(owner_sn, idx)
-        entry = {
-            "crack_sn": crack_sn,
-            "crack_index": idx,
-            "master_character_name": owner_name,
-            "status_type": CRACK_STATUS_IN_RIFT,
-            "limit_player": limit,
-            "joined_count": 1,
-            "end_ts": now + open_time,
-            "owner_sn": owner_sn,
-            "uid": str(crack_sn),
-            "quest_index": quest_index,
-            "quest_level": quest_level,
-            "open_ts": now,
-        }
-        st["open"] = [e for e in st["open"] if _as_int(e.get("crack_index"), 0) != idx]
-        st["open"].append(entry)
-        cracks_data, changed = _cracks_data(st)
-        if changed or True:
-            db._save()
-
-    out = _ok_base()
-    out.update({
-        "remain_gem": int(cur.get("gem", 0)),
-        "item_data": consumed_slot if consumed_slot else _empty_itemdata(),
-        "cracks_data": cracks_data,
-    })
-    return out
+    return [dict(crack_sn=r["crack_sn"], crack_index=idx, play_end_sec=max(0, r["end_ts"] - now),
+                 master_character_name=r["master_character_name"],
+                 add_member_count=max(0, cracks.get(idx)["limit_player"] - len(r["participants"])),
+                 status_type=CRACK_STATUS_IN_RIFT if sn in r["participants"] else CRACK_STATUS_SHARE)
+            for idx, r in _available(udid).items()]
 
 
-def handle_crack_join(udid: str, index: int = 0) -> Dict[str, Any]:
-    idx = _as_int(index, 0)
-    if idx <= 0:
-        idx = cracks.first_index()
-    row = cracks.get(idx) or {}
-    cost = _as_int(row.get("join_bone"), 0)
-    cur = db.adjust_currency(udid, bone=-cost) if cost > 0 else db.get_currency(udid)
-    with db.lock:
-        st = _ensure_crack_state(udid)
-        updated = False
-        for entry in st.get("open", []):
-            if _as_int(entry.get("crack_index"), 0) != idx:
-                continue
-            entry["joined_count"] = max(0, _as_int(entry.get("joined_count"), 0)) + 1
-            limit = max(0, _as_int(entry.get("limit_player"), 0))
-            if limit > 0 and entry["joined_count"] > limit:
-                entry["joined_count"] = limit
-            if _as_int(entry.get("status_type"), 0) == CRACK_STATUS_STANDBY:
-                entry["status_type"] = CRACK_STATUS_SHARE
-            updated = True
-            break
-        cracks_data, changed = _cracks_data(st)
-        if updated or changed:
-            db._save()
-    out = _ok_base()
-    out.update({
-        "remain_bone": int(cur.get("bone", 0)),
-        "cracks_data": cracks_data,
-    })
-    return out
+def handle_crack_list(udid):
+    return dict(_ok_base(), cracks_data=_cards(udid))
 
 
-def handle_create_crack(
-    udid: str,
-    index: int,
-    *,
-    extra: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    requested_idx = _as_int(index, 0)
-    idx = requested_idx if requested_idx > 0 else cracks.first_index()
+def handle_crack_share_del(udid, crack_ref):
+    rift = _available(udid).get(_as_int(crack_ref))
+    if not rift:
+        return {"error_code": 953}
+    sn = db.get_player(udid)["character_sn"]
+    if sn in rift["participants"]:
+        return {"error_code": 512}
+    rift.setdefault("hidden", []).append(sn)
+    return handle_crack_list(udid)
 
-    row = cracks.get(idx)
-    catalog_idx = idx
-    if not row:
-        for cand_idx, cand_row in list(cracks.by_index.items()):
-            if _as_int(cand_row.get("quest_index"), 0) == requested_idx:
-                row = cand_row
-                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
-                break
-            if _as_int(cand_idx, 0) == requested_idx and cand_row:
-                row = cand_row
-                catalog_idx = _as_int(cand_row.get("index"), cand_idx)
-                break
-    if not row:
-        row = {}
 
-    quest_index, quest_level, quest_row = _resolve_crack_quest(
-        catalog_idx,
-        quest_level_hint=_as_int(row.get("quest_level"), 0),
-        request_level=_as_int((extra or {}).get("crack_level"), 0),
-        catalog_row=row,
-    )
+def handle_crack_open(udid, index, *, is_gem=False):
+    row = cracks.get(index)
+    if not row or not timespace_quests.get(index, 1):
+        return {"error_code": 953}
+    player = db.get_player(udid)
+    if not player.get("character_sn") or not _can_enter(player, row):
+        return {"error_code": 403}
+    if index in _available(udid):
+        return {"error_code": 952}
+    item = _empty_itemdata()
+    if is_gem:
+        if player["currency"]["gem"] < row["summon_gem"]:
+            return {"error_code": 302}
+        db.adjust_currency(udid, gem=-row["summon_gem"])
+    elif row["offering_amount"] or index != 175600:
+        idx, amount = row["offering_index"], row["offering_amount"]
+        slot = next((s for s in player["inventory"] if s["item_index"] == idx and
+                     s["item_count"] >= amount and not s.get("is_lock")), None)
+        if not slot:
+            return {"error_code": 954}
+        result = db.consume_inventory_slot(udid, slot["inven_sn"], amount)
+        item = dict(inven_sn=slot["inven_sn"], item_index=idx,
+                    item_type=item_type_num_for_index(idx), item_count=result["remaining"])
 
-    boss_data = _build_boss_spawn_data(quest_row, quest_index, quest_level)
-    comrade_data: List[Dict[str, Any]] = []
+    # Serial allocation is inside the save transaction, including same-second opens.
+    serial = db.data.get("next_crack_sn", 1)
+    db.data["next_crack_sn"] = serial + 1
+    invited = [] if encounters.solo() else [db.data["players"][key]["character_sn"] for key in player.get("friends", [])
+               if key in db.data["players"] and db.data["players"][key].get("character_sn")]
+    _ensure_crack_state(udid)["open"].append(dict(
+        crack_sn=serial, crack_index=index, master_character_name=player["character_name"],
+        end_ts=int(time.time()) + row["open_time"], owner_sn=player["character_sn"],
+        participants=[player["character_sn"]], invited=invited, completed=[]))
+    return dict(_ok_base(), remain_gem=player["currency"]["gem"], item_data=item, cracks_data=_cards(udid))
 
+
+def handle_crack_join(udid, index=0):
+    row = cracks.get(index)
+    rift = _available(udid).get(index)
+    if not row or not rift:
+        return {"error_code": 953}
+    player = db.get_player(udid)
+    if player["character_sn"] in rift["participants"]:
+        return {"error_code": 951}
+    if not _can_enter(player, row):
+        return {"error_code": 403}
+    if len(rift["participants"]) >= row["limit_player"]:
+        return {"error_code": 955}
+    if player["currency"]["bone"] < row["join_bone"]:
+        return {"error_code": 317}
+    cur = db.adjust_currency(udid, bone=-row["join_bone"])
+    rift["participants"].append(player["character_sn"])
+    return dict(_ok_base(), remain_bone=cur["bone"], cracks_data=_cards(udid))
+
+
+def handle_create_crack(udid, index, *, extra=None):
+    from .otherquests_handler import get_character_buffs
+    request = extra or {}
+    rift = _available(udid).get(index)
+    player = db.get_player(udid)
+    if not rift or player["character_sn"] not in rift["participants"]:
+        return {"error_code": 957}
+    level = int(request.get("crack_level", 1))
+    quest = timespace_quests.get(index, level)
+    if not quest:
+        return {"error_code": 401}
+    # Retransmitting a start must preserve the randomly generated boss drops.
+    state = _ensure_crack_state(udid)
+    prior = state.get("active", {})
+    friends = request.get("friends")
+    if friends is None:
+        friends = []
+    points = _quests_module().spawner_index.find_spawners_for_quest(index, ("Companion",))
+    if prior.get("sn") == rift["crack_sn"] and prior.get("level") == level and prior.get("start"):
+        if not isinstance(friends, list) or any(type(sn) is not int for sn in friends):
+            return {"error_code": 704}
+        # CrackSection rebuilds the list on login, auto-selecting only ready
+        # helpers. Keep the original party, drops, timer and spent summons.
+        if friends != prior.get("friends", []):
+            if not encounters.solo() or not player.get("battle", {}).get("android_resume"):
+                return {"error_code": 9999}
+            if encounters.allies(udid, points, friends) is None:
+                return {"error_code": 704}
+        if encounters.solo():
+            return dict(prior["start"], character_buff=get_character_buffs(udid))
+        return prior["start"]
+    helpers = encounters.allies(udid, points, friends)
+    if helpers is None:
+        return {"error_code": 704}
+    bosses = _build_boss_spawn_data(quest, index, level)
+    if not bosses:
+        return {"error_code": 9995}
+    # Neither SuccessCrack nor FailCrack carries an index. Persist the exact
+    # active encounter and the server's generated loot for that attempt.
+    allowed = encounters.loot_budget(bosses)
+    result = dict(_ok_base(), crack_index=index, crack_level=level, boss_data=bosses,
+                  comrade_data=helpers,
+                  character_buff=get_character_buffs(udid))
+    encounters.begin(player, "rift", quest, until=rift["end_ts"])
+    encounters.record_summons(player, friends)
+    state["active"] = dict(index=index, level=level, sn=rift["crack_sn"], loot=allowed, start=result,
+                           friends=friends, quest_index=index, quest_level=level)
+    return result
+
+
+def _active_crack(udid, ref):
+    active = _ensure_crack_state(udid).get("active")
+    if active and (ref is None or _as_int(ref) in (active["sn"], active["index"])):
+        rift = _available(udid).get(active["index"])
+        if rift and rift["crack_sn"] == active["sn"]:
+            return active, rift
+    return None, None
+
+
+def handle_fail_crack(udid, crack_ref=None, extra=None):
+    active, _ = _active_crack(udid, crack_ref)
+    if not active:
+        return {"error_code": 9997}
+    encounters.end(db.get_player(udid))
+    return dict(_ok_base(), achieve_update_datas=[])
+
+
+def _summoner_mail(rift, player):
+    # PostSendType.CrackSummonerReward (13) names the friend who cleared
+    # the rift. The summoner does not earn a referral for their own clear.
+    from WorldUtilities.postfriend_handler import _seed_posts_if_empty, player_by_sn
+    if player["character_sn"] == rift["owner_sn"]:
+        return
+    owner = player_by_sn(rift["owner_sn"])
+    row = cracks.get(rift["crack_index"])
+    if not owner or row["reward_type"] != "Item" or not row["reward_amount"]:
+        return
+    _seed_posts_if_empty(owner)
+    posts = db.get_player(owner)["posts"]
     now = int(time.time())
-    with db.lock:
-        st = _ensure_crack_state(udid)
-        updated = False
-        for entry in st.get("open", []):
-            entry_idx = _as_int(entry.get("crack_index"), 0)
-            if entry_idx not in (idx, catalog_idx, requested_idx):
-                continue
-            entry["status_type"] = CRACK_STATUS_IN_RIFT
-            entry["joined_count"] = max(1, _as_int(entry.get("joined_count"), 0))
-            entry["quest_index"] = quest_index
-            entry["quest_level"] = quest_level
-            if _as_int(entry.get("end_ts"), 0) <= now:
-                open_time = _as_int(row.get("open_time"), 0)
-                if open_time > 0:
-                    entry["end_ts"] = now + open_time
-            updated = True
-            break
-        if updated:
-            _ = _cracks_data(st)
-            db._save()
+    posts.append(dict(post_sn=max((m["post_sn"] for m in posts), default=0) + 1,
+                      post_type=13, title=player["character_name"], quest_index=rift["crack_index"],
+                      created_at=now, expire_at=now + 7 * 86400, is_attach_received=False,
+                      items=[dict(item_index=row["reward_index"], item_count=row["reward_amount"])]))
 
-    out = _ok_base()
-    out.update({
-        # The client expects `crack_index` in the response to match the quest
-        # identifier it should load, not the catalog index that was supplied in
-        # the request. See CrackSection.OnCreateCrack where the value is fed
-        # directly into `QuestMgr.Find(index, level)`.
-        "crack_index": int(quest_index),
-        "crack_level": int(quest_level),
-        "boss_data": boss_data,
-        "comrade_data": comrade_data,
-        "character_buff": [],
-    })
-    # Preserve the actual crack catalog entry for callers that inspect the
-    # extended payload (e.g. admin tooling or telemetry dumps).
-    out["catalog_crack_index"] = int(catalog_idx or idx)
-    return out
 
-    out = _ok_base()
-    out.update({
-        # The client expects `crack_index` in the response to match the quest
-        # identifier it should load, not the catalog index that was supplied in
-        # the request. See CrackSection.OnCreateCrack where the value is fed
-        # directly into `QuestMgr.Find(index, level)`.
-        "crack_index": int(quest_index),
-        "crack_level": int(quest_level),
-        "boss_data": boss_data,
-        "comrade_data": comrade_data,
-        "character_buff": [],
-    })
-    # Preserve the actual crack catalog entry for callers that inspect the
-    # extended payload (e.g. admin tooling or telemetry dumps).
-    out["catalog_crack_index"] = int(catalog_idx or idx)
-    return out
+def handle_success_crack(udid, crack_ref=None, extra=None):
+    active, rift = _active_crack(udid, crack_ref)
+    if not active:
+        return {"error_code": 9997}
+    quest = timespace_quests.get(active["index"], active["level"])
+    if not quest:
+        return {"error_code": 401}
+    player = db.get_player(udid)
+    request = extra or {}
+    pickups = request.get("items_drop") or []
+    if not encounters.valid_pickups(active["loot"], pickups):
+        return {"error_code": 306}
+    reward_exp, reward_gold = encounters.level_rewards(player, quest)
+    bonuses = _clear_bonuses(request, reward_exp, reward_gold)
+    if bonuses is None:
+        return {"error_code": 9999}
+    drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in pickups]
+    bonus_items = discovery.rewards(bonuses.discovery_bp, active.get("loot"))
+    bonus_items += [_itemdata_entry(item) for item in rifts.clear(player, active["index"])]
+    slots = encounters.grant(udid, drops + bonus_items)
 
-def handle_fail_crack(
-    udid: str,
-    crack_ref: Optional[str] = None,
-    extra: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    st = _ensure_crack_state(udid)
-    uid = str(crack_ref) if crack_ref is not None else None
-    idx = _as_int(crack_ref, 0)
-    with db.lock:
-        filtered: List[Dict[str, Any]] = []
-        for entry in st.get("open", []):
-            if uid and str(entry.get("uid")) == uid:
-                continue
-            if idx > 0 and _as_int(entry.get("crack_index"), 0) == idx:
-                continue
-            filtered.append(entry)
-        if len(filtered) != len(st.get("open", [])):
-            st["open"] = filtered
-            db._save()
-    out = _ok_base()
-    out["achieve_update_datas"] = list((extra or {}).get("achieve_update_datas", []))
-    return out
+    encounters.end(db.get_player(udid))
+    rift.setdefault("completed", []).append(player["character_sn"])
+    _summoner_mail(rift, player)
+    _guild_fame(player, quest)
+
+    extra_exp = bonuses.exp + subquest_exp(quest, request, reward_exp)
+    extra_gold = bonuses.gold
+    balance = db.adjust_currency(udid, gold=reward_gold + extra_gold)
+    experience = _add_character_exp(udid, reward_exp + extra_exp)
+    rank = max(2, 5 - sum(bool(v) for v in request.get("quest") or []))
+    return dict(_ok_base(), crack_index=active["index"], crack_level=active["level"], clear_rank=rank,
+                get_exp=extra_exp, reward_exp=reward_exp, remain_exp=experience, get_gold=extra_gold,
+                reward_gold=reward_gold, remain_gold=balance["gold"], get_items_drop=drops,
+                get_quest_Items=bonus_items, total_remain_items=slots, achieve_update_datas=[], shop_index=0)
 
 
 def _add_character_exp(udid: str, exp_gain: int) -> int:
@@ -1135,132 +845,6 @@ def _add_character_exp(udid: str, exp_gain: int) -> int:
         p["character_exp"] = int(p.get("character_exp", 0)) + max(0, int(exp_gain))
         db._save()
         return int(p["character_exp"])
-
-def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
-    slot = db.add_item(udid, int(item_index), int(count), equipped=False)
-    return build_inventorydata(slot)
-
-
-  
-def _grant_item_to_inventory(udid: str, item_index: int, count: int) -> Dict[str, Any]:
-    slot = db.add_item(udid, int(item_index), int(count), equipped=False)
-    return build_inventorydata(slot)
-
-def handle_success_crack(
-    udid: str,
-    crack_ref: Optional[str] = None,
-    extra: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    uid = str(crack_ref) if crack_ref is not None else None
-    idx_hint = _as_int(crack_ref, 0)
-    row = None
-    used_entry: Optional[Dict[str, Any]] = None
-    target_idx = 0
-    with db.lock:
-        st = _ensure_crack_state(udid)
-        for entry in list(st.get("open", [])):
-            entry_idx = _as_int(entry.get("crack_index"), 0)
-            entry_uid = str(entry.get("uid")) if entry.get("uid") is not None else None
-            if uid and entry_uid == uid:
-                target_idx = entry_idx
-            elif idx_hint and entry_idx == idx_hint:
-                target_idx = entry_idx
-            if target_idx:
-                used_entry = dict(entry)
-                st["open"].remove(entry)
-                row = cracks.get(target_idx)
-                db._save()
-                break
-        else:
-            if st.get("open"):
-                entry = st["open"].pop(0)
-                target_idx = _as_int(entry.get("crack_index"), 0)
-                used_entry = dict(entry)
-                row = cracks.get(target_idx)
-                db._save()
-
-    reward = _grant_crack_reward(udid, row)
-    _ = reward["currency"]
-
-    total_remain_items: List[Dict[str, Any]] = []
-    for slot in reward.get("items", []):
-        try:
-            total_remain_items.append(build_inventorydata(slot))
-        except Exception:
-            continue
-
-    quest_index_hint = _as_int((used_entry or {}).get("quest_index"), 0)
-    quest_level_hint = _as_int((used_entry or {}).get("quest_level"), 0)
-    quest_index, quest_level, q_row = _resolve_crack_quest(
-        target_idx or quest_index_hint or _as_int((row or {}).get("index"), 0),
-        quest_level_hint=quest_level_hint or _as_int((row or {}).get("quest_level"), 0),
-        request_level=quest_level_hint,
-        catalog_row=row,
-    )
-
-    req = extra or {}
-    add_reward_gold = _as_int(req.get("add_reward_gold"), 0)
-    add_reward_exp = _as_int(req.get("add_reward_exp"), 0)
-    items_drop_in = req.get("items_drop") or []
-    ach_updates = req.get("achieve_update_datas") or []
-    quest_flags = req.get("quest") or []
-
-    if q_row:
-        reward_gold = _as_int(q_row.get("event_gold"), 0) or _as_int(q_row.get("gold"), 0)
-        reward_exp = _as_int(q_row.get("event_exp"), 0) or _as_int(q_row.get("exp"), 0)
-    else:
-        reward_gold = 0
-        reward_exp = 0
-
-    stars = 0
-    try:
-        stars = sum(1 for v in quest_flags if bool(v))
-    except Exception:
-        stars = 0
-    if stars <= 0:
-        stars = 3
-    if stars >= 3:
-        clear_rank = 2
-    elif stars == 2:
-        clear_rank = 3
-    elif stars == 1:
-        clear_rank = 4
-    else:
-        clear_rank = 5
-
-    get_items_drop: List[Dict[str, Any]] = []
-    for rec in items_drop_in:
-        idx = _as_int(rec.get("item_index"), 0)
-        cnt = _as_int(rec.get("item_count"), 0)
-        if idx <= 0 or cnt <= 0:
-            continue
-        get_items_drop.append(_itemdata_entry(idx, cnt))
-        total_remain_items.append(_grant_item_to_inventory(udid, idx, cnt))
-
-    remain_currency = db.adjust_currency(udid, gold=int(reward_gold + add_reward_gold))
-    remain_exp = _add_character_exp(udid, int(reward_exp + add_reward_exp))
-
-    get_quest_items: List[Dict[str, Any]] = []
-
-    out = _ok_base()
-    crack_index_out = quest_index or target_idx or _as_int((row or {}).get("index"), 0) or idx_hint
-    out.update({
-        "crack_index": int(crack_index_out),
-        "crack_level": int(quest_level),
-        "clear_rank": int(clear_rank),
-        "get_exp": int(add_reward_exp),
-        "reward_exp": int(reward_exp),
-        "remain_exp": int(remain_exp),
-        "get_gold": int(add_reward_gold),
-        "reward_gold": int(reward_gold),
-        "remain_gold": int(remain_currency.get("gold", 0)),
-        "get_items_drop": get_items_drop,
-        "get_quest_Items": get_quest_items,
-        "total_remain_items": total_remain_items,
-        "achieve_update_datas": ach_updates,
-        "shop_index": 0,
-    })
-    return out
 
 __all__ = [
     # WorldBoss

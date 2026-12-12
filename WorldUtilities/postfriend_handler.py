@@ -1,12 +1,13 @@
 # postfriend_handler.py - Friends + Mail (Posts) handlers for BMNet
 from typing import Dict, Any, List, Optional
 import time
+from datetime import datetime, timezone
+from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index, single_stack_reward
 from player_db import db
 
-from typing import Tuple
 import os, csv
 
-SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
+SCRIPT_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 DB_DIR = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
 ACHIEVEMENT_CSV = os.path.join(DB_DIR, "SystemData_Achievement.csv")
 # ---------------- Common helpers ----------------
@@ -24,18 +25,44 @@ def _as_int(v, default=0) -> int:
         return int(default)
 
 # ---------- Player snapshot used by friend cards ----------
+def _date(ts):
+    return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _friend_card(p: Dict[str, Any]) -> Dict[str, Any]:
-    c = p.get("currency", {})
+    sn = int(p.get("character_sn", 0))
     return {
-        "udid": p.get("udid", ""),
-        "character_sn": int(p.get("character_sn", 0)),
+        "request_sn": sn,
+        "character_sn": sn,
         "character_name": p.get("character_name", "Hero"),
-        "last_login": int(p.get("last_login", 0)),
+        "character_exp": int(p.get("character_exp", 0)),
+        "isLogin": _now() - p.get("last_login", 0) < 300,
+        "last_login_date": _date(p.get("last_login", 0)),
+        "summon_date": _date(0),
         "guild_name": p.get("guild_name", ""),
-        # harmless extras (client will ignore if unknown)
-        "gem": int(c.get("gem", 0)),
-        "gold": int(c.get("gold", 0)),
+        "guild_emblem": int(p.get("guild_emblem", 0)),
     }
+
+
+def player_by_sn(sn, name=""):
+    for key, player in db.data["players"].items():
+        serial = int(player.get("character_sn", 0))
+        if serial and (serial == int(sn) or (not sn and name and player["character_name"] == name)):
+            return key
+    return None
+
+
+def other_character(sn):
+    key = player_by_sn(sn)
+    if not key:
+        return {"error_code": 106}
+    player = db.get_player(key)
+    card = _friend_card(player)
+    card["wear_item"] = [build_inventorydata(i) for i in player["inventory"] if i["item_state"]]
+    card["is_login"] = card.pop("isLogin")
+    card["error_code"] = 0
+    return dict(_ok_base(), character_data=card)
+
 
 def _ensure_friend_struct(p: Dict[str, Any]) -> Dict[str, Any]:
     p.setdefault("friends", [])              # list[str udid]
@@ -88,7 +115,7 @@ def friend_recommend_list(udid: str, limit: int = 12) -> Dict[str, Any]:
         all_ids = [u for u in db.list_players() if u != udid]
         # exclude friends + people with pending requests in either direction
         excluded = set(me["friends"]) | set(me["friend_req_in"]) | set(me["friend_req_out"]) | {udid}
-        candidates = [u for u in all_ids if u not in excluded]
+        candidates = [u for u in all_ids if u not in excluded and db.get_character_sn_if_any(u)]
         # simple deterministic shuffle by udid
         candidates.sort()
         cards = []
@@ -97,6 +124,7 @@ def friend_recommend_list(udid: str, limit: int = 12) -> Dict[str, Any]:
 
     out = _ok_base()
     # Provide multiple keys (clients differ across builds)
+    out["recommend_data"] = cards
     out["recommend_list"] = cards
     out["friend_recommend_list"] = cards
     return out
@@ -110,6 +138,7 @@ def friend_request_list(udid: str) -> Dict[str, Any]:
         me = _ensure_friend_struct(_get_player(udid))
         cards = [_friend_card(_get_player(u)) for u in me["friend_req_in"]]
     out = _ok_base()
+    out["request_data"] = cards
     out["request_list"] = cards
     out["friend_request_list"] = cards
     return out
@@ -122,6 +151,8 @@ def friend_list(udid: str) -> Dict[str, Any]:
         me = _ensure_friend_struct(_get_player(udid))
         cards = [_friend_card(_get_player(u)) for u in me["friends"]]
     out = _ok_base()
+    out["friends_data"] = cards
+    out["friends_current_count"] = len(cards)
     out["friend_list"] = cards
     out["friends"] = cards
     return out
@@ -131,7 +162,7 @@ def friend_request(udid: str, target_udid: str) -> Dict[str, Any]:
     Req_FriendRequest (80607) -> Res_FriendRequest (80608)
     """
     if not target_udid or target_udid == udid:
-        out = _ok_base(); out["server_note"] = "invalid-target"; return out
+        return {"error_code": 704}
 
     with db.lock:
         me = _ensure_friend_struct(_get_player(udid))
@@ -142,41 +173,35 @@ def friend_request(udid: str, target_udid: str) -> Dict[str, Any]:
             other["friend_req_in"].append(udid)
         db._save()
 
-    out = _ok_base()
-    out.update({
-        "target_udid": target_udid,
-        "pending": True,
-        "request_list": [_friend_card(_get_player(u)) for u in _get_player(target_udid).get("friend_req_in", [])]
-    })
-    return out
+    return friend_request_list(udid)
 
-def friend_accept(udid: str, from_udid: str) -> Dict[str, Any]:
-    """
-    Req_FriendAccept (80609) -> Res_FriendAccept (80610)
-    """
+
+def friend_accept(udid: str, from_udid: str, accept=True) -> Dict[str, Any]:
     if not from_udid or from_udid == udid:
-        out = _ok_base(); out["server_note"] = "invalid-source"; return out
-
+        return {"error_code": 706}
     with db.lock:
         me = _ensure_friend_struct(_get_player(udid))
         other = _ensure_friend_struct(_get_player(from_udid))
 
         # Remove pending in/out
-        if from_udid in me["friend_req_in"]:
-            me["friend_req_in"].remove(from_udid)
+        if from_udid not in me["friend_req_in"]:
+            return {"error_code": 706}
+        me["friend_req_in"].remove(from_udid)
         if udid in other["friend_req_out"]:
             other["friend_req_out"].remove(udid)
 
         # Add to friends (both sides)
-        if from_udid not in me["friends"]:
+        if accept and from_udid not in me["friends"]:
             me["friends"].append(from_udid)
-        if udid not in other["friends"]:
+        if accept and udid not in other["friends"]:
             other["friends"].append(udid)
         db._save()
 
         cards = [_friend_card(_get_player(u)) for u in me["friends"]]
 
     out = _ok_base()
+    out["friends_data"] = cards
+    out["friends_current_count"] = len(cards)
     out["friend_list"] = cards
     out["friends"] = cards
     return out
@@ -205,6 +230,8 @@ def friend_del(udid: str, target_udid: str) -> Dict[str, Any]:
         cards = [_friend_card(_get_player(u)) for u in me["friends"]]
 
     out = _ok_base()
+    out["friends_data"] = cards
+    out["friends_current_count"] = len(cards)
     out["friend_list"] = cards
     out["friends"] = cards
     return out
@@ -212,7 +239,7 @@ def friend_del(udid: str, target_udid: str) -> Dict[str, Any]:
 def friend_search(udid: str, keyword: str) -> Dict[str, Any]:
     """
     Req_FriendSearch (80613) -> Res_FriendSearch (80614)
-    Search by udid or substring of character_name (case-insensitive).
+    Search playable characters by name (case-insensitive).
     """
     kw = (keyword or "").strip().lower()
     with db.lock:
@@ -222,32 +249,17 @@ def friend_search(udid: str, keyword: str) -> Dict[str, Any]:
                 continue
             p = _get_player(u)
             name = p.get("character_name", "") or ""
-            if kw and (kw in name.lower() or kw == u.lower()):
+            if kw and p.get("character_sn") and kw in name.lower():
                 hits.append(_friend_card(p))
         # cap to a sane number
         hits = hits[:30]
     out = _ok_base()
+    if not hits:
+        return {"error_code": 704}
+    out["search_data"] = hits[0]
     out["search_list"] = hits
     out["friend_search_list"] = hits
     return out
-
-def friend_summon_reset(udid: str) -> Dict[str, Any]:
-    """
-    Req_FriendSummonReset (80615) -> Res_FriendSummonReset (80616)
-    Reset daily 'used friend' status (dummy behavior).
-    """
-    with db.lock:
-        me = _ensure_friend_struct(_get_player(udid))
-        me["friend_summon_used"] = []
-        me["friend_summon_last_reset"] = _now()
-        db._save()
-    out = _ok_base()
-    out.update({"remain_sec": 0, "reset_ok": True})
-    return out
-
-# =====================================================================================
-#                                      POSTS (MAIL)
-# =====================================================================================
 
 def _ensure_posts_struct(p: Dict[str, Any]) -> List[Dict[str, Any]]:
     posts = p.get("posts")
@@ -292,6 +304,26 @@ def _seed_posts_if_empty(udid: str) -> None:
         })
         db._save()
 
+def _post_cards(posts):
+    cards = []
+    for post in posts:
+        expiry = post.get("expire_at", 0)
+        if post.get("is_attach_received") or (expiry and expiry <= _now()):
+            continue
+        item = (post.get("items") or [{}])[0]
+        idx = item.get("item_index", 0)
+        left = max(0, expiry - _now()) if expiry else 0
+        cards.append({
+            "post_sn": post["post_sn"], "post_type": post.get("post_type", 204),
+            "target_character_name": post.get("title", ""), "quest_index": int(post.get("quest_index", 0)),
+            "attach_type": 4 if idx else (2 if post.get("gem") else 3 if post.get("bone") else 1),
+            "attach_item_index": idx, "attach_item_type": item_type_num_for_index(idx) if idx else 0,
+            "attach_item_count": item.get("item_count") or post.get("gem") or post.get("bone") or post.get("gold", 0),
+            "remain_sec": left, "day_count": post.get("day_count", left // 86400),
+        })
+    return cards
+
+
 def get_post_list(udid: str) -> Dict[str, Any]:
     """
     Req_PostList (80701) -> Res_PostList (80702)
@@ -301,35 +333,31 @@ def get_post_list(udid: str) -> Dict[str, Any]:
         p = _get_player(udid)
         posts = list(_ensure_posts_struct(p))
     out = _ok_base()
-    out["post_list"] = posts
+    out["post_list"] = _post_cards(posts)
     return out
 
-def _grant_post_rewards(udid: str, post: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """
-    Apply attachments from one post. Returns list of InventoryData for granted items.
-    """
-    added: List[Dict[str, Any]] = []
+def _grant_post_rewards(udid: str, post: Dict[str, Any]) -> None:
+    """Apply currency and item attachments within the caller's transaction."""
     # currencies
     g = int(post.get("gem", 0));  d = int(post.get("gold", 0))
-    if g or d:
-        db.adjust_currency(udid, gem=g, gold=d)
+    bone = int(post.get("bone", 0))
+    if g or d or bone:
+        db.adjust_currency(udid, gem=g, gold=d, bone=bone)
     # items
     for it in post.get("items", []) or []:
         idx = _as_int(it.get("item_index", 0))
         cnt = _as_int(it.get("item_count", 0))
         if idx > 0 and cnt > 0:
-            added.append(db.add_item(udid, idx, cnt, equipped=False))
-    return added
+            db.add_item(udid, idx, cnt, equipped=False)
 
 def post_attach_receive(udid: str, post_sn_list: Optional[List[int]]) -> Dict[str, Any]:
     """
     Req_PostAttachReceive (80703) -> Res_PostAttachReceive (80704)
     If post_sn_list is empty/None, claim ALL available attachments.
     """
-    claimed_items: List[Dict[str, Any]] = []
-
     with db.lock:
         p = _get_player(udid)
+        before = {slot["inven_sn"]: slot["item_count"] for slot in p["inventory"]}
         posts = _ensure_posts_struct(p)
 
         # Build a map for quick lookups
@@ -346,18 +374,21 @@ def post_attach_receive(udid: str, post_sn_list: Optional[List[int]]) -> Dict[st
             now = _now()
             for m in posts:
                 exp = int(m.get("expire_at", 0) or 0)
-                if not bool(m.get("is_attach_received", False)) and (exp == 0 or now <= exp):
+                if not bool(m.get("is_attach_received", False)) and (exp == 0 or now < exp):
                     targets.append(m)
 
         for m in targets:
             if bool(m.get("is_attach_received", False)):
                 continue
             exp = int(m.get("expire_at", 0) or 0)
-            if exp and _now() > exp:
+            if exp and _now() >= exp:
                 continue
-            claimed_items.extend(_grant_post_rewards(udid, m))
+            _grant_post_rewards(udid, m)
             m["is_attach_received"] = True
 
+        # InventoryMgr.AddItems uses the amount added to each stack.
+        claimed_items = [dict(slot, get_item_count=added) for slot in p["inventory"]
+                         if (added := slot["item_count"] - before.get(slot["inven_sn"], 0)) > 0]
         db._save()
 
     cur = db.get_currency(udid)
@@ -365,8 +396,9 @@ def post_attach_receive(udid: str, post_sn_list: Optional[List[int]]) -> Dict[st
     out.update({
         "remain_gem": int(cur.get("gem", 0)),
         "remain_gold": int(cur.get("gold", 0)),
-        "item_list": claimed_items,   # list of InventoryData dicts
-        "post_list": db.get_player(udid)["posts"]  # refreshed snapshot
+        "remain_bone": cur["bone"], "remain_mileage": cur["mileage"],
+        "item_list": [build_inventorydata(item) for item in claimed_items],
+        "post_list": _post_cards(db.get_player(udid)["posts"])
     })
     return out
 
@@ -405,6 +437,11 @@ class _AchievementCatalog:
                         "index": idx,
                         "grade": grade,
                         "subject_count": _parse_int(row.get("SubjectCount"), 1),
+                        "subject": row["Subject"],
+                        "subject_index": _parse_int(row.get("SubjectIndex")),
+                        "subject_grade": _parse_int(row.get("SubjectGrade")),
+                        "daily": row["Type"] == "Daily",
+                        "permanent": row["Type"] == "Permanent",
                         "reward_type": _reward_type_norm(row.get("RewardType")),
                         "reward_index": _parse_int(row.get("RewardIndex"), 0),
                         "reward_amount": _parse_int(row.get("RewardAmount"), 0),
@@ -433,6 +470,12 @@ class _AchievementCatalog:
         arr = self.by_index.get(int(index), [])
         return int(arr[0]["grade"]) if arr else 1
 
+    def count_limit(self, index: int) -> int:
+        # AchievementSet.AddValue and SetValue cap at the last grade even
+        # while a lower grade is waiting to be claimed.
+        self._ensure()
+        return self.by_index[index][-1]["subject_count"]
+
     def row_for(self, index: int, grade: int) -> Optional[Dict[str, Any]]:
         self._ensure()
         arr = self.by_index.get(int(index), [])
@@ -453,6 +496,17 @@ class _AchievementCatalog:
 
 ach_catalog = _AchievementCatalog()
 
+
+def _hidden_achievements():
+    # AchievementMgr.Init constructs its sets from the IDs sent by the
+    # server. Only FriendlyMatch and FriendShipMatchWin require live PvP.
+    from QuestsHandlers.encounters import solo
+    # AchievementMgr creates its own SubQuest sets for each attempt. An
+    # older best count must never complete an objective in a new battle.
+    from QuestsHandlers.objectives import subquest_ids
+    return (120012, 123610, *subquest_ids()) if solo() else ()
+
+
 def _ensure_ach_struct(p: Dict[str, Any]) -> Dict[str, Any]:
     """
     Player store:
@@ -464,6 +518,19 @@ def _ensure_ach_struct(p: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(a, dict):
         a = {}
         p["achievements"] = a
+    today = _now() // 86400
+    previous = p.get("achievement_day")
+    if previous is not None and previous < today:
+        hidden = _hidden_achievements()
+        for key in list(a):
+            index = _parse_int(key)
+            if index in hidden:
+                continue  # Leave imported arena progress untouched in solo.
+            row = ach_catalog.row_for(index, 1)
+            if row and row["daily"]:
+                del a[key]
+    if previous is None or previous < today:
+        p["achievement_day"] = today
     return a
 
 def _myach_entry(index: int, grade: int, count: int) -> Dict[str, Any]:
@@ -473,7 +540,7 @@ def _myach_entry(index: int, grade: int, count: int) -> Dict[str, Any]:
     """
     row = ach_catalog.row_for(index, grade)
     need = int(row["subject_count"]) if row else 1
-    cur  = max(0, min(int(count), need))
+    cur = max(0, min(int(count), ach_catalog.count_limit(index))) if row else 0
     if not row:
         state = 1; completed = False         # Incomplete
     else:
@@ -490,33 +557,6 @@ def _myach_entry(index: int, grade: int, count: int) -> Dict[str, Any]:
         "completed": bool(completed),
     }
 
-def _build_inventorydata(slot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    # minimal InventoryData shape; match items_handler style so client is happy
-    if not slot:
-        return {
-            "inven_sn": 0, "is_lock": False, "item_index": 0, "item_count": 0, "item_state": 0,
-            "awake_count": 0, "trust_count": 0, "item_exp": 0, "item_level": 0,
-            "transcendence_exp": 0, "transcendence_level": 0,
-            "items_socket": [], "items_skill": [],
-        }
-    return {
-        "inven_sn": int(slot.get("inven_sn", 0)),
-        "is_lock": bool(slot.get("is_lock", False)),
-        "item_index": int(slot.get("item_index", 0)),
-        "item_count": int(slot.get("item_count", 0)),
-        "item_state": int(slot.get("item_state", 0)),
-        "awake_count": int(slot.get("awake_count", 0)),
-        "trust_count": int(slot.get("trust_count", 0)),
-        "item_exp": int(slot.get("item_exp", 0)),
-        "item_level": int(slot.get("item_level", 0)),
-        "transcendence_exp": int(slot.get("transcendence_exp", 0)),
-        "transcendence_level": int(slot.get("transcendence_level", 0)),
-        "items_socket": list(slot.get("items_socket", [])),
-        "items_skill": list(slot.get("items_skill", [])),
-    }
-
-# -------- Achievements handlers --------
-
 def handle_get_achieve_list(udid: str) -> Dict[str, Any]:
     """
     Req_GetAchieveList (80901) -> Res_GetAchieveList (80902)
@@ -526,42 +566,63 @@ def handle_get_achieve_list(udid: str) -> Dict[str, Any]:
     with db.lock:
         p = _get_player(udid)
         store = _ensure_ach_struct(p)
-        # lazy initialize all indices to first grade
+        hidden = _hidden_achievements()
+        snap = []
         for idx in ach_catalog.list_indices():
+            if idx in hidden:
+                continue
             k = str(idx)
             if k not in store:
                 store[k] = {"grade": ach_catalog.first_grade(idx), "count": 0}
-        # snapshot
-        snap = [ _myach_entry(int(k), int(v.get("grade", 1)), int(v.get("count", 0))) for k, v in store.items() ]
+            v = store[k]
+            item = _myach_entry(idx, v["grade"], v["count"])
+            if v.get("finished"):
+                # Achievement.GetState compares the current grade to the
+                # last real one. A completed set uses the next grade.
+                item.update(state=2, completed=True, grade=v["grade"] + 1)
+            snap.append(item)
         db._save()
     out = _ok_base()
     out["achievement_list"] = sorted(snap, key=lambda a: (a["index"], a["grade"]))
     return out
 
-def handle_update_achieve(udid: str, updates: List[Dict[str, Any]]) -> Dict[str, Any]:
+def handle_update_achieve(udid: str, updates: List[Dict[str, Any]], *, server_updates=()) -> Dict[str, Any]:
     """
     Req_UpdateAchieve (80903) -> Res_UpdateAchieve (80904)
     Client sends a list of AchievementUpdateData: { index, grade, count }.
-    We cap to SubjectCount and mark state accordingly.
+    Merge absolute client counts after verified local events.
     """
+    from QuestsHandlers.encounters import solo
     out_entries: List[Dict[str, Any]] = []
     with db.lock:
         p = _get_player(udid)
         store = _ensure_ach_struct(p)
-        for upd in (updates or []):
+        hidden = _hidden_achievements()
+        for position, upd in enumerate(list(server_updates) + list(updates or [])):
             idx   = _parse_int((upd or {}).get("index"), 0)
             grade = _parse_int((upd or {}).get("grade"), 1)
             cnt   = _parse_int((upd or {}).get("count"), 0)
-            if idx <= 0:
+            if idx <= 0 or idx in hidden:
                 continue
             k = str(idx)
             cur = store.get(k) or {"grade": ach_catalog.first_grade(idx), "count": 0}
-            # keep server-side grade unless client jumps backward; if client sends future grade, accept it
-            server_grade = int(cur.get("grade", 1))
-            use_grade = grade if grade >= server_grade else server_grade
-            row  = ach_catalog.row_for(idx, use_grade)
-            need = int(row["subject_count"]) if row else 1
-            new_cnt = max(0, min(cnt, need))
+            use_grade = int(cur.get("grade", 1))
+            row = ach_catalog.row_for(idx, use_grade)
+            if not row or grade != use_grade or cur.get("finished"):
+                continue
+            if solo() and row["subject"] == "ClearRank" and position >= len(server_updates):
+                # AchievementMgr transmits the old count. Only a successful
+                # eligible result can establish the rank of this attempt.
+                continue
+            if solo() and row["subject"] == "DailyComplete":
+                # Achievement_DailyComplete counts other visible dailies,
+                # including claimed tasks but excluding the tracker itself.
+                cnt = sum(1 for key, value in store.items()
+                          if int(key) not in hidden
+                          and (task := ach_catalog.row_for(int(key), value["grade"]))
+                          and task["daily"] and task["subject"] != "DailyComplete"
+                          and (value.get("finished") or value["count"] >= task["subject_count"]))
+            new_cnt = min(max(int(cur.get("count", 0)), cnt), ach_catalog.count_limit(idx))
             cur["grade"] = use_grade
             cur["count"] = new_cnt
             store[k] = cur
@@ -571,41 +632,16 @@ def handle_update_achieve(udid: str, updates: List[Dict[str, Any]]) -> Dict[str,
     out["achieves"] = out_entries
     return out
 
-def _apply_achievement_reward(udid: str, row: Optional[Dict[str, Any]]) -> Tuple[Dict[str,int], Optional[Dict[str,Any]]]:
-    """
-    Apply reward described by 'row' to the player.
-    Returns (new_currency, awarded_item_or_None_as_InventoryData).
-    """
-    if not row:
-        return db.get_currency(udid), None
-    rtype = row.get("reward_type") or "none"
-    amt   = int(row.get("reward_amount") or 0)
-    ridx  = int(row.get("reward_index") or 0)
-    if rtype == "gold" and amt > 0:
-        return db.adjust_currency(udid, gold=amt), None
-    if rtype == "gem" and amt > 0:
-        return db.adjust_currency(udid, gem=amt), None
-    if rtype == "bone" and amt > 0:
-        return db.adjust_currency(udid, bone=amt), None
-    if rtype == "mileage" and amt > 0:
-        return db.adjust_currency(udid, mileage=amt), None
-    # Treat 'item'/'box'/'package' uniformly as item stacks
-    if ridx > 0 and amt != 0:
-        item = db.add_item(udid, ridx, max(1, abs(amt)), equipped=False)
-        return db.get_currency(udid), _build_inventorydata(item)
-    return db.get_currency(udid), None
-
 def handle_get_achieve_reward(udid: str, index: int, grade: int, count: int) -> Dict[str, Any]:
     """
     Req_GetAchieveReward (80905) -> Res_GetAchieveReward (80906)
-    Awards currency/item; advances to next grade if available; resets count.
+    Award the current grade and preserve cumulative progress for the next.
     Response:
       { achieve_data:{index,grade,count}, item:InventoryData, remain_gold, remain_gem, remain_bone }
     """
     index = _parse_int(index, 0); grade = _parse_int(grade, 1); count = _parse_int(count, 0)
-    item_ivd = None
-    cur_after = db.get_currency(udid)
-
+    if index in _hidden_achievements():
+        return {"error_code": 801}
     with db.lock:
         p = _get_player(udid)
         store = _ensure_ach_struct(p)
@@ -615,22 +651,35 @@ def handle_get_achieve_reward(udid: str, index: int, grade: int, count: int) -> 
         # verify current grade/count and threshold
         row  = ach_catalog.row_for(index, st["grade"])
         need = int(row["subject_count"]) if row else 1
-        if int(st["count"]) < need:
-            # allow graceful success anyway, but we won't advance the chain; still grant reward for UX leniency.
-            pass
+        if not row or grade != st["grade"] or int(st["count"]) < need or st.get("finished"):
+            return {"error_code": 801}
 
-        # award
-        cur_after, item_ivd = _apply_achievement_reward(udid, row)
+        kind, amount = row["reward_type"], row["reward_amount"]
+        slot = None
+        if amount <= 0:
+            return {"error_code": 801}
+        if kind in ("gold", "gem", "bone", "mileage"):
+            db.adjust_currency(udid, **{kind: amount})
+        elif kind in ("item", "box", "package") and row["reward_index"] > 0:
+            error, slot = single_stack_reward(p, row["reward_index"], amount)
+            if error:
+                return {"error_code": error}
+        else:
+            return {"error_code": 801}
 
         # advance to next grade if exists
         nxt = ach_catalog.next_grade(index, st["grade"])
         if nxt is not None:
             st["grade"] = int(nxt)
-            st["count"] = 0
+            st["count"] = min(st["count"], ach_catalog.count_limit(index))
         else:
             # at end; keep last grade but also clamp count to need
             st["count"] = need
+            st["finished"] = True
         store[k] = st
+        if row["permanent"]:
+            from .daily import challenge_claimed
+            challenge_claimed(p)
         db._save()
 
     # fresh currency snapshot for remain_* fields
@@ -638,74 +687,73 @@ def handle_get_achieve_reward(udid: str, index: int, grade: int, count: int) -> 
 
     out = _ok_base()
     out.update({
-        "achieve_data": {"index": int(index), "grade": int(store[str(index)]["grade"]), "count": int(store[str(index)]["count"])},
-        "item": item_ivd or _build_inventorydata(None),
+        "achieve_data": {"index": int(index), "grade": st["grade"] + int(bool(st.get("finished"))), "count": int(st["count"])},
+        "item": build_inventorydata(slot),
         "remain_gold": int(cur.get("gold", 0)),
         "remain_gem":  int(cur.get("gem", 0)),
         "remain_bone": int(cur.get("bone", 0)),
     })
     return out
 
-# -------- Eco / Temple buff handlers --------
 
-ECO_BUFF_DURATION_SEC     = 60 * 60   # 30 minutes
-TEMPLE_BUFF_DURATION_SEC  = 60 * 60   # 10 minutes
-
-def _ensure_buff_struct(p: Dict[str, Any]) -> Dict[str, Any]:
-    b = p.get("buffs")
-    if not isinstance(b, dict):
-        b = {}
-        p["buffs"] = b
-    return b
-
-def handle_ecobuff_buy(udid: str) -> Dict[str, Any]:
-    """
-    Req_EcoBuffBuy (82217) -> Res_EcoBuffBuy (82218)
-    Sets a character buff timer; no gem charge by default (tweak if needed).
-      { remain_gem:int, character_buff:{type,remain_sec}, eco_expedition:int }
-    """
-    now = _now()
-    with db.lock:
-        p = _get_player(udid)
-        buffs = _ensure_buff_struct(p)
-        until = now + ECO_BUFF_DURATION_SEC
-        buffs["eco_buff_until"] = until
-        db._save()
-    cur = db.get_currency(udid)
-    out = _ok_base()
-    out.update({
-        "remain_gem": int(cur.get("gem", 0)),
-        "character_buff": {"type": 0, "remain_sec": ECO_BUFF_DURATION_SEC},
-        "eco_expedition": 1,  # simple on/off flag
-    })
-    return out
-
-def handle_templebuff_ad(udid: str) -> Dict[str, Any]:
-    """
-    Req_TempleBuffAD (82219) -> Res_TempleBuffAD (82220)
-    Grants a short-duration buff; fills an ExpeditionInfo-like structure for UI.
-      { character_buff:{type,remain_sec}, task:{...ExpeditionInfo...} }
-    """
-    now = _now()
-    with db.lock:
-        p = _get_player(udid)
-        buffs = _ensure_buff_struct(p)
-        until = now + TEMPLE_BUFF_DURATION_SEC
-        buffs["temple_buff_until"] = until
-        db._save()
-    # simple expedition info payload (harmless defaults)
-    task = {
-        "expedition_index": 5,          # Gate of Eco (from client viewer usage)
-        "expedition_level": 1,
-        "total_sec": TEMPLE_BUFF_DURATION_SEC,
-        "remain_sec": TEMPLE_BUFF_DURATION_SEC,
-        "shield_remain_sec": 0,
-        "expedition_status": 0,
-        "plunder_name": "",
-    }
-    out = _ok_base()
-    out.update({
-        "character_buff": {"type": 0, "remain_sec": TEMPLE_BUFF_DURATION_SEC},
-        "task": task,
-    })
-    return out
+def apply_progress(udid, pid, request, response, previous_run):
+    """Merge verified local events with the client's absolute progress once."""
+    from QuestsHandlers.encounters import solo
+    subjects = {80211: "Upgrade", 80403: "QuestSuccess", 80559: "SalvationSuccess",
+                82009: "CrackBattleStart", 82205: "EndExpedition", 82605: "PlunderStart",
+                82609: "PlunderSuccess", 85103: "FriendlyMatch"}
+    if solo():
+        subjects.update({82710: "QuestSuccess", 82814: "QuestSuccess"})
+    updates = request.get("achieve_update_datas") if "achieve_update_datas" in response else []
+    if pid not in subjects and not updates:
+        return
+    player = db.get_player(udid)
+    store = _ensure_ach_struct(player)
+    events = {subjects.get(pid)}
+    if solo() and pid in (80403, 82710, 82814):
+        if response.get("quest_index") == 20000:  # Prologue only grants ClearQuest.
+            events.clear()
+        elif response.get("clear_rank") == 1:
+            events.add("ClearRank")
+    if pid == 82205 and response["task"]["expedition_index"] not in (185010, 185020, 185030):
+        # WebController.82206 counts only Quarry, Catacomb and Smelter.
+        events.clear()
+    if pid in (82009, 82605) and previous_run is player.get("battle"):
+        events.clear()
+    if pid == 85103:
+        if int(request["match_type"]) != 1:
+            events.clear()
+        elif request["is_win"]:
+            events.add("FriendShipMatchWin")
+    changes = {}
+    hidden = _hidden_achievements()
+    for idx in ach_catalog.list_indices():
+        if idx in hidden:
+            continue
+        state = store.get(str(idx), {"grade": 1, "count": 0})
+        if state.get("finished"):
+            continue
+        grade = int(state["grade"])
+        row = ach_catalog.row_for(idx, grade)
+        subject = row["subject"]
+        amount = state["count"]
+        if subject == "Upgrade" and pid == 80211:
+            # WebController.80212 counts stones spent, including batch upgrades.
+            amount += sum(int(s["item_count"]) for s in request["ugr_stone"])
+        elif subject in events:
+            amount += 1
+        elif subject == "ClearQuest" and pid == 80403:
+            if (row["subject_index"], row["subject_grade"]) == (response["quest_index"], response["quest_level"]):
+                amount = 1
+        elif subject == "LevelUp":
+            from bisect import bisect_right
+            from player_db import _level_starts
+            amount = bisect_right(_level_starts(), player["character_exp"])
+        if amount > state["count"]:
+            changes[idx] = dict(index=idx, grade=grade, count=amount)
+    # An absolute count received from Android can already include this action.
+    # Process the local count first. The merge takes max for the same index.
+    if changes or updates:
+        merged = handle_update_achieve(udid, updates, server_updates=changes.values())
+        if "achieve_update_datas" in response:
+            response["achieve_update_datas"] = list({entry["index"]: entry for entry in merged["achieves"]}.values())

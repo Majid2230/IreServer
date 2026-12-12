@@ -1,11 +1,17 @@
 # player_db.py
 # Minimal persistent player DB (JSON on disk) for IRE server.
 
-import os, json, time, threading, csv, zipfile, io
+from __future__ import annotations
+
+import os, json, time, threading, csv, zipfile, io, tempfile
+from contextlib import contextmanager
+from copy import deepcopy
+from bisect import bisect_right
+from functools import lru_cache
 from typing import Dict, Any, Iterable, Optional
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_PATH    = os.path.abspath(os.environ.get("IRE_DB_PATH", os.path.join(SCRIPT_DIR, "ire_players.json")))
+DB_PATH    = os.path.abspath(os.environ.get("IRE_DB_PATH", os.path.join(SCRIPT_DIR, ".runtime", "players.json")))
 
 
 def _item_table_candidates():
@@ -24,13 +30,12 @@ _ITEM_STACK_SOURCE: str = ""
 
 def _inventory_slot_table_candidates():
     base = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
+    # The loose inventorydata text file is a player XP table. The ZIP's
+    # inventory slot table matches all 100 tiers in Android build 251.
     return (
-        os.path.join(SCRIPT_DIR, "inventorydata", "SystemData_InventorySlot.txt"),
-        os.path.join(base, "SystemData_InventorySlot.txt"),
-        os.path.join(SCRIPT_DIR, "SystemData_InventorySlot.txt"),
-        os.path.join(base, "SystemData_InventorySlot.csv"),
         os.path.join(SCRIPT_DIR, "SystemData_Inventory.zip"),
         os.path.join(base, "SystemData_Inventory.zip"),
+        os.path.join(base, "SystemData_InventorySlot.csv"),
     )
 
 
@@ -112,58 +117,20 @@ def _item_is_unique_equipment(item_index: int) -> bool:
 
 
 def _parse_inventory_slot_csv(text: str) -> list[Dict[str, int]]:
-    if not text:
+    fields = ("Num", "SlotCount", "GoldPrice", "GemPrice")
+    rows = csv.DictReader(io.StringIO(text))
+    if not rows.fieldnames or not set(fields).issubset(rows.fieldnames):
         return []
-    stream = io.StringIO(text)
+    out = []
     try:
-        reader = csv.DictReader(stream)
-    except Exception:
+        for row in rows:
+            tier, capacity, gold, gem = (int(row[k]) for k in fields)
+            if (tier != len(out) + 1 or min(gold, gem) < 0
+                    or capacity <= (out[-1]["slot_count"] if out else 0)):
+                return []
+            out.append(dict(num=tier, slot_count=capacity, gold_price=gold, gem_price=gem))
+    except (TypeError, ValueError, csv.Error):
         return []
-    if not reader.fieldnames:
-        return []
-    headers = [h.strip().lower() for h in reader.fieldnames if h]
-
-    def pick(*names: str) -> Optional[str]:
-        for name in names:
-            if name and name.lower() in headers:
-                return reader.fieldnames[headers.index(name.lower())]
-        return None
-
-    num_field = pick("num", "index", "tier", "level")
-    slot_field = pick("slotcount", "slot_count", "slots", "count")
-    gold_field = pick("goldprice", "gold_price", "gold", "costgold", "price_gold")
-    gem_field = pick("gemprice", "gem_price", "gem", "costgem", "price_gem")
-
-    if slot_field is None:
-        return []
-
-    out: list[Dict[str, int]] = []
-    for row in reader:
-        try:
-            num = int(float(row.get(num_field, len(out)) or len(out))) if num_field else len(out)
-        except Exception:
-            num = len(out)
-        try:
-            slot_count = int(float(row.get(slot_field, 0) or 0))
-        except Exception:
-            continue
-        try:
-            gold_price = int(float(row.get(gold_field, 0) or 0)) if gold_field else 0
-        except Exception:
-            gold_price = 0
-        try:
-            gem_price = int(float(row.get(gem_field, 0) or 0)) if gem_field else 0
-        except Exception:
-            gem_price = 0
-        if slot_count <= 0:
-            continue
-        out.append({
-            "num": int(num),
-            "slot_count": int(slot_count),
-            "gold_price": max(0, int(gold_price)),
-            "gem_price": max(0, int(gem_price)),
-        })
-    out.sort(key=lambda e: (e["slot_count"], e["num"]))
     return out
 
 
@@ -221,58 +188,41 @@ def inventory_slot_table() -> list[Dict[str, int]]:
 
 def inventory_default_slot_count() -> int:
     table = inventory_slot_table()
-    if not table:
-        return 60
-    try:
-        # Prefer the smallest slot count entry as the base tier
-        entry = min(table, key=lambda e: (e["slot_count"], e["num"]))
-        return int(entry.get("slot_count", 60))
-    except Exception:
-        return 60
+    return table[0]["slot_count"] if table else 60
 
 
 def inventory_slot_normalize(count: Any) -> int:
-    table = inventory_slot_table()
+    """The persistent field inven_index has always represented capacity in local saves."""
     try:
-        cur = int(count)
-    except Exception:
-        cur = 0
-    if cur <= 0:
-        return inventory_default_slot_count()
-    if not table:
-        return cur
-    slots = sorted({entry["slot_count"] for entry in table})
-    for sc in slots:
-        if cur <= sc:
-            return sc
-    return slots[-1]
+        capacity = int(count)
+    except (TypeError, ValueError):
+        capacity = 0
+    for row in inventory_slot_table():
+        if row["slot_count"] >= capacity:
+            return row["slot_count"]
+    # An oversized legacy inventory must not be reduced or silently discarded.
+    return max(inventory_default_slot_count(), capacity)
 
 
-def inventory_slot_apply(current_count: Any, add_count: Any) -> int:
+def inventory_tier_for_capacity(count: Any) -> int:
+    """The Android wire field inven_index is the tier number, not the slot count."""
+    capacity = inventory_slot_normalize(count)
     table = inventory_slot_table()
-    cur = inventory_slot_normalize(current_count)
-    try:
-        add = int(add_count)
-    except Exception:
-        add = 0
-    if add <= 0:
-        return cur
-    if not table:
-        return max(cur, cur + add)
-    slots = sorted({entry["slot_count"] for entry in table})
-    # If the client sends the absolute slot count we should honour it directly.
-    if add in slots:
-        target = max(cur, add)
-    else:
-        target = max(cur, cur + add)
-    for sc in slots:
-        if sc >= target:
-            return sc
-    return slots[-1]
+    for row in table:
+        if row["slot_count"] >= capacity:
+            return row["num"]
+    return table[-1]["num"] if table else 1
+
+
+@lru_cache(maxsize=1)
+def preset_prices() -> dict[int, int]:
+    path = os.path.join(SCRIPT_DIR, "inventorydata", "SystemData_PresetSlot.txt")
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return {int(row["Num"]): int(row["GoldPrice"]) for row in csv.DictReader(f)}
 
 
 # --- starter gear a new character must have (client expects these)
-DEFAULT_WEAPON_BY_TYPE: Dict[int, int] = {0: 30000, 1: 35503, 2: 40000, 3: 45000}
+DEFAULT_WEAPON_BY_TYPE: Dict[int, int] = {0: 30000, 1: 35000, 2: 40000, 3: 45000, 4: 50000, 5: 51000, 6: 755000}
 STARTER_ARMOR_ITEMS: list[int] = [55000, 60000, 65000, 70000, 75000, 25000]  # head, upper, lower, gloves, boots, cape
 
 # kept for old fallbacks (e.g., bmnet 80203 emergency path)
@@ -282,18 +232,21 @@ STARTER_ITEMS: list[int] = [30000, 55000, 60000, 65000, 70000, 75000]
 class _AtomicFile:
     @staticmethod
     def write(path: str, text: str):
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(text)
+        directory = os.path.dirname(os.path.abspath(path))
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".ire-save-")
         try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+                f.flush()
+                os.fsync(f.fileno())
             os.replace(tmp, path)
-        except Exception:
+        except BaseException:
             try:
-                if os.path.exists(path):
-                    os.remove(path)
-            except Exception:
+                os.unlink(tmp)
+            except FileNotFoundError:
                 pass
-            os.rename(tmp, path)
+            raise
 
 
 def _now() -> int:
@@ -315,6 +268,13 @@ def _equipped_indices_from_inv(inv):
     return out
 
 
+@lru_cache(maxsize=1)
+def _level_starts():
+    directory = os.getenv("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data"))
+    with open(os.path.join(directory, "SystemData_Player.csv"), encoding="utf-8-sig") as f:
+        return tuple(int(row["Start_Exp"]) for row in csv.DictReader(f))
+
+
 def _default_player(udid: str) -> Dict[str, Any]:
     return {
         "udid": udid or "no-udid",
@@ -322,7 +282,7 @@ def _default_player(udid: str) -> Dict[str, Any]:
         "character_sn": 0,
         "character_name": "Hero",
         "character_exp": 0,
-        "character_level": 11,
+        "character_level": 1,
         "guild_sn": 0,
         "guild_name": "",
         "guild_emblem": 0,
@@ -336,7 +296,9 @@ def _default_player(udid: str) -> Dict[str, Any]:
 
         "inventory": [],
         "next_inven_sn": 1,
+        "inventory_schema": 2,
         "inven_index": inventory_default_slot_count(),
+        "preset_slots": 1,
 
         # Start fresh – will be finalized in set_name_and_weapon/mark_login
         "counters": {"attend_count": 1, "lete_count": 0, "ad_count": 0},
@@ -366,7 +328,8 @@ class PlayerDB:
     def __init__(self, path: str = DB_PATH):
         self.path = path
         self.lock = threading.RLock()  # nested lock-safe
-        self._mtime = 0.0
+        self._mtime = None
+        self._in_packet = False
         self.data = {"players": {}}
         self._load()
 
@@ -427,21 +390,13 @@ class PlayerDB:
             p = self._get_or_create_player_nolock(key)
             last = int(p.get("last_login", 0) or 0)
 
-            tut = p.setdefault("tutorial", {})
-            if last == 0:
-                # Brand-new account's first login
-                p.setdefault("flags", {})["is_today_first_login"] = True
-                c = p.setdefault("counters", {})
-                # Ensure it stays at 1 on this first session
-                if int(c.get("attend_count", 0)) < 1:
-                    c["attend_count"] = 1
-            else:
-                # Existing player: never treat as "first login" again
-                p.setdefault("flags", {})["is_today_first_login"] = False
-
-            tut["skipped"] = True
-            tut["completed"] = True
-            tut["index"] = 0
+            first = last == 0 or now // 86400 > last // 86400
+            p.setdefault("flags", {})["is_today_first_login"] = first
+            counters = p.setdefault("counters", {})
+            counters["attend_count"] = max(1, int(counters.get("attend_count", 1)))
+            if last and first:
+                counters["attend_count"] += 1
+                counters["ad_count"] = 0
 
             p["last_login"] = now
             self._save()
@@ -454,31 +409,61 @@ class PlayerDB:
     def _load(self):
         try:
             with open(self.path, "r", encoding="utf-8") as f:
-                self.data = json.load(f)
-            if not isinstance(self.data, dict) or "players" not in self.data:
-                self.data = {"players": {}}
-        except Exception:
-            self.data = {"players": {}}
-        try:
-            self._mtime = os.path.getmtime(self.path)
-        except Exception:
-            self._mtime = time.time()
+                data = json.load(f)
+                mtime = os.fstat(f.fileno()).st_mtime_ns
+        except FileNotFoundError:
+            return
+        if not isinstance(data, dict) or not isinstance(data.get("players"), dict):
+            raise ValueError(f"Invalid player database at {self.path}")
+        self.data, self._mtime = data, mtime
+
+    @contextmanager
+    def packet(self):
+        """Apply one game request atomically, including nested inventory and quest changes."""
+        with self.lock:
+            self._maybe_reload()
+            before = deepcopy(self.data)
+            self._in_packet = True
+            try:
+                yield
+                self._in_packet = False
+                for player in self.data["players"].values():
+                    player["character_level"] = max(1, bisect_right(_level_starts(), player["character_exp"]))
+                if self.data != before:
+                    self._save()
+            except BaseException:
+                self.data = before
+                raise
+            finally:
+                self._in_packet = False
+
+    def _new_character_sn(self):
+        latest = max((int(p.get("character_sn", 0)) for p in self.data["players"].values()), default=0)
+        # Some ranking classes use a signed 32-bit character number.
+        candidate = max(10000, latest + 1) if latest < 2147483647 else 10000
+        used = {int(p["character_sn"]) for p in self.data["players"].values() if p.get("character_sn")}
+        while candidate in used:
+            candidate += 1
+        return candidate
 
     def _maybe_reload(self):
+        if self._in_packet:
+            return
         try:
-            m = os.path.getmtime(self.path)
-            if m > self._mtime:
-                self._load()
-        except Exception:
-            pass
+            mtime = os.stat(self.path).st_mtime_ns
+        except FileNotFoundError:
+            if self._mtime is not None:
+                raise  # Never silently recreate a save that disappeared in use.
+            return
+        if mtime != self._mtime:
+            self._load()  # Preserve externally changed or damaged saves on error.
 
     def _save(self):
-        txt = json.dumps(self.data, ensure_ascii=False, separators=(",", ":"))
+        if self._in_packet:
+            return
+        txt = json.dumps(self.data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         _AtomicFile.write(self.path, txt)
-        try:
-            self._mtime = os.path.getmtime(self.path)
-        except Exception:
-            self._mtime = time.time()
+        self._mtime = os.stat(self.path).st_mtime_ns
 
     # ---------- schema normalization / migration ----------
     def _normalize_player_schema_nolock(self, p: Dict[str, Any]) -> bool:
@@ -502,14 +487,16 @@ class PlayerDB:
             p["inventory"] = []; changed = True
         if "next_inven_sn" not in p:
             p["next_inven_sn"] = 1; changed = True
-        base_slots = inventory_default_slot_count()
-        try:
-            raw_slots = int(p.get("inven_index", 0) or 0)
-        except Exception:
-            raw_slots = 0
-        normalized_slots = inventory_slot_normalize(raw_slots if raw_slots > 0 else base_slots)
-        if raw_slots != normalized_slots:
+        if p.get("inventory_schema") != 2:
+            p.setdefault("inventory_legacy_capacity", p.get("inven_index"))
+            p["inventory_schema"] = 2
+            changed = True
+        normalized_slots = inventory_slot_normalize(p.get("inven_index"))
+        if p.get("inven_index") != normalized_slots:
             p["inven_index"] = normalized_slots
+            changed = True
+        if not isinstance(p.get("preset_slots"), int) or p["preset_slots"] < 1:
+            p["preset_slots"] = 1
             changed = True
         if "currency" not in p or not isinstance(p["currency"], dict):
             p["currency"] = {"gem": 500, "gold": 0, "bone": 500, "mileage": 0}; changed = True
@@ -755,8 +742,7 @@ class PlayerDB:
         with self.lock:
             p = self._get_or_create_player_nolock(key)
             if int(p.get("character_sn", 0)) == 0:
-                base = _now()
-                p["character_sn"] = int(f"{base}001")
+                p["character_sn"] = self._new_character_sn()
                 # Do NOT grant starter items on create.
                 self._save()
             return p
@@ -788,8 +774,7 @@ class PlayerDB:
             is_new = int(p.get("character_sn", 0)) == 0
 
             if is_new:
-                base = _now()
-                p["character_sn"] = int(f"{base}001")
+                p["character_sn"] = self._new_character_sn()
                 # New player defaults here: skip tutorial entirely.
                 p["tutorial"] = {"skipped": True, "completed": True, "index": 0}
                 p.setdefault("flags", {})["is_today_first_login"] = True
@@ -835,6 +820,8 @@ class PlayerDB:
             unique_equipment = _item_is_unique_equipment(idx)
             if unique_equipment:
                 max_stack = 1
+            if total > 10000 or total > 1000 * max_stack:
+                raise ValueError("Invalid item quantity")
             stackable = (not equipped) and max_stack > 1 and not unique_equipment
             remaining = total
             updated_slot: Optional[Dict[str, Any]] = None
@@ -1054,7 +1041,7 @@ class PlayerDB:
 
                 scope_raw = entry.get("scope") or "none"
                 scope = str(scope_raw).strip().lower() or "none"
-                if scope not in ("daily", "weekly", "monthly"):
+                if scope not in ("daily", "weekly", "monthly", "subscription"):
                     continue
 
                 try:
@@ -1082,8 +1069,7 @@ class PlayerDB:
         with self.lock:
             p = self._get_or_create_player_nolock(udid or "no-udid")
             if int(p.get("character_sn", 0)) == 0:
-                base = _now()
-                p["character_sn"] = int(f"{base}001")
+                p["character_sn"] = self._new_character_sn()
                 # NOTE: leave inventory grant behavior as you prefer.
             self._save()
             c = p["currency"]

@@ -6,3 +6,57 @@ DaungenFiles/Dungeon.10birds/*.manifest
 # Locally staged patch payloads
 patch/**/*.10birds
 patch/**/*.manifest
+
+# Local saves and Python runtime
+.runtime/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+
+# Local Android client and optional patches
+/client/
+/patch/*
+!/patch/.gitkeep
+*.apk
+*.apks
+*.xapk
+*.obb
+
+# Curated 2.5.1 offline data patch. Other private overrides stay ignored.
+!/patch/Android/
+patch/Android/*
+!/patch/Android/251/
+patch/Android/251/*
+!/patch/Android/251/0/
+!/patch/Android/251/[12345678]/
+patch/Android/251/0/*
+!/patch/Android/251/0/bundle_version.txt
+patch/Android/251/[12345678]/*
+!/patch/Android/251/[12345678]/*.10birds
+!/patch/Android/251/[12345678]/localize.fallback
+!/patch/Android/251/[345678]/localize.en
+
+# Only the tested solo APK and curated release bundles are versioned.
+!/solo/client.apk
+!/patch/Android/251/15/
+!/patch/Android/251/16/
+!/patch/Android/251/15/*.10birds
+!/patch/Android/251/16/*.10birds
+!/patch/Android/251/15/localize.*
+!/patch/Android/251/16/localize.*
+/solo/Ire Solo Edition/
+/solo/.prepare-*/
+/.solo-build
+/ire_players.json
+/players.json
+*.log
+*.pem
+*.key
+*.crt
+*.jks
+*.keystore
+*.p12
+*.iso
+*.tar.gz
+.DS_Store

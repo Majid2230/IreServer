@@ -1,20 +1,24 @@
 # Shop_Handler/logic.py
 from typing import Dict, Any, List, Tuple, Optional
 from player_db import db
+from WorldUtilities.item_handler import _package_entries
 from WorldUtilities.items_handler import (
-    build_inventorydata,
-    expand_package_rewards,
-    roll_box_drop,
+    build_inventorydata, build_itemdata, item_type_num_for_index,
+    grant_package_rewards, grant_box_item,
+    roll_shop_box_drop,
 )
 from datetime import datetime, timezone
+import random
 import time
 from .catalog import shop, next_reset_epoch, reset_due
+from . import budget
 
 # ---------- Helpers to build client payloads ----------
 
 
 BLACKMARKET_COUNT = 6
-BLACKMARKET_REFRESH_GEM = 100
+BLACKMARKET_REFRESH_GEM = 50
+BLACKMARKET_SECONDS = 3600
 
 
 _ZERO_REBUY_ISO = datetime(1970, 1, 1, tzinfo=timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -50,7 +54,8 @@ def _product_entry(row: dict, count: int, last_buy: int) -> Dict[str, Any]:
             cooldown_epoch = next_free
 
     if limited and limit_cnt > 0 and int(count) >= limit_cnt:
-        reset_at = next_reset_epoch(scope)
+        reset_at = (last_buy_ts + 30 * 86400 if scope == "subscription"
+                    else next_reset_epoch(scope))
         if reset_at and reset_at > now:
             cooldown_epoch = max(cooldown_epoch, reset_at)
         elif last_buy_ts:
@@ -70,6 +75,14 @@ def _ensure_resets(udid: str):
     """
     Drop expired daily/weekly/monthly purchase records so availability refreshes properly.
     """
+    # Earlier saves marked even one-time starter and level packages as daily.
+    # Use the current catalog before deciding which counters to discard.
+    player = db.get_player(udid)
+    for key, saved in player.get("shop_purchases", {}).items():
+        if isinstance(saved, dict) and str(key).isdigit():
+            row = shop.by_index.get(int(key))
+            if row:
+                saved["scope"] = row["scope"]
     db.clean_shop_resets(udid, reset_due)
 
 # ---------- Currency & reward mutations ----------
@@ -91,55 +104,98 @@ def _deduct_for_purchase(udid: str, row: dict) -> Dict[str, int]:
     # 'pay' or 'free' => no in‑game deduction here
     return db.get_currency(udid)
 
+# The MonthlyGuild offers have two lines in SystemData_Package. The first
+# goes to the purchaser. The second is an inbox attachment for each guild
+# member. The IDs below are the corresponding BMNet.PostSendType values.
+GUILD_MAIL_TYPES = {127150: 209, 127151: 210, 127152: 212,
+                    127153: 211, 127154: 211, 127155: 211, 127156: 211, 127157: 211}
+
+
+def _guild_package(udid, index):
+    from WorldUtilities.postfriend_handler import _seed_posts_if_empty
+
+    direct, shared = _package_entries(index)
+    buyer = db.get_player(udid)
+    guild = db.data.get("guilds", {}).get(str(buyer.get("guild_sn", 0)), {})
+    # Solo characters can also claim the restored offers on the local server.
+    recipients = {udid}
+    members = guild.get("members", {})
+    from QuestsHandlers.encounters import solo
+    if not solo() and str(buyer["character_sn"]) in members:
+        recipients.update(uid for uid, player in db.data["players"].items()
+                          if str(player.get("character_sn")) in members)
+    kind = shared["reward_type"].lower()
+    amount = shared["reward_amount"]
+    if kind == "item":
+        attachment = {"items": [dict(item_index=shared["item_index"], item_count=amount)]}
+    else:
+        attachment = {kind: amount}
+    now = int(time.time())
+    for uid in recipients:
+        _seed_posts_if_empty(uid)
+        posts = db.get_player(uid)["posts"]
+        sn = 1 + max((post["post_sn"] for post in posts), default=0)
+        posts.append(dict(attachment, title=buyer["character_name"], post_sn=sn,
+                          post_type=GUILD_MAIL_TYPES[index], is_attach_received=False,
+                          created_at=now, expire_at=0))
+    if direct["reward_type"] == "Item":
+        return [(direct["item_index"], direct["reward_amount"])], {}
+    return [], {direct["reward_type"].lower(): direct["reward_amount"]}
+
+
 def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,Any]]]:
     """Apply the reward described by CSV and return (currency_after, reward_items)."""
     rtype  = (row.get("reward_type") or "").lower()
     amount = int(row.get("reward_amount") or 0)
     reward_items: List[Dict[str, Any]] = []
     currency_delta = {"gem": 0, "gold": 0, "bone": 0, "mileage": 0}
+    # db.add_item returns only its last slot. The client needs every changed
+    # stack, including the amount added to a partially filled one.
+    inventory = db.get_player(udid)["inventory"]
+    before = {slot["inven_sn"]: slot["item_count"] for slot in inventory}
 
     # Currency rewards (direct)
     if rtype in ("gem", "gold", "mileage", "bone") and amount > 0:
-        kwargs = {rtype: amount}
-        cur = db.adjust_currency(udid, **kwargs)
-        return cur, reward_items
+        currency_delta[rtype] += amount
 
-    if rtype == "box":
+    elif rtype == "box":
         drop_source = int(row.get("box_drop_index") or 0)
         if drop_source <= 0:
             drop_source = int(row.get("reward_index") or 0) or int(row.get("index") or 0)
         draw_count = max(1, int(row.get("box_drop_count") or 1))
-        drop_items, drop_currency = roll_box_drop(drop_source, draw_count)
+        drop_items, drop_currency = roll_shop_box_drop(row["index"], drop_source, draw_count)
         for cur, val in drop_currency.items():
             if cur in currency_delta:
                 currency_delta[cur] += int(val)
         for item_idx, cnt in drop_items:
-            slot = db.add_item(udid, int(item_idx), int(cnt), equipped=False)
-            if slot:
-                slot["get_item_count"] = int(cnt)
-                reward_items.append(build_inventorydata(slot))
+            grant_box_item(udid, item_idx, cnt, forge=True)
 
     elif rtype == "package":
         pkg_idx = int(row.get("reward_index") or 0) or int(row.get("index") or 0)
         pkg_count = max(1, amount or 1)
-        pkg_items, pkg_currency = expand_package_rewards(pkg_idx, pkg_count)
+        if pkg_idx in GUILD_MAIL_TYPES:
+            pkg_items, pkg_currency = _guild_package(udid, pkg_idx)
+        else:
+            pkg_items, pkg_currency = grant_package_rewards(udid, pkg_idx, pkg_count)
         for cur, val in pkg_currency.items():
             if cur in currency_delta:
                 currency_delta[cur] += int(val)
         for item_idx, cnt in pkg_items:
-            slot = db.add_item(udid, int(item_idx), int(cnt), equipped=False)
-            if slot:
-                slot["get_item_count"] = int(cnt)
-                reward_items.append(build_inventorydata(slot))
+            db.add_item(udid, int(item_idx), int(cnt), equipped=False)
 
     elif rtype == "item":
         ridx = int(row.get("reward_index") or 0)
         rcnt = max(1, amount or 1)
         if ridx > 0:
-            slot = db.add_item(udid, ridx, rcnt, equipped=False)
-            if slot:
-                slot["get_item_count"] = int(rcnt)
-                reward_items.append(build_inventorydata(slot))
+            db.add_item(udid, ridx, rcnt, equipped=False)
+
+    if row["index"] == 125101:  # expansion keys listed in the English grant description
+        db.add_item(udid, 97400, 2)
+
+    for slot in inventory:
+        added = slot["item_count"] - before.get(slot["inven_sn"], 0)
+        if added > 0:
+            reward_items.append(build_inventorydata(dict(slot, get_item_count=added)))
 
     # Apply any accumulated currency changes (box/package may award currency)
     if any(currency_delta.values()):
@@ -157,6 +213,13 @@ def _grant_reward(udid: str, row: dict) -> Tuple[Dict[str,int], List[Dict[str,An
 
 # ---------- Public API (called from bmnet_handler) ----------
 
+def free_draw_remaining(player):
+    """Seconds until the next free forge draw, also shown in camp."""
+    last = player.get("shop_free_draws", {}).get("126300", 0)
+    duration = (shop.get(126300) or {}).get("free_timer", 0)
+    return max(0, int(last) + int(duration) - int(time.time()))
+
+
 def build_myshop_info(udid: str) -> Dict[str, Any]:
     """
     Respond to Req_MyShopInfo (PID 80807)
@@ -165,12 +228,13 @@ def build_myshop_info(udid: str) -> Dict[str, Any]:
     purchases = db.get_shop_purchases(udid)  # idx -> {count,last_buy,scope}
     currency  = db.get_currency(udid)
 
+    free_draws = db.get_player(udid).get("shop_free_draws", {})
     products: List[Dict[str, Any]] = []
     for idx, row in sorted(shop.by_index.items()):
         if not shop.is_active_and_sold(row):
             continue
         meta = purchases.get(str(idx), {"count":0, "last_buy":0, "scope":"none"})
-        products.append(_product_entry(row, meta["count"], meta["last_buy"]))
+        products.append(_product_entry(row, meta["count"], free_draws.get(str(idx), meta["last_buy"])))
 
     return {
         "error_code": 0, "result": 0, "success": True, "status": 0,
@@ -188,42 +252,57 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     _ensure_resets(udid)
     row = shop.get(index)
     if not row or not shop.is_active_and_sold(row):
-        cur = db.get_currency(udid)
-        return {
-            "error_code": 0, "result": 0, "success": True, "status": 0,
-            "index": int(index),
-            "remain_gem": cur.get("gem", 0),
-            "remain_mileage": cur.get("mileage", 0),
-            "remain_gold": cur.get("gold", 0),
-            "remain_bone": cur.get("bone", 0),
-            "del_item": None,
-            "reward_items": None,
-            "get_data": {"index": int(index), "buy_count": 0, "re_buy_date": _iso_utc(0)},
-            "server_note": "unknown-or-inactive-index"
-        }
-
+        return {"error_code": 9995}
+    if row["category"] == "BlackMarket":
+        from QuestsHandlers.encounters import solo
+        if solo():  # Historical trade captures predate the saved offer list.
+            market = db.get_player(udid).get("blackmarket")
+            if not isinstance(market, dict) or not isinstance(market.get("indices"), list):
+                return {"error_code": 820}  # BMNet.SERVER_ERROR.BLACKMARKET_NOT_FOUND
+            if _market_expiry(market) <= int(time.time()):
+                return {"error_code": 821}  # BLACKMARKET_CLOSED
+            if index not in market["indices"]:
+                return {"error_code": 822}  # BLACKMARKET_NOT_HAVE_THAT_ITEM
+    currency = row.get("currency")
+    price = int(row["final_price"])
+    if currency not in ("gem", "gold", "mileage", "free", "item", "pay") or price < 0:
+        return {"error_code": 9999}
     # enforce limited count if any
     purchases = db.get_shop_purchases(udid)
     meta = purchases.get(str(index), {"count":0, "last_buy":0, "scope":"none"})
     count = int(meta.get("count", 0))
     limit = int(row.get("limit_count", 0))
     if row.get("limited", False) and limit > 0 and count >= limit:
-        cur = db.get_currency(udid)
-        get_data = _product_entry(row, count, meta.get("last_buy", 0))
-        return {
-            "error_code": 0, "result": 0, "success": True, "status": 0,
-            "index": int(index),
-            "remain_gem": cur.get("gem", 0),
-            "remain_mileage": cur.get("mileage", 0),
-            "remain_gold": cur.get("gold", 0),
-            "remain_bone": cur.get("bone", 0),
-            "del_item": None,
-            "reward_items": None,
-            "get_data": get_data,
-        }
+        return {"error_code": 907}
+    if row["must_buy_index"] and not purchases.get(str(row["must_buy_index"]), {}).get("count"):
+        return {"error_code": 9999}
 
-    # 1) charge
-    _ = _deduct_for_purchase(udid, row)
+    # A PartFree forge draw is free once per timer. Extra paid draws
+    # must not move the original free-draw deadline.
+    timer = row["free_timer"]
+    last_free = db.get_player(udid).get("shop_free_draws", {}).get(str(index), meta["last_buy"])
+    free = timer > 0 and (not last_free or time.time() >= last_free + timer)
+    if not free and currency in ("gem", "gold", "mileage") and db.get_currency(udid)[currency] < price:
+        return {"error_code": {"gem": 302, "gold": 303, "mileage": 326}[currency]}
+
+    # InventoryMgr.SetItem skips item_index zero for purchases without a trade.
+    del_item = build_itemdata(0, 0, 0, 0)
+    if currency == "pay":
+        # Both Android and the local picker hold db.packet() throughout.
+        # A later failed grant rolls back this debit with the reward.
+        if not budget.charge(db.get_player(udid), row["virtual_cents"]):
+            return {"error_code": budget.LIMIT_ERROR}
+    elif currency == "item":
+        trade = row["buy_index"]
+        slot = next((s for s in db.get_player(udid)["inventory"]
+                     if s["item_index"] == trade and s["item_count"] >= price
+                     and not s.get("item_state") and not s.get("is_lock")), None)
+        if not slot:
+            return {"error_code": 836}
+        result = db.consume_inventory_slot(udid, slot["inven_sn"], price)
+        del_item = build_itemdata(slot["inven_sn"], trade, item_type_num_for_index(trade), result["remaining"])
+    elif not free:
+        _deduct_for_purchase(udid, row)
 
     # 2) mileage bonus (CSV 'Mileage' column)
     mile_bonus = int(row.get("mileage_bonus") or 0)
@@ -237,8 +316,17 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     scope = row.get("scope") or "none"
     new_count, last_buy_ts = db.record_shop_buy(udid, index, scope=scope)
 
+    if row["daily_reward_amount"]:
+        db.get_player(udid).setdefault("subscriptions", {})[str(index)] = {
+            "start": last_buy_ts // 86400, "last_delivery": last_buy_ts // 86400}
+        db._save()
+
     # 5) build get_data reflecting new state
-    get_data = _product_entry(row, new_count, last_buy_ts)
+    if timer:
+        last_free = last_buy_ts if free else last_free
+        db.get_player(udid).setdefault("shop_free_draws", {})[str(index)] = last_free
+        db._save()
+    get_data = _product_entry(row, new_count, last_free if timer else last_buy_ts)
 
     # 6) final response (fresh currency snapshot)
     cur = db.get_currency(udid)
@@ -249,9 +337,8 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
         "remain_mileage": cur.get("mileage", 0),
         "remain_gold": cur.get("gold", 0),
         "remain_bone": cur.get("bone", 0),
-        "del_item": None,
-        # IMPORTANT: return a list (not null) if we gave any items; otherwise None
-        "reward_items": reward_items if reward_items else None,
+        "del_item": del_item,
+        "reward_items": reward_items,
         "get_data": get_data,
     }
 
@@ -259,95 +346,103 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
 myshop_info_response = build_myshop_info
 execute_purchase     = buy_shop_item_response
 
-def _rng_like(n: int) -> int:
-    n = (n ^ 0x9E3779B9) & 0xFFFFFFFF
-    n = (n * 2654435761) & 0xFFFFFFFF
-    return n
 
-def _roll_blackmarket_indices(
-    udid: str,
-    count: int = BLACKMARKET_COUNT,
-    *,
-    salt: Optional[int] = None,
-) -> List[int]:
-    """
-    Pick a stable set of PremiumShop 'Index' values that are active+sold.
-    Client maps these to item visuals/prices from SystemData_PremiumShop.
-    """
-    pool = [idx for idx, row in sorted(shop.by_index.items()) if shop.is_active_and_sold(row)]
+def _market_expiry(market):
+    try:
+        return int(market.get("expire_at", 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _market_offers(udid, now, *, paid=False):
+    """Read a saved rotation or replace it on expiry or confirmed payment."""
+    player = db.get_player(udid)
+    market = player.get("blackmarket")
+    if not isinstance(market, dict):
+        market = {}
+    previous = market.get("indices")
+    if not isinstance(previous, list) or not all(type(i) is int for i in previous):
+        previous = []
+    pool = sorted(idx for idx, row in shop.by_index.items()
+                  if row["category"] == "BlackMarket" and shop.is_active_and_sold(row))
     if not pool:
-        return []
-    # deterministic per-player-per-day sequence
-    seed = 0
-    for ch in (udid or ""):
-        seed = (seed * 131 + ord(ch)) & 0xFFFFFFFF
-    day_seed = int(time.time() // (24 * 3600))
-    seed = _rng_like((seed ^ day_seed) & 0xFFFFFFFF)
-    if salt is not None:
-        seed = _rng_like((seed ^ int(salt) ^ 0xA5A5A5A5) & 0xFFFFFFFF)
-    start = seed % len(pool)
-    step = ((seed >> 5) % 7) + 3
-    out: List[int] = []
-    i = start
-    while len(out) < min(count, len(pool)):
-        v = pool[i % len(pool)]
-        if v not in out:
-            out.append(v)
-        i += step
-    return out
+        return None
+    count = min(BLACKMARKET_COUNT, len(pool))
+    expires = _market_expiry(market)
+    valid = len(previous) == len(set(previous)) == count and set(previous).issubset(pool)
+    if not paid and valid and now < expires:
+        # Legacy markets expired at UTC midnight. Keep valid offers but never
+        # leave them frozen for more than an hour, even across save reloads.
+        if expires > now + BLACKMARKET_SECONDS:
+            market["expire_at"] = now + BLACKMARKET_SECONDS
+            db._save()
+        return market
+
+    # Persist a new salt per rotation, including multiple refreshes in one second.
+    rng = random.Random(f"{udid}:{now}:{market.get('salt', 0)}")
+    rng.shuffle(pool)
+    if len(pool) > count and set(previous) == set(pool[:count]):
+        pool[0] = pool[count]
+    player["blackmarket"] = {
+        "indices": pool[:count], "expire_at": now + BLACKMARKET_SECONDS,
+        "salt": rng.getrandbits(32),
+    }
+    db._save()
+    return player["blackmarket"]
+
 
 def blackmarket_list_response(udid: str, refresh: bool = False) -> Dict[str, Any]:
-    """
-    Req_BlackMarketList (82301) -> Res_BlackMarketList (82302)
-    Returns { data:[{Index:int},...], remaind_sec:int }.
-    """
-    now = int(time.time())
-    expire_at = next_reset_epoch("daily")
+    # BlackMarketSection opens, polls and reopens with 82301. Its legacy
+    # is_refresh_market_list flag never authorizes an early reroll.
     with db.lock:
-        p = db.get_player(udid)
-        bm = p.get("blackmarket")
-        if not isinstance(bm, dict):
-            bm = {}
-            p["blackmarket"] = bm
-        indices = bm.get("indices")
-        cur_exp = int(bm.get("expire_at", 0))
-        salt = bm.get("salt")
-        try:
-            salt_int = int(salt)
-        except Exception:
-            salt_int = 0
-        if refresh or not isinstance(indices, list) or not indices or now >= cur_exp:
-            if not salt_int or refresh:
-                salt_int = int(time.time() * 1000) & 0xFFFFFFFF
-            indices = _roll_blackmarket_indices(udid, salt=salt_int)
-            bm["indices"] = indices
-            bm["expire_at"] = expire_at
-            bm["salt"] = int(salt_int)
-        db._save()
-    remain_sec = max(0, int(bm.get("expire_at", expire_at)) - now)
-    data = [{"Index": int(ix)} for ix in (indices or [])]
-    return {"error_code": 0, "result": 0, "success": True, "status": 0,
-            "data": data, "remaind_sec": int(remain_sec)}
+        now = int(time.time())
+        market = _market_offers(udid, now)
+        if not market:
+            return {"error_code": 820}
+        return {"error_code": 0, "result": 0, "success": True, "status": 0,
+                "data": [{"Index": idx} for idx in market["indices"]],
+                "remaind_sec": _market_expiry(market) - now}
+
 
 def blackmarket_refresh_response(udid: str) -> Dict[str, Any]:
-    """
-    Req_BlackMarketRefresh (82303) -> Res_BlackMarketRefresh (82304)
-    Deduct a small Gem fee and re-roll server-side list (client then calls list again).
-    """
-    price = int(BLACKMARKET_REFRESH_GEM)
-    cur = db.adjust_currency(udid, gem=-price) if price > 0 else db.get_currency(udid)
+    # 82303 is the only paid refresh. REFRESHBLACKMARKET promises a full hour.
     with db.lock:
-        p = db.get_player(udid)
-        bm = p.get("blackmarket")
-        if not isinstance(bm, dict):
-            bm = {}
-            p["blackmarket"] = bm
-        # keep daily expiry the same; only swap items
-        old_exp = int(bm.get("expire_at", next_reset_epoch("daily")))
-        salt = int(time.time() * 1000) & 0xFFFFFFFF
-        bm["indices"] = _roll_blackmarket_indices(udid, salt=salt)
-        bm["expire_at"] = old_exp
-        bm["salt"] = int(salt)
+        if db.get_currency(udid)["gem"] < BLACKMARKET_REFRESH_GEM:
+            return {"error_code": 302}
+        if not _market_offers(udid, int(time.time()), paid=True):
+            return {"error_code": 820}
+        cur = db.adjust_currency(udid, gem=-BLACKMARKET_REFRESH_GEM)
+        return {"error_code": 0, "result": 0, "success": True, "status": 0,
+                "remaind_gem": cur["gem"]}
+
+
+def deliver_subscriptions(udid):
+    """One set of attachments per login day, for days 1–29 after activation."""
+    from WorldUtilities.postfriend_handler import _seed_posts_if_empty
+    p = db.get_player(udid)
+    now = int(time.time())
+    today = now // 86400
+    for product, grant in p.get("subscriptions", {}).items():
+        index = int(product)
+        if not 1 <= today - grant["start"] < 30 or grant["last_delivery"] >= today:
+            continue
+        row = shop.get(index)
+        if not row or not row["daily_reward_amount"]:
+            continue
+        _seed_posts_if_empty(udid)
+        rewards = [{"gem": row["daily_reward_amount"]}]
+        if index == 125101:
+            rewards += [{"items": [{"item_index": item, "item_count": count}]}
+                        for item, count in [(97400, 2), (97200, 10)]]
+        elif index == 125102:
+            rewards += [{"bone": 600}, {"gold": 100000}]
+        posts = p["posts"]
+        sn = max((m["post_sn"] for m in posts), default=0)
+        for offset, attachment in enumerate(rewards, 1):
+            # BMNet.PostSendType and PostBox.cs display "Day N out of 29".
+            posts.append(dict(attachment, title="Daily subscription", post_sn=sn + offset,
+                              post_type={125100: 9, 125101: 15, 125102: 16}[index],
+                              day_count=today - grant["start"],
+                              is_attach_received=False, created_at=now, expire_at=0))
+        grant["last_delivery"] = today
         db._save()
-    return {"error_code": 0, "result": 0, "success": True, "status": 0,
-            "remaind_gem": int(cur.get("gem", 0))}

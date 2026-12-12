@@ -2,17 +2,21 @@ from typing import Dict, Any, Optional, List, Tuple
 import os, csv, time
 
 from player_db import db  # JSON DB with RLock and atomic save
-from WorldUtilities.item_handler import build_inventorydata, _build_itemdata
+from WorldUtilities.item_handler import build_inventorydata, _build_itemdata, item_type_num_for_index
+from WorldUtilities.item_handler_part3 import collection_buff
+from . import encounters, reward_skills, discovery
+from .objectives import quest_rank
 from .quests_handler import (
     quests,
-    _build_spawn_monsters_from_spawner_index,
+    _collect_cleared_map,
     _drop_items_for_row,
     _add_character_exp,
 )
 
 SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, "DB_Data")))
+DB_DIR     = os.path.abspath(os.environ.get("IRE_DB_DATA_DIR", os.path.join(SCRIPT_DIR, os.pardir, "DB_Data")))
 EXP_CSV    = os.path.join(DB_DIR, "SystemData_Expedition.csv")
+SKILL_CSV  = os.path.join(DB_DIR, "SystemData_PlayerSkill.csv")
 DUNGEON_TXT = os.path.join(
     os.path.abspath(os.path.join(SCRIPT_DIR, os.pardir)),
     "DaungenFiles",
@@ -47,18 +51,19 @@ def _as_int(v, default=0) -> int:
 
 def _now() -> int: return int(time.time())
 
-# Large horizon for "infinite" buffs (≈ 50 years)
-INFINITE_BUFF_SEC = int(os.environ.get("IRE_INF_BUFF_SEC", 50*365*24*3600))
 
 # =============================================================================
 # Expedition catalog
 # =============================================================================
 
+EXP_TYPES = {"Temple": 1, "Mine": 2, "Catacomb": 3, "Refinery": 4, "GateOfEco": 5}
+
+
 class ExpeditionCatalog:
     """
     Row → {
       index,name,type,grade,require_level,upgrade_gold,upgrade_gem,
-      play_time,reward_type,buff_type,reward_index,reward_amount,
+      play_time,reward_type,buff_seconds,reward_index,reward_amount,
       npc,npc_comment,plunder_gold,plunder_bone
     }
     """
@@ -75,16 +80,22 @@ class ExpeditionCatalog:
             self.types = []
             self._mtime = 0.0
             return
-        m = os.path.getmtime(self.path)
-        if not force and m <= self._mtime:
+        m = (os.path.getmtime(self.path), os.path.getmtime(SKILL_CSV) if os.path.isfile(SKILL_CSV) else None)
+        if not force and m == self._mtime:
             return
 
+        # ExpeditionConfirm shows PlayerSkill.KeepTime as the blessing
+        # duration. Expedition.PlayTime is the facility's recharge timer.
+        buffs = {}
+        if m[1] is not None:
+            with open(SKILL_CSV, encoding="utf-8-sig", newline="") as f:
+                buffs = {r["Type"]: _as_int(r["KeepTime"]) for r in csv.DictReader(f) if r["Category"] == "Buff"}
         self.by_type_grade = {}
         seen = set()
         with open(self.path, "r", encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
                 try:
-                    t = _as_int(row.get("Type"), 0)
+                    t = EXP_TYPES.get(row["Type"], _as_int(row["Type"]))
                     g = _as_int(row.get("Grade"), 1)
                     meta = {
                         "index": _as_int(row.get("Index"), 0),
@@ -95,7 +106,7 @@ class ExpeditionCatalog:
                         "upgrade_gem":  _as_int(row.get("UpgradeGem"), 0),
                         "play_time":    _as_int(row.get("PlayTime"), 0),
                         "reward_type":  (row.get("RewardType") or "").strip(),
-                        "buff_type":    _as_int(row.get("BuffType"), 0),
+                        "buff_seconds": buffs.get(row.get("BuffType"), 0),
                         "reward_index": _as_int(row.get("RewardIndex"), 0),
                         "reward_amount":_as_int(row.get("RewardAmount"), 0),
                         "npc":          (row.get("NPC") or "").strip(),
@@ -122,13 +133,23 @@ class ExpeditionCatalog:
 
     def all_types(self) -> List[int]:
         self._load()
-        return self.types if self.types else [1,2,3]
+        return self.types
 
 exped = ExpeditionCatalog()
 
 # =============================================================================
 # Dungeon catalog (SystemData_Dungeon.txt)
 # =============================================================================
+
+# Dungeon.SelectArea(1) displays three named cards. Their group IDs in the
+# original Codex point at headings, not playable Quest rows. DungeonGuide
+# dequeues the first scene and DungeonMgr dequeues the other two in order.
+_DUNGEON_GROUPS = {
+    215000: "Morgan_DungeonBoss_01",
+    215010: "Samurai_DungeonBoss_01",
+    215020: "Rector_DungeonBoss_01",
+}
+
 
 def _parse_int_list(text: Optional[str]) -> List[int]:
     if not text:
@@ -191,46 +212,39 @@ class DungeonCatalog:
                     order.append(idx)
                 except Exception:
                     continue
+        for group, image in _DUNGEON_GROUPS.items():
+            scenes = [group + offset for offset in (1, 2, 3)]
+            if all(catalog.get(i, {}).get("quest_indices") == [i] for i in scenes):
+                # Charge once per queue, using the same key, price and
+                # cooldown as the original standalone first scene.
+                catalog[group] = dict(catalog[scenes[0]], index=group, tab=1,
+                                      quest_indices=scenes, title_image=image)
         self.by_index = catalog
         self._order = sorted(order)
         self._mtime = m
 
     def get(self, index: int) -> Optional[Dict[str, Any]]:
         self._load()
+        if index in _DUNGEON_GROUPS and not encounters.solo():
+            return None
         return self.by_index.get(int(index))
 
     def all(self) -> List[Dict[str, Any]]:
         self._load()
-        return [self.by_index[i] for i in self._order]
+        entries = [self.by_index[i] for i in self._order]
+        if encounters.solo():
+            entries.extend(self.by_index[i] for i in _DUNGEON_GROUPS if i in self.by_index)
+        return entries
 
 
 dungeons = DungeonCatalog()
 
 # Dungeon helpers/constants
-REVIVE_ITEM_INDEX = 97400
+DUNGEON_KEY = 97400
 REVIVE_TRADE_GEM = 1
 REVIVE_TRADE_ITEM = 4
 
 
-def _revive_gem_price() -> int:
-    """Lookup the gem price used when reviving inside dungeons."""
-    cache_attr = "_revive_price"
-    price = getattr(_revive_gem_price, cache_attr, None)
-    if isinstance(price, int) and price > 0:
-        return price
-    item_csv = os.path.join(DB_DIR, "SystemData_Item.csv")
-    value = 20  # sensible default if table missing
-    try:
-        with open(item_csv, "r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                if _as_int(row.get("Index"), 0) == 95001:
-                    value = max(1, _as_int(row.get("BuyPrice"), value))
-                    break
-    except Exception:
-        pass
-    setattr(_revive_gem_price, cache_attr, value)
-    return value
 # =============================================================================
 # Expedition player state (server-only)  — uses p['exped_state'], not p['expedition']
 # =============================================================================
@@ -245,7 +259,13 @@ def _ensure_exped_state(udid: str) -> Dict[str, Any]:
         # player_db now migrates it automatically, but this keeps us safe.
         for t in exped.all_types():
             st.setdefault("levels", {}).setdefault(str(int(t)), 1)
-        st.setdefault("buffs", {}).setdefault("eco_end_ts", 0)
+        if st.setdefault("buffs", {}).pop("infinite", False):
+            # Earlier local builds marked synthetic 50-year timers. Only
+            # retire those marked timers, leaving earned durations intact.
+            for name in ("temple_end_ts", "eco_end_ts"):
+                if st["buffs"].get(name, 0) > _now() + 365*86400:
+                    st["buffs"].pop(name)
+        st["buffs"].setdefault("eco_end_ts", 0)
         st["buffs"].setdefault("temple_end_ts", 0)
         st.setdefault("last_collect", {})
         db._save()
@@ -291,6 +311,19 @@ def _active_session(udid: str) -> Dict[str, Any]:
     return dict(st.get("session", {}))
 
 
+def _dungeon_clock(meta, level):
+    """Bound all rooms together. The client runs CheckTime anew in each.
+
+    The two intervening SendAchievements calls have no dungeon or scene
+    identifier. Treating ordinary achievement traffic as checkpoints could
+    extend the clock or consume a room twice on a retransmission.
+    """
+    rows = [quests.get_exact(i, level) for i in meta["quest_indices"]]
+    limit = sum(row["limit_time"] for row in rows)
+    # encounters.begin and reset_revive_clock add the first scene's grace.
+    return dict(rows[0], limit_time=limit + (len(rows) - 1) * encounters.combat_grace())
+
+
 def _start_dungeon_session(udid: str, meta: Dict[str, Any], dungeon_level: int, try_count: int, buy_type: int) -> None:
     with db.lock:
         p = db.get_player(udid)
@@ -315,6 +348,7 @@ def _start_dungeon_session(udid: str, meta: Dict[str, Any], dungeon_level: int, 
                 revive_limit = 0
         session["revive_limit"] = max(0, revive_limit)
         st["session"] = session
+        st.pop("resume_offer", None)
         runs = st.setdefault("runs", {})
         rec = runs.setdefault(str(int(meta["index"])), {"try_count": 1, "last_play_ts": 0})
         rec.setdefault("try_count", int(try_count))
@@ -342,58 +376,94 @@ def _finish_dungeon_session(udid: str, meta: Dict[str, Any], success: bool) -> T
         else:
             rec["try_count"] = max(1, used_try + 1)
             remain = max(0, (rec.get("last_play_ts", now) + wait) - now)
+        encounters.end(p)
         st["session"] = {}
+        st.pop("resume_offer", None)
         db._save()
     return used_try, remain
 
 
+def _dungeon_enemies(row):
+    """Resolve each guide portrait to the dungeon's six-level monster band."""
+    from .quests_handler import monsters
+    level = row["level"]
+    variants = {}
+    for token in row["monsters"]:
+        # The first area's guide reuses campaign portraits. Their dungeon
+        # models use the 13000 and 13050 series with the same resources.
+        base = {10000: 13000, 10600: 13050}.get(int(token), int(token))
+        monster = monsters.get(base + level - 1)
+        portrait = monsters.get(int(token))
+        if not monster or not portrait or monster["resource"] != portrait["resource"]:
+            return {}
+        expected = 6 * level + int(not monster["resource"].startswith("Normal/"))
+        if monster["level"] != expected:
+            return {}
+        name = monster["name"]
+        if name in ("LostKnightSword", "LostKnightHalberd"):
+            name = "LostKnight"
+        variants.setdefault(name, []).append(monster["index"])
+    return variants
+
+
 def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[str, Any]]:
-    quest_indices = meta.get("quest_indices") or [meta["index"]]
-    info: List[Dict[str, Any]] = []
-    base_sn = int(meta["index"]) * 100
-    for idx, quest_idx in enumerate(quest_indices, start=1):
-        row = quests.get_exact(int(quest_idx), int(dungeon_level or 1))
-        if row is None:
-            row = quests.get_exact(int(quest_idx), 1)
-        monster_data = _build_spawn_monsters_from_spawner_index(row)
-        info.append({
-            "dungeon_sn": base_sn + idx,
-            "dungeon_index": int(quest_idx),
-            "monster_data": monster_data,
-            "item_data": [],
-            "object_data": [],
-            "boss_data": [],
-        })
+    from .quests_bosscrack_handler import _monster_part_itemdatas
+    from .quests_handler import spawner_index
+    info = []
+    for idx, quest_idx in enumerate(meta["quest_indices"], start=1):
+        row = quests.get_exact(quest_idx, dungeon_level)
+        if not row or row["quest_type"] != "Dungeon":
+            return []
+        variants = _dungeon_enemies(row)
+        monsters, boxes, bosses = [], [], []
+        seen = {}
+        for point in spawner_index.find_spawners_for_quest(quest_idx, None):
+            kind = point["type"]
+            # SystemData_Monster has one roll on ordinary and lesser
+            # monsters, two on bosses. Assign each pickup only once.
+            drops = _drop_items_for_row(row)[:2 if kind == "Boss" else 1]
+            if not drops:
+                return []
+            if kind == "Item":
+                boxes.append(dict(uid=point["guid"], spawner_type=0, drop_items=drops))
+                continue
+            name = point["name"].removeprefix("[Boss] ").split(" (")[0]
+            if name == "EsternAdvocate":  # Spelling in the 215013 scene.
+                name = "EasternAdvocate"
+            choices = variants.get(name)
+            if not choices or kind not in ("Boss", "Monster"):
+                return []
+            # LostKnight spawners omit the variant. Alternate the two
+            # listed loadouts in stable scene order.
+            ordinal = seen.get(name, 0)
+            seen[name] = ordinal + 1
+            enemy = choices[ordinal % len(choices)]
+            if kind == "Boss":
+                parts = _monster_part_itemdatas(enemy, row["drop_items"], breakable=True)
+                bosses.append(dict(uid=point["guid"], spawner_type=2, index=enemy, drop_items=drops,
+                                   parts1_item=parts[0], parts2_item=parts[1], parts3_item=parts[2]))
+            else:
+                monsters.append(dict(uid=point["guid"], spawner_type=1, index=enemy, drop_items=drops))
+        info.append(dict(dungeon_sn=meta["index"] * 100 + idx, dungeon_index=quest_idx,
+                         monster_data=monsters, item_data=boxes, object_data=[], boss_data=bosses))
     return info
 
-def _active_buffs_payload(st: Dict[str, Any]) -> List[Dict[str, Any]]:
+
+def get_character_buffs(udid: str) -> List[Dict[str, Any]]:
+    """Return live expedition timers and the permanent earned Collection Book tier."""
+    st = _ensure_exped_state(udid)
     now = _now()
     buffs = []
     eco_end = int(st.get("buffs", {}).get("eco_end_ts", 0))
     if eco_end > now:
-        buffs.append({"type": 1, "remain_sec": max(0, eco_end - now)})
+        buffs.append({"type": 101, "remain_sec": max(0, eco_end - now)})
     temple_end = int(st.get("buffs", {}).get("temple_end_ts", 0))
     if temple_end > now:
-        buffs.append({"type": 2, "remain_sec": max(0, temple_end - now)})
+        buffs.append({"type": int(st["buffs"].get("temple_type", 225)), "remain_sec": max(0, temple_end - now)})
+    earned = collection_buff(db.get_player(udid))
+    if earned:
+        buffs.append(earned)
     return buffs
-
-def get_character_buffs(udid: str) -> List[Dict[str, Any]]:
-    """Convenience for other modules to fetch the visible buff list."""
-    st = _ensure_exped_state(udid)
-    return _active_buffs_payload(st)
-
-def force_infinite_buffs(udid: str, eco: bool = True, temple: bool = True) -> List[Dict[str, Any]]:
-    """Set both buff timers far in the future and persist in player JSON (server-only state)."""
-    st = _ensure_exped_state(udid)
-    with db.lock:
-        horizon = _now() + INFINITE_BUFF_SEC
-        if eco:
-            st["buffs"]["eco_end_ts"] = horizon
-        if temple:
-            st["buffs"]["temple_end_ts"] = horizon
-        st["buffs"]["infinite"] = True
-        db._save()
-    return _active_buffs_payload(st)
 
 # =============================================================================
 # Rewards helpers
@@ -410,14 +480,19 @@ def _grant_expedition_reward(udid: str, row: Optional[Dict[str, Any]]):
     if rtype == "mileage" and amt > 0: return db.adjust_currency(udid, mileage=amt), items
     if rtype == "bone" and amt > 0:    return db.adjust_currency(udid, bone=amt), items
 
-    if rtype in ("package","box") and ridx > 0 and amt != 0:
+    if rtype in ("item","package","box") and ridx > 0 and amt != 0:
         items.append(db.add_item(udid, ridx, max(1, amt), equipped=False))
         return db.get_currency(udid), items
 
-    pg = int(row.get("plunder_gold") or 0)
-    pb = int(row.get("plunder_bone") or 0)
-    cur = db.adjust_currency(udid, gold=pg, bone=pb) if (pg or pb) else db.get_currency(udid)
-    return cur, items
+    if rtype == "buff":
+        st = _ensure_exped_state(udid)
+        if row["type"] == 1:
+            st["buffs"].update(temple_type=224 + row["grade"], temple_end_ts=_now() + row["buff_seconds"])
+        elif row["type"] == 5:
+            st["buffs"]["eco_end_ts"] = max(_now(), st["buffs"]["eco_end_ts"]) + 7200
+            st["eco_purchases"] = 0
+        return db.get_currency(udid), items
+    raise ValueError("Unsupported expedition reward")
 
 def _can_pay(udid: str, kind: str, amount: int) -> bool:
     if amount <= 0: return True
@@ -428,9 +503,32 @@ def _can_pay(udid: str, kind: str, amount: int) -> bool:
 # =============================================================================
 
 def handle_dungeon_get_list(udid: str) -> Dict[str, Any]:
+    state = _ensure_dungeon_state(udid)
+    state.pop("resume_offer", None)
+    free = set()
+    if encounters.solo():
+        player = db.get_player(udid)
+        session = state["session"]
+        grade = (player["character_level"] - 1) // 6 + 1  # Util.GetDungeonGrade
+        if (session.get("start") and session.get("dungeon_level") == grade
+                and session.get("buy_type") in (REVIVE_TRADE_GEM, REVIVE_TRADE_ITEM)):
+            # DungeonGuide checks affordability before sending CreateDungeon.
+            # After spending the last key or gems, offer this paid scene via
+            # its gem button at zero cost. Keep the real attempt price intact.
+            index = session["active_index"]
+            free.add(index)
+            offer = state["resume_offer"] = dict(index=index, deaths=session["death_count"])
+            # An update can replace the player's old standalone card with
+            # its three-room queue. Show both clients their paid entry.
+            group = index - index % 10
+            if group in _DUNGEON_GROUPS and index != group and dungeons.get(group):
+                offer["group"] = group
+                free.add(group)
     entries: List[Dict[str, Any]] = []
     for meta in dungeons.all():
         try_count, remain = _dungeon_status_and_cleanup(udid, meta)
+        if meta["index"] in free:
+            try_count, remain = 0, 0
         entries.append({
             "dungeon_index": int(meta["index"]),
             "dungeon_remain_time": int(remain),
@@ -441,120 +539,180 @@ def handle_dungeon_get_list(udid: str) -> Dict[str, Any]:
     return out
 
 
+def _dungeon_loot(info):
+    # DungeonMgr carries QuestRecorder.DropItems through DUNGEONBACKUP.
+    # Only the final SuccessDungeon reports the combined pickup counts.
+    return encounters.loot_budget(*(room[key] for room in info
+                                    for key in ("boss_data", "monster_data", "item_data")))
+
+
+def _resume_dungeon(udid, session):
+    # WebController overwrites buffs, key stack and gems even on a
+    # reconnect. Reuse the paid scene and refresh the live balances.
+    start = session["start"]
+    key = start["item_data"]
+    if key["item_index"] == DUNGEON_KEY:
+        count = next((slot["item_count"] for slot in db.get_player(udid)["inventory"]
+                      if slot["inven_sn"] == key["inven_sn"] and slot["item_index"] == DUNGEON_KEY), 0)
+        key = dict(key, item_count=count)
+    cur = db.get_currency(udid)
+    return dict(start, character_buff=get_character_buffs(udid), item_data=key,
+                remain_gem=cur["gem"], remain_gold=cur["gold"], remain_bone=cur["bone"])
+
+
+def _upgrade_dungeon(udid, state, meta, level, buy_type):
+    """Convert a live pre-update payment once, without rerolling its loot."""
+    session, offer = state["session"], state["resume_offer"]
+    old = offer["index"]
+    if (buy_type != REVIVE_TRADE_GEM or not session.get("start") or
+            old != session.get("active_index") or old not in meta["quest_indices"] or
+            level != session["dungeon_level"]):
+        return {"error_code": 9997}
+    saved = session["start"].get("dungeonData") or []
+    if len(saved) != 1 or saved[0].get("dungeon_index") != old:
+        return {"error_code": 9997}
+    info = _build_dungeon_info(meta, level)
+    if not info or any(not (r["monster_data"] or r["boss_data"]) for r in info):
+        return {"error_code": 9995}
+    info[meta["quest_indices"].index(old)] = saved[0]
+    group = meta["index"]
+    # Keep the remaining old timer and add only the two new rooms. The
+    # active_index switch prevents a repeated Create from adding more time.
+    battle = db.get_player(udid)["battle"]
+    battle["quest_index"] = meta["quest_indices"][0]
+    battle["expires"] += _dungeon_clock(meta, level)["limit_time"] - quests.get_exact(old, level)["limit_time"]
+    tries, _ = _dungeon_status_and_cleanup(udid, meta)
+    session.update(active_index=group, revive_offset=offer["deaths"], loot=_dungeon_loot(info),
+                   try_count=tries, start=dict(session["start"], dungeonData=info))
+    state["resume_offer"] = dict(index=group, deaths=offer["deaths"])
+    db._save()
+    return _resume_dungeon(udid, session)
+
+
 def handle_dungeon_create(udid: str, dungeon_index: int, dungeon_level: int = 1, buy_type: int = REVIVE_TRADE_GEM) -> Dict[str, Any]:
     meta = dungeons.get(int(dungeon_index))
-    if not meta:
-        out = _ok()
-        out.update({"success": False, "error_code": 1, "reason": "unknown-dungeon"})
-        return out
-
+    if not meta or any(not quests.get_exact(i, dungeon_level) for i in meta["quest_indices"]):
+        return {"error_code": 401}
+    state = _ensure_dungeon_state(udid)
+    session = state["session"]
+    offer = state.get("resume_offer", {})
+    if encounters.solo() and offer.get("group") == dungeon_index:
+        return _upgrade_dungeon(udid, state, meta, dungeon_level, buy_type)
+    resume = encounters.solo() and offer.get("index") == dungeon_index
+    same = (session.get("active_index"), session.get("dungeon_level")) == (dungeon_index, dungeon_level)
+    if resume and (not same or not session.get("start")):
+        # The attempt expired or was superseded while the zero-price
+        # confirmation was open. A fresh list must precede a paid start.
+        return {"error_code": 9997}
+    if same:
+        if session.get("start") and (session.get("buy_type") == buy_type or
+                                     (resume and buy_type == REVIVE_TRADE_GEM)):
+            if resume:
+                # DungeonGuide.OnCreateDungeon discards the recorder backup.
+                # Price revives from the new scene's DeathCount, but retain
+                # this paid entry's total limit. Retries use the same offset.
+                session["revive_offset"] = offer["deaths"]
+            return _resume_dungeon(udid, session)
+        if session.get("start"):
+            return {"error_code": 9999}
+    player = db.get_player(udid)
+    quest = quests.get_exact(meta["quest_indices"][0], dungeon_level)
+    if encounters.solo():
+        # DungeonGuide enables both buttons using Util.IsClearedQuest.
+        cleared = _collect_cleared_map(player["quests"])
+        if not any(cleared.get(f"{quest['prev_index']}:{level}") for level in range(quest["prev_level"], 7)):
+            return {"error_code": 403}
+        if dungeon_index in _DUNGEON_GROUPS and dungeon_level != (player["character_level"] - 1) // 6 + 1:
+            return {"error_code": 401}
+        if buy_type not in (REVIVE_TRADE_GEM, REVIVE_TRADE_ITEM):
+            return {"error_code": 9999}
+    info = _build_dungeon_info(meta, dungeon_level)
+    if not info or any(not (r["monster_data"] or r["boss_data"]) for r in info):
+        return {"error_code": 9995}
     try_count, _ = _dungeon_status_and_cleanup(udid, meta)
     item_data = _build_itemdata(0, 0, 0, 0)
     cur = db.get_currency(udid)
+    if buy_type == REVIVE_TRADE_GEM:
+        cost = meta["open_gem"] * try_count
+        if cur["gem"] < cost:
+            return {"error_code": 302}
+        cur = db.adjust_currency(udid, gem=-cost)
+    elif buy_type == REVIVE_TRADE_ITEM:
+        key = next((i for i in db.get_player(udid)["inventory"] if i["item_index"] == DUNGEON_KEY
+                    and i["item_count"] > 0 and not i.get("is_lock")), None)
+        if not key:
+            return {"error_code": 1016}
+        removed = db.consume_inventory_slot(udid, key["inven_sn"], 1)
+        item_data = _build_itemdata(key["inven_sn"], DUNGEON_KEY,
+                                    item_type_num_for_index(DUNGEON_KEY), removed["remaining"])
+    elif buy_type != 0:
+        return {"error_code": 9999}
 
-    if int(buy_type) == REVIVE_TRADE_GEM:
-        cost = int(meta.get("open_gem", 0)) * max(1, int(try_count))
-        if cost > 0 and int(cur.get("gem", 0)) < cost:
-            out = _ok()
-            out.update({
-                "success": False,
-                "error_code": 2,
-                "reason": "not-enough-gem",
-                "remain_gem": int(cur.get("gem", 0)),
-                "remain_gold": int(cur.get("gold", 0)),
-                "remain_bone": int(cur.get("bone", 0)),
-            })
-            return out
-        if cost > 0:
-            cur = db.adjust_currency(udid, gem=-cost)
-    elif int(buy_type) == REVIVE_TRADE_ITEM:
-        consumed = db.consume_item(udid, REVIVE_ITEM_INDEX, 1)
-        if not consumed:
-            cur = db.get_currency(udid)
-            out = _ok()
-            out.update({
-                "success": False,
-                "error_code": 3,
-                "reason": "not-enough-item",
-                "remain_gem": int(cur.get("gem", 0)),
-                "remain_gold": int(cur.get("gold", 0)),
-                "remain_bone": int(cur.get("bone", 0)),
-            })
-            return out
-        item_data = _build_itemdata(
-            consumed.get("inven_sn", 0),
-            consumed.get("item_index", 0),
-            consumed.get("item_type", 0),
-            consumed.get("item_count", 0),
-        )
-        cur = db.get_currency(udid)
-    else:
-        cur = db.get_currency(udid)
-
+    encounters.begin(player, "dungeon", _dungeon_clock(meta, dungeon_level))
     _start_dungeon_session(udid, meta, dungeon_level, try_count, buy_type)
 
     out = _ok()
     out.update({
-        "dungeonData": _build_dungeon_info(meta, dungeon_level),
+        "dungeonData": info,
         "item_data": item_data,
         "remain_gem": int(cur.get("gem", 0)),
         "remain_gold": int(cur.get("gold", 0)),
         "remain_bone": int(cur.get("bone", 0)),
-        "character_buff": _active_buffs_payload(_ensure_exped_state(udid)),
+        "character_buff": get_character_buffs(udid),
     })
+    _ensure_dungeon_state(udid)["session"].update(start=out, loot=_dungeon_loot(info))
+    db._save()
     return out
 
 
 def handle_dungeon_success(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
-    dungeon_index = _as_int(payload.get("dungeon_index"), 0)
-    dungeon_level = _as_int(payload.get("dungeon_level"), 1)
-    meta = dungeons.get(dungeon_index) or {
-        "index": dungeon_index,
-        "quest_indices": [dungeon_index],
-        "exp": 0,
-        "gold": 0,
-        "wait_time": 0,
-    }
-    _finish_dungeon_session(udid, meta, success=True)
-
-    row = quests.get_exact(int(dungeon_index), int(dungeon_level))
-    if row is None:
-        row = quests.get_exact(int(dungeon_index), 1)
-
-    reward_exp = int(row.get("exp", meta.get("exp", 0))) if row else int(meta.get("exp", 0))
-    reward_gold = int(row.get("gold", meta.get("gold", 0))) if row else int(meta.get("gold", 0))
+    session = _active_session(udid)
+    if session.get("active_index") in _DUNGEON_GROUPS and (
+            payload.get("dungeon_index") != session["active_index"] or
+            payload.get("dungeon_level") != session["dungeon_level"]):
+        return {"error_code": 9997}
+    dungeon_index = int(payload.get("dungeon_index") or session.get("active_index", 0))
+    dungeon_level = int(payload.get("dungeon_level") or session.get("dungeon_level", 1))
+    if (dungeon_index, dungeon_level) != (session.get("active_index"), session.get("dungeon_level")):
+        return {"error_code": 9997}
+    meta = dungeons.get(dungeon_index)
+    # WebController.SuccessDungeon submits the card ID and the last room's
+    # grade. The heading has no rewards. DungeonGuide previews the first
+    # scene's identical XP, gold and guild fame once for the whole queue.
+    row = meta and quests.get_exact(meta["quest_indices"][0], dungeon_level)
+    if not row or not meta:
+        return {"error_code": 401}
+    pickups = payload.get("items_drop") or []
+    if not encounters.valid_pickups(session.get("loot", {}), pickups):
+        return {"error_code": 306}
+    player = db.get_player(udid)
+    reward_exp, reward_gold = encounters.level_rewards(player, row)
     reward_bone = 0
-
-    extra_exp = _as_int(payload.get("add_reward_exp"), 0)
-    extra_gold = _as_int(payload.get("add_reward_gold"), 0)
-    extra_bone = _as_int(payload.get("add_reward_bone"), 0)
-
-    drops: List[Dict[str, Any]] = []
-    for rec in payload.get("items_drop", []) or []:
-        idx = _as_int(rec.get("item_index"), 0)
-        cnt = _as_int(rec.get("item_count"), 0)
-        if idx > 0 and cnt > 0:
-            slot = db.add_item(udid, idx, cnt, equipped=False)
-            drops.append(build_inventorydata(slot))
+    if encounters.solo():
+        # SuccessDungeon reports no corrupt kills and has a single inventory
+        # delta list for all rooms, including any Discovery bonus.
+        bonuses = reward_skills.bonuses(payload, reward_exp, reward_gold)
+        if bonuses is None:
+            return {"error_code": 9999}
+        extra_exp, extra_gold, extra_bone = bonuses.exp, bonuses.gold, 0
+        pickups = pickups + discovery.rewards(bonuses.discovery_bp, session.get("loot"))
+        from .quests_bosscrack_handler import _guild_fame
+        _guild_fame(player, row)
+    else:
+        extra_exp = _as_int(payload.get("add_reward_exp"), 0)
+        extra_gold = _as_int(payload.get("add_reward_gold"), 0)
+        extra_bone = _as_int(payload.get("add_reward_bone"), 0)
+        if min(extra_exp, extra_gold, extra_bone) < 0:
+            return {"error_code": 9999}
+    _finish_dungeon_session(udid, meta, success=True)
+    drops = encounters.grant(udid, pickups)
 
     cur = db.adjust_currency(udid, gold=int(reward_gold + extra_gold), bone=int(extra_bone))
     remain_gold = int(cur.get("gold", 0))
     remain_bone = int(cur.get("bone", 0))
     remain_exp = _add_character_exp(udid, int(reward_exp + extra_exp))
 
-    quest_flags = payload.get("quest") or []
-    try:
-        stars = sum(1 for v in quest_flags if bool(v))
-    except Exception:
-        stars = 0
-    if stars >= 3:
-        clear_rank = 2
-    elif stars == 2:
-        clear_rank = 3
-    elif stars == 1:
-        clear_rank = 4
-    else:
-        clear_rank = 5
+    clear_rank = quest_rank(row, payload, session.get("death_count", 0))
 
     achievements: List[Dict[str, Any]] = []
     for rec in payload.get("achieve_update_datas") or []:
@@ -592,7 +750,9 @@ def handle_dungeon_success(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]
 
 
 def handle_dungeon_fail(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
-    dungeon_index = _as_int(payload.get("dungeon_index"), 0)
+    dungeon_index = _active_session(udid).get("active_index")
+    if not dungeon_index:
+        return {"error_code": 9997}
     meta = dungeons.get(dungeon_index)
     if meta:
         _finish_dungeon_session(udid, meta, success=False)
@@ -619,294 +779,187 @@ def handle_dungeon_fail(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def handle_dungeon_use_consumable(udid: str, use_type: int = 0, trade_type: int = REVIVE_TRADE_GEM) -> Dict[str, Any]:
-    remain_count = 0
-    return_type = int(use_type or 305) if use_type else 305
-    cur = db.get_currency(udid)
+    state = _ensure_dungeon_state(udid)
+    session = state.get("session")
+    if not session or not session.get("active_index"):
+        return {"error_code": 9997}
+    if trade_type != REVIVE_TRADE_GEM or use_type != 305:
+        return {"error_code": 9999}
+    death = session["death_count"] + 1
+    if death > session["revive_limit"]:
+        return {"error_code": 502}
+    from WorldUtilities.item_handler import _buy_price_one
+    scene_death = death - session.get("revive_offset", 0)
+    cost = _buy_price_one(95001) * scene_death * 3  # DungeonRevivePopup.SetData
+    if cost <= 0:
+        return {"error_code": 9995}
+    if db.get_currency(udid)["gem"] < cost:
+        return {"error_code": 302}
+    cur = db.adjust_currency(udid, gem=-cost)
+    session["death_count"] = death
+    if encounters.solo():
+        # GameMgr.RevivePlayer resets elapsed_time and restarts CheckTime
+        # for Dungeon (QuestType 9). A paid revive near timeout gets its
+        # full countdown, without stacking unused time from earlier lives.
+        row = _dungeon_clock(dungeons.get(session["active_index"]), session["dungeon_level"])
+        encounters.reset_revive_clock(db.get_player(udid), row)
+    return dict(_ok(), remain_count=session["revive_limit"]-death, return_type=use_type,
+                remain_gem=cur["gem"], remain_gold=cur["gold"], remain_bone=cur["bone"])
 
-    if int(trade_type) == REVIVE_TRADE_GEM:
-        price_unit = _revive_gem_price()
-        with db.lock:
-            p = db.get_player(udid)
-            st = _ensure_dungeon_state(udid)
-            session = st.get("session") or {}
-            death = int(session.get("death_count", 0) or 0)
-            revive_limit = int(session.get("revive_limit", 0) or 0)
-            new_death = death + 1
-            cost = price_unit * max(1, new_death) * 3
-            if int(p.get("currency", {}).get("gem", cur.get("gem", 0))) < cost:
-                # Do not update death count if we can't afford it.
-                remain_count = max(0, revive_limit - death)
-                out = _ok()
-                out.update({
-                    "remain_count": int(remain_count),
-                    "return_type": return_type,
-                    "remain_gem": int(cur.get("gem", 0)),
-                    "remain_gold": int(cur.get("gold", 0)),
-                    "remain_bone": int(cur.get("bone", 0)),
-                    "reason": "not-enough-gem",
-                })
-                return out
-            session["death_count"] = new_death
-            st["session"] = session
-            db._save()
-            cur = db.adjust_currency(udid, gem=-cost)
-            revive_limit = int(session.get("revive_limit", revive_limit))
-            remain_count = max(0, revive_limit - new_death) if revive_limit > 0 else max(0, -new_death)
-    else:
-        remain_count = 0
-
-    out = _ok()
-    out.update({
-        "remain_count": int(remain_count),
-        "return_type": return_type,
-        "remain_gem": int(cur.get("gem", 0)),
-        "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-    })
-    return out
 
 # =============================================================================
 # Expedition handlers (server-only state in p['exped_state'])
 # =============================================================================
-def handle_expedition_end(udid: str, exp_type: Optional[int] = None) -> Dict[str, Any]:
+def expedition_task(udid, row):
+    from .plunder import defender_status
+    status, name = defender_status(udid, row)
     st = _ensure_exped_state(udid)
-    types = exped.all_types()
-    t = int(exp_type or (types[0] if types else 1))
-    g = int(st["levels"].get(str(t), 1))
-    row = exped.get(t, g)
-    cur, items = _grant_expedition_reward(udid, row)
-    with db.lock:
-        st = _ensure_exped_state(udid)
-        st["last_collect"][str(t)] = _now()
-        db._save()
-    out = _ok()
-    out.update({
-        "type": t, "grade": g,
-        "reward_items": items if items else None,
-        "remain_gem": int(cur.get("gem", 0)),
-        "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-        "remain_mileage": int(cur.get("mileage", 0)),
-        "character_buff": _active_buffs_payload(st),
-    })
-    return out
+    now = _now()
+    last = st["last_collect"].get(str(row["type"]), 0)
+    return {
+        "expedition_index": row["index"], "expedition_level": row["grade"],
+        "total_sec": row["play_time"], "remain_sec": max(0, last + row["play_time"] - now),
+        "shield_remain_sec": max(0, st.get("shields", {}).get(str(row["index"]), 0) - now),
+        "expedition_status": status, "plunder_name": name,
+    }
 
-def handle_expedition_upgrade(udid: str, exp_type: int, pay_type: int = 0) -> Dict[str, Any]:
+
+def _current_expedition(udid, index):
+    levels = _ensure_exped_state(udid)["levels"]
+    for t in exped.all_types():
+        row = exped.get(t, levels[str(t)])
+        if row and index in (row["index"], t):
+            return row
+    return None
+
+
+def _expedition_reply(udid, row, before, items):
+    cur = db.get_currency(udid)
+    buffs = get_character_buffs(udid)
+    buff = next((b for b in buffs if (row["type"] == 1 and 225 <= b["type"] <= 235)
+                 or (row["type"] == 5 and b["type"] == 101)), {"type": 0, "remain_sec": 0})
+    return dict(_ok(), task=expedition_task(udid, row), remain_gem=cur["gem"],
+                get_gold=max(0, cur["gold"] - before["gold"]), remain_gold=cur["gold"],
+                get_bone=max(0, cur["bone"] - before["bone"]), remain_bone=cur["bone"],
+                get_buff=buff, get_item=build_inventorydata(items[0] if items else {}))
+
+
+def _expedition_open(udid, row):
+    if not encounters.solo():
+        return True
+    # ExpeditionTaskViewer closes a tile without a world task. Use the
+    # same campaign gates and legacy progress exceptions as the map.
+    from .world_handler import _campaign_checkpoint, _expedition_tiles
+    checkpoint = _campaign_checkpoint(db.get_player(udid))
+    return any(task["expedition_index"] == row["index"] for task in _expedition_tiles(udid, checkpoint))
+
+
+def handle_expedition_end(udid, exp_type):
+    row = _current_expedition(udid, exp_type)
+    if not row:
+        return {"error_code": 9995}
+    if not _expedition_open(udid, row):
+        return {"error_code": 403}
+    task = expedition_task(udid, row)
+    if task["expedition_status"]:
+        return {"error_code": 1013}
+    if task["remain_sec"]:
+        return {"error_code": 1007}
+    if row["type"] == 1 and row["buff_seconds"] <= 0:
+        return {"error_code": 9995}
+    if row["reward_type"] == "Item":
+        # The refinery packet has one slot. Reject a split before consuming
+        # the cycle, and report only the delta to InventoryMgr.AddItem.
+        from WorldUtilities.item_handler import _inventory_output_error
+        error = _inventory_output_error(db.get_player(udid), {row["reward_index"]: row["reward_amount"]})
+        if error:
+            return {"error_code": error}
+    before = db.get_currency(udid)
+    _, items = _grant_expedition_reward(udid, row)
+    if items:
+        items[0]["get_item_count"] = row["reward_amount"]
+    _ensure_exped_state(udid)["last_collect"][str(row["type"])] = _now()
+    db._save()
+    return _expedition_reply(udid, row, before, items)
+
+
+def handle_expedition_upgrade(udid, exp_type, pay_type=0):
+    row = _current_expedition(udid, exp_type)
+    if not row or pay_type not in (0, 1):
+        return {"error_code": 9999}
+    if not _expedition_open(udid, row):
+        return {"error_code": 403}
+    if expedition_task(udid, row)["expedition_status"]:
+        return {"error_code": 1013}
+    next_row = exped.get(row["type"], row["grade"] + 1)
+    if not next_row:
+        return {"error_code": 1011}
+    if encounters.solo() and db.get_player(udid)["character_level"] < next_row["require_level"]:
+        return {"error_code": 310}
+    currency = "gem" if pay_type == 1 else "gold"
+    cost = row["upgrade_" + currency]
+    before = db.get_currency(udid)
+    if before[currency] < cost:
+        return {"error_code": 302 if pay_type == 1 else 303}
+    db.adjust_currency(udid, **{currency: -cost})
     st = _ensure_exped_state(udid)
-    t = int(exp_type or 1)
-    cur_g = int(st["levels"].get(str(t), 1))
-    max_g = exped.max_grade(t)
-    if cur_g >= max_g:
-        cur = db.get_currency(udid)
-        out = _ok(); out.update({"type": t, "grade": cur_g, "can_upgrade": False})
-        out["remain_gem"] = cur["gem"]; out["remain_gold"] = cur["gold"]
-        out["remain_bone"] = cur["bone"]; out["remain_mileage"] = cur["mileage"]
-        return out
+    st["levels"][str(row["type"])] = next_row["grade"]
+    db._save()
+    return _expedition_reply(udid, next_row, before, [])
 
-    next_row = exped.get(t, cur_g + 1) or exped.get(t, cur_g)
-    cost_gold = int(next_row.get("upgrade_gold", 0))
-    cost_gem  = int(next_row.get("upgrade_gem",  0))
-    use_gem   = (int(pay_type) == 1)
 
-    if use_gem:
-        if not _can_pay(udid, "gem", cost_gem):
-            cur = db.get_currency(udid)
-            out = _ok(); out.update({"type": t, "grade": cur_g, "can_upgrade": False, "reason": "not-enough-gem"})
-            out["remain_gem"] = cur["gem"]; out["remain_gold"] = cur["gold"]
-            out["remain_bone"] = cur["bone"]; out["remain_mileage"] = cur["mileage"]
-            return out
-        db.adjust_currency(udid, gem=-cost_gem)
-    else:
-        if not _can_pay(udid, "gold", cost_gold):
-            cur = db.get_currency(udid)
-            out = _ok(); out.update({"type": t, "grade": cur_g, "can_upgrade": False, "reason": "not-enough-gold"})
-            out["remain_gem"] = cur["gem"]; out["remain_gold"] = cur["gold"]
-            out["remain_bone"] = cur["bone"]; out["remain_mileage"] = cur["mileage"]
-            return out
-        db.adjust_currency(udid, gold=-cost_gold)
+def handle_expedition_complete_all(udid):
+    # 82215/16 are enum entries only in Android 251. Keep the local bulk
+    # operation consistent with the exact tiles shown on the world map.
+    from .world_handler import _campaign_checkpoint, _expedition_tiles
+    checkpoint = _campaign_checkpoint(db.get_player(udid)) if encounters.solo() else 20063
+    for task in _expedition_tiles(udid, checkpoint):
+        if task["expedition_status"] or task["remain_sec"]:
+            continue
+        result = handle_expedition_end(udid, task["expedition_index"])
+        if result["error_code"]:
+            return result  # Reject the entire packet, including earlier grants.
+    return _ok()
 
-    with db.lock:
-        st = _ensure_exped_state(udid)
-        st["levels"][str(t)] = min(max_g, cur_g + 1)
-        db._save()
-        new_g = int(st["levels"][str(t)])
 
-    cur = db.get_currency(udid)
-    out = _ok()
-    out.update({
-        "type": t, "grade": new_g, "can_upgrade": (new_g < max_g),
-        "remain_gem": int(cur.get("gem", 0)),
-        "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-        "remain_mileage": int(cur.get("mileage", 0)),
-    })
-    return out
-
-def handle_expedition_complete_all(udid: str) -> Dict[str, Any]:
+def eco_purchases(udid):
     st = _ensure_exped_state(udid)
-    total_items: List[Dict[str, Any]] = []
-    for t_s, g in list(st["levels"].items()):
-        t = int(t_s); row = exped.get(t, int(g)) or None
-        _, items = _grant_expedition_reward(udid, row)
-        if items: total_items.extend(items)
-        st["last_collect"][t_s] = _now()
-    with db.lock:
-        p = db.get_player(udid); p["exped_state"] = st; db._save()
-    cur = db.get_currency(udid)
-    out = _ok()
-    out.update({
-        "completed_types": [int(k) for k in st["levels"].keys() ],
-        "reward_items": total_items if total_items else None,
-        "remain_gem": int(cur.get("gem", 0)),
-        "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-        "remain_mileage": int(cur.get("mileage", 0)),
-        "character_buff": _active_buffs_payload(st),
-    })
-    return out
+    row = _current_expedition(udid, 5)
+    if not row or st["last_collect"].get("5", 0) + row["play_time"] <= _now():
+        return 0
+    return st.get("eco_purchases", 0)
 
-# =============================================================================
-# Eco / Temple buffs  — infinite by default (server-only state)
-# =============================================================================
-def handle_ecobuff_buy(udid: str) -> Dict[str, Any]:
+
+def handle_ecobuff_buy(udid):
+    # GateOfEcoTaskViewer.GetReward selects 82205 when ready. Otherwise
+    # BUYECOBUFF states a two-hour extension and a price reset at cooldown.
+    row = _current_expedition(udid, 5)
+    if not row or not expedition_task(udid, row)["remain_sec"]:
+        return {"error_code": 851}
     st = _ensure_exped_state(udid)
-    with db.lock:
-        st["buffs"]["eco_end_ts"] = _now() + INFINITE_BUFF_SEC
-        st["buffs"]["infinite"] = True
-        db._save()
-    cur = db.get_currency(udid)
-    out = _ok()
-    out.update({
-        "buff_type": 1,
-        "remain_sec": INFINITE_BUFF_SEC,
-        "character_buff": _active_buffs_payload(st),
-        "remain_gem": int(cur.get("gem", 0)),
-        "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-        "remain_mileage": int(cur.get("mileage", 0)),
-    })
-    return out
+    bought = eco_purchases(udid)
+    price = row["upgrade_gem"] + 40 * max(0, 2 * bought - 1)
+    if db.get_currency(udid)["gem"] < price:
+        return {"error_code": 302}
+    cur = db.adjust_currency(udid, gem=-price)
+    st["eco_purchases"] = bought + 1
+    now = _now()
+    end = st["buffs"]["eco_end_ts"] = max(now, st["buffs"]["eco_end_ts"]) + 7200
+    return dict(_ok(), character_buff={"type": 101, "remain_sec": end-now},
+                remain_gem=cur["gem"], eco_expedition=bought+1)
 
-def handle_templebuff_ad(udid: str) -> Dict[str, Any]:
-    st = _ensure_exped_state(udid)
-    with db.lock:
-        st["buffs"]["temple_end_ts"] = _now() + INFINITE_BUFF_SEC
-        st["buffs"]["infinite"] = True
-        db._save()
-    cur = db.get_currency(udid)
-    out = _ok()
-    out.update({
-        "buff_type": 2,
-        "remain_sec": INFINITE_BUFF_SEC,
-        "character_buff": _active_buffs_payload(st),
-        "remain_gem": int(cur.get("gem", 0)),
-        "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)),
-        "remain_mileage": int(cur.get("mileage", 0)),
-    })
-    return out
 
-# =============================================================================
-# Bloodmemory (mocked)
-# =============================================================================
-def _ensure_bm_state(udid: str) -> Dict[str, Any]:
-    with db.lock:
-        p = db.get_player(udid)
-        st = p.get("bloodmemory")
-        if not isinstance(st, dict):
-            st = {"active": False, "index": 0, "level": 1, "clear_count": 0, "open_ts": 0, "uid": ""}
-            p["bloodmemory"] = st
-            db._save()
-        return st
-
-def _new_bm_uid(ch_sn: int, index: int) -> str:
-    return f"bm-{int(ch_sn)}-{_now()}-{int(index)}"
-
-def handle_create_bloodmemory(udid: str, index: int = 0, use_bone: int = 0, use_gem: int = 0) -> Dict[str, Any]:
-    if int(use_bone) > 0: _ = db.adjust_currency(udid, bone=-int(use_bone))
-    if int(use_gem)  > 0: _ = db.adjust_currency(udid, gem=-int(use_gem))
-    with db.lock:
-        p  = db.get_player(udid)
-        st = _ensure_bm_state(udid)
-        st["index"] = int(index or 1)
-        st["level"] = int(st.get("level", 1) or 1)
-        st["open_ts"] = _now()
-        st["active"] = True
-        st["uid"] = _new_bm_uid(int(p.get("character_sn", 0) or 1), st["index"])
-        db._save()
-    cur = db.get_currency(udid)
-    out = _ok(); out.update({
-        "bloodmemory_uid": st["uid"], "index": int(st["index"]), "level": int(st["level"]),
-        "open_ts": int(st["open_ts"]),
-        "remain_gem": int(cur.get("gem", 0)), "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)), "remain_mileage": int(cur.get("mileage", 0)),
-        "character_buff": _active_buffs_payload(_ensure_exped_state(udid)),
-    })
-    return out
-
-def handle_fail_bloodmemory(udid: str) -> Dict[str, Any]:
-    with db.lock:
-        st = _ensure_bm_state(udid)
-        st["active"] = False
-        db._save()
-    out = _ok(); out.update({"index": int(st["index"]), "is_open": False, "retry_remain_sec": 0})
-    return out
-
-def handle_success_bloodmemory(udid: str, reward_gem: int = 50, reward_gold: int = 0) -> Dict[str, Any]:
-    if reward_gem:  _ = db.adjust_currency(udid, gem=max(0, int(reward_gem)))
-    if reward_gold: _ = db.adjust_currency(udid, gold=max(0, int(reward_gold)))
-    with db.lock:
-        st = _ensure_bm_state(udid)
-        st["clear_count"] = int(st.get("clear_count", 0)) + 1
-        st["active"] = False
-        db._save()
-    cur = db.get_currency(udid)
-    out = _ok(); out.update({
-        "index": int(st["index"]), "get_gem": int(max(0, reward_gem)), "get_gold": int(max(0, reward_gold)),
-        "clear_count": int(st["clear_count"]), "is_open": False,
-        "remain_gem": int(cur.get("gem", 0)), "remain_gold": int(cur.get("gold", 0)),
-        "remain_bone": int(cur.get("bone", 0)), "remain_mileage": int(cur.get("mileage", 0)),
-    })
-    return out
-
-def handle_bloodmemory_rank_list(udid: str) -> Dict[str, Any]:
-    p = db.get_player(udid)
-    base_sn = int(p.get("character_sn", 0)) or 100000
-    ranks: List[Dict[str, Any]] = []
-    for i in range(1, 11):
-        ranks.append({
-            "rank": i,
-            "character_sn": base_sn + i,
-            "character_name": "Hero" if i == 1 else f"User{i}",
-            "total_point": max(0, 200 - i * 5),
-            "loop_count": 0,
-            "guild_emblem": int(p.get("guild_emblem", 0) if i == 1 else 0),
-            "guild_name": p.get("guild_name", "") if i == 1 else "",
-        })
-    out = _ok(); out.update({"rank_list": ranks})
-    return out
-
-def handle_bloodmemory(udid: str) -> Dict[str, Any]:
-    st = _ensure_bm_state(udid)
-    out = _ok(); out.update({
-        "index": int(st["index"]), "level": int(st["level"]),
-        "clear_count": int(st["clear_count"]), "is_open": bool(st["active"]),
-        "open_ts": int(st["open_ts"]), "retry_remain_sec": 0,
-    })
-    return out
-
-# =============================================================================
-# Worldzone
-# =============================================================================
-def handle_worldzone(udid: str) -> Dict[str, Any]:
-    p = db.get_player(udid)
-    tip = guides.tip_payload("EN") if guides else None
-    out = _ok(); out.update({
-        "is_new_post": bool(p.get("posts")),
-        "is_new_friend_request": False,
-        "event_type": 1, "event_status": 1, "event_remind_sec": 101110,
-        "tutorial_index": 187010,
-        "character_buff": _active_buffs_payload(_ensure_exped_state(udid)),
-        "guide_tip": tip,
-    })
-    return out
+def handle_templebuff_ad(udid):
+    # TempleTaskViewer.CheckTempleAd offers a refill only during the task
+    # cooldown when the previous blessing is no longer active.
+    row = _current_expedition(udid, 1)
+    if (not row or not expedition_task(udid, row)["remain_sec"] or
+            _ensure_exped_state(udid)["buffs"]["temple_end_ts"] > _now()):
+        return {"error_code": 851}
+    if row["buff_seconds"] <= 0:
+        return {"error_code": 9995}
+    # The client makes the ad decision before sending this empty callback.
+    # Only refresh the blessing. Leave the next free collection unchanged.
+    _grant_expedition_reward(udid, row)
+    return dict(_ok(), character_buff={"type": 224 + row["grade"], "remain_sec": row["buff_seconds"]},
+                task=expedition_task(udid, row))

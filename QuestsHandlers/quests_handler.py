@@ -1,17 +1,8 @@
-# quests_handler.py — Quest create/success/fail using DB_Data CSVs
-# Spawn logic updated to use DB_Data/QuestIndex_Spawners.json:
-#   - Collect GUIDs for the quest index (searching across levelXX_export buckets).
-#   - Parse 'Monsters' (5 slots) from SystemData_Quest.csv.
-#   - Use slot1 as default for ALL spawners; override spawner #2..#5 with slot2..slot5 if > 0.
-#
-# Removed:
-#   - Special-case override for quest 20000.
-#   - Duplicate code in handle_get_my_quest_list.
-#
-# Notes:
-#   - 'uid' in monster_data now carries the GUID from QuestIndex_Spawners.json.
-#   - If the spawner index has no entry for a quest, we return an empty monster_data list.
-
+"""Campaign progression and UID-bound encounter data for the supplied Android scenes."""
+from . import scene_index, encounters, reward_skills, discovery
+from expansion import vanilla_world, world_rules
+from .objectives import quest_rank, subquest_exp
+import re
 from typing import Dict, Any, List, Optional, Tuple, Iterable
 from collections import OrderedDict, defaultdict
 import os, csv, time, json, random
@@ -329,56 +320,10 @@ class ItemIndexSet:
 _items_index = ItemIndexSet()
 
 
-def _resolve_reward_item_index(idx: int) -> int:
-    """Map quest reward indices (table IDs) to actual item indices if possible."""
-    item_idx = int(idx or 0)
-    if item_idx <= 0:
-        return 0
-    if _items_index.exists(item_idx):
-        return item_idx
-
-    # Many quest rewards are stored as table ids offset from the real item index.
-    # Try common negative offsets (70k for necklaces, 50k for resistance sets, etc.).
-    offsets = (
-        -70000,
-        -50000,
-        -100000,
-        -60000,
-        -40000,
-        -30000,
-        -20000,
-        -120000,
-        -80000,
-    )
-    candidates: list[int] = []
-    for off in offsets:
-        cand = item_idx + off
-        if cand > 0 and _items_index.exists(cand):
-            candidates.append(cand)
-    if not candidates:
-        return item_idx
-
-    def _candidate_priority(cand: int) -> tuple[int, int, int, int, int]:
-        info = _items_index.info(cand) or {}
-        category = (info.get("category") or "").strip().lower()
-        subgroup = (info.get("subgroup") or "").strip().lower()
-        type_name = (info.get("type") or "").strip().lower()
-
-        is_item = _items_index.exists_in_items(cand)
-        is_quest_item = subgroup == "quest"
-        category_rank = 0 if category in _EQUIP_CATEGORY_NAMES else (1 if category else 2)
-        type_rank = 0 if type_name in _EQUIP_TYPE_NAMES else 1
-
-        return (
-            0 if is_item else 1,
-            0 if is_quest_item else 1,
-            category_rank,
-            type_rank,
-            abs(cand - item_idx),
-        )
-
-    best = min(candidates, key=_candidate_priority)
-    return best
+def _resolve_reward_item_index(idx):
+    # The missing 155xxx reward tables are not item IDs. Numeric offsets
+    # would grant unrelated equipment and can leave invalid inventory rows.
+    return idx if _items_index.exists_in_items(idx) else 0
 
 
 def _expand_reward_entries(
@@ -473,6 +418,9 @@ class MonsterCatalog:
                     rec = {
                         "index": idx,
                         "level": _as_int(row.get("Level"), 1),
+                        "name": (row.get("Name") or "").strip(),
+                        "resource": (row.get("Resource") or "").strip(),
+                        "group": (row.get("Group") or "").strip(),
                         "localize": _as_int(row.get("Localize"), 0),
                     }
                     by[idx] = rec
@@ -584,7 +532,7 @@ class QuestCatalog:
                         "revive_limit": _as_int(row.get("ReviveLimit"), 0),
                         "scene": (row.get("Scene") or "").strip(),
                         "act": _as_int(row.get("Act"), 0),
-                        "add_friend": _as_int(row.get("AddFriend"), 0),
+                        "add_friend": (row.get("AddFriend") or "").strip(),
                         "expedition": _as_int(row.get("Expedition"), 0),
                         "event_flow": (row.get("EventFlow") or "").strip(),
                         "monsters": _parse_list_uids(monsters_raw),   # kept for compatibility
@@ -643,70 +591,6 @@ def _drop_items_for_row(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
         })
     return items
 
-def _build_item_preview(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """
-    Compose 'item_data' for Res_CreateQuest in the order:
-      FirstClearReward → RewardItemTable → EventRewardItemTable → DropItems (validated).
-    Includes correct 'item_type' for every item.
-    """
-    out: List[Dict[str, Any]] = []
-    if not row:
-        return out
-
-    counts: OrderedDict[int, int] = OrderedDict()
-    qtype = (row.get("quest_type") or "").strip().lower()
-    include_event_reward = qtype not in ("worldboss",)
-
-    def add(idx: int, cnt: int = 1):
-        raw_idx = int(idx)
-        cnt = max(1, int(cnt))
-        if raw_idx <= 0 or cnt <= 0:
-            return
-        items, _ = _expand_reward_entries(raw_idx, cnt)
-        if not items:
-            resolved = _resolve_reward_item_index(raw_idx)
-            if resolved <= 0:
-                return
-            items = [(resolved, cnt)]
-        for item_idx, amount in items:
-            if int(item_idx) <= 0 or int(amount) <= 0:
-                continue
-            if item_idx in counts:
-                counts[item_idx] += int(amount)
-            else:
-                counts[item_idx] = int(amount)
-
-    # First clear reward
-    fcr = int(row.get("first_clear_reward", 0))
-    if fcr > 0: add(fcr, 1)
-
-    # Normal reward
-    ridx = int(row.get("reward_item_index", 0))
-    rcnt = int(row.get("reward_item_count", 0))
-    if ridx > 0 and rcnt > 0: add(ridx, rcnt)
-
-    # Event reward
-    if include_event_reward:
-        eridx = int(row.get("event_reward_item_index", 0))
-        ercnt = int(row.get("event_reward_item_count", 0))
-        if eridx > 0 and ercnt > 0:
-            add(eridx, ercnt)
-
-    # Drop items preview
-    for di in (row.get("drop_items") or []):
-        add(int(di), 1)
-
-    for item_idx, total in counts.items():
-        out.append({
-            "inven_sn": 0,
-            "item_index": int(item_idx),
-            "item_type": itemtype_resolver.item_type_num_for_index(int(item_idx)),
-            "item_count": int(total),
-        })
-
-    return out
-
-
 # --------------------------------------------------------------------------------------
 # Spawner index (QuestIndex_Spawners.json)
 # --------------------------------------------------------------------------------------
@@ -738,6 +622,7 @@ class _SpawnerIndex:
     def __init__(self, path: str = SPAWNER_JSON):
         self.path = path
         self._mtime = 0.0
+        self.scenes = scene_index.levels(os.path.join(os.path.dirname(path), scene_index.DEFAULT.name))
         self._data: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
         self._load(force=True)
 
@@ -765,8 +650,11 @@ class _SpawnerIndex:
         include_types: Optional[Iterable[str]] = ("Monster",),
     ) -> List[Dict[str, Any]]:
         self._refresh()
-        qkey = str(int(quest_index))
+        qkey = str(world_rules.scene_id(int(quest_index)))
         include_norm = tuple(t.lower() for t in include_types) if include_types is not None else None
+        # Supplement the older dump with script and active-hierarchy metadata.
+        if qkey in self.scenes:
+            return [s for s in self.scenes[qkey] if include_norm is None or s["type"].lower() in include_norm]
         results: List[Dict[str, Any]] = []
 
         for bucket, mapping in self._data.items():
@@ -816,45 +704,107 @@ def _default_monster_index(slots: List[int], quest_level: int) -> int:
         return DEFAULT_MONSTER_INDEX
 
 
-def _build_spawn_monsters_from_spawner_index(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """
-    Build monster_data using GUIDs from QuestIndex_Spawners.json and the 'Monsters' 5-tuple.
-    Mapping rule:
-      - slot1 applies to all spawners by default,
-      - spawner #2..#5 override with slot2..slot5 if those slots > 0.
-    Returns [] if the quest has no entry in the spawner index.
-    """
+# StoryQuestMgr matches by UID. PrologueMgr suspends input while waiting
+# for Drako's two *_For_Prologue skills and later Kerr_Boss_002_Attack_02.
+# These bindings in index20000.txt match the two KeyMother scene objects.
+_PROLOGUE_BOSSES = {
+    "84552f42-04e5-47c9-b715-ab6eebb8df92": 179110,  # Drako
+    "7b067634-378b-4cb2-b07b-ba7c79ba474b": 19680,   # Kerr
+}
+
+
+def _scene_monster(row, spawner, slots, position):
+    """Use scene role and species names where the catalog has matching entries."""
+    positive = [idx for idx in slots if idx and monsters.get(idx)]
+    if not positive:
+        return 0
+    if row["index"] == 20000:
+        return _PROLOGUE_BOSSES.get(spawner["guid"], positive[0])
+    if "name" not in spawner:
+        return slots[position] if position < len(slots) and slots[position] else positive[0]
+    name = spawner["name"]
+    role = spawner["parent"]
+    boss = (name.startswith("[Boss]") or role.startswith("KeyMother") or
+            (row["quest_type"] == "Despair" and role.startswith("SealStone")))
+    species = re.sub(r"(?i)^\[boss\]\s*|[ _]*(?:\(\d+\)|\d+)$", "", name).casefold()
+    matches = [i for i in positive if monsters.by_index[i]["name"].casefold() == species]
+    candidates = matches or positive
+    if boss:
+        return candidates[-1]
+    ordinary = [i for i in candidates if monsters.by_index[i]["resource"].startswith("Normal/")]
+    pool = ordinary or candidates
+    return pool[position % len(pool)]
+
+
+def _build_spawn_monsters_from_spawner_index(row):
     if not row:
         return []
-
-    quest_index = int(row.get("index", 0))
-    quest_level = int(row.get("level", 1))
-
-    spawners = spawner_index.find_spawners_for_quest(quest_index, include_types=("Monster",))
-    if not spawners:
-        _log_spawn(f"[WARN] No spawners found for quest {quest_index}.")
-        return []
-
-    slots = _monster_slots_for_row(row)   # [m1, m2, m3, m4, m5]
-    default_idx = _default_monster_index(slots, quest_level)
-    drops = _drop_items_for_row(row)
-
-    result: List[Dict[str, Any]] = []
-    for i, sp in enumerate(spawners, start=1):
-        chosen = int(default_idx)
-        if 1 <= i <= 5 and int(slots[i - 1]) > 0:
-            chosen = int(slots[i - 1])
-
-        guid = str(sp.get("guid", "")).strip()
-        result.append({
-            "uid": guid,                         # GUID goes into 'uid'
-            "spawner_type": SPAWNER_MONSTER,     # 1
-            "index": chosen,                     # Monster index to spawn here
-            "drop_items": list(drops),
-        })
-        _log_spawn(f"Quest {quest_index}/{quest_level} :: spawner #{i} guid={guid or '<no-guid>'} -> monster {chosen}")
-
+    actors = spawner_index.find_spawners_for_quest(row["index"], ("Monster",))
+    slots = _monster_slots_for_row(row)
+    result = []
+    roles = world_rules.roster(row["index"], row["level"], actors, slots)
+    for position, sp in enumerate(actors):
+        chosen = roles[sp["guid"]] if roles is not None else _scene_monster(row, sp, slots, position)
+        if not chosen:
+            continue
+        # Campaign drops are assigned once across monsters and boxes together.
+        drops = [] if _is_main_quest(row["quest_type"]) else _drop_items_for_row(row)
+        result.append(dict(uid=sp["guid"], spawner_type=SPAWNER_MONSTER, index=chosen, drop_items=drops))
     return result
+
+
+def _scene_objects(row, points):
+    stones = [s for s in points if s.get("script") == "SealStoneSpawner"]
+    if not stones:
+        return []
+    index, level = row["index"], row["level"]
+    if row["quest_type"] == "Despair":
+        # Each of the five level groups includes five dedicated stone definitions.
+        base = {4: 300040, 14: 300140, 24: 300240, 34: 300340, 44: 300443}.get(index - 270000)
+        stone = base + (level - 1) * 10000 if base else 0
+    elif level == 6 and index in world_rules.SEALS:
+        stone = world_rules.campaign_id(index, 9)
+    else:
+        # The first eight groups match all 40 RecommendedLevel values.
+        # The final group uses level-1 placeholders in the supplied data.
+        base = {20012: 19800, 20016: 19805, 20023: 19810, 20028: 19815, 20033: 19820,
+                20038: 19825, 20045: 19830, 20052: 19835, 20059: 19840}.get(index)
+        stone = base + level - 1 if base else 0
+    if (monsters.get(stone) or {}).get("group") != "SealStone":
+        return []
+    return [dict(uid=sp["guid"], spawner_type=5, index=stone) for sp in stones]
+
+
+def _campaign_loot(row, monster_data, points):
+    candidates = list(dict.fromkeys(i for i in row["drop_items"] if _items_index.exists_in_items(i)))
+    if not candidates:
+        return []
+    boxes = [dict(uid=sp["guid"], spawner_type=0, drop_items=[])
+             for sp in points if sp["type"] == "Item"]
+    nodes = boxes + monster_data
+    if not nodes:
+        return []
+    random.shuffle(candidates)
+    if encounters.solo():
+        # The missing box tables never specify the original drop rates.
+        # Give each chest a pickup. Fill short scenes to three from enemies
+        # and give the act boss one extra roll on chapter reward stages.
+        # The saved start remains authoritative on every retry.
+        budget = max(3, len(boxes)) + int(bool(row["first_clear_reward"]))
+        boss_ids = {sp["guid"] for sp in points if sp.get("name", "").lower().startswith("[boss]")}
+        actors = random.sample(monster_data, len(monster_data))
+        actors.sort(key=lambda actor: actor["uid"] not in boss_ids)
+        selected = boxes + actors[:budget - len(boxes)]
+    else:
+        # The old local captures include 6–8 copies of each starter. Keep
+        # their historical allocation only for archived session replays.
+        count = len(candidates)
+        selected = [nodes[i % len(nodes)] for i in range(((len(nodes) + count - 1) // count) * count)]
+    for i, node in enumerate(selected):
+        idx = candidates[i % len(candidates)]
+        node["drop_items"].append(dict(inven_sn=0, item_index=idx,
+                                        item_type=util_item_type_num_for_index(idx), item_count=1))
+    return boxes
 
 
 # --------------------------------------------------------------------------------------
@@ -866,60 +816,6 @@ def _add_character_exp(udid: str, exp_gain: int) -> int:
         p["character_exp"] = int(p.get("character_exp", 0)) + max(0, int(exp_gain))
         db._save()
         return int(p["character_exp"])
-
-def _grant_items_for_row(udid: str, row: Optional[Dict[str, Any]], is_first_clear: bool) -> List[Dict[str, Any]]:
-    """
-    Grant reward items on SuccessQuest. Returns a list of InventoryData dicts (with item_type resolved by DB layer).
-    """
-    out_items: List[Dict[str, Any]] = []
-    if not row:
-        return out_items
-
-    qtype = (row.get("quest_type") or "").strip().lower()
-    include_event_reward = qtype not in ("worldboss",)
-
-    counts: OrderedDict[int, int] = OrderedDict()
-
-    def merge_items(pairs: List[Tuple[int, int]]):
-        for item_idx, amount in pairs:
-            if int(item_idx) <= 0 or int(amount) <= 0:
-                continue
-            if item_idx in counts:
-                counts[item_idx] += int(amount)
-            else:
-                counts[item_idx] = int(amount)
-
-    def give(idx: int, cnt: int = 1):
-        if idx <= 0 or cnt <= 0:
-            return
-        items_list, _ = _expand_reward_entries(idx, cnt)
-        if not items_list:
-            resolved = _resolve_reward_item_index(idx)
-            if resolved <= 0:
-                return
-            items_list = [(resolved, cnt)]
-        merge_items(items_list)
-
-    if is_first_clear:
-        fcr = int(row.get("first_clear_reward", 0))
-        if fcr > 0: give(fcr, 1)
-
-    ridx = int(row.get("reward_item_index", 0))
-    rcnt = int(row.get("reward_item_count", 0))
-    if ridx > 0 and rcnt > 0: give(ridx, rcnt)
-
-    if include_event_reward:
-        eridx = int(row.get("event_reward_item_index", 0))
-        ercnt = int(row.get("event_reward_item_count", 0))
-        if eridx > 0 and ercnt > 0:
-            give(eridx, ercnt)
-
-    for item_idx, total in counts.items():
-        slot = db.add_item(udid, int(item_idx), int(total), equipped=False)
-        out_items.append(build_inventorydata(slot))
-
-    return out_items
-
 
 def _normalize_best_rank(best_rank_raw) -> Dict[str, Dict[str, int]]:
     """
@@ -980,122 +876,108 @@ def _quest_row(index: int, level: int) -> Optional[Dict[str, Any]]:
 
 
 def handle_get_my_quest_list(udid: str) -> Dict[str, Any]:
-    """
-    Builds the player's main quest list grouped by quest_index with per-level rank info.
-    Removed the special gating that required Prologue 20000:1 for NORMAL/STORYQUEST.
-    """
-    p = db.get_player(udid)
-    q = p.get("quests") or {}
-
-    # Normalize progress
-    cleared_map = _collect_cleared_map(q)                 # {"index:level": True}
-    best_rank   = _normalize_best_rank(q.get("best_rank") or {})  # {"index": {"level": rank}}
-
-    def _cleared(idx: int, lv: int) -> bool:
-        return bool(cleared_map.get(f"{int(idx)}:{int(lv)}", False))
-
-    per_index: Dict[int, List[Dict[str, int]]] = {}
-    index_act: Dict[int, int] = {}
-
-    # Build grouped shape by index (MAIN quests only)
-    for (idx, lv), row in quests.by_key.items():
-        qtype = (row.get("quest_type") or "").strip().upper()
-        if not _is_main_quest(qtype):
+    """Return cleared stages only. Android caches the highest returned level as completed."""
+    state = db.get_player(udid).get("quests") or {}
+    cleared = _collect_cleared_map(state)
+    best = _normalize_best_rank(state.get("best_rank", {}))
+    groups = {}
+    window = vanilla_world.installed(worldboss)
+    alternate = vanilla_world.alternate(worldboss)
+    for (index, level), row in quests.by_key.items():
+        if not _is_main_quest(row["quest_type"]) or not cleared.get(f"{index}:{level}"):
             continue
-
-        # Normal gating on prerequisites
-        prev_idx = _as_int(row.get("prev_index"), 0)
-        prev_lv  = _as_int(row.get("prev_level"), 0)
-        if prev_idx and prev_lv and not _cleared(prev_idx, prev_lv):
+        # A legacy save can lack a rank for a completed stage. The client uses
+        # 5 for a zero-star clear and 0 for an unplayed stage.
+        rank = best.get(str(index), {}).get(str(level)) or 5
+        if window and level == (5 if alternate else 6):
             continue
-
-        idx_i = int(idx)
-        lv_i  = int(lv)
-
-        # Choose act key for sorting
-        act_i = _as_int(row.get("act"), 0)
-        index_act[idx_i] = min(index_act.get(idx_i, act_i or 9999), act_i or 9999)
-
-        # Rank direct from best_rank
-        br_for_idx = best_rank.get(str(idx_i), {})
-        rank_val   = _as_int(br_for_idx.get(str(lv_i), 0), 0)
-
-        per_index.setdefault(idx_i, []).append({
-            "quest_level": lv_i,
-            "clear_rank": rank_val,   # other client builds
+        visible = 5 if alternate and level == 6 else level
+        groups.setdefault(index, []).append({
+            "quest_level": visible, "clear_Rank": rank, "clear_rank": rank,
         })
-
-    # Sort: by (Act, QuestIndex), then levels ascending
-    quest_list: List[Dict[str, Any]] = []
-    for idx_i in sorted(per_index.keys(), key=lambda k: (index_act.get(k, 0), k)):
-        levels_sorted = sorted(per_index[idx_i], key=lambda e: e["quest_level"])
-        level_entries: List[Dict[str, Any]] = []
-        for entry in levels_sorted:
-            lvl = int(entry.get("quest_level", 0))
-            rk = int(entry.get("clear_rank", 0))
-            level_entries.append({
-                "quest_level": lvl,
-                # Client field is 'clear_Rank' (capital R); keep lowercase alias for compat.
-                "clear_Rank": rk,
-                "clear_rank": rk,
-            })
-
-        quest_list.append({
-            "quest_index": idx_i,
-            "clear_rank_info": level_entries,
-        })
-
-    out = _ok_base()
-    # Modern clients expect 'quest_info'; keep legacy 'quest_list' for compatibility.
-    out["quest_info"] = quest_list
-    out["quest_list"] = quest_list
-    return out
+    quest_list = [
+        {"quest_index": index, "clear_rank_info": sorted(levels, key=lambda item: item["quest_level"])}
+        for index, levels in sorted(groups.items())
+    ]
+    return dict(_ok_base(), quest_info=quest_list, quest_list=quest_list)
 
 
 def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest_type: Any = None) -> Dict[str, Any]:
-    """
-    Req_CreateQuest (80407) → Res_CreateQuest (80408)
-    Spawn plan: spawner GUIDs from QuestIndex_Spawners.json mapped against 5 'Monsters' slots.
-    """
-    # Load the exact quest row up front
-    row = _quest_row(int(quest_index), int(quest_level))
+    """Start a playable campaign stage after checking its saved prerequisite."""
+    visible = quest_level
+    if 20001 <= quest_index <= 20063 and vanilla_world.installed(worldboss):
+        if visible > 5:
+            return {"error_code": 401}
+        if visible == 5 and vanilla_world.alternate(worldboss):
+            quest_level = 6
+    row = _quest_row(quest_index, quest_level)
+    if row is None or not _is_main_quest(row["quest_type"]):
+        return {"error_code": 401}
 
-    # Optional quest_type soft-check (kept from original)
-    if row is not None and quest_type is not None:
-        _ = _questtype_num_from_text(str(quest_type))  # soft/ignored
-
-    # Try-count + active quest bookkeeping
     with db.lock:
-        p = db.get_player(udid)
-        q = p.get("quests")
-        if not isinstance(q, dict):
-            q = {"active": None, "cleared_map": {}, "best_rank": {}, "try_count": {}, "clear_count": {}, "fail_count": {}}
-            p["quests"] = q
-        key = f"{int(quest_index)}:{int(quest_level)}"
-        first_try = int(q["try_count"].get(key, 0)) == 0
-        q["active"] = {"quest_index": int(quest_index), "quest_level": int(quest_level), "start_ts": _now()}
-        q["try_count"][key] = int(q["try_count"].get(key, 0)) + 1
+        player = db.get_player(udid)
+        q = player["quests"]
+        prev, level = row["prev_index"], row["prev_level"]
+        if prev:
+            # Like Util.IsClearedQuest, accept a higher completed difficulty too.
+            cleared = _collect_cleared_map(q)
+            if not any(cleared.get(f"{prev}:{lv}") for lv in range(level, 7)):
+                return {"error_code": 403}
+        elif player["character_level"] < row["play_level"]:
+            return {"error_code": 403}
+        key = f"{quest_index}:{quest_level}"
+        attempts = q.setdefault("try_count", {})
+        active = q.get("active") or {}
+        actual = active.get("campaign_level", active.get("quest_level"))
+        if (active.get("quest_index"), actual) == (quest_index, quest_level) and active.get("start"):
+            if quest_index == 20000:
+                # Repair old cached starts without resetting the attempt.
+                for actor in active["start"]["monster_data"]:
+                    if actor["uid"] in _PROLOGUE_BOSSES:
+                        actor["index"] = _PROLOGUE_BOSSES[actor["uid"]]
+            elif quest_index == 20063:
+                # Only repair role bindings on older, cached finale starts.
+                # Preserve the original pickups, room, and clear eligibility.
+                points = spawner_index.find_spawners_for_quest(quest_index, ("Monster",))
+                roles = world_rules.roster(quest_index, quest_level, points, [])
+                for actor in active["start"]["monster_data"]:
+                    if actor["uid"] in roles:
+                        actor["index"] = roles[actor["uid"]]
+            return active["start"]
+        points = spawner_index.find_spawners_for_quest(quest_index, None)
+        monster_data = _build_spawn_monsters_from_spawner_index(row)
+        if not monster_data:
+            return {"error_code": 9995}
+        boxes = _campaign_loot(row, monster_data, points)
+        allies = encounters.allies(udid, points)
+        atone = 0
+        if row["quest_type"] == "Normal":
+            # A failed attempt, or a clear at another difficulty, is not a replay.
+            if encounters.solo() and _collect_cleared_map(q).get(key):
+                atone = encounters.atone_points(player)
+            allies += encounters.corrupts(udid, points, row["recommend_level"], atone=bool(atone))
+        from .otherquests_handler import get_character_buffs
+        out = dict(_ok_base(), monster_data=monster_data, item_data=boxes, comrade_data=allies,
+                   object_data=_scene_objects(row, points), is_first_try=not attempts.get(key),
+                   character_buff=get_character_buffs(udid), subquest_index=[s for s in row["subquests"] if s],
+                   event_flow_index=_as_int(row["event_flow"]))
+        # CampMgr follows NextFlowIndex locally. Entering battle is our
+        # acknowledgement of the preceding camp sequence, including a
+        # skipped guide. A failed battle must not reopen its old overlay.
+        encounters.begin(player, "campaign", row)
+        player["tutorial"]["index"] = 0
+        attempts[key] = int(attempts.get(key, 0)) + 1
+        # The dispatcher validates the wire slot. The canonical cycle remains
+        # separate so it cannot share attempts, ranks, loot or clears.
+        q["active"] = dict(quest_index=quest_index, quest_level=visible, start_ts=_now(),
+                           attempt=attempts[key], start=out, loot=encounters.loot_budget(monster_data, boxes))
+        if visible != quest_level:
+            q["active"]["campaign_level"] = quest_level
+        if atone:
+            q["active"]["atone_points"] = atone
         db._save()
+        return out
 
-    # ======== NEW SPAWN PATH (JSON spawner index) ========
-    monster_data = _build_spawn_monsters_from_spawner_index(row)
-    item_preview = _build_item_preview(row)
-
-    subquests = []
-    if row:
-        subquests = [int(sq) for sq in (row.get("subquests") or []) if int(sq or 0) > 0]
-    out = _ok_base()
-    out.update({
-        "monster_data": monster_data,   # [] if no spawner mapping for this quest
-        "item_data": item_preview,
-        "comrade_data": [],
-        "object_data": [],
-        "is_first_try": bool(first_try),
-        "character_buff": [],
-        "subquest_index": subquests,
-        "event_flow_index": _as_int(row.get("event_flow"), 0) if row else 0,
-    })
-    return out
 
 def handle_success_quest(udid: str,
                          quest_index: int,
@@ -1111,33 +993,44 @@ def handle_success_quest(udid: str,
             act = (p.get("quests") or {}).get("active") or {}
             qi = int(act.get("quest_index") or 0)
             ql = int(act.get("quest_level") or ql or 1)
-    quest_index = qi
-    quest_level = ql
-
-    row = quests.get_exact(int(quest_index), int(quest_level))
-
-    # --- Static rewards from table (prefers Event* if present) ---
-    reward_gold = int(row["event_gold"]) if (row and row.get("event_gold", 0) > 0) else int(row["gold"]) if row else 0
-    reward_exp  = int(row["event_exp"])  if (row and row.get("event_exp", 0)  > 0) else int(row["exp"])  if row else 0
+    active = db.get_player(udid)["quests"].get("active") or {}
+    if (active.get("quest_index"), active.get("quest_level")) != (qi, ql):
+        return {"error_code": 9997}
+    visible = ql
+    ql = int(active.get("campaign_level", visible))
+    quest_index, quest_level = qi, ql
+    row = quests.get_exact(quest_index, quest_level)
+    if not row:
+        return {"error_code": 9997}
+    # Match QuestGuide's preview before applying the client's separate
+    # objective bonuses or increasing the player's level for this clear.
+    reward_exp, reward_gold = encounters.level_rewards(db.get_player(udid), row)
     reward_bone = 0
 
-    # --- Client-provided deltas (optional) ---
     ex = extra or {}
-    get_exp  = _as_int(ex.get("add_reward_exp"),  0)
-    get_gold = _as_int(ex.get("add_reward_gold"), 0)
-    get_bone = _as_int(ex.get("add_reward_bone"), 0)
+    if not encounters.valid_summons(active, ex):
+        return {"error_code": 1010}
     items_drop_in = ex.get("items_drop") or []
+    if not encounters.valid_pickups(active.get("loot", {}), items_drop_in):
+        return {"error_code": 306}
+    if encounters.solo():
+        # 80407 omits the temporary preset. Respect lower reported points
+        # and cap new replay rolls at the equipment stored on entry.
+        reported = ex.get("add_reward_bone")
+        if "atone_points" in active and type(reported) is int and 0 <= reported <= 100:
+            ex = dict(ex, add_reward_bone=min(reported, active["atone_points"]))
+        bonuses = reward_skills.bonuses(ex, reward_exp, reward_gold, active=active)
+    else:
+        # Historical captures treat the three values as flat amounts.
+        bonuses = reward_skills.Bonuses(_as_int(ex.get("add_reward_exp"), 0),
+                                        _as_int(ex.get("add_reward_gold"), 0),
+                                        _as_int(ex.get("add_reward_bone"), 0))
+    if bonuses is None or min(bonuses) < 0:
+        return {"error_code": 9999}
+    get_exp = bonuses.exp + subquest_exp(row, ex, reward_exp)
+    get_gold, get_bone = bonuses.gold, bonuses.bone
     ach_updates_in = ex.get("achieve_update_datas") or []
-    quest_flags = ex.get("quest") or []
-
-    # --- Rank mapping (stars -> rank enum) ---
-    try: stars = sum(1 for v in quest_flags if bool(v))
-    except Exception: stars = 0
-    if stars <= 0: stars = int(clear_star or 0)
-    if stars >= 3:   clear_rank = 2
-    elif stars == 2: clear_rank = 3
-    elif stars == 1: clear_rank = 4
-    else:            clear_rank = 5
+    clear_rank = quest_rank(row, ex, active.get("revives_used", 0), clear_star)
 
     # --- First clear detection ---
     with db.lock:
@@ -1147,7 +1040,6 @@ def handle_success_quest(udid: str,
         first_clear_before = not bool((q.get("cleared_map") or {}).get(key))
 
     event_flow_idx = _as_int(row.get("event_flow"), 0) if (first_clear_before and row) else 0
-    tutorial_idx = int(((p.get("tutorial") or {}).get("index", 0)) or 0)
 
     # --- Build UI lists (ItemData) ---
     def _itemdatas(idx: int, cnt: int = 1) -> List[Dict[str, Any]]:
@@ -1171,7 +1063,7 @@ def handle_success_quest(udid: str,
             datas.append({
                 "inven_sn": 0,
                 "item_index": int(item_idx),
-                "item_type": itemtype_resolver.item_type_num_for_index(int(item_idx)),
+                "item_type": util_item_type_num_for_index(int(item_idx)),
                 "item_count": int(amount),
             })
         return datas
@@ -1179,6 +1071,11 @@ def handle_success_quest(udid: str,
     get_first_clear_item: List[Dict[str, Any]] = []
     get_quest_Items: List[Dict[str, Any]] = []
     if first_clear_before and row:
+        if (qi, ql) == (20063, 6):
+            # Part of this first-clear transaction. StoryQuestMgr receives
+            # the granted entries in total_remain_items, including on NG+5.
+            for pool in (world_rules.RIFT_WEAPONS, world_rules.RIFT_ARMOR):
+                get_first_clear_item.extend(_itemdatas(random.choice(pool)))
         fcr = int(row.get("first_clear_reward", 0))
         if fcr > 0:
             get_first_clear_item.extend(_itemdatas(fcr, 1))
@@ -1187,13 +1084,10 @@ def handle_success_quest(udid: str,
         rcnt = _as_int(row.get("reward_item_count"), 0)
         if ridx > 0 and rcnt > 0:
             get_quest_Items.extend(_itemdatas(ridx, rcnt))
-        qtype = (row.get("quest_type") or "").strip().lower()
-        if qtype not in ("worldboss",):
-            eridx = _as_int(row.get("event_reward_item_index"), 0)
-            ercnt = _as_int(row.get("event_reward_item_count"), 0)
-            if eridx > 0 and ercnt > 0:
-                get_quest_Items.extend(_itemdatas(eridx, ercnt))
-
+    # The first Expansion guide after 6-1 promises a complimentary key.
+    # QuestSuccess adds total_remain_items to inventory before the guide opens.
+    if encounters.solo() and event_flow_idx == 187405:
+        get_quest_Items.extend(_itemdatas(97400))
     get_items_drop: List[Dict[str, Any]] = []
     for rec in (items_drop_in or []):
         idx = _as_int(rec.get("item_index"), 0)
@@ -1201,13 +1095,10 @@ def handle_success_quest(udid: str,
         if idx > 0 and cnt > 0:
             get_items_drop.extend(_itemdatas(idx, cnt))
 
-    # --- Persist items (drops + table rewards) ---
-    total_remain_items: List[Dict[str, Any]] = []
-    for it in get_items_drop:
-        slot = db.add_item(udid, int(it["item_index"]), int(it["item_count"]), equipped=False)
-        total_remain_items.append(build_inventorydata(slot))
-    reward_items_inv = _grant_items_for_row(udid, row, is_first_clear=first_clear_before)
-    total_remain_items.extend(reward_items_inv)
+    # QuestSuccess shows get_quest_Items with the bonus badge.
+    get_quest_Items.extend(discovery.rewards(bonuses.discovery_bp, active.get("loot")))
+    # Reuse the exact validated roll supplied to the results screen.
+    total_remain_items = encounters.grant(udid, get_items_drop + get_first_clear_item + get_quest_Items)
 
     # --- Apply currencies/exp ---
     cur = db.adjust_currency(udid, gold=int(reward_gold + get_gold), bone=int(get_bone))
@@ -1230,17 +1121,11 @@ def handle_success_quest(udid: str,
             lvl_map[str(int(quest_level))] = int(clear_rank)
         q.setdefault("clear_count", {})
         q["clear_count"][key] = int(q["clear_count"].get(key, 0)) + 1
+        encounters.end(p)
         q["active"] = None
-        # Refresh tutorial cache for response after quest update
-        tut = p.get("tutorial")
-        if not isinstance(tut, dict):
-            tut = {"skipped": True, "completed": True, "index": 0}
-            p["tutorial"] = tut
-        if event_flow_idx > 0:
-            tut["index"] = int(event_flow_idx)
-            tutorial_idx = int(event_flow_idx)
-        else:
-            tutorial_idx = int((tut.get("index", tutorial_idx) or 0))
+        # A nonzero index disables both retry and next on QuestSuccess.
+        # Only first clears that actually launch an event should set it.
+        p["tutorial"]["index"] = event_flow_idx
         db._save()
 
     # --- Echo achievements as MyAchievementData[] ---
@@ -1258,7 +1143,7 @@ def handle_success_quest(udid: str,
     out = _ok_base()
     out.update({
         "quest_index": int(quest_index),
-        "quest_level": int(quest_level),
+        "quest_level": visible,
         "clear_rank": int(clear_rank),
 
         "get_exp": int(get_exp),
@@ -1280,7 +1165,7 @@ def handle_success_quest(udid: str,
 
         "achieve_update_datas": ach_list,
         "is_new_clear": bool(first_clear_before),
-        "tutorial_index": int(tutorial_idx),
+        "tutorial_index": event_flow_idx,
         "shop_index": 0,
     })
     return out
@@ -1307,12 +1192,16 @@ def handle_fail_quest(udid: str, quest_index: int, quest_level: int = 1) -> Dict
             q = {"active": None, "cleared_map": {}, "best_rank": {}, "try_count": {}, "clear_count": {}, "fail_count": {}}
             p["quests"] = q
         key = f"{int(quest_index)}:{int(quest_level)}"
+        active = q.get("active") or {}
+        if active.get("campaign_level"):
+            key = f"{int(quest_index)}:{active['campaign_level']}"
         q.setdefault("fail_count", {})
         q["fail_count"][key] = int(q["fail_count"].get(key, 0)) + 1
+        encounters.end(p)
         q["active"] = None
         db._save()
     out = _ok_base()
-    out.update({"quest_index": int(quest_index), "quest_level": int(quest_level), "dead_count": 0, "try_again_sec": 0})
+    out.update({"quest_index": int(quest_index), "quest_level": int(quest_level), "dead_count": 0, "try_again_sec": 0, "achieve_update_datas": []})
     return out
 
 
@@ -1321,41 +1210,11 @@ def handle_fail_quest(udid: str, quest_index: int, quest_level: int = 1) -> Dict
 # --------------------------------------------------------------------------------------
 # Compatibility exports for WorldBoss / Crack (so world_handler and others keep working)
 # --------------------------------------------------------------------------------------
-try:
-    # Re-export from split file if present:
-    from .quests_bosscrack_handler import (
-        worldboss, _ensure_worldboss_state,
-        handle_get_worldboss, handle_worldboss_level_down,
-        handle_create_worldboss, handle_fail_worldboss, handle_success_worldboss,
-        cracks, _ensure_crack_state,
-        handle_crack_share_del, handle_crack_list, handle_crack_open,
-        handle_crack_join, handle_create_crack, handle_fail_crack, handle_success_crack,
-    )  # type: ignore
-except Exception:
-    # Minimal stubs if you haven't split them yet.
-    class _WBStub:
-        def first_index(self) -> int: return 1
-        def get(self, index: int) -> Optional[Dict[str, Any]]: return None
-    def _ensure_worldboss_state(udid: str) -> Dict[str, Any]:
-        with db.lock:
-            p = db.get_player(udid)
-            st = p.get("worldboss")
-            if not isinstance(st, dict):
-                st = {"index": 1, "level": 1, "clear_count": 0, "last_open": 0, "active": False}
-                p["worldboss"] = st; db._save()
-            return st
-    worldboss = _WBStub()
-    cracks = None
-    def _ensure_crack_state(udid: str) -> Dict[str, Any]: return {"open": [], "joined": []}
-    def handle_get_worldboss(*a, **kw):  return _ok_base()
-    def handle_worldboss_level_down(*a, **kw): return _ok_base()
-    def handle_create_worldboss(*a, **kw): return _ok_base()
-    def handle_fail_worldboss(*a, **kw):  return _ok_base()
-    def handle_success_worldboss(*a, **kw): return _ok_base()
-    def handle_crack_share_del(*a, **kw): return _ok_base()
-    def handle_crack_list(*a, **kw):      return {"error_code": 0, "result": 0, "success": True, "status": 0, "crack_list": []}
-    def handle_crack_open(*a, **kw):      return _ok_base()
-    def handle_crack_join(*a, **kw):      return _ok_base()
-    def handle_create_crack(*a, **kw):    return _ok_base()
-    def handle_fail_crack(*a, **kw):      return _ok_base()
-    def handle_success_crack(*a, **kw):   return _ok_base()
+from .quests_bosscrack_handler import (
+    worldboss, _ensure_worldboss_state,
+    handle_get_worldboss, handle_worldboss_level_down,
+    handle_create_worldboss, handle_fail_worldboss, handle_success_worldboss,
+    cracks, _ensure_crack_state,
+    handle_crack_share_del, handle_crack_list, handle_crack_open,
+    handle_crack_join, handle_create_crack, handle_fail_crack, handle_success_crack,
+)

@@ -1,0 +1,19 @@
+# Optional isolated Android Emulator profile. Do not use as a system resolver.
+services:
+  server:
+    ports:
+      - "127.0.0.1:${IRE_BOOT_PORT:-80}:8080"
+    environment:
+      IRE_CAMPAIGN_GRACE_SECONDS: "${IRE_CAMPAIGN_GRACE_SECONDS:-3600}"
+      IRE_PUBLIC_URL: "http://10.0.2.2:${IRE_PORT:-8080}"
+  avd-dns:
+    build: .
+    command: ["python", "emulator_dns.py"]
+    read_only: true
+    healthcheck:
+      disable: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${IRE_DNS_PORT:-53}:1053/udp"

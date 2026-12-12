@@ -1,0 +1,5 @@
+[
+  {"Type":1,"RewardIndex":96210,"WinRewardAmount":5,"LoseRewardAmount":1,"RewardLimitPerDay":50,"PingMin":0,"PingMax":1000},
+  {"Type":10,"RewardIndex":96210,"WinRewardAmount":5,"LoseRewardAmount":1,"RewardLimitPerDay":50,"PingMin":0,"PingMax":1000},
+  {"Type":11,"RewardIndex":96210,"WinRewardAmount":5,"LoseRewardAmount":1,"RewardLimitPerDay":50,"PingMin":0,"PingMax":1000}
+]

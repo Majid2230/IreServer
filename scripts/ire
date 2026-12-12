@@ -1,0 +1,65 @@
+#!/bin/sh
+# Local-only emulator deployment. All commands preserve the Compose save volume.
+set -eu
+cd "$(dirname "$0")/.."
+compose_ire() {
+    docker compose -f compose.yaml -f compose.emulator.yaml "$@"
+}
+verify_ire() {
+    python3 -B - "${IRE_PORT:-8080}" <<'PY'
+from scripts.launch_emulator import verify_profile
+import sys
+import time
+
+for attempt in range(12):
+    try:
+        for version in ("2.5.0", "2.5.1"):
+            verify_profile(version, int(sys.argv[1]))
+        break
+    except (ValueError, OSError):
+        if attempt == 11:
+            raise
+        time.sleep(1)
+print("Solo Ire service, Android bootstrap and emulator DNS passed for 2.5.0 and 2.5.1.")
+print(f"Health report at http://127.0.0.1:{sys.argv[1]}/healthz")
+PY
+}
+case "${1:-start}" in
+    start)
+        compose_ire up -d --build --wait
+        verify_ire
+        ;;
+    resume)
+        # Existing local images can start without reaching a registry.
+        if compose_ire config --images | while IFS= read -r image; do
+            docker image inspect "$image" >/dev/null 2>&1 || exit 1
+        done; then
+            compose_ire up -d --pull never --no-build --wait
+        else
+            compose_ire up -d --build --wait
+        fi
+        verify_ire
+        ;;
+    status)
+        compose_ire ps
+        verify_ire
+        ;;
+    stop)
+        compose_ire down
+        ;;
+    backup)
+        exec python3 -B scripts/save_check.py
+        ;;
+    check-backup)
+        : "${2:?provide the backup JSON file}"
+        exec python3 -B scripts/save_check.py "$2"
+        ;;
+    check-client)
+        shift
+        exec python3 -B client_check.py "$@"
+        ;;
+    *)
+        echo "Use scripts/ire start, resume, status, stop, backup, check-backup or check-client [paths ...]" >&2
+        exit 2
+        ;;
+esac

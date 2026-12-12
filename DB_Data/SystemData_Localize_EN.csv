@@ -330,8 +330,8 @@ INSPECTION,Maintenance,,
 EVENT,Event,"[color #FFD700][Event complete][/color]
 '{0}'",
 RECOMMEND,Best,,
-MILEAGE,Mileage,"[sprite ""Icon_Mileage""] Monthly mileage: {0}",
-EXTINCTIONMILEAGE,"[sprite ""Icon_Mileage""]Monthly Mileage: {0}",Mileage expires in {0} (UTC+9).,
+MILEAGE,Mileage,"[sprite ""Icon_Mileage""] Mileage +{0}",
+EXTINCTIONMILEAGE,"[sprite ""Icon_Mileage""] Mileage {0}",Mileage carries over.,
 STEP,Monthly,,
 DUMPING,Great Deal,,
 MONEY,Currency,,
@@ -930,8 +930,8 @@ PostCorrupt,Corrupt Reward ,Reward for invading [color #FF0066]{0}[/color],
 PostRevenge,Retaliate,[color #FF0066]{0}[/color] invaded you.,
 PostRankReward,Hunt Ranking Reward,Faith is rewarded to redeemers.,
 PostNewUserReward,Aid,Aid for newcomers.,
-PostMonthlyGemReward,Monthly Subscription,Day {0} out of 29 from [color #FFA500]Subscription[/color],
-PostMonthlyDungeonReward,Expansion Pass,Day {0} out of 29 from [color #FFA500]Expansion Pass[/color],
+PostMonthlyGemReward,Daily Gems,Day {0} of 29,
+PostMonthlyDungeonReward,Daily Expansion Keys,Day {0} of 29,
 PostBloodMemoryRankReward,Penitence Ranking Reward,[color #FFA500]Penitence[/color] rank reward received.,
 PostWeaponUpgradePackage,Weapon Reinforcement Package,[color #FFE6CB]Weapon Reinforcement Package[/color] reward,
 PostArmorUpgradePackage,Armour Reinforcement Package,[color #FFE6CB]Armour Reinforcement Package[/color] reward,
@@ -1162,8 +1162,7 @@ CANNOTCHANGEBONUSSKILL,Bonus skill unalterable,[color #FF0066]Bonus skills canno
 EVERYPLAYWARNING,Caution,[color #FF0066]You can record gameplay within game. You may experience slower performance.[/color],
 APPLEGUESTLOGINWARNING,Caution,"Game data may be lost if you login as Guest. Please, login to Game Center.
 Mind that your game data will be deleted if you log in with a Game Center account which created a Champion previously.",
-GOOGLEGUESTLOGINWARNING,Caution,"Game data may be lost if you login as Guest. Please, login to Google Play.
-Mind that your game data will be deleted if you log in with a Google Play account which created a Champion previously.",
+GOOGLEGUESTLOGINWARNING,Local save,Solo save on this Mac. Close the blank panel with ×.,
 APPLEGUESTPAYINGWARNING,Caution,"Game data may be lost if you login as Guest. 
 Recommend [color #00FF00]Apple account[/color] login 
 before purchasing item. 
@@ -1182,8 +1181,7 @@ LimitedLevel,Limit,For Lv{0} ~ {1} players.,
 MustBuy,Limit,Purchase in level sequence.,
 RemainTimeForFree,,Free after {0},
 RemainTimeForBuy,,Available after {0},
-MonthlyGem,Monthly Subscription,"Previously purchased.
-Gems provided for {0} day(s).",
+MonthlyGem,Daily Gems,Sign in for daily gems. {0} day(s) left.,
 REINFORCEGUIDEPOPUP,Reinforce,"Weapons/armour can be refined with Weapon/Armour Shards. 
 
 Tap [color #00FF00]▲[/color] or [color #00FF00]Auto[/color]. Then, tap [color #FF0066]Start[/color].",
@@ -1284,7 +1282,7 @@ CANNOTTRANSCENDENCE,Info,[color #FF0066]Unable to transcend.[/color],
 EXCEEDGOLDCANNOTSELL,Info,"[color #FF0066]Exceeding limit (9,999,999). Unable to sell.",
 CANNOTPLAYDESPAIR,Info,[color #FF0066]Unable to proceed.[/color],
 LOWESTLEVEL,Info,[color #FF0066]Unable to level down world boss.[/color],
-USER_SESSION_END,Info,[color #FF0066]Connection timed out due to prolonged inactivity.[/color],
+USER_SESSION_END,Reload local character,Continue to load your character with the latest guild changes.,
 ALREADY_USER_ID,Info,[color #FF0066]Account already exists.[/color],
 NOT_FIND_USER_ID,Info,[color #FF0066]Account does not exist.[/color],
 NOT_FOUND_CERT_KEY,Info,[color #FF0066]Authentication failed.[/color],
@@ -1332,7 +1330,7 @@ NOT_FIND_FRIEND,Info,[color #FF0066]User does not exist.[/color],
 SYSTEM_ERROR,Info,[color #FF0066]System error.[/color],
 INVALID_REQUEST,Info,[color #FF0066]Invalid request.[/color],
 BILLING_SUCCESS,Info,[color #FF0066]Gems have been purchased.[/color],
-BILLING_ERROR,Info,[color #FF0066]Failed to purchase gems. Try again.[/color],
+BILLING_ERROR,Daily limit,"Over the $1,000 virtual daily limit. Resets at 00:00 UTC.",
 OTHER_CONNECTION_DETECTED,Info,[color #FF0066]Connected to another device.[/color],
 HIDDEN_CHARACTER_PLAYER,Info,[color #FF0066]Corrupt hide in fear.[/color],
 NOT_FOUND_ACHIEVEMENT,Info,"[color #FF0066]Challenge does not exist. Please, start Ire again.[/color]",
@@ -1350,7 +1348,7 @@ ALREADY_UNLOCKED_RECIPE,Info,[color #FF0066]Item previously unlocked. Restart ga
 OVERED_LIMIT_BUY_COUNT,Info,[color #FF0066]Cannot buy. Purchase exceeds limit.[/color],
 OVER_MAX_CRACK_COUNT,Info,[color #FF0066]Maximum number of Rifts opened.[/color],
 OVER_MAX_CRACK_SLOT_VOUNT,Info,[color #FF0066]Unable to add Rift session.[/color],
-ALREADY_EXIST_MOTHLY_ITEM,Info,[color #FF0066]Purchase after existing subscription ends.[/color],
+ALREADY_EXIST_MOTHLY_ITEM,Daily rewards,Claim again when the 30 days end.,
 EXPEDITION_NOT_FOUND,Info,[color #FF0066]Area does not exist.[/color],
 OVER_MAX_SUMMON_LIMIT,Info,[color #FF0066]Summon up to 2 boons.[/color],
 SHIELD_STATE_EXPEDITION_TASK,Info,[color #FF0066]Area is shielded from attack.[/color],
@@ -6090,192 +6088,55 @@ Up to 3 bonus skills and unlocked slots (random).
 124011,Use siege weapon.,XP+{0}%,
 124012,Defeat enemies alone.,XP+{0}%,
 124013,Devastate x2,XP+{0}%,
-125100,Gem Subscription,"[color #FFA500]Receive 7,000 gems for 30 days![/color]
-
-[color #FF4444]※ Gems given only on daily login.
-※ Able to purchase again after 30 days.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]
-1,200 gems upon purchase.
-200 gems daily for 29 days (Inbox).",
-125101,Expansion Subscription,"[color #FFA500]Receive 4,100 gems / 60 expansion keys / 300 lesser ambers![/color]
-
-[color #FF4444]※ Rewards given only on daily login.
-※ Able to purchase again after 30 days.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]
-1,200 gems and 2 expansion keys upon purchase.
-100 gems / 2 expansion keys / 10 lesser ambers daily for 29 days (Inbox).",
+125100,Daily Gems,"Virtual $4.99 · Claim every 30 days.
+Get 1,200 gems now.
+Sign in each of the next 29 days (UTC) for 200 gems in your Inbox. Missed days expire.",
+125101,Daily Expansion Keys,"Virtual $9.99 · Claim every 30 days.
+Get 1,200 gems and 2 Expansion Keys now.
+Sign in each of the next 29 days (UTC) for 100 gems, 2 keys and 10 Lesser Amber in your Inbox. Missed days expire.",
 125000,테스트 패키지,테스트 패키지,
 125001,테스트 패키지2,테스트 패키지2,
-125102,Premium Subscription,"[color #FFA500]Receive 4,900 gems / 17,400 bone shards / 2.9mil. gold![/color]
-
-[color #FF4444]※ Rewards given only on daily login.
-※ Able to purchase again after 30 days.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]
-2,000 gems upon purchase.
-100 gems / 600 bone shards / 100k gold daily for 29 days (Inbox).",
-125105,Nickname Pass,"[color #FFA500]Change your in-game name you want![/color]
-
-[color #FF4444]※ Pass sent to inventory upon purchase.
-※ Tap ""use"" to change in-game name.
-※ 1 pass consumed to change in-game name.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-125110,Gem x300,Purchase gem x300. ,
-125120,Gem x500,"[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x500",
-125130,"Gem x1,000 
-+100 ","[color #FFA500]10% Bonus![/color]
-Receive 100 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x1,000
-[color #FFA500][Bonus][/color] Gem x100",
-125140,"Gem x3,000 
-+450 ","[color #FFA500]15% Bonus![/color]
-Receive 450 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x3,000
-[color #FFA500][Bonus][/color] Gem x450",
-125141,"Gem x3,000
-+450","[color #FFA500]20% off during event period![/color]
-[color #FFA500]15% Bonus![/color]
-Receive 450 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x3,000
-[color #FFA500][Bonus][/color] Gem x450",
-125142,"Gem x3,000
-+450","[color #FFA500]Double mileage during event period![/color]
-[color #FFA500]15% Bonus![/color]
-Receive 450 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x3,000
-[color #FFA500][Bonus][/color] Gem x450",
-125150,"Gem x5,000
-+1,000 ","[color #FFA500]20% Bonus![/color]
-Receive 1,000 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x5,000
-[color #FFA500][Bonus][/color] Gem x1,000",
-125151,"Gem x5,000
-+1,000","[color #FFA500]20% off during event period![/color]
-[color #FFA500]20% Bonus![/color]
-Receive 1,000 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x5,000
-[color #FFA500][Bonus][/color] Gem x1,000",
-125152,"Gem x5,000
-+1,000","[color #FFA500]Double mileage during event period![/color]
-[color #FFA500]20% Bonus![/color]
-Receive 1,000 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x5,000
-[color #FFA500][Bonus][/color] Gem x1,000",
-125160,"Gem x10,000
-+2,500 ","[color #FFA500]25% Bonus![/color]
-Receive 2,500 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x10,000
-[color #FFA500][Bonus][/color] Gem x2,500",
-125161,"Gem x10,000
-+2,500","[color #FFA500]20% off during event period![/color]
-[color #FFA500]25% Bonus![/color]
-Receive 2,500 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x10,000
-[color #FFA500][Bonus][/color] Gem x2,500",
-125162,"Gem x10,000
-+2,500","[color #FFA500]Double mileage during event period![/color]
-[color #FFA500]25% Bonus![/color]
-Receive 2,500 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x10,000
-[color #FFA500][Bonus][/color] Gem x2,500",
-125166,"Gem x10,000
-+2,500","[color #FFA500]40% off during event period![/color]
-[color #FFA500]25% Bonus![/color]
-Receive 2,500 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x10,000
-[color #FFA500][Bonus][/color] Gem x2,500",
-125145,"Gem x3,000
-+1,950","[color #FFA500]50% bonus + double mileage UNTIL 2017-01-02 (KST, UTC +9)[/color]
-
-Purchase gem x3,000
-[color #FFA500][Bonus] Gem x450[/color]
-[color #FFA500][Bonus] Gem x1,500[/color]",
-125155,"Gem x5,000
-+3,500","[color #FFA500]50% bonus + double mileage UNTIL 2017-01-02 (KST, UTC +9)[/color]
-
-Purchase gem x5,000
-[color #FFA500][Bonus] Gem x1,000[/color]
-[color #FFA500][Bonus] Gem x2,500[/color]",
-125163,"[3rd Anniversary] Gem x10,000 +2,500","[color #FFA500]90% off for limited time only![/color]
-[color #FFA500]25% Bonus![/color]
-Receive 2,500 more gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x10,000
-[color #FFA500][Bonus][/color] Gem x2,500",
-125164,"[Half Price] Gem x10,000
-+ 2,500","[color #FFA500]50% OFF![/color]
-For new players with Lv50 or lower.
-[color #FFA500]25% bonus![/color]
-Receive 2,500 gems.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x10,000
-[color #FFA500][Bonus][/color] Gem x2,500",
-125165,"Gem x10,000
-+7,500","[color #FFA500]50% bonus + double mileage UNTIL 2017-01-02 (KST, UTC +9)[/color]
-
-Purchase gem x10,000
-[color #FFA500][Bonus] Gem x2,500[/color]
-[color #FFA500][Bonus] Gem x5,000[/color]",
+125102,Daily Premium Pack,"Virtual $19.99 · Claim every 30 days.
+Get 2,000 gems now.
+Sign in each of the next 29 days (UTC) for 100 gems, 600 Bone Shards and 100,000 gold in your Inbox. Missed days expire.",
+125105,Nickname Pass,"Virtual $1.99 · Repeatable within the daily limit.
+Use one pass in Inventory to change your name.",
+125110,Gem x300,"Virtual $2.99 · Repeatable within the daily limit.
+Get 300 gems.",
+125120,Gem x500,"Virtual $4.99 · Repeatable within the daily limit.
+Get 500 gems.",
+125130,"Gem x1,000 +100","Virtual $9.99 · Repeatable within the daily limit.
+Get 1,100 gems.",
+125140,"Gem x3,000 +450","Virtual $29.99 · Repeatable within the daily limit.
+Get 3,450 gems.",
+125141,"Gem x3,000 +450","Virtual $23.99 · Repeatable within the daily limit.
+Get 3,450 gems.",
+125142,"Gem x3,000 +450","Virtual $29.99 · Repeatable within the daily limit.
+Get 3,450 gems.",
+125150,"Gem x5,000 +1,000","Virtual $49.99 · Repeatable within the daily limit.
+Get 6,000 gems.",
+125151,"Gem x5,000 +1,000","Virtual $39.99 · Repeatable within the daily limit.
+Get 6,000 gems.",
+125152,"Gem x5,000 +1,000","Virtual $49.99 · Repeatable within the daily limit.
+Get 6,000 gems.",
+125160,"Gem x10,000 +2,500","Virtual $99.99 · Repeatable within the daily limit.
+Get 12,500 gems.",
+125161,"Gem x10,000 +2,500","Virtual $79.99 · Repeatable within the daily limit.
+Get 12,500 gems.",
+125162,"Gem x10,000 +2,500","Virtual $99.99 · Repeatable within the daily limit.
+Get 12,500 gems.",
+125166,"Gem x10,000 +2,500","Virtual $59.99 · Claim up to 3 times a month.
+Get 12,500 gems.",
+125145,"Gem x3,000 +1,950","Virtual $29.99 · Repeatable within the daily limit.
+Get 4,950 gems.",
+125155,"Gem x5,000 +3,500","Virtual $49.99 · Repeatable within the daily limit.
+Get 8,500 gems.",
+125163,3rd Anniversary Gems,"Virtual $9.99 · Claim once a month.
+Get 12,500 gems.",
+125164,"Gem x12,500","Virtual $49.99 · Claim once a month.
+Get 12,500 gems.",
+125165,"Gem x10,000 +7,500","Virtual $99.99 · Repeatable within the daily limit.
+Get 17,500 gems.",
 125300,Gold Sack (90k),"Purchase gold x90,000.
 [color #FFA500]※ Sell Gold Sack in Inventory for gold currency.[/color]
 
@@ -6319,16 +6180,8 @@ Purchase gem x10,000
 [color #FFA500]※ Sell Gold Sack in Inventory for gold currency.[/color]
 
 [color #FFA500][Item(s)][/color]",
-125400,Udaeus equipment (Gold),"[color #FFA500]Collect Grade S Udaeus equipment (Gold), and complete Codex![/color]
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-125401,Impaler Udaeus Equipment,"[color #FFA500]Collect Grade S Impaler Udaeus Equipment, and complete Codex![/color]
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
+125400,Udaeus equipment (Gold),Virtual $49.99 · Claim once per character.,
+125401,Impaler Udaeus Equipment,Virtual $49.99 · Claim once per character.,
 125410,Udaeus equipment (Gold),"[color #FFA500]Collect Grade S Udaeus equipment (Gold), and complete Codex![/color]
 
 [color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
@@ -6361,69 +6214,24 @@ Bone shard x1,500",
 +10,500 ","Purchase bone shard x15,000. 
 [color #FFA500]※ +3,000[/color]
 [color #FFA500]※ +7,500 during sale period[/color]",
-126000,Bloodied Cloak,"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126001,Bloodied Cloak,"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126002,Lyrius's Cloak,"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126003,Pale Cloak,"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126004,Deer Pelt,"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126005,Sunken Knight's Cloak (Blue),"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126006,Sunken Knight's Cloak (Red),"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126007,Aker's Cloak,"
-[color #FFA500]1 slot to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-126008,Deathly Cloak,"Limited Halloween Item 
-[color #FFA500]2 slots to imbue skill shard![/color]
-
-[color #FFA500]※ Tap to preview.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
+126000,Bloodied Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126001,Bloodied Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126002,Cloak of the Ancient King,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126003,Pale Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126004,Deer Pelt,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126005,Sunken Knight Blue Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126006,Sunken Knight Red Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126007,Aker's Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+Includes 1 open skill shard slot.",
+126008,Deathly Cloak,"Virtual $9.99 · Repeatable within the daily limit.
+Includes 3 open skill shard slots.",
 126500,Bloodied Cloak,"
 [color #FFA500]1 slot to imbue skill shard![/color]
 
@@ -6736,98 +6544,28 @@ Guild members receive 15 ambers in Inbox!
 ※ Unable to cancel after purchase.[/color]
 
 [color #FFA500][Item(s)][/color]",
-127153,Guild Gem Package Lv 1,"Immediately get 1,100 gems!
-Guild members receive 50 gems in Inbox!
-
-[color #FF4444]
-※ Only sold to guild constituents.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127154,Guild Gem Package Lv 2,"Immediately get 2,200 gems!
-Guild members receive 100 gems in Inbox!
-
-[color #FF4444]
-※ Only sold to guild constituents.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127155,Guild Gem Package Lv 3,"Immediately get 3,450 gems!
-Guild members receive 150 gems in Inbox!
-
-[color #FF4444]
-※ Only sold to guild constituents.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127156,Guild Gem Package Lv 4,"Immediately get 6,000 gems!
-Guild members receive 250 gems in Inbox!
-
-[color #FF4444]
-※ Only sold to guild constituents.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127157,Guild Gem Package Lv 5,"Immediately get 12,500 gems!
-Guild members receive 500 gems in Inbox!
-
-[color #FF4444]
-※ Only sold to guild constituents.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127500,Gem x200,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]
-Gem x200",
-127501,Feronia's Splinter x10,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127502,"Bone Shard x1,500","[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]
-Bone Shard x1,500",
-127503,Feronia's Shred x10,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127504,Amber x25,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127505,S+ Weapon Shard x3,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127506,Expansion Key x5,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127507,S+ Armour Shard x3,"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127508,Unknown Accessory x1 (A),"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-127509,Unknown Shard x2 (A),"[color #FFA500]Great Deal![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
+127153,Gem Reward 1,"Virtual $9.99 · Claim once a month.
+Get 1,100 gems now and 50 in your Inbox.",
+127154,Gem Reward 2,"Virtual $19.99 · Claim once a month.
+Get 2,200 gems now and 100 in your Inbox. Claim Gem Reward 1 first.",
+127155,Gem Reward 3,"Virtual $29.99 · Claim once a month.
+Get 3,450 gems now and 150 in your Inbox. Claim Gem Reward 2 first.",
+127156,Gem Reward 4,"Virtual $49.99 · Claim once a month.
+Get 6,000 gems now and 250 in your Inbox. Claim Gem Reward 3 first.",
+127157,Gem Reward 5,"Virtual $99.99 · Claim once a month.
+Get 12,500 gems now and 500 in your Inbox. Claim Gem Reward 4 first.",
+127500,Gem x200,"Virtual $0.99 · Claim once a week.
+Get 200 gems.",
+127501,Feronia's Splinter x10,Virtual $0.99 · Claim once a week.,
+127502,"Bone Shard x1,500","Virtual $0.99 · Claim once a week.
+Get 1,500 Bone Shards.",
+127503,Feronia's Shred x10,Virtual $0.99 · Claim once a week.,
+127504,Amber x25,Virtual $0.99 · Claim once a week.,
+127505,S+ Weapon Shard x3,Virtual $0.99 · Claim once a week.,
+127506,Expansion Key x5,Virtual $0.99 · Claim once a week.,
+127507,S+ Armour Shard x3,Virtual $0.99 · Claim once a week.,
+127508,Unknown Accessory x1 (A),Virtual $0.99 · Claim once a week.,
+127509,Unknown A Skill Shard x2,Virtual $0.99 · Claim once a week.,
 127510,Feronia's Splinter x10,"[color #FFA500]Great Deal![/color]
 
 [color #FF4444]※ Unable to cancel after purchase.[/color]
@@ -6874,112 +6612,38 @@ Bone Shard x1,500",
 [color #FF4444]※ Unable to cancel after purchase.[/color]
 
 [color #FFA500][Item(s)][/color]",
-128000,Etchy Package,"Equip high level Flame weapons and Flame RES armour.
-
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128001,Pelorus Package,"Equip high level Wind weapons and Wind RES armour.
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128002,Thonius Package,"Equip high level Lightning weapons and Lightning RES armour.
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128003,Udaeus Package,"Equip high level Night weapons and Night RES armour.
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128005,[Grade A] Etchy Package,"Equip high level Flame weapons and Flame RES armour.
-
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128006,[Grade A] Pelorus Package,"Equip high level Wind weapons and Wind RES armour.
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128007,[Grade A] Thonius Package,"Equip high level Lightning weapons and Lightning RES armour.
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128008,[Grade A] Udaeus Package,"Equip high level Night weapons and Night RES armour.
-[color #FFA500]※ Appraise in Inventory.
-※ Tap to preview.
-
-[Item(s)][/color]",
-128010,Starter Pack,"[color #FFA500]※ Unable to cancel this item after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128011,Starter Pack,"[color #FFA500]※ Unable to cancel this item after purchase.[/color]
-[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128012,Level-up Package I,"[color #FFA500]Boost your level from 1 to 20 at once![/color]
-Amazing cost-effective item!
-
-[color #FF4444]※ Able to gain 8,400 XP points with soldier's scrolls included.
-※ Use scrolls in inventory.
-※ Sell Gold Sack in inventory for gold currency.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128020,Intermediate Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128021,Intermediate Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
-[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128022,Level-up Package II,"[color #FFA500]Boost your level from 20 to 35 at once![/color]
-Amazing cost-effective item!
-
-[color #FF4444]※ Able to gain 67,200 XP points with soldier's scrolls included.
-※ Use scrolls in inventory.
-※ Sell Gold Sack in inventory for gold currency.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128030,Advanced Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128031,Advanced Pack,"[color #FFA500]※ Unable to cancel after purchase.[/color]
-[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128032,Level-up Package III,"[color #FFA500]Boost your level from 35 to 50 at once![/color]
-Amazing cost-effective item!
-
-[color #FF4444]※ Able to gain 268,800 XP points with soldier's scrolls included.
-※ Use scrolls in inventory.
-※ Sell Gold Sack in inventory for gold currency.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128040,Champion's Bundle,"[color #FFA500]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128041,Champion's Bundle,"[color #FFA500]※ Unable to cancel after purchase.[/color]
-[color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128042,Level-up Package IV,"[color #FFA500]Boost your level from 50 to 65 at once![/color]
-Amazing cost-effective item!
-
-[color #FF4444]※ Able to gain 1,792,000 XP points with soldier's scrolls included.
-※ Use scrolls in inventory.
-※ Sell Gold Sack in inventory for gold currency.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
+128000,Etchy Package,"Virtual $2.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128001,Pelorus Package,"Virtual $2.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128002,Thonius Package,"Virtual $2.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128003,Udaeus Package,"Virtual $2.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128005,[Grade A] Etchy Package,"Virtual $16.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128006,[Grade A] Pelorus Package,"Virtual $16.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128007,[Grade A] Thonius Package,"Virtual $16.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128008,[Grade A] Udaeus Package,"Virtual $16.99 · Claim once per character.
+Appraise the weapon in Inventory.",
+128010,Starter Pack,Virtual $4.99 · Claim once per character.,
+128011,Starter Pack,Virtual $4.99 · Claim once per character.,
+128012,Level-up Package I,"Virtual $4.99 · Claim once per character.
+Use scrolls for 8,400 XP. Sell Gold Sacks in Inventory.",
+128020,Intermediate Pack,Virtual $9.99 · Claim once per character.,
+128021,Intermediate Pack,Virtual $9.99 · Claim once per character.,
+128022,Level-up Package II,"Virtual $9.99 · Claim once per character.
+Use scrolls for 67,200 XP. Sell Gold Sacks in Inventory.",
+128030,Advanced Pack,Virtual $29.99 · Claim once per character.,
+128031,Advanced Pack,Virtual $29.99 · Claim once per character.,
+128032,Level-up Package III,"Virtual $29.99 · Claim once per character.
+Use scrolls for 268,800 XP. Sell Gold Sacks in Inventory.",
+128040,Champion's Bundle,Virtual $49.99 · Claim once per character.,
+128041,Champion's Bundle,Virtual $49.99 · Claim once per character.,
+128042,Level-up Package IV,"Virtual $49.99 · Claim once per character.
+Use scrolls for 1,792,000 XP. Sell Gold Sacks in Inventory.",
 128200,Grade S Weapon Shard Package,"※ Best reinforcement.
 [color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
 
@@ -6988,80 +6652,56 @@ Amazing cost-effective item!
 [color #FFA500]※ Sell Gold Sack in inventory for gold currency.[/color]
 
 [color #FFA500][Item(s)][/color]",
-128300,Weapon Reinforcement Package,"1,000 gems upon purchase.
-[color #00AE00]Grade C weapon shard[/color] x10 given when reaching level 15.
-[color #00AED3]Grade B weapon shard[/color] x10 given when reaching level 25. 
-[color #AE00B9]Grade A weapon shard[/color] x10 given when reaching level 35.
-[color #FFA500]※ Level-limited items given via Inbox.
-※ Unable to cancel after purchase.[/color]",
-128301,Weapon Reinforcement Package II,"1,000 gems upon purchase.
-[color #00AE00]Unknown rare weapon[/color] x2 given when reaching level 30.
-[color #00AED3]Grade B weapon shard[/color] x15 given when reaching level 32. 
-[color #00AED3]Unknown rare weapon[/color] x2 given when reaching level 34. 
-[color #00AED3]Grade B weapon shard[/color] x15 given when reaching level 36. 
-[color #00AED3]Unknown rare weapon[/color] x3 given when reaching level 38. 
-[color #AE00B9]Grade A weapon shard[/color] x15 given when reaching level 40. 
-[color #FFA500]※ Level-limited items given via Inbox.
-※ Unable to cancel after purchase.[/color]",
-128302,Weapon Reinforcement Package,"[color #FFA500]※ 50% discount UNTIL 2017-01-02 (KST, UTC +9)[/color]
-
-1,000 gems upon purchase
-[color #00AE00]Grade C weapon shard[/color] x15 when reaching level 15.
-[color #00AED3]Grade B weapon shard[/color] x15 when reaching level 25.
-[color #AE00B9]Grade A weapon shard[/color] x15 when reaching level 35.
-[color #FFA500]※ Level-limited items given via Inbox.
-※ Unable to cancel after purchase.[/color]",
-128310,Armour Reinforcement Package,"1,000 gems upon purchase.
-[color #00AE00]Grade C armour shard[/color] x10 given when reaching level 15.
-[color #00AED3]Grade B armour shard[/color] x10 given when reaching level 25.
-[color #AE00B9]Grade A armour shard[/color] x10 given when reaching level 35.
-[color #FFA500]※ Level-limited items given via Inbox.
-※ Unable to cancel after purchase.[/color]",
-128311,Armour Reinforcement Package II,"1,000 gems upon purchase.
-[color #00AE00]Unknown rare armour[/color] x2 given when reaching level 30.
-[color #00AED3]Grade B armour shard[/color] x15 given when reaching level 32. 
-[color #00AED3]Unknown rare armour[/color] x2 given when reaching level 34. 
-[color #00AED3]Grade B armour shard[/color] x15 given when reaching level 36. 
-[color #00AED3]Unknown rare armour[/color] x3 given when reaching level 38. 
-[color #AE00B9]Grade A armour shard[/color] x15 given when reaching level 40. 
-[color #FFA500]※ Level-limited items given via Inbox.[/color]
-※ Unable to cancel after purchase.[/color]",
-128312,Armour Reinforcement Package,"[color #FFA500]※ 50% discount UNTIL 2017-01-02 (KST, UTC +9)[/color]
-
-1,000 gems upon purchase.
-[color #00AE00]Grade C armour shard[/color] x15 when reaching level 15
-[color #00AED3]Grade B armour shard[/color] x15 when reaching level 25
-[color #AE00B9]Grade A armour shard[/color] x15 when reaching level 35
-[color #FFA500]※ Level-limited items given via Inbox.
-※ Unable to cancel after purchase.[/color]",
-128315,Peculiar Package (Gauntlet),"[color #FFA500]10% chance of S+MAX otherworldly gauntlet![/color]
-S+ gauntlet x3 inside!
-
-[color #FF4444]※ Appraise in inventory.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128316,Peculiar Package (Blade),"[color #FFA500]10% chance of S+MAX otherworldly blade![/color]
-S+ blade x3 inside!
-
-[color #FF4444]※ Appraise in inventory.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128317,Peculiar Package (Lance),"[color #FFA500]10% chance of S+MAX otherworldly lance![/color]
-S+ lance x3 inside!
-
-[color #FF4444]※ Appraise in inventory.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128318,Peculiar Package (Dual),"[color #FFA500]10% chance of S+MAX otherworldly dual![/color]
-S+ dual x3 inside!
-
-[color #FF4444]※ Appraise in inventory.
-※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
+128300,Weapon Reinforcement,"Virtual $9.99 · Claim once per character.
+1,000 gems now. Check your Inbox at
+Lv15  15 C Weapon Shards
+Lv25  15 B Weapon Shards
+Lv35  15 A Weapon Shards",
+128301,Weapon Reinforcement II,"Virtual $9.99 · Claim once per character.
+1,000 gems now. Check your Inbox at
+Lv30  2 Weapon Boxes (C-S)
+Lv32  15 B Weapon Shards
+Lv34  2 Weapon Boxes (C-S)
+Lv36  15 B Weapon Shards
+Lv38  3 Weapon Boxes (C-S)
+Lv40  15 A Weapon Shards",
+128302,Early Weapon Pack II,"Virtual $4.99 · Claim once per character.
+1,000 gems now. Check your Inbox at
+Lv30  2 Weapon Boxes (C-S)
+Lv32  15 B Weapon Shards
+Lv34  2 Weapon Boxes (C-S)
+Lv36  15 B Weapon Shards
+Lv38  3 Weapon Boxes (C-S)
+Lv40  15 A Weapon Shards",
+128310,Armour Reinforcement,"Virtual $9.99 · Claim once per character.
+1,000 gems now. Check your Inbox at
+Lv15  15 C Armour Shards
+Lv25  15 B Armour Shards
+Lv35  15 A Armour Shards",
+128311,Armour Reinforcement II,"Virtual $9.99 · Claim once per character.
+1,000 gems now. Check your Inbox at
+Lv30  2 Armour Boxes (C-S)
+Lv32  15 B Armour Shards
+Lv34  2 Armour Boxes (C-S)
+Lv36  15 B Armour Shards
+Lv38  3 Armour Boxes (C-S)
+Lv40  15 A Weapon Shards",
+128312,Early Armour Pack II,"Virtual $4.99 · Claim once per character.
+1,000 gems now. Check your Inbox at
+Lv30  2 Armour Boxes (C-S)
+Lv32  15 B Armour Shards
+Lv34  2 Armour Boxes (C-S)
+Lv36  15 B Armour Shards
+Lv38  3 Armour Boxes (C-S)
+Lv40  15 A Weapon Shards",
+128315,Peculiar Gauntlet Pack,"Virtual $99.99 · Claim once a week.
+Appraise 3 S+ weapons. Each chest has a 10% chance of an Otherworldly weapon.",
+128316,Peculiar Package (Blade),"Virtual $99.99 · Claim once a week.
+Appraise 3 S+ weapons. Each chest has a 10% chance of an Otherworldly weapon.",
+128317,Peculiar Package (Lance),"Virtual $99.99 · Claim once a week.
+Appraise 3 S+ weapons. Each chest has a 10% chance of an Otherworldly weapon.",
+128318,Peculiar Package (Dual),"Virtual $99.99 · Claim once a week.
+Appraise 3 S+ weapons. Each chest has a 10% chance of an Otherworldly weapon.",
 128321,Peculiar Package (Gauntlet),"[color #FFA500]10% chance of S+MAX otherworldly gauntlet![/color]
 S+ gauntlet x3 inside!
 
@@ -7090,50 +6730,14 @@ S+ dual x3 inside!
 ※ Unable to cancel after purchase.[/color]
 
 [color #FFA500][Item(s)][/color]",
-128320,Rift Weapon Package,"[color #FFA500]Buy Grade [color #DE9000]S[/color] Rift weapon![/color]
-
-[color #FFA500][Rift bosses][/color]
-* Rifthound / Shadow Soldier / Lyrius the Spared
-* Dust / The Gatekeeper / Vidar the Spartoi / Destroyer's Overwatch
-* Advocate's Shadow / Munin's Shadow / Rector's Shadow
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-[color #FF4444]※ Forge[/color] [color #DE9000]Grade S[/color] [color #FF4444]or above to have max. slots.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128330,Expansion Weapon Package,"[color #FFA500]Grade [color #DE9000]S[/color] Expansion weapon![/color]
-
-[color #FFA500][Bosses][/color]
-* Morgan
-* Eastern Advocate
-* Rector
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-[color #FF4444]※ Forge[/color] [color #DE9000]Grade S[/color] [color #FF4444]or above to have max. slots.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128340,Expansion/Rift Armour Package,"[color #FFA500]Buy 3 Expansion/Rift armour parts with Grade [color #DE9000]S[/color]![/color]
-
-[color #FFA500][Bosses][/color]
-* Sunken Knight / Morgan / Eastern Advocate / Rector
-* The Faint / Pale Shadow of the Son / Lyrius the Spared / The Gatekeeper
-* Advocate's Shadow / Munin's Shadow / Rector's Shadow
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-[color #FF4444]※ Forge[/color] [color #DE9000]Grade S[/color] [color #FF4444]or above to have max. slots.[/color]
-[color #FF4444]※ Sell Gold Sack in inventory for gold currency.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128350,Holiday Package,"[color #FFA500]Happy Holidays![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128351,Holiday Package,"[color #FFA500]Happy New Year![/color]
-
-[color #FF4444]※ Unable to cancel after purchase.[/color]
-
-[color #FFA500][Item(s)][/color]",
+128320,Rift Weapon Package,"Virtual $49.99 · Repeatable within the daily limit.
+Appraise the box for a Grade S Rift weapon.",
+128330,Expansion Weapon Package,"Virtual $29.99 · Repeatable within the daily limit.
+Appraise the box for a Grade S Expansion weapon.",
+128340,Expansion/Rift Armour,"Virtual $99.99 · Repeatable within the daily limit.
+Appraise the boxes for 3 Grade S Rift or Expansion armour pieces.",
+128350,Holiday Package,Virtual $99.99 · Claim up to 3 times a month.,
+128351,Holiday Package,Virtual $99.99 · Claim up to 3 times a month.,
 128400,Lunar Special I,"Special offer to celebrate the Lunar New Year
 
 [color #FFA500][Item(s)][/color]",
@@ -7191,59 +6795,21 @@ S+ dual x3 inside!
 [color #FFA500]※ 30% off during sale period![/color]
 
 [color #FFA500][Item(s)][/color]",
-128650,Gold x2mil.,"[color #FFA500]For the price of 300k gold, get 2mil. gold for 1 day only![/color]
-
-[color #FF4444]※ Sell Gold Sack in inventory for gold currency.
-※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128651,Bone shard x10k,"[color #FFA500]For the price of 3k bone shards, get 10k bone shards for 1 day only![/color]
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]
-Bone shard x10k",
-128652,Amber x260,"[color #FFA500]For the price of 80 ambers, get 260 ambers for 1 day only![/color]
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128653,S+ weapon shard x20,"[color #FFA500]Cost effective! Up to 4.74 times than regularly forging 15 S+ weapon shards![/color]
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128654,S+ armour shard x20,"[color #FFA500]Cost effective! Up to 4.74 times than regularly forging 15 S+ armour shards![/color]
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128655,Transcend recipe (weapon),"[color #FFA500]Transcend weapon from +0 to +29 at once![/color]
-Broken Sword suitable only as recipe to transcend.
-
-[color #FF4444]※ Broken Sword has equivalent effectiveness to otherworldly equipment as recipe.
-※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128656,Transcend recipe (armour),"[color #FFA500]Transcend armour from +0 to +29 at once![/color]
-Broken Helm suitable only as recipe to transcend.
-
-[color #FF4444]※ Broken Helm has equivalent effectiveness to otherworldly equipment as recipe.
-※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128657,Hone package (weapon),"[color #FFA500]Save week-long efforts for $9.99![/color]
-Surplus essence can be used to hone other weapons.
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
-128700,Unlock Slot Package,"[color #FFA500]Best value for 8 slot equipment for 1 day only![/color]
-Able to unlock 8 slots from 3 (Savings: up to 50 gems and 10 refined ambers).
-
-[color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
-
-[color #FFA500][Item(s)][/color]",
+128650,1mil Gold Sack x2,"Virtual $9.99 · Claim once a day.
+Sell both sacks in Inventory for 2,000,000 gold.",
+128651,Bone shard x10k,"Virtual $9.99 · Claim once a day.
+Get 10,000 Bone Shards.",
+128652,Amber x260,Virtual $19.99 · Claim once a day.,
+128653,S+ weapon shard x20,Virtual $19.99 · Claim once a day.,
+128654,S+ armour shard x20,Virtual $19.99 · Claim once a day.,
+128655,Broken Sword x3,"Virtual $99.99 · Claim once a day.
+Use these materials to transcend weapons.",
+128656,Broken Helm x3,"Virtual $99.99 · Claim once a day.
+Use these materials to transcend armour.",
+128657,Hone package (weapon),"Virtual $9.99 · Claim up to 3 times a day.
+Sell the sack in Inventory for 500,000 gold.",
+128700,Shard Slot Materials,"Virtual $49.99 · Claim once a day.
+Use gems and Refined Amber to open shard slots.",
 128701,Unlock Slot Package,"Best value to unlock locked slots!
 [color #FFA500]※ 30% off during sale period![/color]
 
@@ -7959,8 +7525,7 @@ GUILDLIST,List,Type guild to search.,
 REQUESTJOINGUILD,Apply,,
 CREATEGUILD,Create,,
 GUILDNAME,Name,Enter 2 to 8 characters. Letters only.,
-GUILDINTRO,Introduction,"Introduce your guild to other players.
-Enter up to 100 characters.",
+GUILDINTRO,Introduction,A private guild for one champion.,
 GUILDEMBLEM,Patch,Select a guild patch to use.,
 CHANGGUILDEMBLEM,Change,,
 GUILDCOIN,Guild Coin,,
@@ -8088,7 +7653,7 @@ NOT_THE_TARGET_FOR_GUILD_RANK_REWARD,Info,[color #FF0066]Unsuited to receive gui
 CAN_NOT_EXIT_GUILD_MASTER,Info,[color #FF0066]Master unable to leave guild. (Appoint Master to leave.)[/color],
 ALREADY_GUILD_MASTER_OR_SUB_MASTER,Info,[color #FF0066]Unable to promote Master or officer.[/color],
 GUILDBENEFIT,,Join guild to receive supplies and level up faster.,
-PostMonthlyPremiumReward,Premium Subscription,Day {0} out of 29 from [color #FFA500]Premium Subscription[/color],
+PostMonthlyPremiumReward,Daily Premium Pack,Day {0} of 29,
 ADFORBUFF,[Ads] Boost,,
 DEATHMATCH,Group,,
 ROOMOPTIMIZATION,Optimize Lobby,※ Check for better performance.,
@@ -8126,7 +7691,7 @@ ONLYFORGUILDMEMBER,Notice,[color #FF0066]Guild constituents only.[/color],
 PostGuildGoldReward,Guild Gold Package Purchased,[color #FFA500]{0}[/color] sent [color #FFA500]Gold Sack[/color].,
 PostGuildBoneReward,Guild Bone Shard Package Purchased,[color #FFA500]{0}[/color] sent [color #FFA500]Bone Shards[/color].,
 PostGuildAmberReward,Guild Amber Package Purchased,[color #FFA500]{0}[/color] sent [color #FFA500]Ambers[/color].,
-PostGuildGemReward,Guild Gem Package Purchased,[color #FFA500]{0}[/color] sent [color #FFA500]Gems[/color].,
+PostGuildGemReward,Gem Bonus,{0} sent gems.,
 VISIBLETIP,Tip,,
 ADFORGEM,[Ads] Receive Gems,,
 GUILDRAID,Guild Raid,,
@@ -8144,8 +7709,8 @@ GUILDRAIDDIFFICULTYSTEP2,Step 2,,
 GUILDRAIDDIFFICULTYSTEP3,Step 3,,
 GUILDRAIDSTARTBUTTON,Start,Remaining: {0},None remaining
 SELECTDIFFICULTY,Difficulty,,
-SUMMONGUILDMEMBER,Summon Member,Guild summon: 3 summons per member. Total summon count shared by all members.,
-SUMMONGUILDMEMBERCOUNT,Summon,Summon member: {0} / 2,
+SUMMONGUILDMEMBER,NPC helpers,15 attempts per raid. Choose up to two NPC helpers each time.,
+SUMMONGUILDMEMBERCOUNT,Summon,NPC helpers {0} / 2,
 GUILDRAIDREWARDGROUP,Contribution points {0} ▲,"[sprite ""Icon_Guild_Fame_01""] {0} + {1}",Not enough contribution points
 GUILDRAIDSUCCESS,Success,Success,
 GUILDRAIDFAIL,Fail,Fail,
@@ -8221,3 +7786,420 @@ MileageShopDiscount,Discount (Mileage),"[color #FFA500][Ongoing][/color]
 Discount on mileage items. (Ends in {0})","[color #FFA500][Coming Up][/color]
 Discount on mileage items. (Starts in {0})"
 PostPayBackGem,Event Reward,"600 gems received from [color #FFA500]Spend Gems, Receive Gems event[/color].",
+181000,Neris of the Shoals,She brought the drowned home by lantern. Leave the line of lights before the tide turns.,She brought the drowned home by lantern. Leave the line of lights before the tide turns.
+181001,Torv the Sounder,Three knocks on the hull. The middle of the sounding ring is quiet.,Three knocks on the hull. The middle of the sounding ring is quiet.
+181002,The Breakwater,All that remains of the harbor guard. Slip between the two gates as they fall.,All that remains of the harbor guard. Slip between the two gates as they fall.
+181003,Vey of the Undertow,Vey walks the old riverbed backwards. Step off your own reflection.,Vey walks the old riverbed backwards. Step off your own reflection.
+181004,The Drowned Bell,Who still pulls the rope beneath the sea? The bell leaves one silent circle under its lip.,Who still pulls the rope beneath the sea? The bell leaves one silent circle under its lip.
+181005,Serit the Brand,Her mark once freed a prisoner. Now it burns the long road between you.,Her mark once freed a prisoner. Now it burns the long road between you.
+181006,Orren Nine Sparks,Orren lost count of his apprentices. He still lays out three places at the anvil.,Orren lost count of his apprentices. He still lays out three places at the anvil.
+181007,The Last Crucible,A thousand helms went into that shell. Stand inside the molten rim when it falls.,A thousand helms went into that shell. Stand inside the molten rim when it falls.
+181008,The Cinder Bride,A bridal train of sparks follows her. Watch the floor on both sides of her path.,A bridal train of sparks follows her. Watch the floor on both sides of her path.
+181009,Ashmouth,It breathes through the broken chimneys. Sidestep the row of cooling embers.,It breathes through the broken chimneys. Sidestep the row of cooling embers.
+181010,Ophir the Blind,Ophir hunts by the shadows of the living. Follow the gap through the broken crown.,Ophir hunts by the shadows of the living. Follow the gap through the broken crown.
+181011,The Pale Comet,A falling star followed the king home. Cross its path before the light returns.,A falling star followed the king home. Cross its path before the light returns.
+181012,The Empty Throne,"The realm still kneels. First the court burns around you, then the seat itself.","The realm still kneels. First the court burns around you, then the seat itself."
+181013,The Astronomer,She keeps a map of stars that never rose. Read the changing triangle at your feet.,She keeps a map of stars that never rose. Read the changing triangle at your feet.
+181014,The Unsetting Sun,It is always noon at the end of the world. The dark heart of the halo will not stay safe.,It is always noon at the end of the world. The dark heart of the halo will not stay safe.
+181101,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181102,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181103,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181104,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181105,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181106,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181107,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181108,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181109,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181110,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181111,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181112,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181113,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181114,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181115,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+181121,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181122,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181123,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181124,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181125,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181126,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181127,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181128,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181129,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181130,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181131,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181132,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181133,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181134,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181135,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+181141,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181142,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181143,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181144,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181145,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181146,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181147,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181148,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181149,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181150,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181151,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181152,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181153,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181154,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+181155,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+RarityMythical,Mythical,,
+RarityChaos,Chaos,,
+3090040,Tideglass Splinter,"Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet.","Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet."
+3090140,Tideglass Jewel Box,"Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet.","Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet."
+3090240,Tideglass Ring,Attack. Found in the Tideglass cache. Salvage for 3 fragments.,Attack. Found in the Tideglass cache. Salvage for 3 fragments.
+3090241,Tideglass Necklace,Vitality. Found in the Tideglass cache. Salvage for 3 fragments.,Vitality. Found in the Tideglass cache. Salvage for 3 fragments.
+3090242,Tideglass Bracelet,Precision. Found in the Tideglass cache. Salvage for 3 fragments.,Precision. Found in the Tideglass cache. Salvage for 3 fragments.
+3090041,Tideglass Shred,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.
+3090141,Tideglass Cloak Box,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.
+3090243,Tideglass Mantle,Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.,Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.
+3090244,Tideglass Shroud,Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.,Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.
+3000040,Pearl Knuckles,The stones inside rattle like teeth shaken loose by the sea.,The stones inside rattle like teeth shaken loose by the sea.
+3000080,Floodtide,Still bound with a rope from the last ship to enter the harbor.,Still bound with a rope from the last ship to enter the harbor.
+3000120,The Two Shallows,Twins named for the reefs where Neris gathered her first pearls.,Twins named for the reefs where Neris gathered her first pearls.
+3000160,Stormwall,Its copper face carries the scorch marks of a thousand storms.,Its copper face carries the scorch marks of a thousand storms.
+3000240,Squall Tachi,The first stroke calls the clouds. The second sets them loose.,The first stroke calls the clouds. The second sets them loose.
+3000400,Breakwater Helm,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3000440,Breakwater Cuirass,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3000480,Breakwater Cuisses,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3000520,Breakwater Gauntlets,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3000560,Breakwater Boots,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3000600,Undertow Helm,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3000640,Undertow Cuirass,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3000680,Undertow Cuisses,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3000720,Undertow Gauntlets,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3000760,Undertow Boots,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3000800,Bell Diver Helm,A green bell with the clapper removed. Something inside still rings.,A green bell with the clapper removed. Something inside still rings.
+3002000,Saltwind,The glass edge is clear enough to watch the tide turn inside it.,The glass edge is clear enough to watch the tide turn inside it.
+3002040,Pearl Knuckles,The stones inside rattle like teeth shaken loose by the sea.,The stones inside rattle like teeth shaken loose by the sea.
+3002080,Floodtide,Still bound with a rope from the last ship to enter the harbor.,Still bound with a rope from the last ship to enter the harbor.
+3002120,The Two Shallows,Twins named for the reefs where Neris gathered her first pearls.,Twins named for the reefs where Neris gathered her first pearls.
+3002160,Stormwall,Its copper face carries the scorch marks of a thousand storms.,Its copper face carries the scorch marks of a thousand storms.
+3002200,Sounding Hammer,"A sounding weight, raised from the floor of a drowned city.","A sounding weight, raised from the floor of a drowned city."
+3002240,Squall Tachi,The first stroke calls the clouds. The second sets them loose.,The first stroke calls the clouds. The second sets them loose.
+3002280,Keelbreaker,Its tip leaves a wake of blue sparks.,Its tip leaves a wake of blue sparks.
+3002400,Breakwater Helm,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3002440,Breakwater Cuirass,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3002480,Breakwater Cuisses,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3002520,Breakwater Gauntlets,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3002560,Breakwater Boots,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3002600,Undertow Helm,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3002640,Undertow Cuirass,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3002680,Undertow Cuisses,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3002720,Undertow Gauntlets,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3002760,Undertow Boots,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3002800,Bell Diver Helm,A green bell with the clapper removed. Something inside still rings.,A green bell with the clapper removed. Something inside still rings.
+3004000,Saltwind,The glass edge is clear enough to watch the tide turn inside it.,The glass edge is clear enough to watch the tide turn inside it.
+3004040,Pearl Knuckles,The stones inside rattle like teeth shaken loose by the sea.,The stones inside rattle like teeth shaken loose by the sea.
+3004080,Floodtide,Still bound with a rope from the last ship to enter the harbor.,Still bound with a rope from the last ship to enter the harbor.
+3004120,The Two Shallows,Twins named for the reefs where Neris gathered her first pearls.,Twins named for the reefs where Neris gathered her first pearls.
+3004160,Stormwall,Its copper face carries the scorch marks of a thousand storms.,Its copper face carries the scorch marks of a thousand storms.
+3004200,Sounding Hammer,"A sounding weight, raised from the floor of a drowned city.","A sounding weight, raised from the floor of a drowned city."
+3004240,Squall Tachi,The first stroke calls the clouds. The second sets them loose.,The first stroke calls the clouds. The second sets them loose.
+3004400,Breakwater Helm,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3004440,Breakwater Cuirass,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3004480,Breakwater Cuisses,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3004520,Breakwater Gauntlets,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3004560,Breakwater Boots,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
+3004600,Undertow Helm,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3004640,Undertow Cuirass,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3004680,Undertow Cuisses,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3004720,Undertow Gauntlets,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3004760,Undertow Boots,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
+3004800,Bell Diver Helm,A green bell with the clapper removed. Something inside still rings.,A green bell with the clapper removed. Something inside still rings.
+3090050,Sunforge Splinter,"Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet.","Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet."
+3090150,Sunforge Jewel Box,"Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet.","Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet."
+3090250,Sunforge Ring,Attack. Found in the Sunforge cache. Salvage for 5 fragments.,Attack. Found in the Sunforge cache. Salvage for 5 fragments.
+3090251,Sunforge Necklace,Vitality. Found in the Sunforge cache. Salvage for 5 fragments.,Vitality. Found in the Sunforge cache. Salvage for 5 fragments.
+3090252,Sunforge Bracelet,Precision. Found in the Sunforge cache. Salvage for 5 fragments.,Precision. Found in the Sunforge cache. Salvage for 5 fragments.
+3090051,Sunforge Shred,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.
+3090151,Sunforge Cloak Box,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.
+3090253,Sunforge Mantle,Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.,Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.
+3090254,Sunforge Shroud,Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.,Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.
+3090350,Crucible Thread,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.
+3090450,Crucible Reliquary,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.
+3090351,Cinder Bride Thread,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.
+3090451,Cinder Bride Reliquary,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.
+3022000,Emberbrand,A newborn blade bearing the thumbprint of its maker.,A newborn blade bearing the thumbprint of its maker.
+3022040,Kiln Fists,The furnace breathes through the seams of the iron.,The furnace breathes through the seams of the iron.
+3022080,Branding Lance,"Serit's mark is burned into its haft, too hot to touch.","Serit's mark is burned into its haft, too hot to touch."
+3022120,Coal and Clinker,Two knives quenched in the same drop of blood.,Two knives quenched in the same drop of blood.
+3022160,Hearthkeeper,Carried through the foundry before the coals were lit.,Carried through the foundry before the coals were lit.
+3022200,Nine Sparks,A smith died for each of its nine brass studs.,A smith died for each of its nine brass studs.
+3022240,Cinder Tachi,The train of a wedding gown smolders along the edge.,The train of a wedding gown smolders along the edge.
+3022280,White Heat,A filament of molten silver hums down the fuller.,A filament of molten silver hums down the fuller.
+3022400,Crucible Helm,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3022440,Crucible Cuirass,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3022480,Crucible Cuisses,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3022520,Crucible Gauntlets,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3022560,Crucible Boots,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3022600,Cinder Bride Helm,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3022640,Cinder Bride Cuirass,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3022680,Cinder Bride Cuisses,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3022720,Cinder Bride Gauntlets,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3022760,Cinder Bride Boots,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3022800,Ashmouth Helm,Ash sifts from its teeth whenever a lie is spoken.,Ash sifts from its teeth whenever a lie is spoken.
+3024040,Kiln Fists,The furnace breathes through the seams of the iron.,The furnace breathes through the seams of the iron.
+3024080,Branding Lance,"Serit's mark is burned into its haft, too hot to touch.","Serit's mark is burned into its haft, too hot to touch."
+3024120,Coal and Clinker,Two knives quenched in the same drop of blood.,Two knives quenched in the same drop of blood.
+3024160,Hearthkeeper,Carried through the foundry before the coals were lit.,Carried through the foundry before the coals were lit.
+3024240,Cinder Tachi,The train of a wedding gown smolders along the edge.,The train of a wedding gown smolders along the edge.
+3024400,Crucible Helm,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3024440,Crucible Cuirass,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3024480,Crucible Cuisses,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3024520,Crucible Gauntlets,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3024560,Crucible Boots,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
+3024600,Cinder Bride Helm,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3024640,Cinder Bride Cuirass,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3024680,Cinder Bride Cuisses,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3024720,Cinder Bride Gauntlets,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3024760,Cinder Bride Boots,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
+3024800,Ashmouth Helm,Ash sifts from its teeth whenever a lie is spoken.,Ash sifts from its teeth whenever a lie is spoken.
+3026160,Door of the Kiln,A shield cut from the door that sealed the first flame.,A shield cut from the door that sealed the first flame.
+3026200,The Ninth Thunder,"After the ninth blow, Orren waited in vain for the echo.","After the ninth blow, Orren waited in vain for the echo."
+3026240,Vow of Ash,The last vow the bride spoke before she turned to cinders.,The last vow the bride spoke before she turned to cinders.
+3026400,Crucible Helm,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
+3026440,Crucible Cuirass,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
+3026480,Crucible Cuisses,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
+3026520,Crucible Gauntlets,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
+3026560,Crucible Boots,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
+3026600,Cinder Bride Helm,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
+3026640,Cinder Bride Cuirass,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
+3026680,Cinder Bride Cuisses,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
+3026720,Cinder Bride Gauntlets,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
+3026760,Cinder Bride Boots,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
+3026800,Ashmouth Helm,Ash sifts from its teeth whenever a lie is spoken.,Ash sifts from its teeth whenever a lie is spoken.
+3090060,Eclipse Splinter,"Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet.","Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet."
+3090160,Eclipse Jewel Box,"Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet.","Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet."
+3090260,Eclipse Ring,Attack. Found in the Eclipse cache. Salvage for 6 fragments.,Attack. Found in the Eclipse cache. Salvage for 6 fragments.
+3090261,Eclipse Necklace,Vitality. Found in the Eclipse cache. Salvage for 6 fragments.,Vitality. Found in the Eclipse cache. Salvage for 6 fragments.
+3090262,Eclipse Bracelet,Precision. Found in the Eclipse cache. Salvage for 6 fragments.,Precision. Found in the Eclipse cache. Salvage for 6 fragments.
+3090061,Eclipse Shred,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.
+3090161,Eclipse Cloak Box,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.
+3090263,Eclipse Mantle,Swiftness. Found in the Eclipse cache. Salvage for 12 fragments.,Swiftness. Found in the Eclipse cache. Salvage for 12 fragments.
+3090264,Eclipse Shroud,Stamina recovery. Found in the Eclipse cache. Salvage for 12 fragments.,Stamina recovery. Found in the Eclipse cache. Salvage for 12 fragments.
+3090360,Hollow Crown Thread,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.
+3090460,Hollow Crown Reliquary,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.
+3090361,Astronomer Thread,Weave 3 threads into one Mythical Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Astronomer piece. Missing slots are chosen first.
+3090461,Astronomer Reliquary,Weave 3 threads into one Mythical Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Astronomer piece. Missing slots are chosen first.
+3090362,Hollow Crown Thread,Weave 3 threads into one Chaos Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Hollow Crown piece. Missing slots are chosen first.
+3090462,Hollow Crown Reliquary,Weave 3 threads into one Chaos Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Hollow Crown piece. Missing slots are chosen first.
+3090363,Astronomer Thread,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.
+3090463,Astronomer Reliquary,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.
+3042040,Pale Grasp,The last light of the comet runs between the knuckles.,The last light of the comet runs between the knuckles.
+3042080,Long Night,At sunset its shadow reaches all the way to the throne.,At sunset its shadow reaches all the way to the throne.
+3042120,Perihelion,One edge follows the other in the orbit of a vanished star.,One edge follows the other in the orbit of a vanished star.
+3042160,Occultation,Raise the black disk to hide the stars.,Raise the black disk to hide the stars.
+3042240,Night Meridian,A line drawn in the dark for the lost to follow.,A line drawn in the dark for the lost to follow.
+3042400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3042440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3042480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3042520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3042560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3042600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3042640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3042680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3042720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3042760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3042800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
+3044000,Ophir's Blindfold,Ophir cut away the dawn with a strip of blackened silver.,Ophir cut away the dawn with a strip of blackened silver.
+3044040,Pale Grasp,The last light of the comet runs between the knuckles.,The last light of the comet runs between the knuckles.
+3044080,Long Night,At sunset its shadow reaches all the way to the throne.,At sunset its shadow reaches all the way to the throne.
+3044120,Perihelion,One edge follows the other in the orbit of a vanished star.,One edge follows the other in the orbit of a vanished star.
+3044160,Occultation,Raise the black disk to hide the stars.,Raise the black disk to hide the stars.
+3044200,Falling Star,Three smiths pulled a living star from the ice and gave it weight.,Three smiths pulled a living star from the ice and gave it weight.
+3044240,Night Meridian,A line drawn in the dark for the lost to follow.,A line drawn in the dark for the lost to follow.
+3044280,Afterimage,A streak of silver hangs in the air long after each cut.,A streak of silver hangs in the air long after each cut.
+3044400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3044440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3044480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3044520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3044560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
+3044600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3044640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3044680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3044720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3044760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
+3044800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
+3046160,Veil of Totality,At the instant of totality the shield becomes as light as smoke.,At the instant of totality the shield becomes as light as smoke.
+3046200,Skyfall,A meteor pinned to the end of a staff of ironwood.,A meteor pinned to the end of a staff of ironwood.
+3046240,Midnight Arc,Its edge follows the curve of an invisible moon.,Its edge follows the curve of an invisible moon.
+3046400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3046440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3046480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3046520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3046560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3046600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3046640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3046680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3046720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3046760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3046800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
+3048000,Last Horizon,A seam between day and night. The horizon bleeds when it opens.,A seam between day and night. The horizon bleeds when it opens.
+3048040,The Broken Hours,Opals from the comet's heart tick in the palms.,Opals from the comet's heart tick in the palms.
+3048080,Spindle of Dusk,Upon this point the heavens turned.,Upon this point the heavens turned.
+3048120,Dawn and Ruin,Forged a heartbeat apart on either side of the eclipse.,Forged a heartbeat apart on either side of the eclipse.
+3048400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3048440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3048480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3048520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3048560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
+3048600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3048640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3048680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3048720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3048760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
+3048800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
+182000,A Lantern at Sea,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.
+175600,A Lantern at Sea,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.
+182001,Three Knocks,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.
+175601,Three Knocks,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.
+182002,The Unbarred Gate,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.
+175602,The Unbarred Gate,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.
+3100000,Neris of the Shoals · Shard,"The Drowned City   /   Arms I
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Arms I
+One shard opens this Rift. Earn shards from the new world bosses."
+175300,IV · Neris of the Shoals,"The Drowned City  /  Arms I
+Leave the line of lights before the tide turns.
+Bonus · 8% Legendary","The Drowned City  /  Arms I
+Leave the line of lights before the tide turns.
+Bonus · 8% Legendary"
+3100001,Torv the Sounder · Shard,"The Drowned City   /   Arms II
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Arms II
+One shard opens this Rift. Earn shards from the new world bosses."
+175301,IV · Torv the Sounder,"The Drowned City  /  Arms II
+The middle of the sounding ring is quiet.
+Bonus · 8% Legendary","The Drowned City  /  Arms II
+The middle of the sounding ring is quiet.
+Bonus · 8% Legendary"
+3100002,The Breakwater · Shard,"The Drowned City   /   Bulwark
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Bulwark
+One shard opens this Rift. Earn shards from the new world bosses."
+175302,IV · The Breakwater,"The Drowned City  /  Bulwark
+Slip between the two gates as they fall.
+Bonus · 8% Legendary","The Drowned City  /  Bulwark
+Slip between the two gates as they fall.
+Bonus · 8% Legendary"
+3100003,Vey of the Undertow · Shard,"The Drowned City   /   Ward
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Ward
+One shard opens this Rift. Earn shards from the new world bosses."
+175303,IV · Vey of the Undertow,"The Drowned City  /  Ward
+Step off your own reflection.
+Bonus · 8% Legendary","The Drowned City  /  Ward
+Step off your own reflection.
+Bonus · 8% Legendary"
+3100004,The Drowned Bell · Shard,"The Drowned City   /   Helm
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Helm
+One shard opens this Rift. Earn shards from the new world bosses."
+175304,IV · The Drowned Bell,"The Drowned City  /  Helm
+The bell leaves one silent circle under its lip.
+Bonus · 8% Legendary","The Drowned City  /  Helm
+The bell leaves one silent circle under its lip.
+Bonus · 8% Legendary"
+3100100,Serit the Brand · Shard,"The Last Foundry   /   Arms I
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Arms I
+One shard opens this Rift. Earn shards from the new world bosses."
+175400,V · Serit the Brand,"The Last Foundry  /  Arms I
+Now it burns the long road between you.
+Bonus · 4% Mythical","The Last Foundry  /  Arms I
+Now it burns the long road between you.
+Bonus · 4% Mythical"
+3100101,Orren Nine Sparks · Shard,"The Last Foundry   /   Arms II
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Arms II
+One shard opens this Rift. Earn shards from the new world bosses."
+175401,V · Orren Nine Sparks,"The Last Foundry  /  Arms II
+Three strikes. Leave each mark in turn.
+Bonus · 4% Mythical","The Last Foundry  /  Arms II
+Three strikes. Leave each mark in turn.
+Bonus · 4% Mythical"
+3100102,The Last Crucible · Shard,"The Last Foundry   /   Bulwark
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Bulwark
+One shard opens this Rift. Earn shards from the new world bosses."
+175402,V · The Last Crucible,"The Last Foundry  /  Bulwark
+Stand inside the molten rim when it falls.
+Bonus · 4% Mythical","The Last Foundry  /  Bulwark
+Stand inside the molten rim when it falls.
+Bonus · 4% Mythical"
+3100103,The Cinder Bride · Shard,"The Last Foundry   /   Ward
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Ward
+One shard opens this Rift. Earn shards from the new world bosses."
+175403,V · The Cinder Bride,"The Last Foundry  /  Ward
+Watch the floor on both sides of her path.
+Bonus · 4% Mythical","The Last Foundry  /  Ward
+Watch the floor on both sides of her path.
+Bonus · 4% Mythical"
+3100104,Ashmouth · Shard,"The Last Foundry   /   Helm
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Helm
+One shard opens this Rift. Earn shards from the new world bosses."
+175404,V · Ashmouth,"The Last Foundry  /  Helm
+Sidestep the row of cooling embers.
+Bonus · 4% Mythical","The Last Foundry  /  Helm
+Sidestep the row of cooling embers.
+Bonus · 4% Mythical"
+3100200,Ophir the Blind · Shard,"The Vanished Sun   /   Arms I
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Arms I
+One shard opens this Rift. Earn shards from the new world bosses."
+175500,VI · Ophir the Blind,"The Vanished Sun  /  Arms I
+Follow the gap through the broken crown.
+Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Arms I
+Follow the gap through the broken crown.
+Bonus · 7% Mythical or 5% Chaos"
+3100201,The Pale Comet · Shard,"The Vanished Sun   /   Arms II
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Arms II
+One shard opens this Rift. Earn shards from the new world bosses."
+175501,VI · The Pale Comet,"The Vanished Sun  /  Arms II
+Cross its path before the light returns.
+Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Arms II
+Cross its path before the light returns.
+Bonus · 7% Mythical or 5% Chaos"
+3100202,The Empty Throne · Shard,"The Vanished Sun   /   Bulwark
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Bulwark
+One shard opens this Rift. Earn shards from the new world bosses."
+175502,VI · The Empty Throne,"The Vanished Sun  /  Bulwark
+First the court burns around you, then the seat itself.
+Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Bulwark
+First the court burns around you, then the seat itself.
+Bonus · 7% Mythical or 5% Chaos"
+3100203,The Astronomer · Shard,"The Vanished Sun   /   Ward
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Ward
+One shard opens this Rift. Earn shards from the new world bosses."
+175503,VI · The Astronomer,"The Vanished Sun  /  Ward
+Read the changing triangle at your feet.
+Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Ward
+Read the changing triangle at your feet.
+Bonus · 7% Mythical or 5% Chaos"
+3100204,The Unsetting Sun · Shard,"The Vanished Sun   /   Helm
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Helm
+One shard opens this Rift. Earn shards from the new world bosses."
+175504,VI · The Unsetting Sun,"The Vanished Sun  /  Helm
+The dark heart of the halo will not stay safe.
+Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Helm
+The dark heart of the halo will not stay safe.
+Bonus · 7% Mythical or 5% Chaos"
+QUESTLEVEL6,NG+5,NG+5 Complete,NG+5 Complete
+182143,The Chainbearer,The ferry took his shield and left the blade.,The ferry took his shield and left the blade.
+182232,Hound of Salt,He followed the drowned past the last milepost.,He followed the drowned past the last milepost.
+182342,The Glass Marshal,His lantern shines through ten thousand shards.,His lantern shines through ten thousand shards.
+182482,The Hollow Saint,A stolen voice sings from every empty shrine.,A stolen voice sings from every empty shrine.
+182593,Fire of the Crown,The crown glows brightest on a borrowed head.,The crown glows brightest on a borrowed head.
+182663,Last of the Tide,The dark tide returns what the sea refused.,The dark tide returns what the sea refused.
+182724,Kerr of the Long Night,The last toll is owed to the dawn.,The last toll is owed to the dawn.
+176050,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
+176060,Mother of Coals,The foundry calls its children home. Keep clear of the twin furnaces.,The foundry calls its children home. Keep clear of the twin furnaces.
+176070,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
+176080,Bounties,Twelve names scratched into the mast of a ship above the high-water mark.,Twelve names scratched into the mast of a ship above the high-water mark.
+182901,Mirefang,The first pawprint was found in a grave.,The first pawprint was found in a grave.
+182902,The Widow's Escort,"He brings the rings back, one by one.","He brings the rings back, one by one."
+182903,The Quarryman,The hill still echoes with his plea.,The hill still echoes with his plea.
+182904,Candlekeeper,She knows the hour of every passing.,She knows the hour of every passing.
+182905,The Thorn Reader,He read your fate in a broken branch.,He read your fate in a broken branch.
+182906,Briar,Each thorn bears the name of a hunter.,Each thorn bears the name of a hunter.
+182907,The Sable Watch,A watchman keeps a gate without a wall.,A watchman keeps a gate without a wall.
+182908,The Bronze Judge,He weighs a life against a single tear.,He weighs a life against a single tear.
+182909,The Red Veil,She sings the song that stilled the sea.,She sings the song that stilled the sea.
+182910,The Bell Thief,He stole the bells and left the ringing.,He stole the bells and left the ringing.
+182911,Morrow,It took the sun from the mouth of the night.,It took the sun from the mouth of the night.
+182912,The First Hunter,He wrote the list. His own name came last.,He wrote the list. His own name came last.
