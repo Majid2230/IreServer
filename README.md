@@ -1,5 +1,7 @@
 # Ire Solo Edition 48 · Rift Trials
 
+[How we rebuilt the Unity client and offline APK](https://github.com/Majid2230/IreServer/tree/ire_slop/standalone/reference) · [Runnable C# example](https://github.com/Majid2230/IreServer/tree/ire_slop/standalone/reference/example) · [Edition 49 downloads](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.49)
+
 [Encounter and equipment guide](docs/Ire%20-%20Rift%20Trials%2048.html) · [Release checks](docs/Ire%20-%20Edition%2048%20checks.md)
 
 This is the private test edition. The developer options and temporary test gear belong to this branch. The signed APK is the Mac player’s Android x86 build. The separate ARM phone build embeds a private home network route, so only the builder and relay sources are included. Personal saves, session addresses and credentials stay local.
