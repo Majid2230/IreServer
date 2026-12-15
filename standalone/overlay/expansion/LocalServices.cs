@@ -1,0 +1,197 @@
+// Offline services for the standalone Unity player. All transport endpoints are
+// private to this application. There is no dependency on a store, web view, or identity SDK.
+using System;
+using System.Collections;
+using UnityEngine;
+using BMNet;
+using System.Reflection;
+
+namespace Ire
+{
+    public static class LocalServices
+    {
+        static string LocalAddress()
+        {
+            using (var app = new AndroidJavaClass("local.ire.IreApp"))
+            {
+                string value = app.CallStatic<string>("baseURL");
+                if (value == null || !value.StartsWith("http://127.0.0.1:18749/", StringComparison.Ordinal))
+                    return "";
+                return value;
+            }
+        }
+        internal static string Region;
+        const string ProfileKey = "ire.local.profile";
+
+        public static void Activate(GameCore core)
+        {
+            ResourcesMgr.version = core.bundleversion.Replace(".", "");
+            Application.targetFrameRate = 60;
+            Screen.sleepTimeout = -1;
+            UnityEngine.Object.DontDestroyOnLoad(core);
+            Application.runInBackground = true;
+            Caching.maximumAvailableDiskSpace = 100000000L;
+        }
+
+        // The player already mounted its own game data. Init reads game
+        // preferences and binds the font from the locally supplied resources.
+        public static void StartPlayer(InitGUI view)
+        {
+            if (view.permission != null) view.permission.IsVisible = false;
+            var core = UnityEngine.Object.FindObjectOfType<GameCore>();
+            Debug.Log("[Solo] Loading player data " + Application.dataPath);
+            core.Init();
+            string language;
+            SaveDataMgr.LoadApplicationData<string>("?tag=LANGUAGE", out language);
+            var font = ResourcesMgr.LoadResource("UI/Font/Font_" + language) as GameObject;
+            if (font != null) GameCore.Font = font.GetComponent<dfDynamicFont>();
+            Debug.Log("[Solo] Starting player.");
+            view.StartCoroutine(Connect(view));
+        }
+
+        static IEnumerator Connect(InitGUI view)
+        {
+            // Start order across components is unspecified. The controller
+            // creates its packet client in Start rather than Awake.
+            yield return null;
+            int attempts = 0;
+            string root = "";
+            while (true)
+            {
+                root = LocalAddress();
+                if (root.Length > 0 && WebController.Instance != null && SceneMgr.Instance != null)
+                {
+                    using (var check = new WWW(root + "/service/serviceCheck"))
+                    {
+                        yield return check;
+                        if (String.IsNullOrEmpty(check.error) && check.text.Trim() == "0")
+                            break;
+                    }
+                }
+                if (attempts++ == 0)
+                {
+                    Debug.LogWarning("Opening your offline save.");
+                    if (view.permission != null)
+                    {
+                        view.permissionTitle.Text = "Opening your offline save";
+                        view.callTitle.Text = "Solo play";
+                        view.callContents.Text = "Please keep ire_slop open while your game loads.";
+                        view.storageTitle.Text = view.storageContents.Text = "";
+                        view.permissionConfirm.IsVisible = false;
+                        view.permission.IsVisible = true;
+                    }
+                }
+                yield return new WaitForSeconds(2f);
+            }
+            if (view.permission != null) view.permission.IsVisible = false;
+            Region = root + "/patch/";
+            WebController.Instance.SetServer(Region);
+            SceneMgr.Instance.LoadScene(SCENE_ID.Scene_Update, true);
+        }
+
+        public static string Profile()
+        {
+            string id = PlayerPrefs.GetString(ProfileKey, "");
+            if (id.Length == 0)
+            {
+                id = Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString(ProfileKey, id);
+                PlayerPrefs.Save();
+            }
+            return id;
+        }
+
+        public static void Login(Action<object> callback)
+        {
+            var words = SystemDataMgr.Instance.LocalizeMgr;
+            var prompt = words.Find("GOOGLEGUESTPAYINGWARNING");
+            if (prompt != null)
+            {
+                prompt.Name = "Local reward";
+                prompt.Contents = "Use your virtual shop allowance? The daily limit is $100. No real money is charged.";
+            }
+            // Use one locally generated profile for this installation.
+            var web = WebController.Instance;
+            var client = (BmWebClient)typeof(WebController).GetField("bmWebClient",
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(web);
+            var guest = new Req_Login {
+                device_type = 2, android_uid = Profile(),
+                sns_sn = "", sns_type = 0, sns_user_name = "", jailbreak = false
+            };
+            web.StartCoroutine(client.Send_AndWait<Req_Login>(guest,callback,0));
+        }
+
+        public static void Camp(CampMgr camp)
+        {
+            if (camp.guest_warning != null) camp.guest_warning.IsVisible = false;
+            if (camp.sns != null) camp.sns.IsVisible = false;
+        }
+
+        public static void LocalShop(InAppPurchaseMgr shop)
+        {
+            shop.SetReady();
+            SystemDataMgr.Instance.PremiumMgr.Clear();
+        }
+
+        public static void ShopPanel(Shop shop)
+        {
+            shop.paymentButton.IsVisible = false;
+            shop.paymentPanel.IsVisible = false;
+        }
+
+        // Former Pay offers retain their zero-gem transport rows. Only replace
+        // the displayed price when the matching offer has a virtual USD heading.
+        public static string ShopPrice(string original, SDataPremiumShop item)
+        {
+            if (item == null || item.BuyPrice != 0 || item.EventBuyPrice != 0)
+                return original;
+            var label = SystemDataMgr.Instance.LocalizeMgr.Find(item.Index.ToString());
+            string text = label == null ? null : label.Contents;
+            const string prefix = "Virtual $";
+            if (text == null || !text.StartsWith(prefix, StringComparison.Ordinal))
+                return original;
+            int end = text.IndexOf(" · ", prefix.Length, StringComparison.Ordinal);
+            if (end <= prefix.Length) return original;
+            return text.Substring(prefix.Length - 1, end - prefix.Length + 1);
+        }
+
+        // Local and currency items share a server transaction, including the
+        // same limits, trade checks and inventory callbacks. No receipts.
+        public static void Claim(bool confirmed, SDataPremiumShop item, Action<object> callback)
+        {
+            if (confirmed && item != null)
+                WebController.Instance.BuyPremiumItem(item.Index, callback);
+        }
+
+        public static void Daily(CampMgr camp)
+        {
+            if (Player.Instance.CanAdsForGem)
+                WebController.Instance.AdsForGem(camp.OnAdsForGem<object>);
+            else
+                camp.AddToast("All daily rewards have been claimed.");
+        }
+
+        public static void Temple(Action<object> callback)
+        {
+            WebController.Instance.AdsForTemple(callback);
+        }
+
+        public static void Guide()
+        {
+            if (CampMgr.Instance == null) return;
+            var popup = PopupMgr.AddPopup(PopupType.ONE, null);
+            if (popup != null)
+                popup.SetData("Field notes", "Dodge when the enemy commits. Break exposed parts and collect the drops before leaving. Visit the forge to combine matching pieces at maximum rank.");
+        }
+
+        public static void ExternalLink(string unused)
+        {
+            LocalOnly();
+        }
+
+        public static void LocalOnly()
+        {
+            if (CampMgr.Instance != null) CampMgr.Instance.AddToast("Solo play uses your local save.");
+        }
+    }
+}

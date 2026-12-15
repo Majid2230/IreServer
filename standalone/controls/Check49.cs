@@ -1,0 +1,47 @@
+using System;
+using System.Linq;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+class VerifyRelease
+{
+ static void Assert(bool test,string message){ if(!test)throw new Exception(message); }
+ static MethodDefinition Method(ModuleDefinition m,string type,string method,int n=-1) {
+  return m.GetType("Ire."+type).Methods.Single(fn=>fn.Name==method&&(n==-1||fn.Parameters.Count==n));
+ }
+ static string[] Calls(MethodDefinition m) {
+  return m.Body.Instructions.Where(i=>i.Operand is MethodReference).Select(i=>((MethodReference)i.Operand).FullName).ToArray();
+ }
+ static void Main() {
+  var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
+  var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
+  var ext=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
+  int scanned=0;
+  foreach(var m in new[]{game,ext})foreach(var t in m.GetTypes()) {
+    Assert(!t.FullName.Contains("PracticeHP")&&!t.FullName.Contains("EclipsePanel"),"Dev type "+t.Name);
+    foreach(var fn in t.Methods.Where(f=>f.HasBody)){
+     scanned++;
+     foreach(var it in fn.Body.Instructions){
+      if(it.OpCode==OpCodes.Ldstr || it.Operand is MethodReference) {
+       var s=it.Operand.ToString();
+       foreach(var marker in new[]{"Unlimited HP","Developer controls","Unlimited resources","ire.solo.practice.hp","PracticeHP","TestKatana","TestBlade","EclipsePanel","Test Katana","ReforgeAllowed"})
+        Assert(!s.Contains(marker),"dev reference "+s);
+      }
+     }
+    }
+  }
+  var take=Calls(Method(game,"PlayerController","OnDamage",1));
+  Assert(take.Count(n=>n.Contains("Ire.HP::OnDamage("))==1,"Player HP damage lost");
+  foreach(var name in new[]{"OnPart_Release","ReleaseGroggy"}){
+    var finish=Calls(Method(game,"PlayerController",name));
+    Assert(finish.Count(n=>n.Contains("::OnDie("))==1,"Finisher death lost "+name);
+    Assert(finish.SequenceEqual(Calls(Method(orig,"PlayerController",name))),"Finisher diverged");
+  }
+  foreach(var pair in new[]{new[]{"GameMgr","Pause"},new[]{"UpdateGUI","TabToContinue"}}) {
+   Assert(Calls(Method(game,pair[0],pair[1],0)).SequenceEqual(Calls(Method(orig,pair[0],pair[1],0))),"developer UI "+pair[1]);
+  }
+  var bonus=Calls(Method(game,"Affect_Damage","CalculateDamage"));
+  foreach(var n in new[]{"SoloWorkshop::Elements(","SoloWorkshop::Statuses(","Attire::Buildup("})Assert(bonus.Any(x=>x.Contains(n)),"missing power hook "+n);
+  Assert(Calls(Method(game,"CampMgr","Start",0)).Any(n=>n.Contains("Journey::Camp(")),"no journal");
+  Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause and title preserved, journal and power hooks present, no private features.");
+ }
+}

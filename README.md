@@ -1,3 +1,7 @@
+# ire_slop · Edition 49
+
+See [standalone](standalone/) for the single-player Android build. The rest of this branch is the Edition 48 baseline for the build tools. The older standalone server and client below are separate from the new APK.
+
 # Ire Solo Edition 48 · Rift Trials
 
 [Encounter and equipment guide](docs/Ire%20-%20Rift%20Trials%2048.html) · [Release checks](docs/Ire%20-%20Edition%2048%20checks.md)

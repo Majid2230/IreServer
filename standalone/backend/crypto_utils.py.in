@@ -1,0 +1,37 @@
+"""Legacy game packet format. Android uses the platform cipher provider."""
+import base64
+import sys
+
+_KEY = __BASE_GAME_CODEC__
+
+if hasattr(sys, 'getandroidapilevel'):
+    from java import jarray, jbyte, jclass
+    _Cipher = jclass('javax.crypto.Cipher')
+    _Bytes = jarray(jbyte)
+    _spec = jclass('javax.crypto.spec.SecretKeySpec')(_Bytes(_KEY), 'AES')
+
+    def _transform(packet, encrypt):
+        engine = _Cipher.getInstance('AES/ECB/PKCS5Padding')
+        engine.init(_Cipher.ENCRYPT_MODE if encrypt else _Cipher.DECRYPT_MODE, _spec)
+        try:
+            return bytes(engine.doFinal(_Bytes(packet)))
+        except Exception as exc:
+            raise ValueError('Bad game packet') from exc
+else:
+    # Desktop regression suite only. The APK does not require PyCryptodome.
+    from Crypto.Cipher import AES
+    from Crypto.Util.Padding import pad, unpad
+
+    def _transform(packet, encrypt):
+        engine = AES.new(_KEY, AES.MODE_ECB)
+        if encrypt:
+            return engine.encrypt(pad(packet, 16))
+        return unpad(engine.decrypt(packet), 16)
+
+
+def _aes_encode_urlsafe(packet):
+    return base64.urlsafe_b64encode(_transform(packet, True)).decode('ascii').replace('=', '$')
+
+
+def _aes_decode_urlsafe(text):
+    return _transform(base64.urlsafe_b64decode(text.replace('$', '=')), False)

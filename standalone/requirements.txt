@@ -1,0 +1,4 @@
+-r runtime/requirements.txt
+UnityPy==1.25.2
+lz4==4.4.5
+pycryptodome==4.7.0

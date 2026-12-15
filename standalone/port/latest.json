@@ -1,0 +1,9 @@
+{
+  "tag_name": "v0.2.1",
+  "assets": [
+    {
+      "browser_download_url": "https://github.com/dima-xd/armbat/releases/download/v0.2.1/armbat-0.2.1-8.apk",
+      "digest": "sha256:958467958ff225eb72f5bd559704eb77c3925d4448fc63dd2f8dbc8b22747c89"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+# ire_slop · standalone Android edition 49
+
+This is an unofficial educational project by an Ire fan. It is not for sale. Rights in the original game and assets remain with their owners. Use your own copies of the original Android files.
+
+Everything needed for play lives in a single APK. A private game service starts in the app process, so no external server, desktop computer, separate OBB installation or online account is needed during play. Startup uses Android's network permission to connect to a loopback address with a fresh per-process path. The character and the virtual $100 daily shop allowance are saved privately on the device. Removing the app or clearing its storage erases that progress. The developer menu, unlimited HP, test equipment and private shop controls are excluded from this build.
+
+| Build target | Android requirement | How it runs |
+| --- | --- | --- |
+| `arm64-v8a` | Android 12 or later | ARM64 launcher and local service with a bundled ARMv7 Unity guest using Armbat |
+| `armeabi-v7a` | Android 7 or later with 32-bit ARM support | Direct Unity player |
+| `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
+
+Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Build on an Apple silicon Mac
+
+Start in a clean Edition 48 checkout with this folder at `standalone/`. Use a path without spaces and keep the original line endings. The build verifies the base files with SHA-256. Use Python 3.12, Docker, curl, unzip and a JDK 8 with `JAVA_HOME` set. Set `ANDROID_SDK_ROOT` to a local Android SDK with platform 28 and Build Tools 29.0.3 and 36.0.0. Set `AAPT2` if your current aapt2 binary lives elsewhere. The legacy tools provide the D8 and APK signer JARs. The ARM64 host build downloads a separate Corretto 17 toolchain, Android 36 API, Kotlin compiler and D8.
+
+The catalog and transport checks only need Python and the base files.
+
+```sh
+cd standalone
+python3.12 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+bash build.sh check
+```
+
+For Android builds place your original files in `standalone/inputs/`. Extract the APK and OBB intact from the Android package. The scripts also read `solo/client.apk` and `solo/sha256.json` from the Edition 48 root.
+
+| Local input | Required SHA-256 |
+| --- | --- |
+| `com.tenbirds.ire.apk` | `a9b35c16b458a0fee14722ba1cdfedb5ae01a93d3be8528d6a5fd081cc60af3f` |
+| `main.132.com.tenbirds.ire.obb` | `a2745b72c729911707d2a30b9679f356e2b5a79f81d13cced0b6892f565d6415` |
+
+Choose a target. The ARM64 build also constructs the ARMv7 guest. Reserve several gigabytes of free space for temporary packages and downloads. Run the commands with ordinary Python assertions enabled.
+
+```sh
+bash build.sh arm64-v8a
+# Other targets
+bash build.sh armeabi-v7a
+bash build.sh x86
+bash build.sh all
+```
+
+Use the matching final file under `android/ire_slop-49-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+
+## Rebuild details
+
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked49/` trees.
+* `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
+* `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests whether the original damage, pause and finisher paths remain intact.
+* `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
+* For ARM64, `port/upstream.py` downloads the [pinned Armbat source](https://github.com/dima-xd/armbat/tree/2ca9fbd60a58bf358d705dccea7377bdeb2b20bb). `port/deps-build/runtime.py` checks the [official 0.2.1 release](https://github.com/dima-xd/armbat/releases/tag/v0.2.1) and extracts the runtime, platform shim and notices. `port/guest.py` signs the private game. The host build regenerates its source and guest digest from these inputs. `port/assemble_host.py` combines both layers, checks the embedded game and verifies the resulting APK. See [host dependencies](port/deps-build/README.md) and the [license](port/host/ARMBAT-LICENSE) and [notice](port/host/ARMBAT-NOTICE).
+
+## Focused checks
+
+After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
+
+```sh
+python3 -B backend/check_package.py android/ire_slop-49-arm64-v8a.apk
+python3 -B backend/campaign_socket.py android/ire_slop-49-arm64-v8a.apk
+```
+
+The second check simulates victory reports. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
