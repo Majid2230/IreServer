@@ -39,9 +39,20 @@ class VerifyRelease
   foreach(var pair in new[]{new[]{"GameMgr","Pause"},new[]{"UpdateGUI","TabToContinue"}}) {
    Assert(Calls(Method(game,pair[0],pair[1],0)).SequenceEqual(Calls(Method(orig,pair[0],pair[1],0))),"developer UI "+pair[1]);
   }
+  // The tutorial must wait for input before exposing controls or resuming play.
+  foreach(var pair in new[]{
+    new[]{"PlayerHUD","PlayConversation"},new[]{"PrologueMgr","StartNextStep"},
+    new[]{"NormalQuestMgr","OnTutorialTriggerEnter"},new[]{"NormalQuestMgr","EndConversation"},
+    new[]{"NormalQuestMgr","OnSetCommand"},new[]{"WorldBossMgr","OnShowBreakablePart"},
+    new[]{"WorldBossMgr","EndConversation"},new[]{"WorldBossMgr","OnPart_Hold"}}){
+   var input=Method(orig,pair[0],pair[1]);
+   var output=Method(game,pair[0],pair[1]);
+   Assert(Calls(output).SequenceEqual(Calls(input)),"Tutorial callbacks changed in "+pair[0]+"."+pair[1]);
+  }
+  Assert(Calls(Method(game,"EventToastMessage","OnVisibleToast",0)).Any(n=>n.Contains("SoloWorkshop::Silence(")),"Boss speech mute lost");
   var bonus=Calls(Method(game,"Affect_Damage","CalculateDamage"));
   foreach(var n in new[]{"SoloWorkshop::Elements(","SoloWorkshop::Statuses(","Attire::Buildup("})Assert(bonus.Any(x=>x.Contains(n)),"missing power hook "+n);
   Assert(Calls(Method(game,"CampMgr","Start",0)).Any(n=>n.Contains("Journey::Camp(")),"no journal");
-  Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause and title preserved, journal and power hooks present, no private features.");
+  Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause, title and tutorials preserved, boss speech muted, journal and power hooks present, no private features.");
  }
 }

@@ -23,7 +23,7 @@ def verify(read):
         assert len(files) == len(set(files))
         assert all(not name.startswith(('tests/','tools/','frontend/','admin','scripts/')) for name in files)
         assert not any(word in name.lower() for name in files for word in ('players.json','.pem','.jks','.key','secret','admin','debug','.pyc','__pycache__'))
-        assert not any(name.startswith('patch/') and not name.startswith(('patch/Android/251/0/', 'patch/Android/251/49/')) for name in files)
+        assert not any(name.startswith('patch/') and not name.startswith(('patch/Android/251/0/', 'patch/Android/251/51/')) for name in files)
         for name in files:
             raw = catalog.read(name)
             if name.endswith('.py'):

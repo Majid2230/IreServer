@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -56,6 +57,32 @@ def main():
         check(GAME/name, files[name])
     REFS.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(original) as apk:
+        # Only the six verified launcher images are needed from the original resources.
+        # Build in a fresh directory so stale local artwork cannot enter the resource table.
+        with tempfile.TemporaryDirectory(dir=STAGE) as stage:
+            for density in ('ldpi', 'mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'):
+                entry = f'res/mipmap-{density}-v4/app_icon.png'
+                image = Path(stage)/entry
+                image.parent.mkdir(parents=True)
+                image.write_bytes(apk.read(entry))
+            # Android 8+ launchers otherwise shrink legacy icons onto a white tile.
+            # The visible mask spans 72 of 108 units. Keep the original art just
+            # outside that mask, with a dark backing under its transparent corners.
+            art = Path(stage)/'res/drawable-nodpi/ire_knight.png'
+            art.parent.mkdir()
+            art.write_bytes(apk.read('res/mipmap-xxxhdpi-v4/app_icon.png'))
+            adaptive = Path(stage)/'res/mipmap-anydpi-v26/app_icon.xml'
+            adaptive.parent.mkdir()
+            adaptive.write_text('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black"/>
+    <foreground>
+        <inset android:inset="14%" android:drawable="@drawable/ire_knight"/>
+    </foreground>
+</adaptive-icon>
+''')
+            subprocess.run([PLAYER/'aapt2', 'compile', '--no-crunch', '--dir', Path(stage)/'res',
+                            '-o', Path(stage)/'icons.zip'], check=True)
+            (Path(stage)/'icons.zip').replace(STAGE/'icons.zip')
         for entry in apk.namelist():
             path = Path(entry)
             if path.parent.as_posix() == 'assets/bin/Data/Managed' and path.suffix == '.dll':

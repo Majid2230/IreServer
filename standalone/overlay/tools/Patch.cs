@@ -187,10 +187,8 @@ class Patch
             di.Create(OpCodes.Ldarg_0),di.Create(OpCodes.Ldfld,field("isCritical")),
             di.Create(OpCodes.Call,Link("Attire.Buildup")));
         Attach(Method("GuildRaidHUD","Update",0),"SoloWorkshop.QuietMot",false);
-        var speak=Method("PlayerHUD","PlayConversation",2);
-        var sil=speak.Body.GetILProcessor();var orig=speak.Body.Instructions.First();
-        At(sil,orig,sil.Create(OpCodes.Ldarg_1),sil.Create(OpCodes.Ldarg_2),sil.Create(OpCodes.Call,Link("SoloWorkshop.Skip")),
-            sil.Create(OpCodes.Brfalse,orig),sil.Create(OpCodes.Ret));
+        // Keep the original tutorial dialogs. Quest managers pause after opening
+        // them and rely on the close callback to enable controls or resume play.
         var toast=Method("EventToastMessage","OnVisibleToast",0);
         var til=toast.Body.GetILProcessor();var show=toast.Body.Instructions.First();
         At(til,show,til.Create(OpCodes.Call,Link("SoloWorkshop.Silence")),til.Create(OpCodes.Brfalse,show),til.Create(OpCodes.Ret));

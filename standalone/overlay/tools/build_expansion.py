@@ -73,6 +73,41 @@ def verify_script_slots(env,name):
         if actual!=slot:
             raise ValueError((name,obj.peek_name(),'script index',actual,'expected',slot))
 
+def restore_campaign_npcs(tables):
+    # NPCSpawner.Init reads the serialized scene ID directly. The supplied
+    # older roster contains Morgan as #1 only. Preserve that roster for
+    # unrelated consumers and add first-cycle versions for the three scenes.
+    roster = tables['NPC']
+    template, = (row for row in roster if row['Index'] == 1)
+    slots = ('Weapon', 'Head', 'Upper', 'Lower', 'Gloves', 'Boots',
+             'Ring', 'Necklace', 'Bracelet')
+    types = (0, 100, 101, 102, 103, 104, 201, 200, 202)
+    items = {row['Index']: row for row in tables['Item']}
+    labels = {row['Keyword']: row['Name'] for row in tables['Localize_EN']}
+    skills = {row['Type'] for row in tables['PlayerSkill']}
+    levels = {row['Level'] for row in tables['Player']}
+    if template['Buff'] != 201 or template['Buff'] not in skills:
+        raise ValueError('Missing Morgan companion buff')
+    for npc, level in ((130201, 2), (130203, 6)):
+        if any(row['Index'] == npc for row in roster):
+            raise ValueError(('Review existing campaign NPC', npc))
+        if labels.get(str(npc)) != 'Morgan' or level not in levels:
+            raise ValueError(('Missing campaign NPC name or player level', npc))
+        # The first meeting is in 20005. Quests 20012 and 20015 share the
+        # second ally. Match the earliest recommended level for each version.
+        # Use the original normal gauntlets and Monster set at that level.
+        # GetNPCItems returns all nine slots and Init reads every item's
+        # fields. Supply basic accessories even though the old row has zeros.
+        gear = [base + level - 1 for base in (30000, 55100, 60100, 65100, 70100, 75100)]
+        gear.extend((80000, 85000, 90000))
+        ally = dict(template, Index=npc, Level=level)
+        for field, kind, item in zip(slots, types, gear):
+            source = template[field]
+            if items[item]['Type'] != kind or (source and items[item]['Group'] != items[source]['Group']):
+                raise ValueError(('Campaign NPC gear mismatch', npc, field, item))
+            ally[field] = item
+        roster.append(ally)
+
 def verify(tables,csvs):
     for table,fields in (('Player',['Level']),('Quest',['Index','QuestLevel']),('Monster',['Index']),('Crack',['Index']),('Item',['Index']),('WorldBoss',['Index','BossGrade']),('Localize_EN',['Keyword']),('Recipe',['Index']),('Achievement',['Index','Grade']),('Collection',['Index','Grade']),('PremiumShop',['Index'])):
         def keys(records):return Counter(tuple(str(row[f])for f in fields) for row in records)
@@ -122,13 +157,14 @@ def bake(out,revision):
     (out/'.solo-build').touch()
     assert 9<=revision<100
     files=dict(FILES)
+    if revision>=50:files['gamedata.10birds'] += ('NPC',)
     if revision>=46:
         files.update({'despair.10birds':('Despair','DespairRank'),'package.10birds':('Package',)})
     tt={}
     for name,keys in files.items():
         if name=='localize.fallback':continue
         for key,obj in objects(package(name),keys).items():tt[key]=obj.read_typetree()['data']
-    cc={key:csvread(ROOT/'DB_Data'/f'SystemData_{key}.csv') for key in tt if key not in ('Despair','DespairRank','Recipe','Collection','Transcendence','BonusPassiveUpgrade','PresetSlot')}
+    cc={key:csvread(ROOT/'DB_Data'/f'SystemData_{key}.csv') for key in tt if key not in ('NPC','Despair','DespairRank','Recipe','Collection','Transcendence','BonusPassiveUpgrade','PresetSlot')}
     cc['Collection']=json.loads((ROOT/'DB_Data/SystemData_Collection.json').read_text())
     base={k:len(v)for k,v in tt.items()}
     if revision >= 24:progression.extend(tt,cc,revision=revision)
@@ -213,6 +249,7 @@ def bake(out,revision):
     (out/'tests/fixtures').mkdir(parents=True,exist_ok=True)
     emit(out/'tests/fixtures/pre_solo_strings.csv',originals)
     cc['Localize_EN']=[dict(row) for row in tt['Localize_EN']]
+    if revision>=50:restore_campaign_npcs(tt)
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
     if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])

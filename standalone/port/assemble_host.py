@@ -8,14 +8,14 @@ import build, sign
 sign.signer[0]=here/'deps-build/jdk/Contents/Home/bin/java'
 abi='arm64-v8a'
 guest=here/'ire-game.apk'
-dest=root/'android/ire_slop-49-arm64-v8a.apk'
+dest=root/'android/ire_slop-51-arm64-v8a.apk'
 overlay=root/'runtime/release'/abi
 wrapper=here/'deps-build/runtime'
 target='dev.armbat.OfflineActivity'
 original='com.unity3d.player.UnityPlayerActivity'
 manifest=(root/'android/AndroidManifest.xml').read_text().replace(original,target)
 manifest=manifest.replace('minSdkVersion="24"','minSdkVersion="31"').replace('targetSdkVersion="28"','targetSdkVersion="35"')
-manifest=manifest.replace('android:versionCode="149"','android:versionCode="150"').replace('</application>','''    <uses-library android:name="org.apache.http.legacy" android:required="false"/>
+manifest=manifest.replace('android:versionCode="153"','android:versionCode="154"').replace('</application>','''    <uses-library android:name="org.apache.http.legacy" android:required="false"/>
         <meta-data android:name="armbat.container" android:value="1"/>
     </application>''')
 def sha(path):
@@ -52,7 +52,7 @@ def assemble(t):
     code=b''.join(d.read_bytes() for d in dex)
     assert b'Ldev/armbat/OfflineActivity;' in code and guest_sha.encode() in code
     (t/'AndroidManifest.xml').write_text(manifest)
-    sign.run(sign.player/'aapt2','link','-I',here/'deps-build/android.jar','--manifest',t/'AndroidManifest.xml','-o',t/'link.apk')
+    sign.run(sign.player/'aapt2','link','-I',here/'deps-build/android.jar','--manifest',t/'AndroidManifest.xml','-o',t/'link.apk',root/'.build/icons.zip')
     print('Packaging',flush=True)
     with zipfile.ZipFile(t/'link.apk') as res,zipfile.ZipFile(t/'unsigned.apk','w',allowZip64=False) as output:
         for f in res.infolist():
@@ -80,6 +80,7 @@ def assemble(t):
     badging=sign.run(sign.player/'aapt2','dump','badging',apk)
     print('\n'.join(i for i in badging.splitlines() if i.startswith(('package:','native-code:','launchable-activity:','targetSdkVersion','sdkVersion','uses-permission:'))))
     assert "name='local.ire.slop'" in badging and "native-code: 'arm64-v8a'" in badging
+    sign.verify_icons(apk, badging)
     with zipfile.ZipFile(apk) as package:
         with package.open('assets/ire-game.apk') as inner:assert hashlib.file_digest(inner,'sha256').hexdigest()==guest_sha
     print(sha(apk),apk.stat().st_size,dest.name)

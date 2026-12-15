@@ -5,7 +5,7 @@
 /inputs/
 /src/
 /managed/
-/baked49/
+/baked[0-9]*/
 /backend/release/
 /backend/preview/
 /runtime/release/

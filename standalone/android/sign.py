@@ -79,3 +79,27 @@ def embedded_settings(b):
     assert b.count(use)==b.count(checksum)==1
     return b.replace(use,use.replace(b'True',b'False')).replace(checksum,b'')
 
+
+def verify_icons(apk, badge):
+    """Require real launcher bindings and the supplied artwork in each signed outer APK."""
+    import re
+    densities = {120:'ldpi', 160:'mdpi', 240:'hdpi', 320:'xhdpi', 480:'xxhdpi', 640:'xxxhdpi'}
+    icons = {int(d):p for d,p in re.findall(r"^application-icon-(\d+):'([^']+)'", badge, re.M)}
+    adaptive = 'res/mipmap-anydpi-v26/app_icon.xml'
+    res = run(player/'aapt2','dump','resources',apk)
+    with zipfile.ZipFile(here/'inputs/com.tenbirds.ire.apk') as original, zipfile.ZipFile(apk) as result:
+        for density, variant in densities.items():
+            path = f'res/mipmap-{variant}-v4/app_icon.png'
+            assert icons[density] == adaptive and path in res
+            assert result.read(path) == original.read(path)
+        assert result.read('res/drawable-nodpi-v4/ire_knight.png') == original.read('res/mipmap-xxxhdpi-v4/app_icon.png')
+    layers = run(player/'aapt2','dump','xmltree','--file',adaptive,apk)
+    assert all(f'E: {name} ' in layers for name in ('adaptive-icon','background','foreground','inset'))
+    knight = re.search(r'resource (0x[0-9a-f]+) drawable/ire_knight',res)
+    assert knight and '@'+knight.group(1) in layers
+    for prefix in ('application:', "launchable-activity: name='local.ire.Launch'"):
+        assert any(line.startswith(prefix) and f"icon='{icons[160]}'" in line for line in badge.splitlines())
+    xml = run(player/'aapt2','dump','xmltree','--file','AndroidManifest.xml',apk)
+    bound = re.findall(r'android:(icon|roundIcon)\([^)]+\)=@(0x[0-9a-f]+)',xml)
+    assert sorted(k for k,_ in bound) == ['icon','icon','roundIcon'] and len({v for _,v in bound}) == 1
+    print('Verified six original Ire launcher icons, adaptive artwork and round icon binding.')

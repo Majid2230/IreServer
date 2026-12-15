@@ -12,8 +12,8 @@ esac
 case "$PWD" in *" "*) echo 'Use a build directory without spaces for the JVM tools' >&2; exit 2;; esac
 python3 -B -c 'import sys; assert __debug__ and (3,11) <= sys.version_info[:2] <= (3,12)'
 python3 -B prepare.py --root "$IRE_BASE"
-python3 -B src/tools/build_expansion.py baked49 49
-python3 -B backend/pack.py baked49
+python3 -B src/tools/build_expansion.py baked51 51
+python3 -B backend/pack.py baked51
 python3 -B backend/test_offline.py
 if [[ "$mode" = check ]]; then exit; fi
 python3 -B inputs.py
@@ -25,7 +25,8 @@ if [[ ! -f runtime/deps/chaquopy_java-17.2.0.jar ]]; then python3 -B runtime/acq
 direct_build() {
     python3 -B runtime/build.py "$1"
     python3 -B android/assemble.py "$1"
-    python3 -B backend/check_package.py "android/ire_slop-49-$1.apk"
+    python3 -B backend/check_package.py "android/ire_slop-51-$1.apk"
+    python3 -B controls/check_scenes.py "android/ire_slop-51-$1.apk" baked51/expansion/Map.cs
 }
 if [[ "$mode" = all || "$mode" = x86 ]]; then direct_build x86; fi
 if [[ "$mode" != x86 ]]; then direct_build armeabi-v7a; fi
@@ -41,6 +42,7 @@ if [[ "$mode" = all || "$mode" = arm64-v8a ]]; then
     bash port/host/build.sh
     python3 -B port/deps-build/verify_jni.py
     python3 -B port/assemble_host.py
-    python3 -B port/host/review/check.py android/ire_slop-49-arm64-v8a.apk
-    python3 -B backend/check_package.py android/ire_slop-49-arm64-v8a.apk
+    python3 -B port/host/review/check.py android/ire_slop-51-arm64-v8a.apk
+    python3 -B backend/check_package.py android/ire_slop-51-arm64-v8a.apk
+    python3 -B controls/check_scenes.py android/ire_slop-51-arm64-v8a.apk baked51/expansion/Map.cs
 fi

@@ -11,14 +11,14 @@ def make(abi):
     managed=here/'managed'
     inputs=json.loads((game/'sha256.json').read_text())
     dest=here/'android'
-    path=dest/('ire_slop-49-'+abi+'.apk')
+    path=dest/('ire_slop-51-'+abi+'.apk')
     tool=player/'aapt2'
     libs=player/'libs'/abi
     assert all(digest(game/n)==inputs[n] for n in ('client.apk','client.obb'))
     assert (release/'assets/ire-data.zip').read_bytes()==(here/'backend/release/ire-data.zip').read_bytes()
     with tempfile.TemporaryDirectory(dir=dest) as folder:
         td=Path(folder);resources=td/'linked.apk';raw=td/'raw.apk';final=td/'signed.apk'
-        run(tool,'link','-I',player/'sdk28/android-9/android.jar','--manifest',dest/'AndroidManifest.xml','-o',resources)
+        run(tool,'link','-I',player/'sdk28/android-9/android.jar','--manifest',dest/'AndroidManifest.xml','-o',resources,here/'.build/icons.zip')
         with zipfile.ZipFile(resources) as package,zipfile.ZipFile(game/'client.apk') as old,zipfile.ZipFile(game/'client.obb') as data,zipfile.ZipFile(raw,'w',allowZip64=False) as z:
             def add(n,b,store=False):
                 assert n not in z.NameToInfo,n
@@ -55,6 +55,7 @@ def make(abi):
         print(abi,info.splitlines()[:4],flush=True)
         badge=run(tool,'dump','badging',final)
         assert "name='local.ire.slop'" in badge and "native-code: '"+abi+"'" in badge and 'local.ire.Launch' in badge,badge[:450]
+        verify_icons(final, badge)
         with zipfile.ZipFile(final) as apk:
             assert len(set(apk.namelist()))==len(apk.namelist())
             assert expected=={i.filename:(i.file_size,i.CRC) for i in apk.infolist() if not i.filename.startswith('META-INF/')}

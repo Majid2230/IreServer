@@ -11,11 +11,6 @@ namespace Ire {
             var game=Util.GetGameManager();
             return game!=null && !(game is PrologueMgr);
         }
-        public static bool Skip(int id,Action finished){
-            if(id<186120 || id>186150 || !Silence()) return false;
-            if(finished!=null)finished();
-            return true;
-        }
         public static void QuietMot(GuildRaidHUD hud){
             if(GameMgr.game_data==null||GameMgr.game_data.Index!=175508||hud.contribution==null)return;
             var value=hud.contribution;
