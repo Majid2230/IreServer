@@ -205,9 +205,9 @@ class Inventory(EncryptedBMNet):
         result = self.send(c, 80413, item_material=[dict(amber, item_count=3 * point)], **req)
         self.assertEqual(result["remain_gem"], 470 - 50 * point)
         self.assertEqual(result["item_material"][0]["item_count"], 150 - 3 * point)
-        self.assertEqual(result["item_result"]["items_skill"][0]["skill_point"], point + 1)
+        self.assertEqual(result["item_result"]["items_skill"][0]["skill_point"], min(51, point + 5))
         c, _ = self.login("guest-A")
-        self.assertEqual(self.inventory(c)[sn]["items_skill"][0]["skill_point"], point + 1)
+        self.assertEqual(self.inventory(c)[sn]["items_skill"][0]["skill_point"], min(51, point + 5))
 
     def test_output_capacity_checks_and_box_consumption(self):
         c = self.create()
@@ -285,8 +285,9 @@ class Inventory(EncryptedBMNet):
         c = self.create()
         self.send(c, 80701)
         self.send(c, 80703)
+        from player_db import _level_starts
         with self.db.packet():
-            self.db.get_player("guest-A")["character_exp"] = 186831456
+            self.db.get_player("guest-A")["character_exp"] = _level_starts()[89]
         self.assertEqual(self.db.get_player("guest-A")["character_level"], 90)
         self.assertEqual(self.send(c, 80803, index=128311)["reward_items"], [])
         mail = self.send(c, 80701)["post_list"]

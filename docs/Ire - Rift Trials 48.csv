@@ -1,0 +1,961 @@
+﻿Weapon,Tier,Grade,Enhancement,Physical,Element 1,Power 1,Element 2,Power 2,Direct attack,Effect 1,Buildup 1,Effect 2,Buildup 2,Min bonuses,Max bonuses,ID
+Door of the Kiln,Mythical,16,0,0,Fire,1566,,0,1566,Burst,111,Curse,59,1,4,3026176
+Door of the Kiln,Mythical,16,65,0,Fire,8239,,0,8239,Burst,707,Curse,380,1,4,3026176
+Door of the Kiln,Mythical,17,0,0,Fire,1655,,0,1655,Burst,122,Curse,65,1,4,3026177
+Door of the Kiln,Mythical,17,65,0,Fire,8328,,0,8328,Burst,718,Curse,386,1,4,3026177
+Door of the Kiln,Mythical,18,0,0,Fire,1747,,0,1747,Burst,133,Curse,72,1,4,3026178
+Door of the Kiln,Mythical,18,65,0,Fire,8420,,0,8420,Burst,729,Curse,393,1,4,3026178
+Door of the Kiln,Mythical,19,0,0,Fire,1835,,0,1835,Burst,144,Curse,78,1,4,3026179
+Door of the Kiln,Mythical,19,65,0,Fire,8508,,0,8508,Burst,740,Curse,399,1,4,3026179
+Door of the Kiln,Mythical,20,0,0,Fire,1928,,0,1928,Burst,156,Curse,84,1,4,3026180
+Door of the Kiln,Mythical,20,65,0,Fire,8601,,0,8601,Burst,752,Curse,405,1,4,3026180
+Door of the Kiln,Mythical,21,0,0,Fire,2343,,0,2343,Burst,187,Curse,100,2,4,3026181
+Door of the Kiln,Mythical,21,65,0,Fire,9016,,0,9016,Burst,783,Curse,421,2,4,3026181
+Door of the Kiln,Mythical,22,0,0,Fire,2477,,0,2477,Burst,204,Curse,110,2,4,3026182
+Door of the Kiln,Mythical,22,65,0,Fire,9150,,0,9150,Burst,800,Curse,431,2,4,3026182
+Door of the Kiln,Mythical,23,0,0,Fire,2615,,0,2615,Burst,221,Curse,119,2,4,3026183
+Door of the Kiln,Mythical,23,65,0,Fire,9288,,0,9288,Burst,817,Curse,440,2,4,3026183
+Door of the Kiln,Mythical,24,0,0,Fire,2751,,0,2751,Burst,239,Curse,128,2,4,3026184
+Door of the Kiln,Mythical,24,65,0,Fire,9424,,0,9424,Burst,835,Curse,449,2,4,3026184
+Door of the Kiln,Mythical,25,0,0,Fire,2883,,0,2883,Burst,256,Curse,138,2,4,3026185
+Door of the Kiln,Mythical,25,65,0,Fire,9556,,0,9556,Burst,852,Curse,459,2,4,3026185
+Door of the Kiln,Mythical,26,0,0,Fire,3416,,0,3416,Burst,302,Curse,162,4,4,3026186
+Door of the Kiln,Mythical,26,65,0,Fire,10089,,0,10089,Burst,898,Curse,483,4,4,3026186
+Door of the Kiln,Mythical,27,0,0,Fire,3629,,0,3629,Burst,324,Curse,175,4,4,3026187
+Door of the Kiln,Mythical,27,65,0,Fire,10302,,0,10302,Burst,920,Curse,496,4,4,3026187
+Door of the Kiln,Mythical,28,0,0,Fire,3885,,0,3885,Burst,347,Curse,187,4,4,3026188
+Door of the Kiln,Mythical,28,65,0,Fire,10558,,0,10558,Burst,943,Curse,508,4,4,3026188
+Door of the Kiln,Mythical,29,0,0,Fire,4142,,0,4142,Burst,370,Curse,199,4,4,3026189
+Door of the Kiln,Mythical,29,65,0,Fire,10815,,0,10815,Burst,966,Curse,520,4,4,3026189
+Door of the Kiln,Mythical,30,0,0,Fire,4400,,0,4400,Burst,393,Curse,212,4,4,3026190
+Door of the Kiln,Mythical,30,65,0,Fire,11073,,0,11073,Burst,989,Curse,533,4,4,3026190
+The Ninth Thunder,Mythical,16,0,0,Lightning,2030,,0,2030,Burst,447,Stun,240,1,4,3026216
+The Ninth Thunder,Mythical,16,65,0,Lightning,13648,,0,13648,Burst,2916,Stun,1570,1,4,3026216
+The Ninth Thunder,Mythical,17,0,0,Lightning,2185,,0,2185,Burst,492,Stun,265,1,4,3026217
+The Ninth Thunder,Mythical,17,65,0,Lightning,13803,,0,13803,Burst,2961,Stun,1595,1,4,3026217
+The Ninth Thunder,Mythical,18,0,0,Lightning,2388,,0,2388,Burst,539,Stun,290,1,4,3026218
+The Ninth Thunder,Mythical,18,65,0,Lightning,14006,,0,14006,Burst,3008,Stun,1620,1,4,3026218
+The Ninth Thunder,Mythical,19,0,0,Lightning,2592,,0,2592,Burst,585,Stun,315,1,4,3026219
+The Ninth Thunder,Mythical,19,65,0,Lightning,14210,,0,14210,Burst,3054,Stun,1645,1,4,3026219
+The Ninth Thunder,Mythical,20,0,0,Lightning,2795,,0,2795,Burst,632,Stun,340,1,4,3026220
+The Ninth Thunder,Mythical,20,65,0,Lightning,14413,,0,14413,Burst,3101,Stun,1670,1,4,3026220
+The Ninth Thunder,Mythical,21,0,0,Lightning,3636,,0,3636,Burst,756,Stun,407,2,4,3026221
+The Ninth Thunder,Mythical,21,65,0,Lightning,15254,,0,15254,Burst,3225,Stun,1737,2,4,3026221
+The Ninth Thunder,Mythical,22,0,0,Lightning,3852,,0,3852,Burst,825,Stun,444,2,4,3026222
+The Ninth Thunder,Mythical,22,65,0,Lightning,15470,,0,15470,Burst,3294,Stun,1774,2,4,3026222
+The Ninth Thunder,Mythical,23,0,0,Lightning,4120,,0,4120,Burst,896,Stun,482,2,4,3026223
+The Ninth Thunder,Mythical,23,65,0,Lightning,15738,,0,15738,Burst,3365,Stun,1812,2,4,3026223
+The Ninth Thunder,Mythical,24,0,0,Lightning,4428,,0,4428,Burst,966,Stun,520,2,4,3026224
+The Ninth Thunder,Mythical,24,65,0,Lightning,16046,,0,16046,Burst,3435,Stun,1850,2,4,3026224
+The Ninth Thunder,Mythical,25,0,0,Lightning,4733,,0,4733,Burst,1034,Stun,557,2,4,3026225
+The Ninth Thunder,Mythical,25,65,0,Lightning,16351,,0,16351,Burst,3504,Stun,1886,2,4,3026225
+The Ninth Thunder,Mythical,26,0,0,Lightning,6250,,0,6250,Burst,1257,Stun,677,4,4,3026226
+The Ninth Thunder,Mythical,26,65,0,Lightning,17868,,0,17868,Burst,3726,Stun,2007,4,4,3026226
+The Ninth Thunder,Mythical,27,0,0,Lightning,6542,,0,6542,Burst,1349,Stun,727,4,4,3026227
+The Ninth Thunder,Mythical,27,65,0,Lightning,18160,,0,18160,Burst,3819,Stun,2056,4,4,3026227
+The Ninth Thunder,Mythical,28,0,0,Lightning,6832,,0,6832,Burst,1442,Stun,777,4,4,3026228
+The Ninth Thunder,Mythical,28,65,0,Lightning,18450,,0,18450,Burst,3912,Stun,2106,4,4,3026228
+The Ninth Thunder,Mythical,29,0,0,Lightning,7243,,0,7243,Burst,1535,Stun,827,4,4,3026229
+The Ninth Thunder,Mythical,29,65,0,Lightning,18861,,0,18861,Burst,4005,Stun,2156,4,4,3026229
+The Ninth Thunder,Mythical,30,0,0,Lightning,7661,,0,7661,Burst,1628,Stun,877,4,4,3026230
+The Ninth Thunder,Mythical,30,65,0,Lightning,19279,,0,19279,Burst,4098,Stun,2206,4,4,3026230
+Vow of Ash,Mythical,16,0,0,Wind,1504,,0,1504,Poison,373,Burst,201,1,4,3026256
+Vow of Ash,Mythical,16,65,0,Wind,9312,,0,9312,Poison,2395,Burst,1289,1,4,3026256
+Vow of Ash,Mythical,17,0,0,Wind,1616,,0,1616,Poison,413,Burst,223,1,4,3026257
+Vow of Ash,Mythical,17,65,0,Wind,9424,,0,9424,Poison,2435,Burst,1311,1,4,3026257
+Vow of Ash,Mythical,18,0,0,Wind,1748,,0,1748,Poison,450,Burst,243,1,4,3026258
+Vow of Ash,Mythical,18,65,0,Wind,9556,,0,9556,Poison,2472,Burst,1331,1,4,3026258
+Vow of Ash,Mythical,19,0,0,Wind,1901,,0,1901,Poison,491,Burst,265,1,4,3026259
+Vow of Ash,Mythical,19,65,0,Wind,9709,,0,9709,Poison,2513,Burst,1353,1,4,3026259
+Vow of Ash,Mythical,20,0,0,Wind,2047,,0,2047,Poison,528,Burst,285,1,4,3026260
+Vow of Ash,Mythical,20,65,0,Wind,9855,,0,9855,Poison,2550,Burst,1373,1,4,3026260
+Vow of Ash,Mythical,21,0,0,Wind,2548,,0,2548,Poison,633,Burst,341,2,4,3026261
+Vow of Ash,Mythical,21,65,0,Wind,10356,,0,10356,Poison,2655,Burst,1429,2,4,3026261
+Vow of Ash,Mythical,22,0,0,Wind,2713,,0,2713,Poison,690,Burst,372,2,4,3026262
+Vow of Ash,Mythical,22,65,0,Wind,10521,,0,10521,Poison,2712,Burst,1460,2,4,3026262
+Vow of Ash,Mythical,23,0,0,Wind,2898,,0,2898,Poison,749,Burst,404,2,4,3026263
+Vow of Ash,Mythical,23,65,0,Wind,10706,,0,10706,Poison,2771,Burst,1492,2,4,3026263
+Vow of Ash,Mythical,24,0,0,Wind,3126,,0,3126,Poison,809,Burst,435,2,4,3026264
+Vow of Ash,Mythical,24,65,0,Wind,10934,,0,10934,Poison,2830,Burst,1524,2,4,3026264
+Vow of Ash,Mythical,25,0,0,Wind,3350,,0,3350,Poison,866,Burst,467,2,4,3026265
+Vow of Ash,Mythical,25,65,0,Wind,11158,,0,11158,Poison,2888,Burst,1555,2,4,3026265
+Vow of Ash,Mythical,26,0,0,Wind,4189,,0,4189,Poison,1022,Burst,551,4,4,3026266
+Vow of Ash,Mythical,26,65,0,Wind,11997,,0,11997,Poison,3044,Burst,1639,4,4,3026266
+Vow of Ash,Mythical,27,0,0,Wind,4415,,0,4415,Poison,1100,Burst,592,4,4,3026267
+Vow of Ash,Mythical,27,65,0,Wind,12223,,0,12223,Poison,3121,Burst,1681,4,4,3026267
+Vow of Ash,Mythical,28,0,0,Wind,4646,,0,4646,Poison,1177,Burst,634,4,4,3026268
+Vow of Ash,Mythical,28,65,0,Wind,12454,,0,12454,Poison,3199,Burst,1722,4,4,3026268
+Vow of Ash,Mythical,29,0,0,Wind,4872,,0,4872,Poison,1256,Burst,676,4,4,3026269
+Vow of Ash,Mythical,29,65,0,Wind,12680,,0,12680,Poison,3277,Burst,1765,4,4,3026269
+Vow of Ash,Mythical,30,0,0,Wind,5152,,0,5152,Poison,1333,Burst,718,4,4,3026270
+Vow of Ash,Mythical,30,65,0,Wind,12960,,0,12960,Poison,3355,Burst,1806,4,4,3026270
+Furnace Jaw,Mythical,16,0,0,Wind,2030,,0,2030,Curse,447,Burst,240,1,4,3026336
+Furnace Jaw,Mythical,16,65,0,Wind,13649,,0,13649,Curse,2916,Burst,1570,1,4,3026336
+Furnace Jaw,Mythical,17,0,0,Wind,2185,,0,2185,Curse,492,Burst,265,1,4,3026337
+Furnace Jaw,Mythical,17,65,0,Wind,13804,,0,13804,Curse,2961,Burst,1595,1,4,3026337
+Furnace Jaw,Mythical,18,0,0,Wind,2388,,0,2388,Curse,539,Burst,290,1,4,3026338
+Furnace Jaw,Mythical,18,65,0,Wind,14007,,0,14007,Curse,3008,Burst,1620,1,4,3026338
+Furnace Jaw,Mythical,19,0,0,Wind,2592,,0,2592,Curse,585,Burst,315,1,4,3026339
+Furnace Jaw,Mythical,19,65,0,Wind,14211,,0,14211,Curse,3054,Burst,1645,1,4,3026339
+Furnace Jaw,Mythical,20,0,0,Wind,2795,,0,2795,Curse,632,Burst,340,1,4,3026340
+Furnace Jaw,Mythical,20,65,0,Wind,14414,,0,14414,Curse,3101,Burst,1670,1,4,3026340
+Furnace Jaw,Mythical,21,0,0,Wind,3637,,0,3637,Curse,756,Burst,407,2,4,3026341
+Furnace Jaw,Mythical,21,65,0,Wind,15256,,0,15256,Curse,3225,Burst,1737,2,4,3026341
+Furnace Jaw,Mythical,22,0,0,Wind,3852,,0,3852,Curse,825,Burst,444,2,4,3026342
+Furnace Jaw,Mythical,22,65,0,Wind,15471,,0,15471,Curse,3294,Burst,1774,2,4,3026342
+Furnace Jaw,Mythical,23,0,0,Wind,4120,,0,4120,Curse,896,Burst,482,2,4,3026343
+Furnace Jaw,Mythical,23,65,0,Wind,15739,,0,15739,Curse,3365,Burst,1812,2,4,3026343
+Furnace Jaw,Mythical,24,0,0,Wind,4428,,0,4428,Curse,966,Burst,520,2,4,3026344
+Furnace Jaw,Mythical,24,65,0,Wind,16047,,0,16047,Curse,3435,Burst,1850,2,4,3026344
+Furnace Jaw,Mythical,25,0,0,Wind,4733,,0,4733,Curse,1034,Burst,557,2,4,3026345
+Furnace Jaw,Mythical,25,65,0,Wind,16352,,0,16352,Curse,3504,Burst,1886,2,4,3026345
+Furnace Jaw,Mythical,26,0,0,Wind,6250,,0,6250,Curse,1257,Burst,677,4,4,3026346
+Furnace Jaw,Mythical,26,65,0,Wind,17869,,0,17869,Curse,3726,Burst,2007,4,4,3026346
+Furnace Jaw,Mythical,27,0,0,Wind,6542,,0,6542,Curse,1349,Burst,727,4,4,3026347
+Furnace Jaw,Mythical,27,65,0,Wind,18161,,0,18161,Curse,3819,Burst,2056,4,4,3026347
+Furnace Jaw,Mythical,28,0,0,Wind,6832,,0,6832,Curse,1442,Burst,777,4,4,3026348
+Furnace Jaw,Mythical,28,65,0,Wind,18451,,0,18451,Curse,3912,Burst,2106,4,4,3026348
+Furnace Jaw,Mythical,29,0,0,Wind,7243,,0,7243,Curse,1535,Burst,827,4,4,3026349
+Furnace Jaw,Mythical,29,65,0,Wind,18862,,0,18862,Curse,4005,Burst,2156,4,4,3026349
+Furnace Jaw,Mythical,30,0,0,Wind,7661,,0,7661,Curse,1628,Burst,877,4,4,3026350
+Furnace Jaw,Mythical,30,65,0,Wind,19280,,0,19280,Curse,4098,Burst,2206,4,4,3026350
+Veil of Totality,Mythical,16,0,0,Night,1655,,0,1655,Curse,276,Stun,148,1,4,3046176
+Veil of Totality,Mythical,16,65,0,Night,8010,,0,8010,Curse,1767,Stun,951,1,4,3046176
+Veil of Totality,Mythical,17,0,0,Night,1753,,0,1753,Curse,304,Stun,164,1,4,3046177
+Veil of Totality,Mythical,17,65,0,Night,8108,,0,8108,Curse,1795,Stun,967,1,4,3046177
+Veil of Totality,Mythical,18,0,0,Night,1852,,0,1852,Curse,333,Stun,179,1,4,3046178
+Veil of Totality,Mythical,18,65,0,Night,8207,,0,8207,Curse,1824,Stun,982,1,4,3046178
+Veil of Totality,Mythical,19,0,0,Night,1950,,0,1950,Curse,360,Stun,194,1,4,3046179
+Veil of Totality,Mythical,19,65,0,Night,8305,,0,8305,Curse,1851,Stun,997,1,4,3046179
+Veil of Totality,Mythical,20,0,0,Night,2050,,0,2050,Curse,390,Stun,210,1,4,3046180
+Veil of Totality,Mythical,20,65,0,Night,8405,,0,8405,Curse,1881,Stun,1013,1,4,3046180
+Veil of Totality,Mythical,21,0,0,Night,2492,,0,2492,Curse,467,Stun,251,2,4,3046181
+Veil of Totality,Mythical,21,65,0,Night,8847,,0,8847,Curse,1958,Stun,1054,2,4,3046181
+Veil of Totality,Mythical,22,0,0,Night,2638,,0,2638,Curse,510,Stun,274,2,4,3046182
+Veil of Totality,Mythical,22,65,0,Night,8993,,0,8993,Curse,2001,Stun,1077,2,4,3046182
+Veil of Totality,Mythical,23,0,0,Night,2791,,0,2791,Curse,553,Stun,298,2,4,3046183
+Veil of Totality,Mythical,23,65,0,Night,9146,,0,9146,Curse,2044,Stun,1101,2,4,3046183
+Veil of Totality,Mythical,24,0,0,Night,2940,,0,2940,Curse,597,Stun,321,2,4,3046184
+Veil of Totality,Mythical,24,65,0,Night,9295,,0,9295,Curse,2088,Stun,1124,2,4,3046184
+Veil of Totality,Mythical,25,0,0,Night,3087,,0,3087,Curse,640,Stun,344,2,4,3046185
+Veil of Totality,Mythical,25,65,0,Night,9442,,0,9442,Curse,2131,Stun,1147,2,4,3046185
+Veil of Totality,Mythical,26,0,0,Night,3656,,0,3656,Curse,754,Stun,406,4,4,3046186
+Veil of Totality,Mythical,26,65,0,Night,10011,,0,10011,Curse,2245,Stun,1209,4,4,3046186
+Veil of Totality,Mythical,27,0,0,Night,3856,,0,3856,Curse,811,Stun,436,4,4,3046187
+Veil of Totality,Mythical,27,65,0,Night,10211,,0,10211,Curse,2302,Stun,1239,4,4,3046187
+Veil of Totality,Mythical,28,0,0,Night,4055,,0,4055,Curse,868,Stun,468,4,4,3046188
+Veil of Totality,Mythical,28,65,0,Night,10410,,0,10410,Curse,2360,Stun,1270,4,4,3046188
+Veil of Totality,Mythical,29,0,0,Night,4252,,0,4252,Curse,925,Stun,498,4,4,3046189
+Veil of Totality,Mythical,29,65,0,Night,10607,,0,10607,Curse,2416,Stun,1301,4,4,3046189
+Veil of Totality,Mythical,30,0,0,Night,4451,,0,4451,Curse,983,Stun,530,4,4,3046190
+Veil of Totality,Mythical,30,65,0,Night,10806,,0,10806,Curse,2475,Stun,1332,4,4,3046190
+Skyfall,Mythical,16,0,0,Night,2029,,0,2029,Poison,447,Burst,240,1,4,3046216
+Skyfall,Mythical,16,65,0,Night,13647,,0,13647,Poison,2916,Burst,1570,1,4,3046216
+Skyfall,Mythical,17,0,0,Night,2185,,0,2185,Poison,492,Burst,265,1,4,3046217
+Skyfall,Mythical,17,65,0,Night,13803,,0,13803,Poison,2961,Burst,1595,1,4,3046217
+Skyfall,Mythical,18,0,0,Night,2388,,0,2388,Poison,539,Burst,290,1,4,3046218
+Skyfall,Mythical,18,65,0,Night,14006,,0,14006,Poison,3008,Burst,1620,1,4,3046218
+Skyfall,Mythical,19,0,0,Night,2592,,0,2592,Poison,585,Burst,315,1,4,3046219
+Skyfall,Mythical,19,65,0,Night,14210,,0,14210,Poison,3054,Burst,1645,1,4,3046219
+Skyfall,Mythical,20,0,0,Night,2795,,0,2795,Poison,632,Burst,340,1,4,3046220
+Skyfall,Mythical,20,65,0,Night,14413,,0,14413,Poison,3101,Burst,1670,1,4,3046220
+Skyfall,Mythical,21,0,0,Night,3637,,0,3637,Poison,756,Burst,407,2,4,3046221
+Skyfall,Mythical,21,65,0,Night,15255,,0,15255,Poison,3225,Burst,1737,2,4,3046221
+Skyfall,Mythical,22,0,0,Night,3852,,0,3852,Poison,825,Burst,444,2,4,3046222
+Skyfall,Mythical,22,65,0,Night,15470,,0,15470,Poison,3294,Burst,1774,2,4,3046222
+Skyfall,Mythical,23,0,0,Night,4120,,0,4120,Poison,896,Burst,482,2,4,3046223
+Skyfall,Mythical,23,65,0,Night,15738,,0,15738,Poison,3365,Burst,1812,2,4,3046223
+Skyfall,Mythical,24,0,0,Night,4428,,0,4428,Poison,966,Burst,520,2,4,3046224
+Skyfall,Mythical,24,65,0,Night,16046,,0,16046,Poison,3435,Burst,1850,2,4,3046224
+Skyfall,Mythical,25,0,0,Night,4733,,0,4733,Poison,1034,Burst,557,2,4,3046225
+Skyfall,Mythical,25,65,0,Night,16351,,0,16351,Poison,3504,Burst,1886,2,4,3046225
+Skyfall,Mythical,26,0,0,Night,6250,,0,6250,Poison,1257,Burst,677,4,4,3046226
+Skyfall,Mythical,26,65,0,Night,17868,,0,17868,Poison,3726,Burst,2007,4,4,3046226
+Skyfall,Mythical,27,0,0,Night,6542,,0,6542,Poison,1349,Burst,727,4,4,3046227
+Skyfall,Mythical,27,65,0,Night,18160,,0,18160,Poison,3819,Burst,2056,4,4,3046227
+Skyfall,Mythical,28,0,0,Night,6832,,0,6832,Poison,1442,Burst,777,4,4,3046228
+Skyfall,Mythical,28,65,0,Night,18450,,0,18450,Poison,3912,Burst,2106,4,4,3046228
+Skyfall,Mythical,29,0,0,Night,7243,,0,7243,Poison,1535,Burst,827,4,4,3046229
+Skyfall,Mythical,29,65,0,Night,18861,,0,18861,Poison,4005,Burst,2156,4,4,3046229
+Skyfall,Mythical,30,0,0,Night,7661,,0,7661,Poison,1628,Burst,877,4,4,3046230
+Skyfall,Mythical,30,65,0,Night,19279,,0,19279,Poison,4098,Burst,2206,4,4,3046230
+Midnight Arc,Mythical,16,0,0,Night,1516,,0,1516,Curse,315,Poison,170,1,4,3046256
+Midnight Arc,Mythical,16,65,0,Night,9716,,0,9716,Curse,2021,Poison,1088,1,4,3046256
+Midnight Arc,Mythical,17,0,0,Night,1677,,0,1677,Curse,349,Poison,188,1,4,3046257
+Midnight Arc,Mythical,17,65,0,Night,9877,,0,9877,Curse,2055,Poison,1106,1,4,3046257
+Midnight Arc,Mythical,18,0,0,Night,1832,,0,1832,Curse,381,Poison,205,1,4,3046258
+Midnight Arc,Mythical,18,65,0,Night,10032,,0,10032,Curse,2087,Poison,1123,1,4,3046258
+Midnight Arc,Mythical,19,0,0,Night,1993,,0,1993,Curse,415,Poison,223,1,4,3046259
+Midnight Arc,Mythical,19,65,0,Night,10193,,0,10193,Curse,2120,Poison,1142,1,4,3046259
+Midnight Arc,Mythical,20,0,0,Night,2147,,0,2147,Curse,447,Poison,240,1,4,3046260
+Midnight Arc,Mythical,20,65,0,Night,10347,,0,10347,Curse,2152,Poison,1159,1,4,3046260
+Midnight Arc,Mythical,21,0,0,Night,2568,,0,2568,Curse,534,Poison,288,2,4,3046261
+Midnight Arc,Mythical,21,65,0,Night,10768,,0,10768,Curse,2240,Poison,1206,2,4,3046261
+Midnight Arc,Mythical,22,0,0,Night,2804,,0,2804,Curse,583,Poison,314,2,4,3046262
+Midnight Arc,Mythical,22,65,0,Night,11004,,0,11004,Curse,2289,Poison,1232,2,4,3046262
+Midnight Arc,Mythical,23,0,0,Night,3041,,0,3041,Curse,632,Poison,341,2,4,3046263
+Midnight Arc,Mythical,23,65,0,Night,11241,,0,11241,Curse,2338,Poison,1259,2,4,3046263
+Midnight Arc,Mythical,24,0,0,Night,3280,,0,3280,Curse,683,Poison,367,2,4,3046264
+Midnight Arc,Mythical,24,65,0,Night,11480,,0,11480,Curse,2388,Poison,1286,2,4,3046264
+Midnight Arc,Mythical,25,0,0,Night,3515,,0,3515,Curse,731,Poison,394,2,4,3046265
+Midnight Arc,Mythical,25,65,0,Night,11715,,0,11715,Curse,2437,Poison,1312,2,4,3046265
+Midnight Arc,Mythical,26,0,0,Night,4152,,0,4152,Curse,864,Poison,465,4,4,3046266
+Midnight Arc,Mythical,26,65,0,Night,12352,,0,12352,Curse,2569,Poison,1384,4,4,3046266
+Midnight Arc,Mythical,27,0,0,Night,4464,,0,4464,Curse,928,Poison,500,4,4,3046267
+Midnight Arc,Mythical,27,65,0,Night,12664,,0,12664,Curse,2634,Poison,1418,4,4,3046267
+Midnight Arc,Mythical,28,0,0,Night,4778,,0,4778,Curse,994,Poison,535,4,4,3046268
+Midnight Arc,Mythical,28,65,0,Night,12978,,0,12978,Curse,2699,Poison,1454,4,4,3046268
+Midnight Arc,Mythical,29,0,0,Night,5096,,0,5096,Curse,1060,Poison,571,4,4,3046269
+Midnight Arc,Mythical,29,65,0,Night,13296,,0,13296,Curse,2766,Poison,1489,4,4,3046269
+Midnight Arc,Mythical,30,0,0,Night,5407,,0,5407,Curse,1125,Poison,605,4,4,3046270
+Midnight Arc,Mythical,30,65,0,Night,13607,,0,13607,Curse,2830,Poison,1524,4,4,3046270
+Split Gate,Mythical,16,0,1654,,0,,0,1654,Stun,276,Curse,148,1,4,3046336
+Split Gate,Mythical,16,65,8009,,0,,0,8009,Stun,1767,Curse,951,1,4,3046336
+Split Gate,Mythical,17,0,1753,,0,,0,1753,Stun,304,Curse,164,1,4,3046337
+Split Gate,Mythical,17,65,8108,,0,,0,8108,Stun,1795,Curse,967,1,4,3046337
+Split Gate,Mythical,18,0,1852,,0,,0,1852,Stun,333,Curse,179,1,4,3046338
+Split Gate,Mythical,18,65,8207,,0,,0,8207,Stun,1824,Curse,982,1,4,3046338
+Split Gate,Mythical,19,0,1950,,0,,0,1950,Stun,360,Curse,194,1,4,3046339
+Split Gate,Mythical,19,65,8305,,0,,0,8305,Stun,1851,Curse,997,1,4,3046339
+Split Gate,Mythical,20,0,2051,,0,,0,2051,Stun,390,Curse,210,1,4,3046340
+Split Gate,Mythical,20,65,8406,,0,,0,8406,Stun,1881,Curse,1013,1,4,3046340
+Split Gate,Mythical,21,0,2492,,0,,0,2492,Stun,467,Curse,251,2,4,3046341
+Split Gate,Mythical,21,65,8847,,0,,0,8847,Stun,1958,Curse,1054,2,4,3046341
+Split Gate,Mythical,22,0,2639,,0,,0,2639,Stun,510,Curse,274,2,4,3046342
+Split Gate,Mythical,22,65,8994,,0,,0,8994,Stun,2001,Curse,1077,2,4,3046342
+Split Gate,Mythical,23,0,2791,,0,,0,2791,Stun,553,Curse,298,2,4,3046343
+Split Gate,Mythical,23,65,9146,,0,,0,9146,Stun,2044,Curse,1101,2,4,3046343
+Split Gate,Mythical,24,0,2940,,0,,0,2940,Stun,597,Curse,321,2,4,3046344
+Split Gate,Mythical,24,65,9295,,0,,0,9295,Stun,2088,Curse,1124,2,4,3046344
+Split Gate,Mythical,25,0,3087,,0,,0,3087,Stun,640,Curse,344,2,4,3046345
+Split Gate,Mythical,25,65,9442,,0,,0,9442,Stun,2131,Curse,1147,2,4,3046345
+Split Gate,Mythical,26,0,3656,,0,,0,3656,Stun,754,Curse,406,4,4,3046346
+Split Gate,Mythical,26,65,10011,,0,,0,10011,Stun,2245,Curse,1209,4,4,3046346
+Split Gate,Mythical,27,0,3856,,0,,0,3856,Stun,811,Curse,436,4,4,3046347
+Split Gate,Mythical,27,65,10211,,0,,0,10211,Stun,2302,Curse,1239,4,4,3046347
+Split Gate,Mythical,28,0,4056,,0,,0,4056,Stun,868,Curse,468,4,4,3046348
+Split Gate,Mythical,28,65,10411,,0,,0,10411,Stun,2360,Curse,1270,4,4,3046348
+Split Gate,Mythical,29,0,4251,,0,,0,4251,Stun,925,Curse,498,4,4,3046349
+Split Gate,Mythical,29,65,10606,,0,,0,10606,Stun,2416,Curse,1301,4,4,3046349
+Split Gate,Mythical,30,0,4451,,0,,0,4451,Stun,983,Curse,530,4,4,3046350
+Split Gate,Mythical,30,65,10806,,0,,0,10806,Stun,2475,Curse,1332,4,4,3046350
+Severed Halo,Mythical,16,0,0,Fire,1505,,0,1505,Burst,373,Stun,201,1,4,3046376
+Severed Halo,Mythical,16,65,0,Fire,9313,,0,9313,Burst,2395,Stun,1289,1,4,3046376
+Severed Halo,Mythical,17,0,0,Fire,1616,,0,1616,Burst,413,Stun,223,1,4,3046377
+Severed Halo,Mythical,17,65,0,Fire,9424,,0,9424,Burst,2435,Stun,1311,1,4,3046377
+Severed Halo,Mythical,18,0,0,Fire,1748,,0,1748,Burst,450,Stun,243,1,4,3046378
+Severed Halo,Mythical,18,65,0,Fire,9556,,0,9556,Burst,2472,Stun,1331,1,4,3046378
+Severed Halo,Mythical,19,0,0,Fire,1901,,0,1901,Burst,491,Stun,265,1,4,3046379
+Severed Halo,Mythical,19,65,0,Fire,9709,,0,9709,Burst,2513,Stun,1353,1,4,3046379
+Severed Halo,Mythical,20,0,0,Fire,2047,,0,2047,Burst,528,Stun,285,1,4,3046380
+Severed Halo,Mythical,20,65,0,Fire,9855,,0,9855,Burst,2550,Stun,1373,1,4,3046380
+Severed Halo,Mythical,21,0,0,Fire,2549,,0,2549,Burst,633,Stun,341,2,4,3046381
+Severed Halo,Mythical,21,65,0,Fire,10357,,0,10357,Burst,2655,Stun,1429,2,4,3046381
+Severed Halo,Mythical,22,0,0,Fire,2713,,0,2713,Burst,690,Stun,372,2,4,3046382
+Severed Halo,Mythical,22,65,0,Fire,10521,,0,10521,Burst,2712,Stun,1460,2,4,3046382
+Severed Halo,Mythical,23,0,0,Fire,2898,,0,2898,Burst,749,Stun,404,2,4,3046383
+Severed Halo,Mythical,23,65,0,Fire,10706,,0,10706,Burst,2771,Stun,1492,2,4,3046383
+Severed Halo,Mythical,24,0,0,Fire,3126,,0,3126,Burst,809,Stun,435,2,4,3046384
+Severed Halo,Mythical,24,65,0,Fire,10934,,0,10934,Burst,2830,Stun,1524,2,4,3046384
+Severed Halo,Mythical,25,0,0,Fire,3350,,0,3350,Burst,866,Stun,467,2,4,3046385
+Severed Halo,Mythical,25,65,0,Fire,11158,,0,11158,Burst,2888,Stun,1555,2,4,3046385
+Severed Halo,Mythical,26,0,0,Fire,4188,,0,4188,Burst,1022,Stun,551,4,4,3046386
+Severed Halo,Mythical,26,65,0,Fire,11996,,0,11996,Burst,3044,Stun,1639,4,4,3046386
+Severed Halo,Mythical,27,0,0,Fire,4415,,0,4415,Burst,1100,Stun,592,4,4,3046387
+Severed Halo,Mythical,27,65,0,Fire,12223,,0,12223,Burst,3121,Stun,1681,4,4,3046387
+Severed Halo,Mythical,28,0,0,Fire,4645,,0,4645,Burst,1177,Stun,634,4,4,3046388
+Severed Halo,Mythical,28,65,0,Fire,12453,,0,12453,Burst,3199,Stun,1722,4,4,3046388
+Severed Halo,Mythical,29,0,0,Fire,4873,,0,4873,Burst,1256,Stun,676,4,4,3046389
+Severed Halo,Mythical,29,65,0,Fire,12681,,0,12681,Burst,3277,Stun,1765,4,4,3046389
+Severed Halo,Mythical,30,0,0,Fire,5152,,0,5152,Burst,1333,Stun,718,4,4,3046390
+Severed Halo,Mythical,30,65,0,Fire,12960,,0,12960,Burst,3355,Stun,1806,4,4,3046390
+Last Horizon,Chaos,16,0,445,Night,1472,Fire,1483,3400,Burst,351,Curse,189,1,5,3048016
+Last Horizon,Chaos,16,70,3049,Night,10091,Fire,10163,23303,Burst,2601,Curse,1401,1,5,3048016
+Last Horizon,Chaos,17,0,482,Night,1594,Fire,1605,3681,Burst,389,Curse,209,1,5,3048017
+Last Horizon,Chaos,17,70,3086,Night,10212,Fire,10286,23584,Burst,2639,Curse,1421,1,5,3048017
+Last Horizon,Chaos,18,0,527,Night,1745,Fire,1758,4030,Burst,423,Curse,227,1,5,3048018
+Last Horizon,Chaos,18,70,3131,Night,10364,Fire,10438,23933,Burst,2673,Curse,1439,1,5,3048018
+Last Horizon,Chaos,19,0,573,Night,1895,Fire,1908,4376,Burst,461,Curse,248,1,5,3048019
+Last Horizon,Chaos,19,70,3177,Night,10513,Fire,10589,24279,Burst,2711,Curse,1460,1,5,3048019
+Last Horizon,Chaos,20,0,618,Night,2045,Fire,2059,4722,Burst,495,Curse,266,1,5,3048020
+Last Horizon,Chaos,20,70,3222,Night,10663,Fire,10740,24625,Burst,2745,Curse,1478,1,5,3048020
+Last Horizon,Chaos,21,0,767,Night,2537,Fire,2556,5860,Burst,611,Curse,329,2,5,3048021
+Last Horizon,Chaos,21,70,3371,Night,11156,Fire,11236,25763,Burst,2861,Curse,1541,2,5,3048021
+Last Horizon,Chaos,22,0,819,Night,2712,Fire,2731,6262,Burst,668,Curse,359,2,5,3048022
+Last Horizon,Chaos,22,70,3424,Night,11330,Fire,11412,26166,Burst,2918,Curse,1571,2,5,3048022
+Last Horizon,Chaos,23,0,875,Night,2897,Fire,2917,6689,Burst,724,Curse,390,2,5,3048023
+Last Horizon,Chaos,23,70,3479,Night,11515,Fire,11598,26592,Burst,2974,Curse,1602,2,5,3048023
+Last Horizon,Chaos,24,0,944,Night,3123,Fire,3145,7212,Burst,781,Curse,421,2,5,3048024
+Last Horizon,Chaos,24,70,3548,Night,11741,Fire,11826,27115,Burst,3032,Curse,1632,2,5,3048024
+Last Horizon,Chaos,25,0,1012,Night,3349,Fire,3373,7734,Burst,839,Curse,451,2,5,3048025
+Last Horizon,Chaos,25,70,3616,Night,11967,Fire,12054,27637,Burst,3089,Curse,1663,2,5,3048025
+Last Horizon,Chaos,26,0,1293,Night,4281,Fire,4311,9885,Burst,1056,Curse,569,5,5,3048026
+Last Horizon,Chaos,26,70,3898,Night,12899,Fire,12992,29789,Burst,3307,Curse,1780,5,5,3048026
+Last Horizon,Chaos,27,0,1360,Night,4500,Fire,4532,10392,Burst,1136,Curse,612,5,5,3048027
+Last Horizon,Chaos,27,70,3964,Night,13118,Fire,13213,30295,Burst,3387,Curse,1823,5,5,3048027
+Last Horizon,Chaos,28,0,1430,Night,4733,Fire,4767,10930,Burst,1216,Curse,655,5,5,3048028
+Last Horizon,Chaos,28,70,4034,Night,13351,Fire,13447,30832,Burst,3466,Curse,1867,5,5,3048028
+Last Horizon,Chaos,29,0,1502,Night,4969,Fire,5005,11476,Burst,1298,Curse,699,5,5,3048029
+Last Horizon,Chaos,29,70,4106,Night,13588,Fire,13685,31379,Burst,3548,Curse,1911,5,5,3048029
+Last Horizon,Chaos,30,0,1595,Night,5279,Fire,5316,12190,Burst,1378,Curse,742,5,5,3048030
+Last Horizon,Chaos,30,70,4199,Night,13897,Fire,13997,32093,Burst,3628,Curse,1954,5,5,3048030
+The Broken Hours,Chaos,16,0,275,Lightning,911,Wind,917,2103,Poison,222,Burst,119,1,5,3048056
+The Broken Hours,Chaos,16,70,1892,Lightning,6261,Wind,6306,14459,Poison,1701,Burst,916,1,5,3048056
+The Broken Hours,Chaos,17,0,297,Lightning,982,Wind,989,2268,Poison,244,Burst,132,1,5,3048057
+The Broken Hours,Chaos,17,70,1913,Lightning,6332,Wind,6378,14623,Poison,1724,Burst,928,1,5,3048057
+The Broken Hours,Chaos,18,0,320,Lightning,1058,Wind,1066,2444,Poison,270,Burst,145,1,5,3048058
+The Broken Hours,Chaos,18,70,1936,Lightning,6408,Wind,6455,14799,Poison,1749,Burst,942,1,5,3048058
+The Broken Hours,Chaos,19,0,347,Lightning,1149,Wind,1157,2653,Poison,292,Burst,157,1,5,3048059
+The Broken Hours,Chaos,19,70,1964,Lightning,6499,Wind,6545,15008,Poison,1771,Burst,954,1,5,3048059
+The Broken Hours,Chaos,20,0,375,Lightning,1240,Wind,1248,2863,Poison,314,Burst,169,1,5,3048060
+The Broken Hours,Chaos,20,70,1991,Lightning,6590,Wind,6637,15218,Poison,1793,Burst,966,1,5,3048060
+The Broken Hours,Chaos,21,0,472,Lightning,1563,Wind,1574,3609,Poison,403,Burst,217,2,5,3048061
+The Broken Hours,Chaos,21,70,2089,Lightning,6913,Wind,6963,15965,Poison,1882,Burst,1014,2,5,3048061
+The Broken Hours,Chaos,22,0,505,Lightning,1672,Wind,1685,3862,Poison,438,Burst,236,2,5,3048062
+The Broken Hours,Chaos,22,70,2122,Lightning,7022,Wind,7073,16217,Poison,1918,Burst,1032,2,5,3048062
+The Broken Hours,Chaos,23,0,538,Lightning,1780,Wind,1792,4110,Poison,476,Burst,256,2,5,3048063
+The Broken Hours,Chaos,23,70,2154,Lightning,7129,Wind,7181,16464,Poison,1955,Burst,1053,2,5,3048063
+The Broken Hours,Chaos,24,0,572,Lightning,1894,Wind,1907,4373,Poison,513,Burst,276,2,5,3048064
+The Broken Hours,Chaos,24,70,2189,Lightning,7243,Wind,7296,16728,Poison,1992,Burst,1073,2,5,3048064
+The Broken Hours,Chaos,25,0,613,Lightning,2030,Wind,2045,4688,Poison,551,Burst,297,2,5,3048065
+The Broken Hours,Chaos,25,70,2230,Lightning,7380,Wind,7433,17043,Poison,2031,Burst,1093,2,5,3048065
+The Broken Hours,Chaos,26,0,821,Lightning,2717,Wind,2737,6275,Poison,692,Burst,373,5,5,3048066
+The Broken Hours,Chaos,26,70,2438,Lightning,8067,Wind,8126,18631,Poison,2172,Burst,1169,5,5,3048066
+The Broken Hours,Chaos,27,0,867,Lightning,2868,Wind,2888,6623,Poison,748,Burst,402,5,5,3048067
+The Broken Hours,Chaos,27,70,2483,Lightning,8218,Wind,8277,18978,Poison,2227,Burst,1199,5,5,3048067
+The Broken Hours,Chaos,28,0,911,Lightning,3016,Wind,3038,6965,Poison,798,Burst,430,5,5,3048068
+The Broken Hours,Chaos,28,70,2528,Lightning,8366,Wind,8427,19321,Poison,2278,Burst,1226,5,5,3048068
+The Broken Hours,Chaos,29,0,956,Lightning,3164,Wind,3187,7307,Poison,851,Burst,458,5,5,3048069
+The Broken Hours,Chaos,29,70,2573,Lightning,8514,Wind,8576,19663,Poison,2330,Burst,1255,5,5,3048069
+The Broken Hours,Chaos,30,0,1002,Lightning,3315,Wind,3338,7655,Poison,906,Burst,488,5,5,3048070
+The Broken Hours,Chaos,30,70,2618,Lightning,8665,Wind,8727,20010,Poison,2386,Burst,1284,5,5,3048070
+Spindle of Dusk,Chaos,16,0,354,Wind,1171,Night,1180,2705,Curse,337,Stun,181,1,5,3048096
+Spindle of Dusk,Chaos,16,70,2336,Wind,7732,Night,7787,17855,Curse,2389,Stun,1287,1,5,3048096
+Spindle of Dusk,Chaos,17,0,393,Wind,1301,Night,1311,3005,Curse,373,Stun,201,1,5,3048097
+Spindle of Dusk,Chaos,17,70,2375,Wind,7862,Night,7918,18155,Curse,2426,Stun,1306,1,5,3048097
+Spindle of Dusk,Chaos,18,0,430,Wind,1423,Night,1433,3286,Curse,407,Stun,219,1,5,3048098
+Spindle of Dusk,Chaos,18,70,2412,Wind,7984,Night,8041,18437,Curse,2460,Stun,1324,1,5,3048098
+Spindle of Dusk,Chaos,19,0,467,Wind,1545,Night,1556,3568,Curse,443,Stun,239,1,5,3048099
+Spindle of Dusk,Chaos,19,70,2449,Wind,8105,Night,8164,18718,Curse,2496,Stun,1344,1,5,3048099
+Spindle of Dusk,Chaos,20,0,504,Wind,1669,Night,1681,3854,Curse,477,Stun,257,1,5,3048100
+Spindle of Dusk,Chaos,20,70,2487,Wind,8229,Night,8289,19005,Curse,2530,Stun,1362,1,5,3048100
+Spindle of Dusk,Chaos,21,0,607,Wind,2008,Night,2022,4637,Curse,593,Stun,319,2,5,3048101
+Spindle of Dusk,Chaos,21,70,2589,Wind,8568,Night,8630,19787,Curse,2646,Stun,1424,2,5,3048101
+Spindle of Dusk,Chaos,22,0,655,Wind,2169,Night,2185,5009,Curse,634,Stun,342,2,5,3048102
+Spindle of Dusk,Chaos,22,70,2638,Wind,8730,Night,8792,20160,Curse,2687,Stun,1447,2,5,3048102
+Spindle of Dusk,Chaos,23,0,714,Wind,2363,Night,2379,5456,Curse,678,Stun,365,2,5,3048103
+Spindle of Dusk,Chaos,23,70,2696,Wind,8923,Night,8987,20606,Curse,2731,Stun,1470,2,5,3048103
+Spindle of Dusk,Chaos,24,0,769,Wind,2546,Night,2564,5879,Curse,730,Stun,393,2,5,3048104
+Spindle of Dusk,Chaos,24,70,2752,Wind,9106,Night,9172,21030,Curse,2783,Stun,1498,2,5,3048104
+Spindle of Dusk,Chaos,25,0,825,Wind,2731,Night,2751,6307,Curse,782,Stun,421,2,5,3048105
+Spindle of Dusk,Chaos,25,70,2808,Wind,9292,Night,9359,21459,Curse,2835,Stun,1526,2,5,3048105
+Spindle of Dusk,Chaos,26,0,1037,Wind,3432,Night,3457,7926,Curse,989,Stun,532,5,5,3048106
+Spindle of Dusk,Chaos,26,70,3019,Wind,9993,Night,10064,23076,Curse,3041,Stun,1638,5,5,3048106
+Spindle of Dusk,Chaos,27,0,1098,Wind,3633,Night,3659,8390,Curse,1046,Stun,563,5,5,3048107
+Spindle of Dusk,Chaos,27,70,3080,Wind,10193,Night,10267,23540,Curse,3099,Stun,1668,5,5,3048107
+Spindle of Dusk,Chaos,28,0,1157,Wind,3830,Night,3857,8844,Curse,1116,Stun,601,5,5,3048108
+Spindle of Dusk,Chaos,28,70,3139,Wind,10390,Night,10465,23994,Curse,3169,Stun,1706,5,5,3048108
+Spindle of Dusk,Chaos,29,0,1221,Wind,4041,Night,4070,9332,Curse,1186,Stun,639,5,5,3048109
+Spindle of Dusk,Chaos,29,70,3203,Wind,10601,Night,10678,24482,Curse,3239,Stun,1744,5,5,3048109
+Spindle of Dusk,Chaos,30,0,1298,Wind,4295,Night,4326,9919,Curse,1257,Stun,677,5,5,3048110
+Spindle of Dusk,Chaos,30,70,3280,Wind,10855,Night,10934,25069,Curse,3310,Stun,1782,5,5,3048110
+Dawn and Ruin,Chaos,16,0,224,Fire,742,Lightning,747,1713,Stun,169,Burst,91,1,5,3048136
+Dawn and Ruin,Chaos,16,70,1493,Fire,4940,Lightning,4975,11408,Stun,1263,Burst,680,1,5,3048136
+Dawn and Ruin,Chaos,17,0,242,Fire,801,Lightning,806,1849,Stun,186,Burst,100,1,5,3048137
+Dawn and Ruin,Chaos,17,70,1510,Fire,4999,Lightning,5034,11543,Stun,1280,Burst,689,1,5,3048137
+Dawn and Ruin,Chaos,18,0,260,Fire,860,Lightning,867,1987,Stun,203,Burst,110,1,5,3048138
+Dawn and Ruin,Chaos,18,70,1528,Fire,5058,Lightning,5095,11681,Stun,1297,Burst,699,1,5,3048138
+Dawn and Ruin,Chaos,19,0,278,Fire,921,Lightning,928,2127,Stun,221,Burst,119,1,5,3048139
+Dawn and Ruin,Chaos,19,70,1547,Fire,5119,Lightning,5156,11822,Stun,1315,Burst,708,1,5,3048139
+Dawn and Ruin,Chaos,20,0,300,Fire,992,Lightning,1000,2292,Stun,239,Burst,129,1,5,3048140
+Dawn and Ruin,Chaos,20,70,1568,Fire,5190,Lightning,5228,11986,Stun,1333,Burst,718,1,5,3048140
+Dawn and Ruin,Chaos,21,0,387,Fire,1282,Lightning,1292,2961,Stun,294,Burst,159,2,5,3048141
+Dawn and Ruin,Chaos,21,70,1656,Fire,5480,Lightning,5520,12656,Stun,1388,Burst,748,2,5,3048141
+Dawn and Ruin,Chaos,22,0,415,Fire,1375,Lightning,1385,3175,Stun,321,Burst,173,2,5,3048142
+Dawn and Ruin,Chaos,22,70,1684,Fire,5573,Lightning,5613,12870,Stun,1415,Burst,762,2,5,3048142
+Dawn and Ruin,Chaos,23,0,442,Fire,1462,Lightning,1472,3376,Stun,350,Burst,188,2,5,3048143
+Dawn and Ruin,Chaos,23,70,1710,Fire,5660,Lightning,5700,13070,Stun,1444,Burst,777,2,5,3048143
+Dawn and Ruin,Chaos,24,0,468,Fire,1550,Lightning,1562,3580,Stun,377,Burst,203,2,5,3048144
+Dawn and Ruin,Chaos,24,70,1737,Fire,5748,Lightning,5790,13275,Stun,1471,Burst,792,2,5,3048144
+Dawn and Ruin,Chaos,25,0,495,Fire,1640,Lightning,1651,3786,Stun,403,Burst,217,2,5,3048145
+Dawn and Ruin,Chaos,25,70,1764,Fire,5838,Lightning,5879,13481,Stun,1497,Burst,806,2,5,3048145
+Dawn and Ruin,Chaos,26,0,658,Fire,2177,Lightning,2193,5028,Stun,515,Burst,278,5,5,3048146
+Dawn and Ruin,Chaos,26,70,1926,Fire,6375,Lightning,6421,14722,Stun,1609,Burst,867,5,5,3048146
+Dawn and Ruin,Chaos,27,0,694,Fire,2298,Lightning,2315,5307,Stun,553,Burst,298,5,5,3048147
+Dawn and Ruin,Chaos,27,70,1963,Fire,6496,Lightning,6543,15002,Stun,1647,Burst,887,5,5,3048147
+Dawn and Ruin,Chaos,28,0,731,Fire,2419,Lightning,2437,5587,Stun,590,Burst,318,5,5,3048148
+Dawn and Ruin,Chaos,28,70,1999,Fire,6617,Lightning,6665,15281,Stun,1684,Burst,907,5,5,3048148
+Dawn and Ruin,Chaos,29,0,767,Fire,2539,Lightning,2557,5863,Stun,631,Burst,339,5,5,3048149
+Dawn and Ruin,Chaos,29,70,2036,Fire,6737,Lightning,6785,15558,Stun,1724,Burst,929,5,5,3048149
+Dawn and Ruin,Chaos,30,0,804,Fire,2660,Lightning,2679,6143,Stun,670,Burst,361,5,5,3048150
+Dawn and Ruin,Chaos,30,70,2072,Fire,6858,Lightning,6907,15837,Stun,1764,Burst,950,5,5,3048150
+Morgan's Hammer,Chaos,16,0,420,Fire,1391,Wind,1402,3213,Stun,575,Burst,310,1,5,3139216
+Morgan's Hammer,Chaos,16,70,3067,Fire,10151,Wind,10224,23442,Stun,3935,Burst,2119,1,5,3139216
+Morgan's Hammer,Chaos,17,0,464,Fire,1537,Wind,1548,3549,Stun,638,Burst,344,1,5,3139217
+Morgan's Hammer,Chaos,17,70,3111,Fire,10296,Wind,10371,23778,Stun,3998,Burst,2153,1,5,3139217
+Morgan's Hammer,Chaos,18,0,508,Fire,1681,Wind,1694,3883,Stun,695,Burst,374,1,5,3139218
+Morgan's Hammer,Chaos,18,70,3155,Fire,10440,Wind,10516,24111,Stun,4055,Burst,2183,1,5,3139218
+Morgan's Hammer,Chaos,19,0,552,Fire,1826,Wind,1840,4218,Stun,757,Burst,407,1,5,3139219
+Morgan's Hammer,Chaos,19,70,3198,Fire,10585,Wind,10662,24445,Stun,4116,Burst,2217,1,5,3139219
+Morgan's Hammer,Chaos,20,0,595,Fire,1970,Wind,1984,4549,Stun,814,Burst,438,1,5,3139220
+Morgan's Hammer,Chaos,20,70,3242,Fire,10729,Wind,10806,24777,Stun,4174,Burst,2247,1,5,3139220
+Morgan's Hammer,Chaos,21,0,741,Fire,2454,Wind,2471,5666,Stun,976,Burst,525,2,5,3139221
+Morgan's Hammer,Chaos,21,70,3388,Fire,11213,Wind,11293,25894,Stun,4336,Burst,2334,2,5,3139221
+Morgan's Hammer,Chaos,22,0,806,Fire,2668,Wind,2688,6162,Stun,1067,Burst,574,2,5,3139222
+Morgan's Hammer,Chaos,22,70,3453,Fire,11427,Wind,11510,26390,Stun,4427,Burst,2383,2,5,3139222
+Morgan's Hammer,Chaos,23,0,872,Fire,2888,Wind,2908,6668,Stun,1159,Burst,624,2,5,3139223
+Morgan's Hammer,Chaos,23,70,3519,Fire,11647,Wind,11730,26896,Stun,4519,Burst,2433,2,5,3139223
+Morgan's Hammer,Chaos,24,0,937,Fire,3102,Wind,3125,7164,Stun,1246,Burst,671,2,5,3139224
+Morgan's Hammer,Chaos,24,70,3584,Fire,11862,Wind,11947,27393,Stun,4606,Burst,2480,2,5,3139224
+Morgan's Hammer,Chaos,25,0,1002,Fire,3317,Wind,3340,7659,Stun,1337,Burst,720,2,5,3139225
+Morgan's Hammer,Chaos,25,70,3649,Fire,12076,Wind,12162,27887,Stun,4697,Burst,2529,2,5,3139225
+Morgan's Hammer,Chaos,26,0,1270,Fire,4203,Wind,4234,9707,Stun,1578,Burst,850,5,5,3139226
+Morgan's Hammer,Chaos,26,70,3917,Fire,12963,Wind,13056,29936,Stun,4938,Burst,2659,5,5,3139226
+Morgan's Hammer,Chaos,27,0,1358,Fire,4494,Wind,4526,10378,Stun,1697,Burst,914,5,5,3139227
+Morgan's Hammer,Chaos,27,70,4005,Fire,13253,Wind,13349,30607,Stun,5057,Burst,2723,5,5,3139227
+Morgan's Hammer,Chaos,28,0,1445,Fire,4784,Wind,4818,11047,Stun,1817,Burst,978,5,5,3139228
+Morgan's Hammer,Chaos,28,70,4092,Fire,13543,Wind,13640,31275,Stun,5177,Burst,2787,5,5,3139228
+Morgan's Hammer,Chaos,29,0,1533,Fire,5074,Wind,5111,11718,Stun,1938,Burst,1043,5,5,3139229
+Morgan's Hammer,Chaos,29,70,4180,Fire,13834,Wind,13933,31947,Stun,5298,Burst,2852,5,5,3139229
+Morgan's Hammer,Chaos,30,0,1621,Fire,5366,Wind,5405,12392,Stun,2057,Burst,1108,5,5,3139230
+Morgan's Hammer,Chaos,30,70,4268,Fire,14125,Wind,14227,32620,Stun,5417,Burst,2917,5,5,3139230
+King's Sword,Mythical,16,0,0,Lightning,1965,,0,1965,Stun,409,Curse,220,1,4,3126416
+King's Sword,Mythical,16,65,0,Lightning,12853,,0,12853,Stun,2673,Curse,1440,1,4,3126416
+King's Sword,Mythical,17,0,0,Lightning,2169,,0,2169,Stun,451,Curse,243,1,4,3126417
+King's Sword,Mythical,17,65,0,Lightning,13057,,0,13057,Stun,2716,Curse,1462,1,4,3126417
+King's Sword,Mythical,18,0,0,Lightning,2374,,0,2374,Stun,494,Curse,266,1,4,3126418
+King's Sword,Mythical,18,65,0,Lightning,13262,,0,13262,Stun,2759,Curse,1485,1,4,3126418
+King's Sword,Mythical,19,0,0,Lightning,2578,,0,2578,Stun,536,Curse,289,1,4,3126419
+King's Sword,Mythical,19,65,0,Lightning,13466,,0,13466,Stun,2801,Curse,1508,1,4,3126419
+King's Sword,Mythical,20,0,0,Lightning,2782,,0,2782,Stun,579,Curse,311,1,4,3126420
+King's Sword,Mythical,20,65,0,Lightning,13670,,0,13670,Stun,2843,Curse,1531,1,4,3126420
+King's Sword,Mythical,21,0,0,Lightning,3326,,0,3326,Stun,692,Curse,372,2,4,3126421
+King's Sword,Mythical,21,65,0,Lightning,14214,,0,14214,Stun,2956,Curse,1592,2,4,3126421
+King's Sword,Mythical,22,0,0,Lightning,3634,,0,3634,Stun,756,Curse,407,2,4,3126422
+King's Sword,Mythical,22,65,0,Lightning,14522,,0,14522,Stun,3021,Curse,1626,2,4,3126422
+King's Sword,Mythical,23,0,0,Lightning,3941,,0,3941,Stun,820,Curse,441,2,4,3126423
+King's Sword,Mythical,23,65,0,Lightning,14829,,0,14829,Stun,3084,Curse,1661,2,4,3126423
+King's Sword,Mythical,24,0,0,Lightning,4249,,0,4249,Stun,884,Curse,476,2,4,3126424
+King's Sword,Mythical,24,65,0,Lightning,15137,,0,15137,Stun,3149,Curse,1695,2,4,3126424
+King's Sword,Mythical,25,0,0,Lightning,4556,,0,4556,Stun,948,Curse,510,2,4,3126425
+King's Sword,Mythical,25,65,0,Lightning,15444,,0,15444,Stun,3212,Curse,1730,2,4,3126425
+King's Sword,Mythical,26,0,0,Lightning,5509,,0,5509,Stun,1146,Curse,617,4,4,3126426
+King's Sword,Mythical,26,65,0,Lightning,16397,,0,16397,Stun,3411,Curse,1836,4,4,3126426
+King's Sword,Mythical,27,0,0,Lightning,5927,,0,5927,Stun,1233,Curse,664,4,4,3126427
+King's Sword,Mythical,27,65,0,Lightning,16815,,0,16815,Stun,3498,Curse,1883,4,4,3126427
+King's Sword,Mythical,28,0,0,Lightning,6348,,0,6348,Stun,1320,Curse,711,4,4,3126428
+King's Sword,Mythical,28,65,0,Lightning,17236,,0,17236,Stun,3585,Curse,1930,4,4,3126428
+King's Sword,Mythical,29,0,0,Lightning,6761,,0,6761,Stun,1407,Curse,757,4,4,3126429
+King's Sword,Mythical,29,65,0,Lightning,17649,,0,17649,Stun,3671,Curse,1977,4,4,3126429
+King's Sword,Mythical,30,0,0,Lightning,7182,,0,7182,Stun,1494,Curse,804,4,4,3126430
+King's Sword,Mythical,30,65,0,Lightning,18070,,0,18070,Stun,3758,Curse,2024,4,4,3126430
+Surge Gauntlet,Mythical,16,0,0,Lightning,1193,,0,1193,Stun,223,Poison,120,1,4,3127216
+Surge Gauntlet,Mythical,16,65,0,Lightning,7952,,0,7952,Stun,1602,Poison,862,1,4,3127216
+Surge Gauntlet,Mythical,17,0,0,Lightning,1315,,0,1315,Stun,246,Poison,133,1,4,3127217
+Surge Gauntlet,Mythical,17,65,0,Lightning,8074,,0,8074,Stun,1625,Poison,875,1,4,3127217
+Surge Gauntlet,Mythical,18,0,0,Lightning,1440,,0,1440,Stun,271,Poison,146,1,4,3127218
+Surge Gauntlet,Mythical,18,65,0,Lightning,8199,,0,8199,Stun,1650,Poison,888,1,4,3127218
+Surge Gauntlet,Mythical,19,0,0,Lightning,1563,,0,1563,Stun,294,Poison,158,1,4,3127219
+Surge Gauntlet,Mythical,19,65,0,Lightning,8322,,0,8322,Stun,1672,Poison,901,1,4,3127219
+Surge Gauntlet,Mythical,20,0,0,Lightning,1687,,0,1687,Stun,315,Poison,170,1,4,3127220
+Surge Gauntlet,Mythical,20,65,0,Lightning,8446,,0,8446,Stun,1694,Poison,912,1,4,3127220
+Surge Gauntlet,Mythical,21,0,0,Lightning,2016,,0,2016,Stun,404,Poison,218,2,4,3127221
+Surge Gauntlet,Mythical,21,65,0,Lightning,8775,,0,8775,Stun,1783,Poison,960,2,4,3127221
+Surge Gauntlet,Mythical,22,0,0,Lightning,2204,,0,2204,Stun,439,Poison,237,2,4,3127222
+Surge Gauntlet,Mythical,22,65,0,Lightning,8963,,0,8963,Stun,1818,Poison,979,2,4,3127222
+Surge Gauntlet,Mythical,23,0,0,Lightning,2390,,0,2390,Stun,477,Poison,257,2,4,3127223
+Surge Gauntlet,Mythical,23,65,0,Lightning,9149,,0,9149,Stun,1856,Poison,999,2,4,3127223
+Surge Gauntlet,Mythical,24,0,0,Lightning,2576,,0,2576,Stun,515,Poison,278,2,4,3127224
+Surge Gauntlet,Mythical,24,65,0,Lightning,9335,,0,9335,Stun,1894,Poison,1020,2,4,3127224
+Surge Gauntlet,Mythical,25,0,0,Lightning,2762,,0,2762,Stun,554,Poison,298,2,4,3127225
+Surge Gauntlet,Mythical,25,65,0,Lightning,9521,,0,9521,Stun,1932,Poison,1041,2,4,3127225
+Surge Gauntlet,Mythical,26,0,0,Lightning,3421,,0,3421,Stun,696,Poison,374,4,4,3127226
+Surge Gauntlet,Mythical,26,65,0,Lightning,10180,,0,10180,Stun,2074,Poison,1117,4,4,3127226
+Surge Gauntlet,Mythical,27,0,0,Lightning,3682,,0,3682,Stun,751,Poison,404,4,4,3127227
+Surge Gauntlet,Mythical,27,65,0,Lightning,10441,,0,10441,Stun,2129,Poison,1147,4,4,3127227
+Surge Gauntlet,Mythical,28,0,0,Lightning,3941,,0,3941,Stun,803,Poison,432,4,4,3127228
+Surge Gauntlet,Mythical,28,65,0,Lightning,10700,,0,10700,Stun,2181,Poison,1175,4,4,3127228
+Surge Gauntlet,Mythical,29,0,0,Lightning,4199,,0,4199,Stun,856,Poison,461,4,4,3127229
+Surge Gauntlet,Mythical,29,65,0,Lightning,10958,,0,10958,Stun,2235,Poison,1203,4,4,3127229
+Surge Gauntlet,Mythical,30,0,0,Lightning,4460,,0,4460,Stun,909,Poison,490,4,4,3127230
+Surge Gauntlet,Mythical,30,65,0,Lightning,11219,,0,11219,Stun,2288,Poison,1232,4,4,3127230
+Aker's Spear,Mythical,16,0,0,Fire,1490,,0,1490,Burst,354,Poison,190,1,4,3128016
+Aker's Spear,Mythical,16,65,0,Fire,9778,,0,9778,Burst,2355,Poison,1268,1,4,3128016
+Aker's Spear,Mythical,17,0,0,Fire,1645,,0,1645,Burst,392,Poison,211,1,4,3128017
+Aker's Spear,Mythical,17,65,0,Fire,9933,,0,9933,Burst,2393,Poison,1289,1,4,3128017
+Aker's Spear,Mythical,18,0,0,Fire,1800,,0,1800,Burst,427,Poison,230,1,4,3128018
+Aker's Spear,Mythical,18,65,0,Fire,10088,,0,10088,Burst,2428,Poison,1308,1,4,3128018
+Aker's Spear,Mythical,19,0,0,Fire,1953,,0,1953,Burst,465,Poison,251,1,4,3128019
+Aker's Spear,Mythical,19,65,0,Fire,10241,,0,10241,Burst,2467,Poison,1328,1,4,3128019
+Aker's Spear,Mythical,20,0,0,Fire,2109,,0,2109,Burst,501,Poison,270,1,4,3128020
+Aker's Spear,Mythical,20,65,0,Fire,10397,,0,10397,Burst,2503,Poison,1347,1,4,3128020
+Aker's Spear,Mythical,21,0,0,Fire,2520,,0,2520,Burst,623,Poison,335,2,4,3128021
+Aker's Spear,Mythical,21,65,0,Fire,10808,,0,10808,Burst,2624,Poison,1413,2,4,3128021
+Aker's Spear,Mythical,22,0,0,Fire,2755,,0,2755,Burst,666,Poison,359,2,4,3128022
+Aker's Spear,Mythical,22,65,0,Fire,11043,,0,11043,Burst,2668,Poison,1436,2,4,3128022
+Aker's Spear,Mythical,23,0,0,Fire,2987,,0,2987,Burst,712,Poison,383,2,4,3128023
+Aker's Spear,Mythical,23,65,0,Fire,11275,,0,11275,Burst,2713,Poison,1461,2,4,3128023
+Aker's Spear,Mythical,24,0,0,Fire,3221,,0,3221,Burst,766,Poison,413,2,4,3128024
+Aker's Spear,Mythical,24,65,0,Fire,11509,,0,11509,Burst,2768,Poison,1490,2,4,3128024
+Aker's Spear,Mythical,25,0,0,Fire,3453,,0,3453,Burst,821,Poison,442,2,4,3128025
+Aker's Spear,Mythical,25,65,0,Fire,11741,,0,11741,Burst,2822,Poison,1520,2,4,3128025
+Aker's Spear,Mythical,26,0,0,Fire,4196,,0,4196,Burst,1038,Poison,559,4,4,3128026
+Aker's Spear,Mythical,26,65,0,Fire,12484,,0,12484,Burst,3039,Poison,1637,4,4,3128026
+Aker's Spear,Mythical,27,0,0,Fire,4513,,0,4513,Burst,1098,Poison,591,4,4,3128027
+Aker's Spear,Mythical,27,65,0,Fire,12801,,0,12801,Burst,3099,Poison,1669,4,4,3128027
+Aker's Spear,Mythical,28,0,0,Fire,4834,,0,4834,Burst,1172,Poison,631,4,4,3128028
+Aker's Spear,Mythical,28,65,0,Fire,13122,,0,13122,Burst,3173,Poison,1709,4,4,3128028
+Aker's Spear,Mythical,29,0,0,Fire,5150,,0,5150,Burst,1245,Poison,671,4,4,3128029
+Aker's Spear,Mythical,29,65,0,Fire,13438,,0,13438,Burst,3247,Poison,1748,4,4,3128029
+Aker's Spear,Mythical,30,0,0,Fire,5468,,0,5468,Burst,1320,Poison,711,4,4,3128030
+Aker's Spear,Mythical,30,65,0,Fire,13756,,0,13756,Burst,3322,Poison,1788,4,4,3128030
+Vidar's Mace,Mythical,16,0,0,Night,1891,,0,1891,Stun,469,Burst,252,1,4,3132016
+Vidar's Mace,Mythical,16,65,0,Night,12957,,0,12957,Stun,3062,Burst,1648,1,4,3132016
+Vidar's Mace,Mythical,17,0,0,Night,2089,,0,2089,Stun,517,Burst,278,1,4,3132017
+Vidar's Mace,Mythical,17,65,0,Night,13155,,0,13155,Stun,3110,Burst,1674,1,4,3132017
+Vidar's Mace,Mythical,18,0,0,Night,2285,,0,2285,Stun,566,Burst,304,1,4,3132018
+Vidar's Mace,Mythical,18,65,0,Night,13351,,0,13351,Stun,3158,Burst,1701,1,4,3132018
+Vidar's Mace,Mythical,19,0,0,Night,2482,,0,2482,Stun,614,Burst,331,1,4,3132019
+Vidar's Mace,Mythical,19,65,0,Night,13547,,0,13547,Stun,3207,Burst,1727,1,4,3132019
+Vidar's Mace,Mythical,20,0,0,Night,2678,,0,2678,Stun,664,Burst,357,1,4,3132020
+Vidar's Mace,Mythical,20,65,0,Night,13743,,0,13743,Stun,3257,Burst,1753,1,4,3132020
+Vidar's Mace,Mythical,21,0,0,Night,3336,,0,3336,Stun,794,Burst,427,2,4,3132021
+Vidar's Mace,Mythical,21,65,0,Night,14402,,0,14402,Stun,3387,Burst,1823,2,4,3132021
+Vidar's Mace,Mythical,22,0,0,Night,3628,,0,3628,Stun,866,Burst,466,2,4,3132022
+Vidar's Mace,Mythical,22,65,0,Night,14694,,0,14694,Stun,3459,Burst,1862,2,4,3132022
+Vidar's Mace,Mythical,23,0,0,Night,3926,,0,3926,Stun,941,Burst,506,2,4,3132023
+Vidar's Mace,Mythical,23,65,0,Night,14992,,0,14992,Stun,3533,Burst,1903,2,4,3132023
+Vidar's Mace,Mythical,24,0,0,Night,4219,,0,4219,Stun,1014,Burst,546,2,4,3132024
+Vidar's Mace,Mythical,24,65,0,Night,15284,,0,15284,Stun,3607,Burst,1942,2,4,3132024
+Vidar's Mace,Mythical,25,0,0,Night,4510,,0,4510,Stun,1086,Burst,585,2,4,3132025
+Vidar's Mace,Mythical,25,65,0,Night,15575,,0,15575,Stun,3679,Burst,1981,2,4,3132025
+Vidar's Mace,Mythical,26,0,0,Night,5717,,0,5717,Stun,1320,Burst,711,4,4,3132026
+Vidar's Mace,Mythical,26,65,0,Night,16782,,0,16782,Stun,3913,Burst,2107,4,4,3132026
+Vidar's Mace,Mythical,27,0,0,Night,6112,,0,6112,Stun,1417,Burst,763,4,4,3132027
+Vidar's Mace,Mythical,27,65,0,Night,17177,,0,17177,Stun,4010,Burst,2159,4,4,3132027
+Vidar's Mace,Mythical,28,0,0,Night,6506,,0,6506,Stun,1515,Burst,815,4,4,3132028
+Vidar's Mace,Mythical,28,65,0,Night,17571,,0,17571,Stun,4107,Burst,2212,4,4,3132028
+Vidar's Mace,Mythical,29,0,0,Night,6901,,0,6901,Stun,1612,Burst,868,4,4,3132029
+Vidar's Mace,Mythical,29,65,0,Night,17966,,0,17966,Stun,4205,Burst,2264,4,4,3132029
+Vidar's Mace,Mythical,30,0,0,Night,7299,,0,7299,Stun,1710,Burst,920,4,4,3132030
+Vidar's Mace,Mythical,30,65,0,Night,18365,,0,18365,Stun,4302,Burst,2317,4,4,3132030
+Vidar's Mace,Chaos,16,0,420,Night,1391,Lightning,1402,3213,Stun,492,Burst,265,1,5,3132416
+Vidar's Mace,Chaos,16,70,3067,Night,10151,Lightning,10224,23442,Stun,3424,Burst,1843,1,5,3132416
+Vidar's Mace,Chaos,17,0,464,Night,1537,Lightning,1548,3549,Stun,543,Burst,292,1,5,3132417
+Vidar's Mace,Chaos,17,70,3111,Night,10295,Lightning,10370,23776,Stun,3474,Burst,1871,1,5,3132417
+Vidar's Mace,Chaos,18,0,508,Night,1681,Lightning,1694,3883,Stun,594,Burst,320,1,5,3132418
+Vidar's Mace,Chaos,18,70,3155,Night,10440,Lightning,10516,24111,Stun,3526,Burst,1898,1,5,3132418
+Vidar's Mace,Chaos,19,0,552,Night,1826,Lightning,1840,4218,Stun,645,Burst,347,1,5,3132419
+Vidar's Mace,Chaos,19,70,3198,Night,10585,Lightning,10662,24445,Stun,3576,Burst,1926,1,5,3132419
+Vidar's Mace,Chaos,20,0,595,Night,1970,Lightning,1984,4549,Stun,697,Burst,375,1,5,3132420
+Vidar's Mace,Chaos,20,70,3242,Night,10728,Lightning,10806,24776,Stun,3628,Burst,1954,1,5,3132420
+Vidar's Mace,Chaos,21,0,741,Night,2454,Lightning,2471,5666,Stun,833,Burst,449,2,5,3132421
+Vidar's Mace,Chaos,21,70,3388,Night,11213,Lightning,11293,25894,Stun,3765,Burst,2027,2,5,3132421
+Vidar's Mace,Chaos,22,0,806,Night,2668,Lightning,2688,6162,Stun,909,Burst,490,2,5,3132422
+Vidar's Mace,Chaos,22,70,3453,Night,11427,Lightning,11509,26389,Stun,3841,Burst,2068,2,5,3132422
+Vidar's Mace,Chaos,23,0,872,Night,2888,Lightning,2908,6668,Stun,987,Burst,532,2,5,3132423
+Vidar's Mace,Chaos,23,70,3519,Night,11646,Lightning,11730,26895,Stun,3919,Burst,2110,2,5,3132423
+Vidar's Mace,Chaos,24,0,937,Night,3102,Lightning,3125,7164,Stun,1065,Burst,573,2,5,3132424
+Vidar's Mace,Chaos,24,70,3584,Night,11862,Lightning,11947,27393,Stun,3996,Burst,2152,2,5,3132424
+Vidar's Mace,Chaos,25,0,1002,Night,3317,Lightning,3340,7659,Stun,1140,Burst,614,2,5,3132425
+Vidar's Mace,Chaos,25,70,3649,Night,12076,Lightning,12162,27887,Stun,4072,Burst,2192,2,5,3132425
+Vidar's Mace,Chaos,26,0,1270,Night,4203,Lightning,4234,9707,Stun,1386,Burst,746,5,5,3132426
+Vidar's Mace,Chaos,26,70,3917,Night,12963,Lightning,13056,29936,Stun,4317,Burst,2325,5,5,3132426
+Vidar's Mace,Chaos,27,0,1358,Night,4494,Lightning,4526,10378,Stun,1488,Burst,801,5,5,3132427
+Vidar's Mace,Chaos,27,70,4004,Night,13252,Lightning,13348,30604,Stun,4419,Burst,2380,5,5,3132427
+Vidar's Mace,Chaos,28,0,1445,Night,4784,Lightning,4818,11047,Stun,1590,Burst,856,5,5,3132428
+Vidar's Mace,Chaos,28,70,4092,Night,13542,Lightning,13640,31274,Stun,4521,Burst,2435,5,5,3132428
+Vidar's Mace,Chaos,29,0,1533,Night,5074,Lightning,5111,11718,Stun,1693,Burst,911,5,5,3132429
+Vidar's Mace,Chaos,29,70,4180,Night,13834,Lightning,13933,31947,Stun,4624,Burst,2490,5,5,3132429
+Vidar's Mace,Chaos,30,0,1621,Night,5366,Lightning,5405,12392,Stun,1795,Burst,967,5,5,3132430
+Vidar's Mace,Chaos,30,70,4268,Night,14125,Lightning,14227,32620,Stun,4727,Burst,2545,5,5,3132430
+Overwatch Gauntlet,Mythical,16,0,0,Wind,1193,,0,1193,Poison,233,Stun,125,1,4,3132816
+Overwatch Gauntlet,Mythical,16,65,0,Wind,7952,,0,7952,Poison,1675,Stun,902,1,4,3132816
+Overwatch Gauntlet,Mythical,17,0,0,Wind,1315,,0,1315,Poison,257,Stun,138,1,4,3132817
+Overwatch Gauntlet,Mythical,17,65,0,Wind,8074,,0,8074,Poison,1699,Stun,915,1,4,3132817
+Overwatch Gauntlet,Mythical,18,0,0,Wind,1440,,0,1440,Poison,283,Stun,153,1,4,3132818
+Overwatch Gauntlet,Mythical,18,65,0,Wind,8199,,0,8199,Poison,1726,Stun,929,1,4,3132818
+Overwatch Gauntlet,Mythical,19,0,0,Wind,1563,,0,1563,Poison,306,Stun,165,1,4,3132819
+Overwatch Gauntlet,Mythical,19,65,0,Wind,8322,,0,8322,Poison,1749,Stun,941,1,4,3132819
+Overwatch Gauntlet,Mythical,20,0,0,Wind,1687,,0,1687,Poison,330,Stun,177,1,4,3132820
+Overwatch Gauntlet,Mythical,20,65,0,Wind,8447,,0,8447,Poison,1772,Stun,954,1,4,3132820
+Overwatch Gauntlet,Mythical,21,0,0,Wind,2016,,0,2016,Poison,423,Stun,228,2,4,3132821
+Overwatch Gauntlet,Mythical,21,65,0,Wind,8775,,0,8775,Poison,1866,Stun,1004,2,4,3132821
+Overwatch Gauntlet,Mythical,22,0,0,Wind,2204,,0,2204,Poison,460,Stun,248,2,4,3132822
+Overwatch Gauntlet,Mythical,22,65,0,Wind,8963,,0,8963,Poison,1903,Stun,1024,2,4,3132822
+Overwatch Gauntlet,Mythical,23,0,0,Wind,2390,,0,2390,Poison,500,Stun,269,2,4,3132823
+Overwatch Gauntlet,Mythical,23,65,0,Wind,9149,,0,9149,Poison,1942,Stun,1046,2,4,3132823
+Overwatch Gauntlet,Mythical,24,0,0,Wind,2576,,0,2576,Poison,538,Stun,290,2,4,3132824
+Overwatch Gauntlet,Mythical,24,65,0,Wind,9335,,0,9335,Poison,1981,Stun,1066,2,4,3132824
+Overwatch Gauntlet,Mythical,25,0,0,Wind,2762,,0,2762,Poison,579,Stun,311,2,4,3132825
+Overwatch Gauntlet,Mythical,25,65,0,Wind,9521,,0,9521,Poison,2021,Stun,1088,2,4,3132825
+Overwatch Gauntlet,Mythical,26,0,0,Wind,3421,,0,3421,Poison,727,Stun,391,4,4,3132826
+Overwatch Gauntlet,Mythical,26,65,0,Wind,10180,,0,10180,Poison,2169,Stun,1168,4,4,3132826
+Overwatch Gauntlet,Mythical,27,0,0,Wind,3682,,0,3682,Poison,785,Stun,423,4,4,3132827
+Overwatch Gauntlet,Mythical,27,65,0,Wind,10442,,0,10442,Poison,2228,Stun,1199,4,4,3132827
+Overwatch Gauntlet,Mythical,28,0,0,Wind,3941,,0,3941,Poison,838,Stun,451,4,4,3132828
+Overwatch Gauntlet,Mythical,28,65,0,Wind,10700,,0,10700,Poison,2280,Stun,1228,4,4,3132828
+Overwatch Gauntlet,Mythical,29,0,0,Wind,4199,,0,4199,Poison,893,Stun,481,4,4,3132829
+Overwatch Gauntlet,Mythical,29,65,0,Wind,10958,,0,10958,Poison,2335,Stun,1258,4,4,3132829
+Overwatch Gauntlet,Mythical,30,0,0,Wind,4460,,0,4460,Poison,952,Stun,512,4,4,3132830
+Overwatch Gauntlet,Mythical,30,65,0,Wind,11219,,0,11219,Poison,2394,Stun,1289,4,4,3132830
+Overwatch Gauntlet,Chaos,16,0,265,Wind,878,Fire,885,2028,Poison,244,Stun,132,1,5,3133216
+Overwatch Gauntlet,Chaos,16,70,1882,Wind,6229,Fire,6273,14384,Poison,1876,Stun,1010,1,5,3133216
+Overwatch Gauntlet,Chaos,17,0,293,Wind,968,Fire,975,2236,Poison,270,Stun,145,1,5,3133217
+Overwatch Gauntlet,Chaos,17,70,1909,Wind,6318,Fire,6364,14591,Poison,1901,Stun,1024,1,5,3133217
+Overwatch Gauntlet,Chaos,18,0,320,Wind,1060,Fire,1067,2447,Poison,298,Stun,160,1,5,3133218
+Overwatch Gauntlet,Chaos,18,70,1937,Wind,6410,Fire,6456,14803,Poison,1929,Stun,1039,1,5,3133218
+Overwatch Gauntlet,Chaos,19,0,348,Wind,1151,Fire,1159,2658,Poison,322,Stun,173,1,5,3133219
+Overwatch Gauntlet,Chaos,19,70,1964,Wind,6501,Fire,6548,15013,Poison,1953,Stun,1052,1,5,3133219
+Overwatch Gauntlet,Chaos,20,0,375,Wind,1242,Fire,1251,2868,Poison,346,Stun,187,1,5,3133220
+Overwatch Gauntlet,Chaos,20,70,1992,Wind,6593,Fire,6640,15225,Poison,1978,Stun,1065,1,5,3133220
+Overwatch Gauntlet,Chaos,21,0,448,Wind,1483,Fire,1494,3425,Poison,445,Stun,239,2,5,3133221
+Overwatch Gauntlet,Chaos,21,70,2065,Wind,6833,Fire,6883,15781,Poison,2076,Stun,1118,2,5,3133221
+Overwatch Gauntlet,Chaos,22,0,490,Wind,1622,Fire,1633,3745,Poison,483,Stun,260,2,5,3133222
+Overwatch Gauntlet,Chaos,22,70,2107,Wind,6972,Fire,7022,16101,Poison,2114,Stun,1139,2,5,3133222
+Overwatch Gauntlet,Chaos,23,0,531,Wind,1758,Fire,1771,4060,Poison,525,Stun,282,2,5,3133223
+Overwatch Gauntlet,Chaos,23,70,2148,Wind,7109,Fire,7161,16418,Poison,2156,Stun,1161,2,5,3133223
+Overwatch Gauntlet,Chaos,24,0,573,Wind,1895,Fire,1908,4376,Poison,566,Stun,304,2,5,3133224
+Overwatch Gauntlet,Chaos,24,70,2189,Wind,7245,Fire,7297,16731,Poison,2197,Stun,1183,2,5,3133224
+Overwatch Gauntlet,Chaos,25,0,614,Wind,2032,Fire,2047,4693,Poison,608,Stun,327,2,5,3133225
+Overwatch Gauntlet,Chaos,25,70,2231,Wind,7382,Fire,7436,17049,Poison,2239,Stun,1206,2,5,3133225
+Overwatch Gauntlet,Chaos,26,0,760,Wind,2516,Fire,2535,5811,Poison,763,Stun,411,5,5,3133226
+Overwatch Gauntlet,Chaos,26,70,2377,Wind,7867,Fire,7923,18167,Poison,2395,Stun,1289,5,5,3133226
+Overwatch Gauntlet,Chaos,27,0,818,Wind,2708,Fire,2728,6254,Poison,824,Stun,444,5,5,3133227
+Overwatch Gauntlet,Chaos,27,70,2435,Wind,8059,Fire,8117,18611,Poison,2456,Stun,1322,5,5,3133227
+Overwatch Gauntlet,Chaos,28,0,876,Wind,2899,Fire,2919,6694,Poison,880,Stun,474,5,5,3133228
+Overwatch Gauntlet,Chaos,28,70,2492,Wind,8249,Fire,8308,19049,Poison,2512,Stun,1352,5,5,3133228
+Overwatch Gauntlet,Chaos,29,0,933,Wind,3088,Fire,3110,7131,Poison,938,Stun,505,5,5,3133229
+Overwatch Gauntlet,Chaos,29,70,2550,Wind,8438,Fire,8498,19486,Poison,2569,Stun,1384,5,5,3133229
+Overwatch Gauntlet,Chaos,30,0,991,Wind,3280,Fire,3303,7574,Poison,999,Stun,538,5,5,3133230
+Overwatch Gauntlet,Chaos,30,70,2608,Wind,8629,Fire,8692,19929,Poison,2631,Stun,1416,5,5,3133230
+Western Dusk,Mythical,16,0,0,Night,1446,,0,1446,Curse,301,Burst,162,1,4,3133616
+Western Dusk,Mythical,16,65,0,Night,9255,,0,9255,Curse,1925,Burst,1036,1,4,3133616
+Western Dusk,Mythical,17,0,0,Night,1600,,0,1600,Curse,333,Burst,179,1,4,3133617
+Western Dusk,Mythical,17,65,0,Night,9409,,0,9409,Curse,1957,Burst,1053,1,4,3133617
+Western Dusk,Mythical,18,0,0,Night,1748,,0,1748,Curse,363,Burst,196,1,4,3133618
+Western Dusk,Mythical,18,65,0,Night,9557,,0,9557,Curse,1987,Burst,1070,1,4,3133618
+Western Dusk,Mythical,19,0,0,Night,1901,,0,1901,Curse,395,Burst,213,1,4,3133619
+Western Dusk,Mythical,19,65,0,Night,9710,,0,9710,Curse,2019,Burst,1087,1,4,3133619
+Western Dusk,Mythical,20,0,0,Night,2047,,0,2047,Curse,426,Burst,229,1,4,3133620
+Western Dusk,Mythical,20,65,0,Night,9856,,0,9856,Curse,2049,Burst,1104,1,4,3133620
+Western Dusk,Mythical,21,0,0,Night,2448,,0,2448,Curse,509,Burst,274,2,4,3133621
+Western Dusk,Mythical,21,65,0,Night,10257,,0,10257,Curse,2133,Burst,1148,2,4,3133621
+Western Dusk,Mythical,22,0,0,Night,2673,,0,2673,Curse,556,Burst,299,2,4,3133622
+Western Dusk,Mythical,22,65,0,Night,10482,,0,10482,Curse,2179,Burst,1174,2,4,3133622
+Western Dusk,Mythical,23,0,0,Night,2898,,0,2898,Curse,603,Burst,324,2,4,3133623
+Western Dusk,Mythical,23,65,0,Night,10707,,0,10707,Curse,2226,Burst,1199,2,4,3133623
+Western Dusk,Mythical,24,0,0,Night,3126,,0,3126,Curse,650,Burst,350,2,4,3133624
+Western Dusk,Mythical,24,65,0,Night,10935,,0,10935,Curse,2274,Burst,1224,2,4,3133624
+Western Dusk,Mythical,25,0,0,Night,3350,,0,3350,Curse,697,Burst,375,2,4,3133625
+Western Dusk,Mythical,25,65,0,Night,11159,,0,11159,Curse,2321,Burst,1249,2,4,3133625
+Western Dusk,Mythical,26,0,0,Night,3957,,0,3957,Curse,823,Burst,443,4,4,3133626
+Western Dusk,Mythical,26,65,0,Night,11766,,0,11766,Curse,2447,Burst,1317,4,4,3133626
+Western Dusk,Mythical,27,0,0,Night,4254,,0,4254,Curse,885,Burst,476,4,4,3133627
+Western Dusk,Mythical,27,65,0,Night,12063,,0,12063,Curse,2508,Burst,1351,4,4,3133627
+Western Dusk,Mythical,28,0,0,Night,4553,,0,4553,Curse,947,Burst,510,4,4,3133628
+Western Dusk,Mythical,28,65,0,Night,12362,,0,12362,Curse,2571,Burst,1384,4,4,3133628
+Western Dusk,Mythical,29,0,0,Night,4856,,0,4856,Curse,1010,Burst,544,4,4,3133629
+Western Dusk,Mythical,29,65,0,Night,12665,,0,12665,Curse,2634,Burst,1418,4,4,3133629
+Western Dusk,Mythical,30,0,0,Night,5152,,0,5152,Curse,1072,Burst,577,4,4,3133630
+Western Dusk,Mythical,30,65,0,Night,12961,,0,12961,Curse,2696,Burst,1451,4,4,3133630
+Western Dusk,Chaos,16,0,324,Night,1073,Wind,1080,2477,Curse,319,Burst,171,1,5,3134016
+Western Dusk,Chaos,16,70,2192,Night,7253,Wind,7306,16751,Curse,2155,Burst,1160,1,5,3134016
+Western Dusk,Chaos,17,0,359,Night,1188,Wind,1196,2743,Curse,353,Burst,190,1,5,3134017
+Western Dusk,Chaos,17,70,2227,Night,7369,Wind,7422,17018,Curse,2189,Burst,1179,1,5,3134017
+Western Dusk,Chaos,18,0,401,Night,1326,Wind,1335,3062,Curse,394,Burst,212,1,5,3134018
+Western Dusk,Chaos,18,70,2268,Night,7507,Wind,7561,17336,Curse,2230,Burst,1201,1,5,3134018
+Western Dusk,Chaos,19,0,445,Night,1472,Wind,1483,3400,Curse,437,Burst,236,1,5,3134019
+Western Dusk,Chaos,19,70,2312,Night,7653,Wind,7708,17673,Curse,2274,Burst,1224,1,5,3134019
+Western Dusk,Chaos,20,0,486,Night,1607,Wind,1619,3712,Curse,478,Burst,257,1,5,3134020
+Western Dusk,Chaos,20,70,2353,Night,7788,Wind,7845,17986,Curse,2314,Burst,1246,1,5,3134020
+Western Dusk,Chaos,21,0,549,Night,1816,Wind,1829,4194,Curse,540,Burst,290,2,5,3134021
+Western Dusk,Chaos,21,70,2416,Night,7997,Wind,8054,18467,Curse,2376,Burst,1279,2,5,3134021
+Western Dusk,Chaos,22,0,599,Night,1983,Wind,1997,4579,Curse,590,Burst,317,2,5,3134022
+Western Dusk,Chaos,22,70,2467,Night,8164,Wind,8223,18854,Curse,2426,Burst,1306,2,5,3134022
+Western Dusk,Chaos,23,0,661,Night,2188,Wind,2204,5053,Curse,650,Burst,350,2,5,3134023
+Western Dusk,Chaos,23,70,2529,Night,8369,Wind,8430,19328,Curse,2486,Burst,1339,2,5,3134023
+Western Dusk,Chaos,24,0,726,Night,2402,Wind,2419,5547,Curse,714,Burst,384,2,5,3134024
+Western Dusk,Chaos,24,70,2593,Night,8583,Wind,8644,19820,Curse,2550,Burst,1373,2,5,3134024
+Western Dusk,Chaos,25,0,789,Night,2613,Wind,2631,6033,Curse,776,Burst,418,2,5,3134025
+Western Dusk,Chaos,25,70,2657,Night,8793,Wind,8857,20307,Curse,2612,Burst,1407,2,5,3134025
+Western Dusk,Chaos,26,0,887,Night,2936,Wind,2957,6780,Curse,872,Burst,470,5,5,3134026
+Western Dusk,Chaos,26,70,2755,Night,9117,Wind,9182,21054,Curse,2709,Burst,1458,5,5,3134026
+Western Dusk,Chaos,27,0,954,Night,3156,Wind,3179,7289,Curse,938,Burst,505,5,5,3134027
+Western Dusk,Chaos,27,70,2821,Night,9337,Wind,9405,21563,Curse,2774,Burst,1494,5,5,3134027
+Western Dusk,Chaos,28,0,1021,Night,3378,Wind,3403,7802,Curse,1004,Burst,540,5,5,3134028
+Western Dusk,Chaos,28,70,2888,Night,9559,Wind,9628,22075,Curse,2840,Burst,1529,5,5,3134028
+Western Dusk,Chaos,29,0,1098,Night,3634,Wind,3661,8393,Curse,1080,Burst,581,5,5,3134029
+Western Dusk,Chaos,29,70,2966,Night,9816,Wind,9886,22668,Curse,2916,Burst,1570,5,5,3134029
+Western Dusk,Chaos,30,0,1180,Night,3905,Wind,3934,9019,Curse,1160,Burst,625,5,5,3134030
+Western Dusk,Chaos,30,70,3048,Night,10086,Wind,10159,23293,Curse,2997,Burst,1613,5,5,3134030
+Deathly Sword,Mythical,16,0,0,Night,1965,,0,1965,Poison,363,Curse,196,1,4,3134416
+Deathly Sword,Mythical,16,65,0,Night,12854,,0,12854,Poison,2522,Curse,1358,1,4,3134416
+Deathly Sword,Mythical,17,0,0,Night,2169,,0,2169,Poison,401,Curse,216,1,4,3134417
+Deathly Sword,Mythical,17,65,0,Night,13058,,0,13058,Poison,2560,Curse,1378,1,4,3134417
+Deathly Sword,Mythical,18,0,0,Night,2374,,0,2374,Poison,437,Curse,235,1,4,3134418
+Deathly Sword,Mythical,18,65,0,Night,13263,,0,13263,Poison,2595,Curse,1398,1,4,3134418
+Deathly Sword,Mythical,19,0,0,Night,2578,,0,2578,Poison,476,Curse,256,1,4,3134419
+Deathly Sword,Mythical,19,65,0,Night,13467,,0,13467,Poison,2634,Curse,1419,1,4,3134419
+Deathly Sword,Mythical,20,0,0,Night,2782,,0,2782,Poison,511,Curse,275,1,4,3134420
+Deathly Sword,Mythical,20,65,0,Night,13671,,0,13671,Poison,2670,Curse,1437,1,4,3134420
+Deathly Sword,Mythical,21,0,0,Night,3326,,0,3326,Poison,631,Curse,339,2,4,3134421
+Deathly Sword,Mythical,21,65,0,Night,14215,,0,14215,Poison,2789,Curse,1502,2,4,3134421
+Deathly Sword,Mythical,22,0,0,Night,3634,,0,3634,Poison,690,Curse,371,2,4,3134422
+Deathly Sword,Mythical,22,65,0,Night,14523,,0,14523,Poison,2848,Curse,1534,2,4,3134422
+Deathly Sword,Mythical,23,0,0,Night,3941,,0,3941,Poison,748,Curse,403,2,4,3134423
+Deathly Sword,Mythical,23,65,0,Night,14830,,0,14830,Poison,2907,Curse,1565,2,4,3134423
+Deathly Sword,Mythical,24,0,0,Night,4249,,0,4249,Poison,807,Curse,434,2,4,3134424
+Deathly Sword,Mythical,24,65,0,Night,15138,,0,15138,Poison,2965,Curse,1597,2,4,3134424
+Deathly Sword,Mythical,25,0,0,Night,4556,,0,4556,Poison,865,Curse,466,2,4,3134425
+Deathly Sword,Mythical,25,65,0,Night,15445,,0,15445,Poison,3024,Curse,1628,2,4,3134425
+Deathly Sword,Mythical,26,0,0,Night,5509,,0,5509,Poison,1091,Curse,587,4,4,3134426
+Deathly Sword,Mythical,26,65,0,Night,16398,,0,16398,Poison,3249,Curse,1750,4,4,3134426
+Deathly Sword,Mythical,27,0,0,Night,5927,,0,5927,Poison,1174,Curse,632,4,4,3134427
+Deathly Sword,Mythical,27,65,0,Night,16816,,0,16816,Poison,3333,Curse,1794,4,4,3134427
+Deathly Sword,Mythical,28,0,0,Night,6348,,0,6348,Poison,1256,Curse,677,4,4,3134428
+Deathly Sword,Mythical,28,65,0,Night,17237,,0,17237,Poison,3415,Curse,1839,4,4,3134428
+Deathly Sword,Mythical,29,0,0,Night,6761,,0,6761,Poison,1340,Curse,722,4,4,3134429
+Deathly Sword,Mythical,29,65,0,Night,17650,,0,17650,Poison,3499,Curse,1884,4,4,3134429
+Deathly Sword,Mythical,30,0,0,Night,7182,,0,7182,Poison,1424,Curse,766,4,4,3134430
+Deathly Sword,Mythical,30,65,0,Night,18071,,0,18071,Poison,3582,Curse,1929,4,4,3134430
+Deathly Gauntlet,Mythical,16,0,0,Night,1193,,0,1193,Poison,220,Stun,118,1,4,3134456
+Deathly Gauntlet,Mythical,16,65,0,Night,7953,,0,7953,Poison,1576,Stun,848,1,4,3134456
+Deathly Gauntlet,Mythical,17,0,0,Night,1315,,0,1315,Poison,242,Stun,130,1,4,3134457
+Deathly Gauntlet,Mythical,17,65,0,Night,8075,,0,8075,Poison,1598,Stun,860,1,4,3134457
+Deathly Gauntlet,Mythical,18,0,0,Night,1440,,0,1440,Poison,267,Stun,143,1,4,3134458
+Deathly Gauntlet,Mythical,18,65,0,Night,8200,,0,8200,Poison,1622,Stun,874,1,4,3134458
+Deathly Gauntlet,Mythical,19,0,0,Night,1563,,0,1563,Poison,288,Stun,155,1,4,3134459
+Deathly Gauntlet,Mythical,19,65,0,Night,8323,,0,8323,Poison,1644,Stun,885,1,4,3134459
+Deathly Gauntlet,Mythical,20,0,0,Night,1687,,0,1687,Poison,311,Stun,167,1,4,3134460
+Deathly Gauntlet,Mythical,20,65,0,Night,8447,,0,8447,Poison,1667,Stun,897,1,4,3134460
+Deathly Gauntlet,Mythical,21,0,0,Night,2016,,0,2016,Poison,397,Stun,214,2,4,3134461
+Deathly Gauntlet,Mythical,21,65,0,Night,8776,,0,8776,Poison,1753,Stun,944,2,4,3134461
+Deathly Gauntlet,Mythical,22,0,0,Night,2204,,0,2204,Poison,433,Stun,233,2,4,3134462
+Deathly Gauntlet,Mythical,22,65,0,Night,8964,,0,8964,Poison,1789,Stun,963,2,4,3134462
+Deathly Gauntlet,Mythical,23,0,0,Night,2390,,0,2390,Poison,470,Stun,253,2,4,3134463
+Deathly Gauntlet,Mythical,23,65,0,Night,9150,,0,9150,Poison,1826,Stun,983,2,4,3134463
+Deathly Gauntlet,Mythical,24,0,0,Night,2576,,0,2576,Poison,507,Stun,273,2,4,3134464
+Deathly Gauntlet,Mythical,24,65,0,Night,9336,,0,9336,Poison,1863,Stun,1003,2,4,3134464
+Deathly Gauntlet,Mythical,25,0,0,Night,2762,,0,2762,Poison,545,Stun,293,2,4,3134465
+Deathly Gauntlet,Mythical,25,65,0,Night,9522,,0,9522,Poison,1901,Stun,1023,2,4,3134465
+Deathly Gauntlet,Mythical,26,0,0,Night,3421,,0,3421,Poison,684,Stun,368,4,4,3134466
+Deathly Gauntlet,Mythical,26,65,0,Night,10181,,0,10181,Poison,2040,Stun,1098,4,4,3134466
+Deathly Gauntlet,Mythical,27,0,0,Night,3682,,0,3682,Poison,738,Stun,397,4,4,3134467
+Deathly Gauntlet,Mythical,27,65,0,Night,10442,,0,10442,Poison,2094,Stun,1127,4,4,3134467
+Deathly Gauntlet,Mythical,28,0,0,Night,3941,,0,3941,Poison,790,Stun,425,4,4,3134468
+Deathly Gauntlet,Mythical,28,65,0,Night,10701,,0,10701,Poison,2146,Stun,1155,4,4,3134468
+Deathly Gauntlet,Mythical,29,0,0,Night,4199,,0,4199,Poison,841,Stun,453,4,4,3134469
+Deathly Gauntlet,Mythical,29,65,0,Night,10959,,0,10959,Poison,2197,Stun,1183,4,4,3134469
+Deathly Gauntlet,Mythical,30,0,0,Night,4460,,0,4460,Poison,894,Stun,482,4,4,3134470
+Deathly Gauntlet,Mythical,30,65,0,Night,11220,,0,11220,Poison,2250,Stun,1212,4,4,3134470
+Deathly Lance,Mythical,16,0,0,Night,1490,,0,1490,Poison,274,Burst,147,1,4,3134496
+Deathly Lance,Mythical,16,65,0,Night,9778,,0,9778,Poison,1927,Burst,1037,1,4,3134496
+Deathly Lance,Mythical,17,0,0,Night,1645,,0,1645,Poison,303,Burst,163,1,4,3134497
+Deathly Lance,Mythical,17,65,0,Night,9933,,0,9933,Poison,1956,Burst,1053,1,4,3134497
+Deathly Lance,Mythical,18,0,0,Night,1800,,0,1800,Poison,331,Burst,178,1,4,3134498
+Deathly Lance,Mythical,18,65,0,Night,10088,,0,10088,Poison,1984,Burst,1068,1,4,3134498
+Deathly Lance,Mythical,19,0,0,Night,1953,,0,1953,Poison,359,Burst,194,1,4,3134499
+Deathly Lance,Mythical,19,65,0,Night,10241,,0,10241,Poison,2012,Burst,1084,1,4,3134499
+Deathly Lance,Mythical,20,0,0,Night,2109,,0,2109,Poison,388,Burst,209,1,4,3134500
+Deathly Lance,Mythical,20,65,0,Night,10397,,0,10397,Poison,2041,Burst,1099,1,4,3134500
+Deathly Lance,Mythical,21,0,0,Night,2520,,0,2520,Poison,488,Burst,262,2,4,3134501
+Deathly Lance,Mythical,21,65,0,Night,10808,,0,10808,Poison,2140,Burst,1153,2,4,3134501
+Deathly Lance,Mythical,22,0,0,Night,2755,,0,2755,Poison,534,Burst,287,2,4,3134502
+Deathly Lance,Mythical,22,65,0,Night,11043,,0,11043,Poison,2187,Burst,1177,2,4,3134502
+Deathly Lance,Mythical,23,0,0,Night,2987,,0,2987,Poison,578,Burst,311,2,4,3134503
+Deathly Lance,Mythical,23,65,0,Night,11275,,0,11275,Poison,2231,Burst,1201,2,4,3134503
+Deathly Lance,Mythical,24,0,0,Night,3221,,0,3221,Poison,623,Burst,336,2,4,3134504
+Deathly Lance,Mythical,24,65,0,Night,11509,,0,11509,Poison,2276,Burst,1226,2,4,3134504
+Deathly Lance,Mythical,25,0,0,Night,3453,,0,3453,Poison,668,Burst,360,2,4,3134505
+Deathly Lance,Mythical,25,65,0,Night,11741,,0,11741,Poison,2321,Burst,1250,2,4,3134505
+Deathly Lance,Mythical,26,0,0,Night,4196,,0,4196,Poison,835,Burst,449,4,4,3134506
+Deathly Lance,Mythical,26,65,0,Night,12484,,0,12484,Poison,2488,Burst,1339,4,4,3134506
+Deathly Lance,Mythical,27,0,0,Night,4513,,0,4513,Poison,900,Burst,484,4,4,3134507
+Deathly Lance,Mythical,27,65,0,Night,12801,,0,12801,Poison,2553,Burst,1374,4,4,3134507
+Deathly Lance,Mythical,28,0,0,Night,4834,,0,4834,Poison,963,Burst,518,4,4,3134508
+Deathly Lance,Mythical,28,65,0,Night,13122,,0,13122,Poison,2616,Burst,1408,4,4,3134508
+Deathly Lance,Mythical,29,0,0,Night,5150,,0,5150,Poison,1025,Burst,552,4,4,3134509
+Deathly Lance,Mythical,29,65,0,Night,13438,,0,13438,Poison,2678,Burst,1442,4,4,3134509
+Deathly Lance,Mythical,30,0,0,Night,5468,,0,5468,Poison,1090,Burst,587,4,4,3134510
+Deathly Lance,Mythical,30,65,0,Night,13756,,0,13756,Poison,2743,Burst,1477,4,4,3134510
+Deathly Dual,Mythical,16,0,0,Night,955,,0,955,Curse,176,Poison,95,1,4,3134536
+Deathly Dual,Mythical,16,65,0,Night,6259,,0,6259,Curse,1234,Poison,664,1,4,3134536
+Deathly Dual,Mythical,17,0,0,Night,1054,,0,1054,Curse,193,Poison,104,1,4,3134537
+Deathly Dual,Mythical,17,65,0,Night,6358,,0,6358,Curse,1251,Poison,673,1,4,3134537
+Deathly Dual,Mythical,18,0,0,Night,1152,,0,1152,Curse,213,Poison,114,1,4,3134538
+Deathly Dual,Mythical,18,65,0,Night,6456,,0,6456,Curse,1270,Poison,684,1,4,3134538
+Deathly Dual,Mythical,19,0,0,Night,1251,,0,1251,Curse,230,Poison,124,1,4,3134539
+Deathly Dual,Mythical,19,65,0,Night,6555,,0,6555,Curse,1288,Poison,693,1,4,3134539
+Deathly Dual,Mythical,20,0,0,Night,1351,,0,1351,Curse,249,Poison,134,1,4,3134540
+Deathly Dual,Mythical,20,65,0,Night,6655,,0,6655,Curse,1307,Poison,703,1,4,3134540
+Deathly Dual,Mythical,21,0,0,Night,1613,,0,1613,Curse,306,Poison,165,2,4,3134541
+Deathly Dual,Mythical,21,65,0,Night,6917,,0,6917,Curse,1364,Poison,734,2,4,3134541
+Deathly Dual,Mythical,22,0,0,Night,1765,,0,1765,Curse,335,Poison,180,2,4,3134542
+Deathly Dual,Mythical,22,65,0,Night,7069,,0,7069,Curse,1392,Poison,750,2,4,3134542
+Deathly Dual,Mythical,23,0,0,Night,1912,,0,1912,Curse,365,Poison,196,2,4,3134543
+Deathly Dual,Mythical,23,65,0,Night,7216,,0,7216,Curse,1422,Poison,766,2,4,3134543
+Deathly Dual,Mythical,24,0,0,Night,2060,,0,2060,Curse,393,Poison,211,2,4,3134544
+Deathly Dual,Mythical,24,65,0,Night,7364,,0,7364,Curse,1450,Poison,781,2,4,3134544
+Deathly Dual,Mythical,25,0,0,Night,2211,,0,2211,Curse,419,Poison,226,2,4,3134545
+Deathly Dual,Mythical,25,65,0,Night,7515,,0,7515,Curse,1477,Poison,795,2,4,3134545
+Deathly Dual,Mythical,26,0,0,Night,2684,,0,2684,Curse,536,Poison,289,4,4,3134546
+Deathly Dual,Mythical,26,65,0,Night,7988,,0,7988,Curse,1594,Poison,858,4,4,3134546
+Deathly Dual,Mythical,27,0,0,Night,2890,,0,2890,Curse,576,Poison,310,4,4,3134547
+Deathly Dual,Mythical,27,65,0,Night,8194,,0,8194,Curse,1633,Poison,880,4,4,3134547
+Deathly Dual,Mythical,28,0,0,Night,3094,,0,3094,Curse,614,Poison,331,4,4,3134548
+Deathly Dual,Mythical,28,65,0,Night,8398,,0,8398,Curse,1672,Poison,900,4,4,3134548
+Deathly Dual,Mythical,29,0,0,Night,3296,,0,3296,Curse,657,Poison,353,4,4,3134549
+Deathly Dual,Mythical,29,65,0,Night,8600,,0,8600,Curse,1714,Poison,923,4,4,3134549
+Deathly Dual,Mythical,30,0,0,Night,3500,,0,3500,Curse,697,Poison,376,4,4,3134550
+Deathly Dual,Mythical,30,65,0,Night,8804,,0,8804,Curse,1755,Poison,945,4,4,3134550
+Deathly Sword,Chaos,16,0,437,Night,1446,Wind,1457,3340,Poison,382,Curse,205,1,5,3134816
+Deathly Sword,Chaos,16,70,3041,Night,10065,Wind,10138,23244,Poison,2823,Curse,1520,1,5,3134816
+Deathly Sword,Chaos,17,0,482,Night,1596,Wind,1608,3686,Poison,421,Curse,227,1,5,3134817
+Deathly Sword,Chaos,17,70,3087,Night,10215,Wind,10289,23591,Poison,2863,Curse,1541,1,5,3134817
+Deathly Sword,Chaos,18,0,528,Night,1747,Wind,1759,4034,Poison,459,Curse,247,1,5,3134818
+Deathly Sword,Chaos,18,70,3132,Night,10366,Wind,10440,23938,Poison,2900,Curse,1562,1,5,3134818
+Deathly Sword,Chaos,19,0,573,Night,1896,Wind,1910,4379,Poison,499,Curse,269,1,5,3134819
+Deathly Sword,Chaos,19,70,3177,Night,10516,Wind,10591,24284,Poison,2941,Curse,1583,1,5,3134819
+Deathly Sword,Chaos,20,0,618,Night,2047,Wind,2061,4726,Poison,537,Curse,289,1,5,3134820
+Deathly Sword,Chaos,20,70,3223,Night,10666,Wind,10743,24632,Poison,2978,Curse,1604,1,5,3134820
+Deathly Sword,Chaos,21,0,739,Night,2447,Wind,2464,5650,Poison,662,Curse,357,2,5,3134821
+Deathly Sword,Chaos,21,70,3344,Night,11066,Wind,11145,25555,Poison,3104,Curse,1671,2,5,3134821
+Deathly Sword,Chaos,22,0,808,Night,2672,Wind,2692,6172,Poison,724,Curse,390,2,5,3134822
+Deathly Sword,Chaos,22,70,3412,Night,11292,Wind,11373,26077,Poison,3166,Curse,1704,2,5,3134822
+Deathly Sword,Chaos,23,0,876,Night,2899,Wind,2919,6694,Poison,785,Curse,423,2,5,3134823
+Deathly Sword,Chaos,23,70,3480,Night,11518,Wind,11601,26599,Poison,3227,Curse,1737,2,5,3134823
+Deathly Sword,Chaos,24,0,944,Night,3125,Wind,3147,7216,Poison,847,Curse,456,2,5,3134824
+Deathly Sword,Chaos,24,70,3549,Night,11744,Wind,11828,27121,Poison,3288,Curse,1771,2,5,3134824
+Deathly Sword,Chaos,25,0,1012,Night,3350,Wind,3375,7737,Poison,909,Curse,489,2,5,3134825
+Deathly Sword,Chaos,25,70,3617,Night,11969,Wind,12056,27642,Poison,3350,Curse,1804,2,5,3134825
+Deathly Sword,Chaos,26,0,1224,Night,4051,Wind,4080,9355,Poison,1145,Curse,617,5,5,3134826
+Deathly Sword,Chaos,26,70,3828,Night,12670,Wind,12761,29259,Poison,3587,Curse,1931,5,5,3134826
+Deathly Sword,Chaos,27,0,1317,Night,4358,Wind,4390,10065,Poison,1232,Curse,664,5,5,3134827
+Deathly Sword,Chaos,27,70,3921,Night,12977,Wind,13071,29969,Poison,3674,Curse,1978,5,5,3134827
+Deathly Sword,Chaos,28,0,1410,Night,4668,Wind,4701,10779,Poison,1320,Curse,710,5,5,3134828
+Deathly Sword,Chaos,28,70,4015,Night,13287,Wind,13382,30684,Poison,3761,Curse,2025,5,5,3134828
+Deathly Sword,Chaos,29,0,1502,Night,4972,Wind,5007,11481,Poison,1407,Curse,758,5,5,3134829
+Deathly Sword,Chaos,29,70,4107,Night,13591,Wind,13688,31386,Poison,3849,Curse,2072,5,5,3134829
+Deathly Sword,Chaos,30,0,1596,Night,5281,Wind,5319,12196,Poison,1495,Curse,805,5,5,3134830
+Deathly Sword,Chaos,30,70,4200,Night,13900,Wind,14000,32100,Poison,3936,Curse,2120,5,5,3134830
+Deathly Gauntlet,Chaos,16,0,265,Night,878,Wind,885,2028,Poison,231,Stun,124,1,5,3134856
+Deathly Gauntlet,Chaos,16,70,1882,Night,6230,Wind,6274,14386,Poison,1763,Stun,950,1,5,3134856
+Deathly Gauntlet,Chaos,17,0,293,Night,968,Wind,975,2236,Poison,254,Stun,136,1,5,3134857
+Deathly Gauntlet,Chaos,17,70,1909,Night,6319,Wind,6364,14592,Poison,1786,Stun,962,1,5,3134857
+Deathly Gauntlet,Chaos,18,0,320,Night,1060,Wind,1067,2447,Poison,280,Stun,150,1,5,3134858
+Deathly Gauntlet,Chaos,18,70,1937,Night,6410,Wind,6457,14804,Poison,1812,Stun,976,1,5,3134858
+Deathly Gauntlet,Chaos,19,0,348,Night,1151,Wind,1159,2658,Poison,302,Stun,163,1,5,3134859
+Deathly Gauntlet,Chaos,19,70,1965,Night,6502,Wind,6548,15015,Poison,1835,Stun,988,1,5,3134859
+Deathly Gauntlet,Chaos,20,0,375,Night,1242,Wind,1251,2868,Poison,326,Stun,176,1,5,3134860
+Deathly Gauntlet,Chaos,20,70,1992,Night,6593,Wind,6640,15225,Poison,1859,Stun,1001,1,5,3134860
+Deathly Gauntlet,Chaos,21,0,448,Night,1483,Wind,1494,3425,Poison,417,Stun,225,2,5,3134861
+Deathly Gauntlet,Chaos,21,70,2065,Night,6834,Wind,6883,15782,Poison,1950,Stun,1050,2,5,3134861
+Deathly Gauntlet,Chaos,22,0,490,Night,1622,Wind,1633,3745,Poison,454,Stun,245,2,5,3134862
+Deathly Gauntlet,Chaos,22,70,2107,Night,6973,Wind,7023,16103,Poison,1987,Stun,1070,2,5,3134862
+Deathly Gauntlet,Chaos,23,0,531,Night,1758,Wind,1771,4060,Poison,494,Stun,266,2,5,3134863
+Deathly Gauntlet,Chaos,23,70,2148,Night,7109,Wind,7161,16418,Poison,2027,Stun,1091,2,5,3134863
+Deathly Gauntlet,Chaos,24,0,573,Night,1895,Wind,1908,4376,Poison,532,Stun,287,2,5,3134864
+Deathly Gauntlet,Chaos,24,70,2189,Night,7246,Wind,7298,16733,Poison,2065,Stun,1112,2,5,3134864
+Deathly Gauntlet,Chaos,25,0,614,Night,2032,Wind,2047,4693,Poison,572,Stun,308,2,5,3134865
+Deathly Gauntlet,Chaos,25,70,2231,Night,7383,Wind,7436,17050,Poison,2105,Stun,1133,2,5,3134865
+Deathly Gauntlet,Chaos,26,0,760,Night,2516,Wind,2535,5811,Poison,718,Stun,387,5,5,3134866
+Deathly Gauntlet,Chaos,26,70,2377,Night,7867,Wind,7924,18168,Poison,2251,Stun,1212,5,5,3134866
+Deathly Gauntlet,Chaos,27,0,818,Night,2708,Wind,2728,6254,Poison,775,Stun,417,5,5,3134867
+Deathly Gauntlet,Chaos,27,70,2435,Night,8059,Wind,8117,18611,Poison,2308,Stun,1242,5,5,3134867
+Deathly Gauntlet,Chaos,28,0,876,Night,2899,Wind,2919,6694,Poison,829,Stun,447,5,5,3134868
+Deathly Gauntlet,Chaos,28,70,2493,Night,8249,Wind,8309,19051,Poison,2362,Stun,1272,5,5,3134868
+Deathly Gauntlet,Chaos,29,0,933,Night,3088,Wind,3110,7131,Poison,883,Stun,475,5,5,3134869
+Deathly Gauntlet,Chaos,29,70,2550,Night,8439,Wind,8499,19488,Poison,2415,Stun,1301,5,5,3134869
+Deathly Gauntlet,Chaos,30,0,991,Night,3280,Wind,3303,7574,Poison,939,Stun,505,5,5,3134870
+Deathly Gauntlet,Chaos,30,70,2608,Night,8630,Wind,8693,19931,Poison,2471,Stun,1331,5,5,3134870
+Deathly Lance,Chaos,16,0,331,Night,1097,Fire,1105,2533,Poison,287,Burst,155,1,5,3134896
+Deathly Lance,Chaos,16,70,2314,Night,7657,Fire,7713,17684,Poison,2156,Burst,1161,1,5,3134896
+Deathly Lance,Chaos,17,0,366,Night,1211,Fire,1220,2797,Poison,319,Burst,171,1,5,3134897
+Deathly Lance,Chaos,17,70,2348,Night,7772,Fire,7827,17947,Poison,2187,Burst,1178,1,5,3134897
+Deathly Lance,Chaos,18,0,400,Night,1324,Fire,1334,3058,Poison,348,Burst,187,1,5,3134898
+Deathly Lance,Chaos,18,70,2382,Night,7885,Fire,7941,18208,Poison,2217,Burst,1193,1,5,3134898
+Deathly Lance,Chaos,19,0,434,Night,1437,Fire,1448,3319,Poison,378,Burst,203,1,5,3134899
+Deathly Lance,Chaos,19,70,2417,Night,7998,Fire,8055,18470,Poison,2246,Burst,1210,1,5,3134899
+Deathly Lance,Chaos,20,0,469,Night,1552,Fire,1563,3584,Poison,408,Burst,219,1,5,3134900
+Deathly Lance,Chaos,20,70,2451,Night,8112,Fire,8171,18734,Poison,2276,Burst,1226,1,5,3134900
+Deathly Lance,Chaos,21,0,560,Night,1854,Fire,1867,4281,Poison,512,Burst,275,2,5,3134901
+Deathly Lance,Chaos,21,70,2542,Night,8414,Fire,8475,19431,Poison,2380,Burst,1282,2,5,3134901
+Deathly Lance,Chaos,22,0,612,Night,2027,Fire,2041,4680,Poison,560,Burst,302,2,5,3134902
+Deathly Lance,Chaos,22,70,2595,Night,8587,Fire,8649,19831,Poison,2429,Burst,1308,2,5,3134902
+Deathly Lance,Chaos,23,0,664,Night,2197,Fire,2213,5074,Poison,607,Burst,327,2,5,3134903
+Deathly Lance,Chaos,23,70,2646,Night,8758,Fire,8821,20225,Poison,2476,Burst,1333,2,5,3134903
+Deathly Lance,Chaos,24,0,716,Night,2369,Fire,2387,5472,Poison,655,Burst,352,2,5,3134904
+Deathly Lance,Chaos,24,70,2698,Night,8930,Fire,8994,20622,Poison,2523,Burst,1359,2,5,3134904
+Deathly Lance,Chaos,25,0,767,Night,2540,Fire,2558,5865,Poison,701,Burst,378,2,5,3134905
+Deathly Lance,Chaos,25,70,2750,Night,9100,Fire,9166,21016,Poison,2570,Burst,1384,2,5,3134905
+Deathly Lance,Chaos,26,0,932,Night,3085,Fire,3108,7125,Poison,876,Burst,472,5,5,3134906
+Deathly Lance,Chaos,26,70,2915,Night,9646,Fire,9716,22277,Poison,2745,Burst,1478,5,5,3134906
+Deathly Lance,Chaos,27,0,1003,Night,3319,Fire,3342,7664,Poison,944,Burst,509,5,5,3134907
+Deathly Lance,Chaos,27,70,2985,Night,9879,Fire,9950,22814,Poison,2813,Burst,1515,5,5,3134907
+Deathly Lance,Chaos,28,0,1074,Night,3555,Fire,3580,8209,Poison,1011,Burst,544,5,5,3134908
+Deathly Lance,Chaos,28,70,3056,Night,10115,Fire,10188,23359,Poison,2880,Burst,1550,5,5,3134908
+Deathly Lance,Chaos,29,0,1144,Night,3787,Fire,3814,8745,Poison,1076,Burst,580,5,5,3134909
+Deathly Lance,Chaos,29,70,3127,Night,10347,Fire,10422,23896,Poison,2945,Burst,1586,5,5,3134909
+Deathly Lance,Chaos,30,0,1215,Night,4021,Fire,4050,9286,Poison,1145,Burst,616,5,5,3134910
+Deathly Lance,Chaos,30,70,3197,Night,10581,Fire,10658,24436,Poison,3013,Burst,1623,5,5,3134910
+Deathly Dual,Chaos,16,0,213,Night,703,Lightning,709,1625,Curse,185,Poison,99,1,5,3134936
+Deathly Dual,Chaos,16,70,1481,Night,4902,Lightning,4938,11321,Curse,1381,Poison,743,1,5,3134936
+Deathly Dual,Chaos,17,0,235,Night,776,Lightning,782,1793,Curse,203,Poison,109,1,5,3134937
+Deathly Dual,Chaos,17,70,1503,Night,4975,Lightning,5011,11489,Curse,1399,Poison,753,1,5,3134937
+Deathly Dual,Chaos,18,0,256,Night,848,Lightning,855,1959,Curse,223,Poison,120,1,5,3134938
+Deathly Dual,Chaos,18,70,1525,Night,5047,Lightning,5083,11655,Curse,1419,Poison,764,1,5,3134938
+Deathly Dual,Chaos,19,0,278,Night,921,Lightning,928,2127,Curse,242,Poison,130,1,5,3134939
+Deathly Dual,Chaos,19,70,1547,Night,5120,Lightning,5157,11824,Curse,1438,Poison,774,1,5,3134939
+Deathly Dual,Chaos,20,0,301,Night,995,Lightning,1002,2298,Curse,261,Poison,141,1,5,3134940
+Deathly Dual,Chaos,20,70,1569,Night,5193,Lightning,5231,11993,Curse,1457,Poison,785,1,5,3134940
+Deathly Dual,Chaos,21,0,359,Night,1187,Lightning,1196,2742,Curse,322,Poison,173,2,5,3134941
+Deathly Dual,Chaos,21,70,1627,Night,5386,Lightning,5424,12437,Curse,1518,Poison,817,2,5,3134941
+Deathly Dual,Chaos,22,0,393,Night,1299,Lightning,1309,3001,Curse,351,Poison,189,2,5,3134942
+Deathly Dual,Chaos,22,70,1661,Night,5498,Lightning,5537,12696,Curse,1547,Poison,833,2,5,3134942
+Deathly Dual,Chaos,23,0,425,Night,1407,Lightning,1417,3249,Curse,383,Poison,206,2,5,3134943
+Deathly Dual,Chaos,23,70,1694,Night,5606,Lightning,5646,12946,Curse,1579,Poison,850,2,5,3134943
+Deathly Dual,Chaos,24,0,458,Night,1516,Lightning,1526,3500,Curse,412,Poison,222,2,5,3134944
+Deathly Dual,Chaos,24,70,1727,Night,5714,Lightning,5755,13196,Curse,1608,Poison,866,2,5,3134944
+Deathly Dual,Chaos,25,0,492,Night,1627,Lightning,1638,3757,Curse,440,Poison,237,2,5,3134945
+Deathly Dual,Chaos,25,70,1760,Night,5826,Lightning,5867,13453,Curse,1636,Poison,881,2,5,3134945
+Deathly Dual,Chaos,26,0,597,Night,1975,Lightning,1989,4561,Curse,564,Poison,303,5,5,3134946
+Deathly Dual,Chaos,26,70,1865,Night,6173,Lightning,6218,14256,Curse,1760,Poison,947,5,5,3134946
+Deathly Dual,Chaos,27,0,642,Night,2126,Lightning,2141,4909,Curse,605,Poison,326,5,5,3134947
+Deathly Dual,Chaos,27,70,1911,Night,6325,Lightning,6370,14606,Curse,1801,Poison,970,5,5,3134947
+Deathly Dual,Chaos,28,0,688,Night,2276,Lightning,2292,5256,Curse,645,Poison,347,5,5,3134948
+Deathly Dual,Chaos,28,70,1956,Night,6474,Lightning,6521,14951,Curse,1841,Poison,991,5,5,3134948
+Deathly Dual,Chaos,29,0,732,Night,2424,Lightning,2442,5598,Curse,690,Poison,371,5,5,3134949
+Deathly Dual,Chaos,29,70,2001,Night,6623,Lightning,6670,15294,Curse,1886,Poison,1015,5,5,3134949
+Deathly Dual,Chaos,30,0,778,Night,2574,Lightning,2592,5944,Curse,733,Poison,394,5,5,3134950
+Deathly Dual,Chaos,30,70,2046,Night,6773,Lightning,6821,15640,Curse,1929,Poison,1038,5,5,3134950
+Morgan's Hammer,Mythical,16,0,1891,,0,,0,1891,Stun,548,Burst,295,1,4,3138816
+Morgan's Hammer,Mythical,16,65,12957,,0,,0,12957,Stun,3520,Burst,1895,1,4,3138816
+Morgan's Hammer,Mythical,17,0,2089,,0,,0,2089,Stun,608,Burst,328,1,4,3138817
+Morgan's Hammer,Mythical,17,65,13155,,0,,0,13155,Stun,3580,Burst,1928,1,4,3138817
+Morgan's Hammer,Mythical,18,0,2285,,0,,0,2285,Stun,662,Burst,357,1,4,3138818
+Morgan's Hammer,Mythical,18,65,13351,,0,,0,13351,Stun,3634,Burst,1957,1,4,3138818
+Morgan's Hammer,Mythical,19,0,2482,,0,,0,2482,Stun,721,Burst,388,1,4,3138819
+Morgan's Hammer,Mythical,19,65,13548,,0,,0,13548,Stun,3693,Burst,1988,1,4,3138819
+Morgan's Hammer,Mythical,20,0,2678,,0,,0,2678,Stun,775,Burst,418,1,4,3138820
+Morgan's Hammer,Mythical,20,65,13744,,0,,0,13744,Stun,3747,Burst,2018,1,4,3138820
+Morgan's Hammer,Mythical,21,0,3336,,0,,0,3336,Stun,929,Burst,500,2,4,3138821
+Morgan's Hammer,Mythical,21,65,14402,,0,,0,14402,Stun,3901,Burst,2100,2,4,3138821
+Morgan's Hammer,Mythical,22,0,3628,,0,,0,3628,Stun,1015,Burst,547,2,4,3138822
+Morgan's Hammer,Mythical,22,65,14694,,0,,0,14694,Stun,3987,Burst,2147,2,4,3138822
+Morgan's Hammer,Mythical,23,0,3926,,0,,0,3926,Stun,1104,Burst,594,2,4,3138823
+Morgan's Hammer,Mythical,23,65,14992,,0,,0,14992,Stun,4076,Burst,2194,2,4,3138823
+Morgan's Hammer,Mythical,24,0,4219,,0,,0,4219,Stun,1187,Burst,639,2,4,3138824
+Morgan's Hammer,Mythical,24,65,15285,,0,,0,15285,Stun,4159,Burst,2239,2,4,3138824
+Morgan's Hammer,Mythical,25,0,4510,,0,,0,4510,Stun,1273,Burst,686,2,4,3138825
+Morgan's Hammer,Mythical,25,65,15576,,0,,0,15576,Stun,4245,Burst,2286,2,4,3138825
+Morgan's Hammer,Mythical,26,0,5717,,0,,0,5717,Stun,1503,Burst,809,4,4,3138826
+Morgan's Hammer,Mythical,26,65,16783,,0,,0,16783,Stun,4475,Burst,2409,4,4,3138826
+Morgan's Hammer,Mythical,27,0,6112,,0,,0,6112,Stun,1616,Burst,870,4,4,3138827
+Morgan's Hammer,Mythical,27,65,17178,,0,,0,17178,Stun,4588,Burst,2470,4,4,3138827
+Morgan's Hammer,Mythical,28,0,6506,,0,,0,6506,Stun,1730,Burst,932,4,4,3138828
+Morgan's Hammer,Mythical,28,65,17572,,0,,0,17572,Stun,4702,Burst,2532,4,4,3138828
+Morgan's Hammer,Mythical,29,0,6901,,0,,0,6901,Stun,1845,Burst,994,4,4,3138829
+Morgan's Hammer,Mythical,29,65,17967,,0,,0,17967,Stun,4817,Burst,2594,4,4,3138829
+Morgan's Hammer,Mythical,30,0,7299,,0,,0,7299,Stun,1960,Burst,1055,4,4,3138830
+Morgan's Hammer,Mythical,30,65,18365,,0,,0,18365,Stun,4932,Burst,2655,4,4,3138830

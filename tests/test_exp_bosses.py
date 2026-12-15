@@ -19,7 +19,7 @@ from expansion import bosses
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = bosses.RIFTS + bosses.WORLDS
 AUDIT = os.environ.get("IRE_BOSS_AUDIT_DIR")
-FIELDS = ("AttackPower", "ElementPower", "AbnormalPower", "DefensePower", "Stability", "Force",
+FIELDS = ("AttackPower", "ElementPower", "AbnormalPower", "DefensePower", "CriticalRate", "Stability", "Force",
           "FireResist", "WindResist", "ElectronicResist", "DarknessResist")
 DIRECT = ("Level", "MaxHP", "GroggyResist", "StunResist", "PoisonResist",
           "ExplosionResist", "WeakResist")
@@ -42,7 +42,7 @@ def make_unity_fixture(row):
     u = {k: row[k] for k in ("Name", "Resource", "Icon", "Localize", "Group")}
     for k in ("Index",) + DIRECT:
         u[k] = int(row[k])
-    u["Ability"] = {k: (int if k in ("Force", "Stability") else float)(row[k]) for k in FIELDS}
+    u["Ability"] = {k: (int if k in ("Force", "Stability", "CriticalRate") else float)(row[k]) for k in FIELDS}
     u["ElementType"] = bosses._ELEMENTS[row["ElementType"]]
     u["AbnormalType"] = bosses._AILMENTS[row["AbnormalType"]]
     return u
@@ -72,13 +72,13 @@ class ExpansionBosses(unittest.TestCase):
         cls.tables = tables
 
     def test_generation_exact(self):
-        self.assertEqual(len(self.generated), 60)
+        self.assertEqual(len(self.generated), 61)
         self.assertEqual(self.generated.keys(), self.rendered.keys())
         self.assertEqual((self.client, self.original), self.before)
         self.assertEqual(self.server["Localize_EN"], self.tables["Localize_EN"])
         names = {r["Keyword"]: r["Name"] for r in self.tables["Localize_EN"]}
-        self.assertEqual(len(set(names.values())), 18)
-        self.assertEqual(len(names), 60)
+        self.assertEqual(len(set(names.values())), 19)
+        self.assertEqual(len(names), 61)
         for index, row in self.generated.items():
             client = self.rendered[index]
             self.assertIn(client["Localize"], names)
@@ -97,8 +97,8 @@ class ExpansionBosses(unittest.TestCase):
     def test_collision_is_atomic(self):
         with self.assertRaises(ValueError):
             bosses.apply(self.tables, self.server)
-        self.assertEqual(len(self.tables["Localize_EN"]), 60)
-        self.assertEqual(len(self.server["Monster"]), len(self.original)+60)
+        self.assertEqual(len(self.tables["Localize_EN"]), 61)
+        self.assertEqual(len(self.server["Monster"]), len(self.original)+61)
 
     def test_lookup_and_bounds(self):
         with self.assertRaises(ValueError):
@@ -129,8 +129,14 @@ class ExpansionBosses(unittest.TestCase):
                 self.assertEqual(spawn[row["Resource"], row["Level"]], 1)
                 self.assertEqual(int(row["Level"]), bosses.rift_level(depth, slot))
                 self.assertGreater(len(description), 25)
-                self.assertIn(name, {r["Name"] for r in self.tables["Localize_EN"]})
-                ratings = [budget(row, k) for k in bosses._RESIST.values()]
+                group = [row]
+                if index == bosses.CROWN:
+                    self.assertEqual(name, "The Empty Throne")
+                    group.append(self.generated[bosses.VEIL])
+                else:
+                    self.assertIn(name, {r["Name"] for r in self.tables["Localize_EN"]})
+                # Rate a two-body fight as a room. Both must fall before time runs out.
+                ratings = [sum(budget(member, k) for member in group) for k in bosses._RESIST.values()]
                 self.assertTrue(all(math.isfinite(x) for x in ratings))
                 low.append(min(ratings))
                 high.append(max(ratings))
@@ -139,6 +145,22 @@ class ExpansionBosses(unittest.TestCase):
             self.assertGreater(min(low), prev)
             self.assertLess(max(high), 28000)
             prev = max(low)
+
+    def test_throne_two_independent_wardens(self):
+        names = {r["Keyword"]: r["Name"] for r in self.tables["Localize_EN"]}
+        self.assertEqual([names["181012"], names["181018"]], ["Crown","Veil"])
+        crown, veil = self.rendered[181012], self.rendered[181018]
+        self.assertNotEqual(crown["Resource"], veil["Resource"])
+        self.assertEqual(crown["Level"], veil["Level"])
+        self.assertEqual(crown["MaxHP"] + veil["MaxHP"], 1556000)
+        self.assertGreater(crown["MaxHP"], veil["MaxHP"])
+        self.assertGreater(crown["GroggyResist"], veil["GroggyResist"])
+        self.assertGreater(crown["Ability"]["Stability"], veil["Ability"]["Stability"])
+        self.assertEqual(bosses.counters(crown), (["DARKNESSELEMENTAL","POISONABNORMAL"], ["DEFENSEPOWER"]))
+        self.assertEqual(bosses.counters(veil), (["ELECTRONICELEMENTAL","STUNABNORMAL"], ["DARKNESSRESIST"]))
+        for a,high,sturdy in ((crown,"ElectronicResist","Stun"),(veil,"DarknessResist","Poison")):
+            self.assertEqual(max(bosses._RESIST.values(), key=a["Ability"].get), high)
+            self.assertEqual(max(bosses._AILMENTS.keys()-{"None"},key=lambda k:a[k+"Resist"]), sturdy)
 
     def test_world_no_stat_cliffs(self):
         for slot, template in enumerate((176000,176030,176040)):

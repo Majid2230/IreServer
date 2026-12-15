@@ -8,7 +8,7 @@ import csv
 import json
 from functools import lru_cache
 import random
-from expansion import gear
+from expansion import arsenal, forge_slot, gear
 
 
 from player_db import (
@@ -245,6 +245,26 @@ _GENERIC_SKILL_POOL = _skill_ids(
     "AddRecoveryHP",
 )
 
+# Rarity-specific pools. The fourth Chaos trinket line adds utility, even
+# on a ring. A weapon can roll only channels that actually affect its hits.
+_UTILITY47 = _skill_ids("AddMaxST", "AddRecoveryST", "DecSpendST", "AddMoveSpeed",
+                        "AddEvadeDistance", "DecSpecialAttackCoolTime", "AddRewardTooth")
+_ACCESSORIES47 = {
+    "Ring": _skill_ids("AddAttackPower", "AddCriticalRate", "AddGroggyPower", "AddFirePower",
+                       "AddWindPower", "AddElectronicPower", "AddDarknessPower", "Berserker", "AddForce"),
+    "Necklace": _ACCESSORY_DEFENSE_POOL,
+    "Bracelet": _skill_ids("AddCriticalRate", "AddStunPower", "AddWeakPower", "AddPoisonPower",
+                           "AddExplosionPower", "AddForce", "AddGroggyPower", "DecSpecialAttackCoolTime"),
+    "Cape": _UTILITY47 + _skill_ids("UpgradeEvade", "AddStability", "AddRecoveryHP"),
+}
+
+
+def _weapon_channels(info):
+    primary, secondary, first, second = arsenal.profile(info["Index"])
+    physical = _skill_ids("AddAttackPower") if primary == -1 or info["Rarity"] == "Chaos" else ()
+    return (physical + tuple(7 + i for i in (primary, secondary) if i >= 0)
+            + tuple(16 + i for i in (first, second) if i >= 0))
+
 
 def _skill_pool_for_info(info: Optional[Dict[str, Any]]) -> tuple[int, ...]:
     if not info:
@@ -253,6 +273,15 @@ def _skill_pool_for_info(info: Optional[Dict[str, Any]]) -> tuple[int, ...]:
     group = (info.get("Group") or "").strip().lower()
     random_idx = int(info.get("RandomSkillIndex", 0) or 0)
     prefix = random_idx // 10 if random_idx else 0
+
+    if forge_slot.eligible(info):
+        if category == "weapon":
+            return _weapon_channels(info) + _skill_ids(
+                "AddCriticalRate", "AddGroggyPower", "AddForce", "Berserker",
+                "AddMoveSpeed", "AddEvadeDistance", "AddStability", "DecSpendST")
+        if category == "accessory":
+            # Breaker_0 and Breaker_1 don't include Ring or Necklace in their group.
+            return _ACCESSORIES47[info["TypeName"]]
 
     if prefix >= 20740 or "falsegod" in group:
         return _WEAPON_FALSEGOD_POOL_IDS if category == "weapon" else _ARMOR_ADVANCED_POOL
@@ -475,6 +504,7 @@ def _load_item_master() -> None:
                     "Index": idx,
                     "Name": row.get("Name") or "",
                     "Group": row.get("Group") or "",
+                    "Rarity": row.get("Rarity") or "Normal",
                     "SubGroup": row.get("SubGroup") or "",
                     "Category": category,
                     "TypeName": item_type_name,
@@ -636,7 +666,9 @@ def _load_bonus_upgrade_table() -> None:
                 # The Android confirmation uses only Materials[0]. Match the
                 # local patch's stackable amber instead of the archived revive
                 # tokens (max stack 1, impossible quantities of 3 to 150).
-                mats = [(97200, 3 * point)]
+                from expansion.workshop import price
+                gem, amber = price(point)
+                mats = [(97200, amber)]
                 cache[int(point)] = {
                     "SkillPoint": int(point),
                     "Gem": max(0, gem),
@@ -868,6 +900,13 @@ def grant_box_item(udid, item_idx, count, *, forge=False):
         return dict(slot)
 
 
+def initialize_endgame(slot):
+    """Materialize high-tier equipment in the save, without touching stock gear."""
+    info = _item_master(slot["item_index"])
+    if forge_slot.eligible(info):
+        _apply_item_template(slot, info=info)
+
+
 def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:
     """Apply known item metadata (type/bonus/socket limits) to an inventory slot."""
     if not slot:
@@ -879,6 +918,17 @@ def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]]
         return
     slot["item_index"] = int(info.get("Index", slot.get("item_index", 0)))
     slot["item_type"] = item_type_num_for_index(slot.get("item_index", 0))
+    targeted = forge_slot.eligible(info)
+    if targeted:
+        forge_slot.sync_hone(slot, info)
+        # The second element changed between editions. Remap only weapon
+        # bonus lines, including locked lines in an already paid preview.
+        # Socketed shards are independent items and remain untouched.
+        if slot["item_index"] // 40 in (3134800 // 40, 3139200 // 40):
+            for lines in (slot.get("items_skill"), (slot.get("forge_offer") or {}).get("lines")):
+                for line in lines or ():
+                    if isinstance(line, dict) and line.get("skill_index") == 9:
+                        line["skill_index"] = 8
     for name, key in (("bonusattack", "BonusAttackPower"), ("bonuselement", "BonusElementPower"),
                       ("bonusabnormal", "BonusAbnormalPower")):
         slot[name] = int(slot.get("bonus_roll", {}).get(name, info.get(key, slot.get(name, 0))))
@@ -900,6 +950,12 @@ def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]]
     skills = list(slot.get("items_skill") or [])
     min_skill = int(info.get("MinSkillCount", 0) or 0)
     max_skill = int(info.get("MaxSkillCount", 0) or 0)
+    if targeted:
+        # Preserve previously paid points, including on an incompatible or
+        # duplicated skill. Reserve all valid IDs before filling gaps.
+        slot["items_skill"] = _skill_rolls(slot["item_index"], _as_int(slot.get("inven_sn")),
+                                           max(min_skill, len(skills)), existing=skills)
+        return
     if max_skill > 0 and len(skills) > max_skill:
         skills = skills[:max_skill]
     if min_skill > 0 and len(skills) < min_skill:
@@ -1081,6 +1137,8 @@ def _build_inventorydata(slot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     }
     if "bonus_roll" in slot:
         normalized["bonus_roll"] = slot["bonus_roll"]
+        if "hone_caps" in slot:
+            normalized["hone_caps"] = slot["hone_caps"]
     _apply_item_template(normalized)
     item_index = int(normalized.get("item_index", 0))
     item_count = int(normalized.get("item_count", 0))
@@ -1136,6 +1194,7 @@ def _owned_materials(inventory, entries, *, exclude_sn=0):
         count = _as_int(entry.get("item_count", 0))
         slot = slots.get(sn)
         if (not slot or sn == exclude_sn or sn in seen or slot.get("item_state") or slot.get("is_lock")
+                or slot.get("forge_offer")
                 or slot["item_index"] != _as_int(entry.get("item_index")) or not 0 < count <= slot["item_count"]):
             return None
         seen.add(sn)
@@ -1169,13 +1228,20 @@ def single_stack_reward(player, index, amount, *, preview=False):
 def _inventory_output_error(player, outputs, inputs=()):
     """Check capacity after costs, for replies with a single slot per item ID."""
     spent = {s["inven_sn"]: n for s, n in inputs}
+    reserved = {}
+    if spent and player.get("journey", {}).get("loan"):
+        from expansion.journey import refill_slots
+        reserved = refill_slots(player) or {}
     inventory = player["inventory"]
     size = len(inventory)
     first_stack = {}
     for slot in inventory:
         left = slot["item_count"] - spent.get(slot["inven_sn"], 0)
         if not left:
-            size -= 1
+            # A testing refill recreates this exact stack after crafting.
+            # Its slot cannot also hold the new output.
+            if slot["inven_sn"] not in reserved:
+                size -= 1
         elif slot["item_index"] in outputs and not slot.get("item_state"):
             space = _item_stack_limit(slot["item_index"]) - left
             if space > 0:
@@ -1225,7 +1291,8 @@ def _rng_like(n: int) -> int:
     n = (n * 2654435761) & 0xFFFFFFFF
     return n
 
-def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[str, int]]:
+def _skill_rolls(item_index: int, inven_sn, count: int = 3, *,
+                 existing=(), lock_mask=None) -> List[Dict[str, int]]:
     # A read-only inventory refresh must not reroll an unsaved skill.
     # Paid reforges change the supplied serial seed and save the result.
     rng = random.Random(f"{item_index}/{inven_sn}")
@@ -1261,6 +1328,9 @@ def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[st
     min_point = max(1, min_point)
     max_point = max(min_point, min(5, max_point))
 
+    if forge_slot.eligible(info):
+        return _roll_endgame(info, rng, pool, count, min_point, max_point, existing, lock_mask)
+
     use_count = max(1, int(count))
     unique_target = min(len(pool), use_count)
     available = list(pool)
@@ -1272,6 +1342,48 @@ def _skill_rolls(item_index: int, inven_sn: int, count: int = 3) -> List[Dict[st
             choice = pool[rng.randrange(len(pool))]
         point = rng.randint(min_point, max_point)
         rolls.append({"skill_index": int(choice), "skill_point": int(point)})
+    return rolls
+
+
+def _roll_endgame(info, rng, pool, count, low, high, existing, lock_mask):
+    """With no mask, repair existing lines. An explicit mask is a paid preview."""
+    size = min(info["MaxSkillCount"], count)
+    pools = [pool] * size
+    if size == 4 and info["Category"] == "Accessory" and info["Rarity"] == "Chaos":
+        pools[3] = _UTILITY47
+    kept = {}
+    used = set()
+    old = [row if isinstance(row, dict) else {} for row in existing[:size]]
+    points = [max(1, min(51, _as_int(row.get("skill_point"), low))) for row in old]
+    # On a legacy duplicate, keep the stronger copy on the original stat.
+    for i in sorted(range(len(old)), key=points.__getitem__, reverse=True):
+        skill = old[i].get("skill_index")
+        if lock_mask is not None and not (lock_mask & (1 << i)):
+            continue
+        if type(skill) is int and skill in pools[i] and skill not in used:
+            kept[i] = skill
+            used.add(skill)
+    rolls = []
+    for i in range(size):
+        if i in kept:
+            skill, point = kept[i], points[i]
+        else:
+            choices = [n for n in pools[i] if n not in used]
+            if i < len(old) and lock_mask is None:
+                point = points[i]
+                if info["Category"] == "Weapon":
+                    # Keep a damage or status investment on its matching channel.
+                    former = _as_int(old[i].get("skill_index"), -1)
+                    if former in (4, 7, 8, 9, 10, 16, 17, 18, 19):
+                        channels = _weapon_channels(info)
+                        choices = [n for n in channels if n not in used and (n >= 16) == (former >= 16)] or choices
+            else:
+                point = rng.randint(low, high)
+                if i < len(old):
+                    choices = [n for n in choices if n != old[i].get("skill_index")] or choices
+            skill = rng.choice(choices)
+            used.add(skill)
+        rolls.append(dict(skill_index=skill, skill_point=point))
     return rolls
 
 # --------------------------------------------------------------------------------------

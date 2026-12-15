@@ -55,11 +55,13 @@ class LocalOffers(unittest.TestCase):
         self.assertIn("+2,400", self.text("MILEAGE").format("2,400"))
         self.assertNotIn("expires", self.text("EXTINCTIONMILEAGE").lower())
 
-    def test_daily_rejection_and_original_offer_prices(self):
-        self.assertEqual(self.by_key["BILLING_ERROR"]["Name"], "Daily limit")
+    def test_budget_independent_labels_and_original_offer_prices(self):
+        self.assertEqual(self.by_key["BILLING_ERROR"]["Name"], "Virtual shop")
         error = self.text("BILLING_ERROR")
-        self.assertIn("$1,000 virtual daily limit", error)
-        self.assertIn("Resets at 00:00 UTC", error)
+        self.assertIn("virtual balance", error)
+        self.assertNotIn("$100", error)
+        for _, text in self.labels.values():
+            self.assertNotIn("within the daily limit", text)
         self.assertTrue(self.text(125163).startswith("Virtual $9.99 · "))
         self.assertTrue(self.text(125160).startswith("Virtual $99.99 · "))
         self.assertTrue(self.text(127500).startswith("Virtual $0.99 · "))
@@ -106,7 +108,7 @@ class LocalOffers(unittest.TestCase):
         self.assertIn("up to 3 times a month", self.text(125166))
         self.assertIn("once a week", self.text(127503))
         self.assertIn("once per character", self.text(128010))
-        self.assertIn("Repeatable within the daily limit", self.text(125105))
+        self.assertIn("Repeatable.", self.text(125105))
         self.assertEqual(self.labels["126002"][0], "Cloak of the Ancient King")
         self.assertIn("3 open skill shard slots", self.text(126008))
         self.assertIn("once a day", self.text(128650))

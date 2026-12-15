@@ -43,12 +43,14 @@ class SoloCollectionBuffs(EncryptedBMNet):
         # Give the fixture one qualifying item per group. Every grade must
         # still be claimed by its own authenticated 80247 request.
         gear = {(r["Group"], int(r["Grade"])): int(r["Index"]) for r in rows("Item")}
+        rarity = {int(r["Index"]):r["Rarity"] for r in rows("Item")}
+        premiums = dict(Normal=0,OtherWorldly=10,Hero=20,Legendary=30,Mythical=40,Chaos=40)
         owned = {}
         for row in self.book:
             for group in row["CollectItemGroup"]:
                 owned[group] = max(owned.get(group, 0), row["InfoGrade"])
         with self.db.packet():
-            self.db.get_player("guest-A")["inven_index"] = 330
+            self.db.get_player("guest-A")["inven_index"] = 1050
             for group, grade in owned.items():
                 self.db.add_item("guest-A", gear[group, grade])
         gems = self.profile(self.c)["character_gem"]
@@ -58,7 +60,7 @@ class SoloCollectionBuffs(EncryptedBMNet):
         active = []
         for n, row in enumerate(self.book, 1):
             result = self.send(self.c, 80247, **request(row))
-            gems += row["GemAmount"]
+            gems += row["GemAmount"] + min(premiums[rarity[gear[g,owned[g]]]] for g in row["CollectItemGroup"])
             self.assertEqual(result["remain_gem"], gems)
             self.assertEqual(result["get_character_buff"], tiers.get(n, NO_AWARD), n)
             if n in tiers:
@@ -72,8 +74,10 @@ class SoloCollectionBuffs(EncryptedBMNet):
                 self.assertEqual(sum(entry["collect_grade"] for key in
                                      ("armor_data", "weapon_data", "accessory_data")
                                      for entry in lists[key]), n)
-        self.assertEqual(len(self.book), 318)
-        self.assertEqual(active, [dict(type=305, remain_sec=-1)])
+        expanded = any(r["Index"] == 738000 for r in self.book)
+        legacy = 493 if any(r["Index"] == 739000 for r in self.book) else 408 if expanded else 318
+        self.assertEqual(len(self.book), legacy + (2 if any(r["Index"] == 740000 for r in self.book) else 0))
+        self.assertEqual(active, [dict(type=308 if expanded else 305, remain_sec=-1)])
 
     def test_legacy_book_survives_reload_and_timed_buffs_expire_independently(self):
         # The UI totals the highest grade per collection. Old saves can
@@ -112,11 +116,11 @@ class SoloCollectionBuffs(EncryptedBMNet):
     def test_skill_table_boundaries_and_client_cap(self):
         from WorldUtilities.item_handler_part3 import _collection_buff
         self.assertIsNone(_collection_buff(49))
-        self.assertEqual(len(self.skills), 8)
+        self.assertEqual(len(self.skills), 9)
         for tier, skill in enumerate(self.skills, 1):
             self.assertEqual(skill["Type"], f"Collect{tier}")
             expected = dict(type=299 + tier, remain_sec=-1)
             self.assertEqual(int(skill["KeepTime"]), -1)
             for field in ("MinValue", "MaxValue"):
                 self.assertEqual(_collection_buff(int(skill[field])), expected)
-        self.assertEqual(_collection_buff(450), dict(type=307, remain_sec=-1))
+        self.assertEqual(_collection_buff(450), dict(type=308, remain_sec=-1))

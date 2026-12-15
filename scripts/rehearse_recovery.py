@@ -83,6 +83,7 @@ def _protocol_probe(toggle):
     import ire_server
     from test_server import EncryptedBMNet
     from QuestsHandlers.quests_handler import quests
+    from WorldUtilities.item_handler import _item_master
 
     case = EncryptedBMNet()
     case.setUpClass()
@@ -92,8 +93,9 @@ def _protocol_probe(toggle):
         client, login = case.login(uid)
         case.assertEqual(login["character_sn"], saved["character_sn"])
         profile = case.profile(client)
+        expected_player = save_check.expected_progression(saved)
         for field in ("character_sn", "character_name", "character_level", "character_exp"):
-            case.assertEqual(profile[field], saved[field])
+            case.assertEqual(profile[field], expected_player[field])
         for currency in ("gem", "gold", "bone", "mileage"):
             case.assertEqual(profile["character_" + currency], saved["currency"][currency])
         slots = saved["inventory"]
@@ -105,10 +107,18 @@ def _protocol_probe(toggle):
         case.assertEqual(set(actual), {s["inven_sn"] for s in slots})
         for slot in slots:
             wire = actual[slot["inven_sn"]]
+            # 80203 pads legacy equipment to the current template minimum.
+            # Check every saved socket and only the exact empty suffix. The
+            # separate storage fidelity check still compares the raw inventory.
+            minimum = (_item_master(slot["item_index"]) or {}).get("MinShardSlot", 0)
+            sockets = slot.get("items_socket", [])
+            case.assertEqual(wire["items_socket"], sockets + [
+                {"socket_arr": pos, "socket_index": 0, "isfree": True}
+                for pos in range(len(sockets) + 1, minimum + 1)])
             for key in ("item_index", "item_count", "item_state", "is_lock", "item_level",
                         "item_type", "item_exp", "awake_count", "trust_count", "bonusattack",
                         "bonuselement", "bonusabnormal", "transcendence_exp",
-                        "transcendence_level", "items_socket", "items_skill"):
+                        "transcendence_level", "items_skill"):
                 if key in slot:
                     case.assertEqual(wire[key], slot[key])
 

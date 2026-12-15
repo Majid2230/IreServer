@@ -39,13 +39,14 @@ class CollectionRoutes(unittest.TestCase):
         original = {row["Index"]: list(row["DropQuestIndex"]) for row in tables["Item"]}
         counts = Counter(ref for refs in original.values() for ref in refs if ref.startswith("2150"))
         self.assertEqual(counts, HEADINGS)
-        self.assertEqual(max(r["Level"] for r in tables["Player"]), 90)
+        cap=max(r["Level"] for r in tables["Player"])
+        self.assertIn(cap,(90,120))
         self.assertEqual(sorted(r["Index"] for r in tables["Dungeon"]), list(SCENES))
         by_scene = {(q["Index"], q["QuestLevel"]): q for q in tables["Quest"] if q["QuestType"] == 9}
         eligible = {}
         for index in SCENES:
-            # Every playable grade/scene exists, from levels 1–6 through 85–90.
-            quests = [by_scene[index, grade] for grade in range(1, 16)]
+            # Every playable grade/scene exists, including the final grade.
+            quests = [by_scene[index, grade] for grade in range(1, cap//6+1)]
             self.assertTrue(all(q["Scene"] and q["Scene"] != "None" for q in quests))
             eligible[index] = {i for q in quests for i in q["DropItems"] if i}
 
@@ -107,6 +108,7 @@ class CollectionRoutes(unittest.TestCase):
         item = dict(Index=50000, DropQuestIndex=["20001_1", "215000_0", "215000_0", "20002_2"])
         tables = source_tables()
         tables["Item"] = [item]
+        tables["Player"] = tables["Player"][:90]
         # An item confined to grade 16 cannot be found even by a level 90
         # player. Missing scenes and duplicate group links must not leak in.
         for q in tables["Quest"]:

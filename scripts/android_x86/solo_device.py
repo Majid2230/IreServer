@@ -79,6 +79,19 @@ def check_package():
         raise ValueError("Unexpected expansion size. Existing Android files were preserved.")
 
 
+def restore_display():
+    # Old performance trials set wm overrides that persist over cold boots.
+    # Restore only that exact pair on the dedicated 800x600 display.
+    import graphics
+    if (graphics.WIDTH,graphics.HEIGHT)!=(800,600):
+        return
+    sizes=device.adb("shell","wm","size").splitlines()
+    density=device.adb("shell","wm","density").splitlines()
+    if "Override size: 400x300" in sizes and "Override density: 92" in density:
+        device.adb("shell","wm","size","reset")
+        device.adb("shell","wm","density","reset")
+
+
 def play():
     device.require_guest()
     relay.check_server()
@@ -98,6 +111,7 @@ def play():
     if foreground():
         print("Resumed Ire.", flush=True)
         return
+    restore_display()
     result = device.adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
                         "-c", "android.intent.category.LAUNCHER", "-n", ACTIVITY)
     if "Error:" in result or not any(s in result for s in ("Status: ok", "Status: timeout")):

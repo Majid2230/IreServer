@@ -8,7 +8,8 @@ from pathlib import Path
 from struct import Struct
 
 from player_db import db
-from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index, _buy_price_one
+from expansion import gear
+from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index, _buy_price_one, grant_box_item
 from WorldUtilities.postfriend_handler import other_character
 
 
@@ -307,7 +308,9 @@ def grant(udid, entries):
     inventory = db.get_player(udid)["inventory"]
     before = {i["inven_sn"]: i["item_count"] for i in inventory}
     for item in entries:
-        db.add_item(udid, item["item_index"], item["item_count"])
+        # Save direct accessory bonuses and sockets just like a box reward.
+        award = grant_box_item if gear.is_regalia(item["item_index"]) else db.add_item
+        award(udid, item["item_index"], item["item_count"])
     return [build_inventorydata(dict(slot, get_item_count=slot["item_count"] - before.get(slot["inven_sn"], 0)))
             for slot in inventory if slot["item_count"] > before.get(slot["inven_sn"], 0)]
 
@@ -401,7 +404,7 @@ def end(player):
     """Drop a superseded attempt without closing the underlying rift or deleting results."""
     session = player.pop("battle", {})
     mode = session.get("mode")
-    if mode == "campaign":
+    if mode in ("campaign", "gauntlet"):
         player["quests"]["active"] = None
     elif mode == "boss":
         for state in player["world_bosses"].values():

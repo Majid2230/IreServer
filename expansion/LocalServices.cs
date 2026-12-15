@@ -11,6 +11,7 @@ namespace Ire
     public static class LocalServices
     {
         const string Endpoint = "http://10.0.2.2:8080/patch/";
+        internal static string Region;
         const string ProfileKey = "ire.local.profile";
 
         public static void Activate(GameCore core)
@@ -72,7 +73,8 @@ namespace Ire
                 yield return new WaitForSeconds(2f);
             }
             if (view.permission != null) view.permission.IsVisible = false;
-            WebController.Instance.SetServer(Endpoint);
+            Region = Endpoint;
+            WebController.Instance.SetServer(Region);
             SceneMgr.Instance.LoadScene(SCENE_ID.Scene_Update, true);
         }
 

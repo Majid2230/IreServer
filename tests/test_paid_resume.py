@@ -94,6 +94,70 @@ class PaidResume(EncryptedBMNet):
         self.assertEqual(self.send(self.c, 82710)["ClearCount"], 1)
         self.assertEqual(self.profile(self.c)["character_bone"], bones)
 
+    def test_reentry_preserves_revive_evidence_until_campaign_or_boss_attempt_ends(self):
+        clean = dict(isdamage=False, recovery_use_count=0, revive_use_count=0, quest=[True]*3)
+        self.db.set_currency("guest-A", gem=500, bone=28)
+        for create, finish, req, trade in (
+                (80407, 80403, dict(quest_index=20001, quest_level=1), -1),
+                (82704, 82710, self.boss, 1)):
+            with self.subTest(create=create):
+                stage = self.send(self.c, create, **req)
+                self.send(self.c, 80221, use_type=305, trade_type=trade)
+                expiry = self.expires()
+                # Two fresh scenes, no further death. The new recorder alone
+                # has no evidence of the original revive.
+                for _ in range(2):
+                    self.relogin(1)
+                    self.assertEqual(self.send(self.c, create, **req), stage)
+                    self.assertEqual(self.expires(), expiry)
+                self.db._load()
+                result = self.send(self.c, finish, **clean)
+                self.assertEqual(result["clear_rank"], 2)
+                self.assertFalse(any(row["index"] == 123500 for row in result["achieve_update_datas"]))
+                self.assertNotIn("battle", self.db.get_player("guest-A"))
+                # A different attempt must remain eligible, even on re-entry.
+                fresh = self.send(self.c, create, **req)
+                self.relogin(1)
+                self.assertEqual(self.send(self.c, create, **req), fresh)
+                self.assertEqual(self.send(self.c, finish, **clean)["clear_rank"], 1)
+
+    def test_campaign_revive_potion_on_android_reentry_only(self):
+        req = dict(quest_index=20001, quest_level=1)
+        potion = dict(use_type=305, trade_type=-1)
+        stage = self.send(self.c, 80407, **req)
+        self.send(self.c, 80221, **potion)
+        expiry = self.expires()
+        self.assertEqual(self.send(self.c, 80407, **req), stage)
+        self.assert_rejected(self.c, 80221, 9999, **potion)
+        self.relogin(1)
+        self.assertEqual(self.send(self.c, 80407, **req), stage)
+        self.assertEqual(self.expires(), expiry)
+        self.send(self.c, 80221, **potion)
+        self.assertEqual(self.send(self.c, 80407, **req), stage)
+        self.assert_rejected(self.c, 80221, 9999, **potion)
+        self.assertFalse(self.send(self.c, 80403)["is_new_clear"])
+
+    def test_world_boss_revives_match_fresh_scene_only_on_android_reentry(self):
+        self.db.set_currency("guest-A", bone=14, gold=100000, gem=500)
+        start = self.send(self.c, 82704, **self.boss)
+        revive = dict(use_type=305, trade_type=1)
+        gems = self.send(self.c, 80221, **revive)["remain_gem"]
+        self.send(self.c, 10001, device_uid="guest-A")
+        self.assertEqual(self.send(self.c, 82704, **self.boss), start)
+        self.assertEqual(self.send(self.c, 80221, **revive)["remain_gem"], gems - 40)
+        expiry = self.expires()
+        self.assertEqual(self.relogin(1)["character_bone"], 7)
+        self.assert_rejected(self.c, 82704, 403, boss_index=176000, boss_grade=2)
+        self.assertEqual(self.send(self.c, 82704, **self.boss), start)
+        self.assertEqual(self.expires(), expiry)
+        self.assertEqual(self.send(self.c, 80221, **revive)["remain_gem"], gems - 60)
+        self.assertEqual(self.send(self.c, 82704, **self.boss), start)
+        self.assertEqual(self.send(self.c, 80221, **revive)["remain_gem"], gems - 100)
+        self.relogin(1)
+        self.assertEqual(self.send(self.c, 82704, **self.boss), start)
+        self.send(self.c, 80221, use_type=305, trade_type=0)
+        self.assertEqual(self.send(self.c, 82710)["ClearCount"], 1)
+
     def test_no_refund_after_use_or_for_an_unverified_or_shared_entry(self):
         for reason in ("revived", "legacy", "shared", "superseded"):
             with self.subTest(reason=reason):
@@ -134,6 +198,45 @@ class PaidResume(EncryptedBMNet):
         self.assert_rejected(self.c, 82015, 9997)
         self.assert_rejected(self.c, 82009, 704, **self.rift, friends=self.helpers[:1])
         self.assertEqual(self.send(self.c, 82003)["cracks_data"][0]["play_end_sec"], 3000)
+
+    def test_rift_revives_match_fresh_android_scene_once_per_reentry(self):
+        self.db.set_currency("guest-A", gem=10000, gold=1000000)
+        opened = self.send(self.c, 82005, crack_index=175000, is_gem=True)
+        serial = opened["cracks_data"][0]["crack_sn"]
+        stage = self.send(self.c, 82009, **self.rift, friends=self.helpers[:1])
+        gold = dict(use_type=305, trade_type=0)
+        gems = dict(use_type=305, trade_type=1)
+        initial = self.profile(self.c)["character_gem"]
+        self.assertEqual(self.send(self.c, 80221, **gems)["remain_gem"], initial-20)
+        # Status polls, profile reads and duplicate creates are not restarts.
+        self.send(self.c, 10001, device_uid="guest-A")
+        self.assertEqual(self.profile(self.c)["character_gem"], initial-20)
+        self.assertEqual(self.send(self.c, 82009, **self.rift, friends=self.helpers[:1]), stage)
+        self.assert_rejected(self.c, 80221, 9999, **gold)
+        self.assertEqual(self.send(self.c, 80221, **gems)["remain_gem"], initial-60)
+        expires, cooldowns = self.expires(), self.cooldowns()
+        self.relogin(5)
+        self.assert_rejected(self.c, 82009, 704, **self.rift, friends=[99999])
+        active = self.db.get_player("guest-A")["cracks"]["active"]
+        self.assertEqual(active["revives_used"], 2)
+        self.assertEqual(self.send(self.c, 82009, **self.rift, friends=[]), stage)
+        self.assertEqual(self.expires(), expires)
+        self.assertEqual(self.cooldowns(), cooldowns)
+        self.assertEqual(self.send(self.c, 82003)["cracks_data"][0]["crack_sn"], serial)
+        self.assertEqual(self.send(self.c, 80221, **gems)["remain_gem"], initial-80)
+        self.assertEqual(self.send(self.c, 82009, **self.rift, friends=self.helpers[1:]), stage)
+        self.assert_rejected(self.c, 80221, 9999, **gold)
+        self.assertEqual(self.send(self.c, 80221, **gems)["remain_gem"], initial-120)
+        self.assertEqual(self.send(self.c, 80221, **gems)["remain_gem"], initial-180)
+        self.assert_rejected(self.c, 80221, 502, **gems)
+        profile = self.relogin(5)
+        self.assertEqual(self.send(self.c, 82009, **self.rift, friends=[]), stage)
+        paid = self.send(self.c, 80221, **gold)
+        self.assertLess(paid["remain_gold"], profile["character_gold"])
+        self.assertEqual(paid["remain_gem"], initial-180)
+        self.send(self.c, 82013)
+        self.assert_rejected(self.c, 82015, 9997)
+        self.assertEqual(self.send(self.c, 82003)["cracks_data"][0]["crack_sn"], serial)
 
     def search(self, facility=185010):
         return self.send(self.c, 82603, expedition_index=facility)

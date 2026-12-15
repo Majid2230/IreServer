@@ -29,7 +29,7 @@ SHOP_STRINGS = {
     "PostMonthlyPremiumReward": ("Daily Premium Pack", "Day {0} of 29"),
     "MonthlyGem": ("Daily Gems", "Sign in for daily gems. {0} day(s) left."),
     "ALREADY_EXIST_MOTHLY_ITEM": ("Daily rewards", "Claim again when the 30 days end."),
-    "BILLING_ERROR": ("Daily limit", "Over the $1,000 virtual daily limit. Resets at 00:00 UTC."),
+    "BILLING_ERROR": ("Virtual shop", "Could not grant this reward. Check the offer requirements and your virtual balance."),
     "PostGuildGemReward": ("Gem Bonus", "{0} sent gems."),
     "MILEAGE": ("Mileage", '[sprite "Icon_Mileage"] Mileage +{0}'),
     # 80801 has no expiration timer. String.Format ignores the unused time.
@@ -92,7 +92,9 @@ def _limit(row):
         period = {"DailyLimited": "day", "WeeklyLimited": "week", "MonthlyLimited": "month"}[category]
         times = "once" if count == 1 else f"up to {count} times"
         return f"Claim {times} a {period}."
-    return "Claim once per character." if count else "Repeatable within the daily limit."
+    # A single client can connect to either normal or unlimited solo play.
+    # The budget comes from the live server, independently of offer limits.
+    return "Claim once per character." if count else "Repeatable."
 
 
 def _price(row):

@@ -50,6 +50,9 @@ def finale_actor(spawner, difficulty):
 
 def roster(index, difficulty, points, slots):
     """Bind all original spawn points without changing their objective or trigger."""
+    if 270001 <= index <= 270050 and 6 <= difficulty <= 8:
+        from . import bridge_floors
+        return bridge_floors.roster(index, difficulty, points, slots)
     if index == 20063:
         return {sp["guid"]: finale_actor(sp, difficulty) for sp in points}
     if difficulty != 6 or not 20001 <= index < 20063:

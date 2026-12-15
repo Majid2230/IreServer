@@ -23,7 +23,9 @@ GAME = os.environ.get("IRE_BOSS_GAME_DIR")
 BUILD = r"""
 for f in /refs/*.dll; do dest=$(basename "$f"); case "$dest" in mscorlib.dll|System*.dll|Mono.Security.dll|Assembly-CSharp.dll) continue;; esac; ln -s "$f" "$dest"; done
 cp /client/Assembly-CSharp.dll .
+if [ -e /client/IreExpansion.dll ] && [ -n "$CHECK_DEFINE" ]; then cp /client/IreExpansion.dll .; else
 mcs -nostdlib -noconfig -target:library -out:IreExpansion.dll -r:/refs/mscorlib.dll -r:/refs/System.dll -r:/refs/System.Core.dll -r:/refs/Assembly-CSharp.dll -r:/refs/Assembly-CSharp-firstpass.dll -r:/refs/UnityEngine.dll -r:/refs/BMNet.dll -r:/refs/BehaviorDesignerRuntime.dll /src/expansion/BossDance.cs
+fi
 cat > probe.cs
 mcs -out:probe.exe $CHECK_DEFINE $DATA_DEFINE probe.cs
 mono probe.exe
@@ -48,6 +50,27 @@ class Mini {
    if(File.Exists(fn)) return Assembly.LoadFrom(fn);
    return null;
 };
+  var stageFor=dance.GetMethod("StageFor",all);
+  var transitions=new System.Collections.Generic.HashSet<string>();
+  for(int design=0;design<30;design++){
+    int next=0,mid=0,end=0;
+    for(int pct=100;pct>=0;pct--){
+      int step=(int)stageFor.Invoke(null,new object[]{design,pct/100f,false});
+      if(step<next||step>next+1)throw new Exception("Skipped phase "+design);
+      if(next==0&&step==1)mid=pct;
+      if(next==1&&step==2)end=pct;
+      next=step;
+      if(design<3&&(int)stageFor.Invoke(null,new object[]{design,pct/100f,true})!=0)
+          throw new Exception("Escalating lesson "+design);
+    }
+    bool two=design<3||design==5||(design>=18&&design<=24);
+    if(next!=(two?1:2)||mid<=end||(end==0)!=two)throw new Exception("Incomplete cadence "+design);
+    if(next!=(int)dance.GetMethod("FinalStage",all).Invoke(null,new object[]{design}))
+        throw new Exception("Mismatched final form "+design);
+    transitions.Add(mid+"/"+end);
+    Console.WriteLine("phase "+design+" "+mid+" "+end);
+  }
+  if(transitions.Count!=30)throw new Exception("Repeated phase profile");
   var score=(Array)dance.GetField("scores",all).GetValue(null);
   int count=0;
   for(int n=180000;n<185000;n++){
@@ -57,7 +80,9 @@ class Mini {
       count++;
     }
   }
-  if(count!=63)throw new Exception("Expected 63 actors");
+  foreach(int id in new[]{181012,181018})
+    if((int)profile.Invoke(null,new object[]{id})!=12)throw new Exception("Unbound Throne actor "+id);
+  if(count!=64)throw new Exception("Expected 64 actors");
   var actor=app.GetType("Ire.MonsterController");
   var ctl=FormatterServices.GetUninitializedObject(actor);
   var health=app.GetType("Ire.HP");
@@ -73,7 +98,7 @@ class Mini {
     foreach (float h in new float[]{90f,68f,50f,34f,12f}){
       health.GetField("health",all).SetValue(hp,h);
       int idx=(int)dance.GetProperty("Phase",all).GetValue(d,null);
-      if(idx!=(h>68f?0:h>34f?1:2))throw new Exception("Phase "+h);
+      if(idx!=(h>52f?0:1))throw new Exception("Phase "+h);
       foreach (var command in (Array)tempos.GetValue(idx)){
         int cmd=Convert.ToInt32(command);
         if(cmd!=100&&cmd!=101&&(cmd<300||cmd>305))throw new Exception("Command "+cmd);
@@ -121,10 +146,37 @@ class Mini {
     var bytes=actor.GetMethod(names[idx],all).GetMethodBody().GetILAsByteArray();
     for(int j=0;j<bytes.Length-4;j++){
       if(bytes[j]!=40 || bytes[j+4]!=10)continue;
-      MethodBase target=actor.Module.ResolveMethod(BitConverter.ToInt32(bytes,j+1));
+      MethodBase target;
+      try{target=actor.Module.ResolveMethod(BitConverter.ToInt32(bytes,j+1));}
+      catch(TypeLoadException){if(extension.GetType("Ire.BossArt")!=null)throw;continue;}
       if(target.Name==hooks[idx] && target.DeclaringType==dance){found=true;break;}
     }
     if(!found)throw new Exception("Missing hook " + hooks[idx]);
+  }
+  var art=extension.GetType("Ire.BossArt");
+  if(art!=null){
+    var lockCode=actor.GetMethod("IsTargetable",all).GetMethodBody().GetILAsByteArray();
+    int courtCalls=0;
+    for(int j=0;j<lockCode.Length-4;j++){
+        if(lockCode[j]!=40||lockCode[j+4]!=10)continue;
+        var target=actor.Module.ResolveMethod(BitConverter.ToInt32(lockCode,j+1));
+        if(target.Name=="Sealed"&&target.DeclaringType==art) courtCalls++;
+    }
+    if(courtCalls!=1)throw new Exception("Missing or repeated warden target gate");
+    if(art.GetMethod("OnGUI",all)!=null)throw new Exception("Combat prompt remains");
+    foreach(string type in new[]{"MonsterController","BossController","MoveController","CharacterAnimation"}){
+      var method=app.GetType("Ire."+type).GetMethod(type=="MoveController"?"ReleaseGroggy":type=="CharacterAnimation"?"IsUntouchable":"OnDamage",all);
+      var code=method.GetMethodBody().GetILAsByteArray();
+      foreach(string hook in type=="MoveController"?new[]{"FreeGroggy"}:type=="CharacterAnimation"?new[]{"PhaseGuard"}:new[]{"PhaseGuard","DamageStatus","BreakStep"}){
+        int calls=0;
+        for(int j=0;j<code.Length-4;j++){
+          if(code[j]!=40||code[j+4]!=10)continue;
+          var target=actor.Module.ResolveMethod(BitConverter.ToInt32(code,j+1));
+          if(target.Name==hook&&target.DeclaringType==art)calls++;
+        }
+        if(calls!=1)throw new Exception("Unexpected stagger hook count "+type+" "+hook+" "+calls);
+      }
+    }
   }
   Console.WriteLine("All three compiled extension call sites resolved");
 #endif
@@ -172,7 +224,7 @@ class Mini {
       bindings++;
     }
   }
-  Console.WriteLine("All 63 actors loaded with {0} affect bindings", bindings);
+  Console.WriteLine("All 64 actors loaded with {0} affect bindings", bindings);
 
 #endif
   GC.SuppressFinalize(d); GC.SuppressFinalize(hp); GC.SuppressFinalize(ctl);
@@ -224,10 +276,10 @@ class ManagedCombat(unittest.TestCase):
         result = subprocess.run(cmd, input=body, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("63 active profiles, 14400 C# steering samples", result.stdout)
+        self.assertIn("64 active profiles, 14400 C# steering samples", result.stdout)
         self.assertIn("Combat geometry and visibility tests passed", result.stdout)
         if GAME:
-            self.assertIn("All 63 actors loaded", result.stdout)
+            self.assertIn("All 64 actors loaded", result.stdout)
         if CLIENT:
             self.assertIn("All three compiled extension call sites resolved", result.stdout)
 

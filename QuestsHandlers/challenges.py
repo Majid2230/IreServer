@@ -94,7 +94,9 @@ def deliver_season_rewards(udid):
         prize = state.get("solo_prize")
         if not prize or prize["season"] >= _season(now // 86400, days):
             continue
-        reward = _SEASON_PRIZES[prize["league"]]
+        # Abyssal through Eclipse retain the Supreme rank payout. Their
+        # extra rewards come from the climb, independently of Hunt.
+        reward = _SEASON_PRIZES[min(5, prize["league"])]
         _seed_posts_if_empty(udid)
         posts = player["posts"]
         sn = 1 + max(post["post_sn"] for post in posts)
@@ -305,27 +307,109 @@ def _despair_consumable(udid, st, req):
     return {"error_code": 9999}
 
 
-def _despair_state(player, today):
+_BRIDGE_LEVELS = {6: 91, 7: 101, 8: 111}
+
+
+def _bridge_advance(player, st):
+    """Remember cleared gates across seasons, including pre-expansion saves."""
+    if st.get("active"):
+        return
+    league = st["league"]
+    if st["floor"] == 50 and league >= 5:
+        player["beyond_unlocked"] = True
+        st["bridge_cleared"] = max(st.get("bridge_cleared", 0), league)
+    if not player.get("beyond_unlocked"):
+        return
+    # The old solo save already recorded Supreme victory, even if a later
+    # Monday reset its floor. Unlock one new league at a time, at its level.
+    cleared = max(5, st.get("bridge_cleared", 5))
+    target = min(cleared + 1, 8)
+    if (target > league and player["character_level"] >= _BRIDGE_LEVELS[target]
+            and quests.get_exact(270001, target)):
+        st.update(league=target, floor=0, tries=0)
+
+
+def _bridge_week(st, week):
+    """Only the new leagues renew seals. Never reset the fragment balance."""
+    if st.get("bridge_weekly", {}).get("week", -1) < week:
+        for league in _BRIDGE_LEVELS:
+            st.get("bridge_marks", {}).pop(str(league), None)
+        st["bridge_weekly"] = dict(week=week, milestones=[], seals=False, packages={})
+
+
+def _bridge_fragments(st, league, floor):
+    """Share the five floor prizes and one seal prize across leagues 6–8."""
+    weekly = st["bridge_weekly"]
+    earned = 0
+    if floor % 10 == 0 and floor not in weekly["milestones"]:
+        weekly["milestones"].append(floor)
+        earned += 1 + floor // 10
+    if not weekly["seals"] and len(st.get("bridge_marks", {}).get(str(league), {})) == 50:
+        weekly["seals"] = True
+        earned += 5
+    if earned:
+        st["fragments"] = st.get("fragments", 0) + earned
+
+
+def _despair_state(player, today, *, board=False):
     solo = encounters.solo()
     league = _league(player) if solo else 1
     st = player.setdefault("despair", dict(league=league, floor=0, points=0, tries=0, resets=0))
     day = st.setdefault("day", today)
-    if solo and _season(day, _DESPAIR_DAYS) < _season(today, _DESPAIR_DAYS):
+    week = _season(today, _DESPAIR_DAYS)
+    if solo:
+        # Never change league on an auto-Next request from an unfinished
+        # replay. A legacy save may already qualify for another league.
+        if board or st["floor"] == 50:
+            _bridge_advance(player, st)
+        if st["league"] in _BRIDGE_LEVELS:
+            _bridge_week(st, week)
+    if solo and _season(day, _DESPAIR_DAYS) < week:
         # Guide 187318: weekly Strife scoring. Keep an unfinished solo
         # climb playable, and begin a new run once the last league is done.
-        if st["floor"] == 50 and st["league"] == 5:
-            st.update(league=league, floor=0)
+        if st["floor"] == 50 and st["league"] >= 5:
+            st.update(league=league if st["league"] == 5 else st["league"], floor=0)
         st.update(points=0)
     if day < today:
         st.update(day=today, tries=0, resets=0)
     return st
 
 
+def _bridge_board(st, battle):
+    """Leave the low 16 bits for the original counter.
+
+    Android's fixed list packet has no extension fields. BridgeUI reads the
+    optional solo metadata and restores the counter before native binding.
+    Flags are display-only. Neither a list request nor a client-supplied
+    counter can grant marks or determine the route on an existing ticket.
+    """
+    if not encounters.solo():
+        return st["resets"]
+    marks = st.get("bridge_marks", {}).get(str(st["league"]), {})
+    pending = 1 + battle.get("bridge_route", 0) if st.get("active") else 0
+    claimed = str(st["floor"] + 1) in marks
+    return st["resets"] | (pending << 16) | (int(claimed) << 18) | (len(marks) << 19)
+
+
+def _bridge_award(st, level, floor, route, rank, row):
+    """One optional seal per floor per league, including across paid resets."""
+    if route not in (1, 2) or not 1 <= rank <= (3 if route == 1 else 4):
+        return 0, 0
+    marks = st.setdefault("bridge_marks", {}).setdefault(str(level), {})
+    if str(floor) in marks:
+        return 0, 0
+    marks[str(floor)] = route
+    # Every fifth seal pays a larger bonus. Calculate from base amounts
+    # independently of equipment skills, Strife and native milestone packages.
+    rate = 30 if len(marks) % 5 == 0 else 20
+    return row["exp"] * rate // 100, row["gold"] * rate // 100
+
+
 def despair(pid, req, udid):
     p = db.get_player(udid)
     today = int(time.time()) // 86400
     deliver_season_rewards(udid)  # Settle before resetting the scoreboard.
-    st = _despair_state(p, today)
+    st = _despair_state(p, today, board=pid == 83101)
     if pid == 83101:
         ranks = despair_ranks(st["league"], p)
         mine = next((r["rank_no"] for r in ranks if r["character_sn"] == p["character_sn"]), 0)
@@ -336,11 +420,12 @@ def despair(pid, req, udid):
             # The stored count stays spent, including on expiry or failure.
             tries = min(tries, _despair_rules()["TryCount"] - 1)
         return ok(floor_status=st["floor"], soul_point=st["points"], try_count=tries,
-                  reset_count=st["resets"], league_type=st["league"], remaind_sec=_season_left(today, _DESPAIR_DAYS), my_rank=mine)
+                  reset_count=_bridge_board(st, p.get("battle", {})), league_type=st["league"], remaind_sec=_season_left(today, _DESPAIR_DAYS), my_rank=mine)
     if pid == 83109:
         return ok(rank_list=despair_ranks(int(req.get("league_type") or st["league"]), p))
     if pid == 83111:
-        if not st["tries"] or st.get("active"):
+        replay = encounters.solo() and st["league"] in _BRIDGE_LEVELS and st["floor"] > 0
+        if (not st["tries"] and not replay) or st.get("active"):
             return {"error_code": 1018}
         price = _despair_rules()["ResetGem"]
         if p["currency"]["gem"] < price:
@@ -352,12 +437,23 @@ def despair(pid, req, udid):
         # DespairTaskViewer.ViewSection unlocks on 20032 at difficulty 1.
         if encounters.solo() and not _story_cleared(p, 20032):
             return {"error_code": 403}
-        index, level = int(req["despair_index"]), int(req["despair_lev"])
+        index, level = req.get("despair_index"), req.get("despair_lev")
+        if type(index) is not int or type(level) is not int:
+            return {"error_code": 1018}
+        # Only the solo create packet can opt into a challenge. Never change
+        # the saved league, quest ID, result packet or consumed ticket count.
+        route = 0
+        if encounters.solo() and (101 <= level <= 108 or 201 <= level <= 208):
+            route, level = divmod(level, 100)
+        if level > 5 and (not encounters.solo() or level not in _BRIDGE_LEVELS):
+            return {"error_code": 1018}
         row = quests.get_exact(index, level)
         if not row or row["quest_type"] != "Despair" or level != st["league"] or index != 270001 + st["floor"]:
             return {"error_code": 1018}
         if st.get("active") == [index, level] and st.get("start"):
             if encounters.solo():
+                if p.get("battle", {}).get("bridge_route", 0) != route:
+                    return {"error_code": 1018}
                 # WebController replaces Player.Buff before deciding if
                 # Echo may enable automatic play, including on a reopen.
                 return dict(st["start"], character_buff=get_character_buffs(udid))
@@ -367,6 +463,9 @@ def despair(pid, req, udid):
         points = spawner_index.find_spawners_for_quest(index, None)
         mobs = _build_spawn_monsters_from_spawner_index(row)
         foes = encounters.corrupts(udid, points, row["recommend_level"], required=not mobs)
+        if level >= 6 and foes:
+            from expansion import bridge_floors
+            bridge_floors.arm_rivals(foes, level, index - 270000)
         if not mobs and not foes:
             return {"error_code": 9995}
         # The five Fairy rows for each league progress in ten-floor bands.
@@ -378,6 +477,8 @@ def despair(pid, req, udid):
         start = ok(monster_data=mobs, comrade_data=foes + encounters.allies(udid, points),
                    object_data=_scene_objects(row, points), character_buff=get_character_buffs(udid))
         encounters.begin(p, "despair", row)
+        if route:
+            p["battle"]["bridge_route"] = route
         st.update(active=[index, level], tries=st["tries"]+1, revives=row["revive_limit"], start=start)
         return start
     if not st.get("active"):
@@ -385,29 +486,35 @@ def despair(pid, req, udid):
     if pid == 83113:
         return _despair_consumable(udid, st, req)
     index, level = st["active"]
+    route = p.get("battle", {}).get("bridge_route", 0)
     encounters.end(p)
     if pid == 83107:
         return ok(achieve_update_datas=[])
-    if (int(req["despair_index"]), int(req["despair_level"])) != (index, level):
+    if (type(req.get("despair_index")) is not int or type(req.get("despair_level")) is not int
+            or (req["despair_index"], req["despair_level"]) != (index, level)):
         return {"error_code": 1018}
     row = quests.get_exact(index, level)
     # WebController.RequestSuccessDespair sends SS..D as 1..6.
     # DespairSuccess.SetData rounds the displayed extra souls down.
-    rank = int(req.get("clear_rank", 0))
-    if not 0 <= rank <= 6:
+    rank = req.get("clear_rank", 0)
+    if type(rank) is not int or not 0 <= rank <= 6:
         return {"error_code": 9999}
     bonus_percent = (0, 30, 20, 15, 10, 5, 0)[rank]
     slots = []
-    if index - 270000 > st["floor"]:
+    advanced = index - 270000 > st["floor"]
+    if advanced:
         from . import despair_prizes
-        slots = despair_prizes.grant(udid, index, level)
+        slots = despair_prizes.grant(udid, index, level, st.get("bridge_weekly"))
         if slots is None:
             return {"error_code": 9995}
         st["floor"] += 1
         st["points"] += level + level * bonus_percent // 100
         st["tries"] = 0
-        if st["floor"] == 50 and level < 5:
-            st.update(league=level+1, floor=0)
+        if st["floor"] == 50:
+            if level < 5:
+                st.update(league=level+1, floor=0)
+            elif encounters.solo():
+                _bridge_advance(p, st)
         _record_solo_score(st, today, _DESPAIR_DAYS)
     if encounters.solo():
         # DespairSuccess only displays the fixed milestone packages.
@@ -415,6 +522,12 @@ def despair(pid, req, udid):
         if bonuses is None:
             return {"error_code": 9999}
         extra_exp, extra_gold = bonuses.exp, bonuses.gold
+        if advanced and route:
+            xp, gold = _bridge_award(st, level, index - 270000, route, rank, row)
+            extra_exp += xp
+            extra_gold += gold
+        if advanced and level in _BRIDGE_LEVELS:
+            _bridge_fragments(st, level, index - 270000)
     else:
         extra_exp = int(req.get("add_reward_exp", 0))
         extra_gold = int(req.get("add_reward_gold", 0))

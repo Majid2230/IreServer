@@ -146,12 +146,17 @@ def audit(apk, port):
                       f"{key} rank label {group}")
     packages = {r["Index"]: r for r in tables["Package"]}
     package_id = load_rules("despair_prizes")["package_id"]
+    league_count = 8 if int(revision) >= 46 else 5
     if int(revision) >= 5:
         # The result screen takes the first higher Name in the same league.
-        for league in range(1, 6):
+        for league in range(1, league_count + 1):
             floors = [(r["Name"], r["QuestIndex"]) for r in tables["Despair"]
                       if r["QuestLevel"] == league]
             check(floors == [(i, 270000+i) for i in range(1, 51)], f"Despair league {league} floors")
+        # DespairUIMgr selects a floor's league by its position in the array.
+        check([(r["Name"], r["QuestLevel"]) for r in tables["Despair"]] == [
+            (floor, league) for floor in range(1, 51) for league in range(1, league_count + 1)
+        ], "Bridge floor or league order")
         report["despair_floors"] = len(tables["Despair"])
     awards = set()
     for row in tables["Despair"]:
@@ -162,7 +167,7 @@ def audit(apk, port):
             item = packages[package]
             check(item["ItemIndex"] in items and item["RewardAmount"] > 0, f"package {package}")
             awards.add(package)
-    check(len(awards) == 50, "missing Despair prizes")
+    check(len(awards) == league_count * 10, "missing Despair prizes")
     report["despair_packages"] = len(awards)
     recipes = {r["Index"]: r for r in tables["Recipe"]}
     check(len(recipes) == len(tables["Recipe"]), "duplicate recipe ID")

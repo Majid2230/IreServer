@@ -47,8 +47,10 @@ class SoloBossProgression(EncryptedBMNet):
         from expansion.world_rules import scene_id
         scene = self.scenes[str(scene_id(index))]
         bosses = stage["boss_data"]
+        from expansion import returns
+        guards = [uid for uid,_,_ in returns.SPAWNS.get(index,())]
         self.assertCountEqual([boss["uid"] for boss in bosses],
-                              [r[2] for r in scene if r[1] == "BossSpawner"])
+                              [r[2] for r in scene if r[1] == "BossSpawner"]+guards)
         for boss in bosses:
             self.assertEqual(boss["spawner_type"], 2)
             monster = self.monsters[boss["index"]]
@@ -208,14 +210,14 @@ class SoloBossProgression(EncryptedBMNet):
 
     def test_all_rifts_from_highest_campaign_records(self):
         config = rows("Crack")
-        self.assertEqual(len(config), 37)
+        self.assertEqual(len(config), 50)
         self.assertEqual(sum(int(q["Index"]) < 175300 and int(q["Index"])%100 != 50 for q in config),16)
         self.assert_rejected(self.c, 82005, 403, crack_index=175000, is_gem=True)
         # Old saves may contain only the highest difficulty for each stage.
         with self.db.packet():
             cleared = self.db.get_player("guest-A")["quests"]["cleared_map"]
             cleared.update({"20001:1": True, "20025:2": True, "20032:2": True, "20035:6": True, "20063:6": True})
-        gem = 10000
+        gem = 20000
         self.db.set_currency("guest-A", gem=gem)
         awarded = 0
         for n, rule in enumerate(config):
@@ -246,17 +248,21 @@ class SoloBossProgression(EncryptedBMNet):
             self.assertEqual(len(stage["comrade_data"]), 2)
             bosses = self.actors(index, stage)
             for boss in bosses:
-                self.assertEqual(self.monsters[boss["index"]]["Level"], q["RecommendLevel"])
+                expected_level = "176" if boss["index"] == 183506 else q["RecommendLevel"]
+                self.assertEqual(self.monsters[boss["index"]]["Level"], expected_level)
             if index == 175103:
                 self.assertEqual({b["uid"]: b["index"] for b in bosses}, {
                     "ea1ceb31-e1d1-45b7-a59c-2b8cff20ca04": 179034,
                     "b5822c90-0bde-41fe-a7fd-3d3d37b1f8f8": 179033})
             self.reload()
             self.assertEqual(self.send(self.c, 82009, **req), stage)
-            pickup = bosses[0]["drop_items"][0]
+            pickup = next(b["drop_items"][0] for b in bosses if b["drop_items"])
             before = self.profile(self.c)
             expected = self.preview(q, before["character_exp"])
-            win = self.send(self.c, 82015, items_drop=[pickup], quest=[True] * 3)
+            # Verify the original guaranteed rewards alone. Independent
+            # clear rolls (including repeats) are exercised by test_forgotten_rewards.
+            with patch("expansion.forgotten_rewards.randrange", return_value=99):
+                win = self.send(self.c, 82015, items_drop=[pickup], quest=[True] * 3)
             self.assertEqual((win["reward_exp"], win["reward_gold"]), expected)
             self.assertEqual(win["remain_exp"], before["character_exp"] + expected[0])
             self.assertEqual(win["remain_gold"], before["character_gold"] + expected[1])

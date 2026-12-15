@@ -1,6 +1,6 @@
 """Collection, crafting, preset and advanced equipment requests."""
 from collections import Counter
-from expansion import gear
+from expansion import forge_slot, gear, workshop
 
 from .item_handler import (
     _apply_item_template, _as_int, _bonus_upgrade_entry, _build_inventorydata,
@@ -33,8 +33,8 @@ def _collection_entries(levels):
 
 def _collection_buff(points):
     # CollectBooksMgr awards a tier every 50 grades. BMNet.SkillType
-    # Collect1..Collect8 are permanent and replace the previous tier.
-    tier = min(8, points // 50)
+    # Collect1..Collect9 are permanent and replace the previous tier.
+    tier = min(9, points // 50)
     return {"type": 299 + tier, "remain_sec": -1} if tier else None
 
 
@@ -63,12 +63,13 @@ def handle_collection_success(udid, index, kind, grade):
         levels = _collection_levels(book)
         if grade != levels[index, kind] + 1:
             return {"error_code": 9999}
-        groups = set()
+        groups = {}
         for slot in player["inventory"]:
             info = _item_master(slot["item_index"])
             if info and info["Grade"] >= row["InfoGrade"] and slot["item_count"] > 0:
-                groups.add(info["Group"])
-        if not row["CollectItemGroup"] or not groups.issuperset(row["CollectItemGroup"]):
+                key = info["Group"]
+                groups[key] = max(groups.get(key, 0), workshop.PREMIUM.get(info["Rarity"], 0))
+        if not row["CollectItemGroup"] or not groups.keys() >= set(row["CollectItemGroup"]):
             return {"error_code": 839}
         previous = _collection_buff(sum(levels.values()))
         levels[index, kind] = grade
@@ -78,7 +79,8 @@ def handle_collection_success(udid, index, kind, grade):
         book["points"] = sum(levels.values())
         current = _collection_buff(book["points"])
         player["collections"] = book
-        player["currency"]["gem"] += row["GemAmount"]
+        premium = min(groups[k] for k in row["CollectItemGroup"])
+        player["currency"]["gem"] += row["GemAmount"] + premium
         db._save()
         return dict(_ok_base(), remain_gem=player["currency"]["gem"],
                     get_character_buff=current if current != previous else {"type": 0, "remain_sec": 0})
@@ -234,7 +236,7 @@ def handle_bonus_passive_upgrade(udid, up_type, item_main, item_material):
         p = db.get_player(udid)
         sn = _entry_inven_sn(item_main)
         slot = _find_slot(p["inventory"], sn)
-        if not slot or slot["item_index"] != item_main.get("item_index"):
+        if not slot or slot.get("forge_offer") or slot["item_index"] != item_main.get("item_index"):
             return {"error_code": 306}
         _apply_item_template(slot)
         skill = next((s for s in slot["items_skill"] if s["skill_index"] == up_type), None)
@@ -248,7 +250,11 @@ def handle_bonus_passive_upgrade(udid, up_type, item_main, item_material):
             return {"error_code": 302}
         updates = _consume_materials(udid, owned)
         p["currency"]["gem"] -= recipe["Gem"]
-        skill["skill_point"] += 1
+        # 1..5 are native rolls. Retain old saves in raw skill units.
+        # The last recipe is for point 50 and grants point 51.
+        skill["skill_point"] = min(51, skill["skill_point"] + 5)
+        if forge_slot.eligible(_item_master(slot["item_index"])):
+            forge_slot.bumped(slot)
         db._save()
         return dict(_ok_base(), remain_gem=p["currency"]["gem"],
                     item_result=_build_inventorydata(slot), item_material=updates)
@@ -289,10 +295,13 @@ def handle_compose_item(udid, compose_main, compose_sub, compose_material):
         inv = p["inventory"]
         sn, quantity = _entry_inven_sn(compose_main), _as_int(compose_main.get("item_count"))
         main = _find_slot(inv, sn)
-        if (not main or main.get("is_lock") or main["item_index"] != compose_main.get("item_index")
+        if (not main or main.get("is_lock") or main.get("forge_offer") or main["item_index"] != compose_main.get("item_index")
                 or not 0 < quantity <= main["item_count"]):
             return {"error_code": 306}
         info = _item_master(main["item_index"])
+        from expansion import forgotten_rewards
+        if main["item_index"] in forgotten_rewards.ARMORY:
+            return forgotten_rewards.awaken(udid, p, main, info, compose_main, compose_sub, compose_material)
         depth = gear.craft_depth(main["item_index"])
         if depth is not None and p.get("exp_depths", {}).get(str(depth), 0) < 1:
             return {"error_code": 309}
@@ -344,8 +353,12 @@ def handle_compose_item(udid, compose_main, compose_sub, compose_material):
         if equipment:
             old_index = main["item_index"]
             remaining[sn] = _build_itemdata(sn, old_index, item_type_num_for_index(old_index), 0)
+            if forge_slot.eligible(info):
+                _apply_item_template(main, info=info)
+                forge_slot.bumped(main)
+            else:
+                main.pop("bonus_roll", None)
             main.update(item_index=result_index, item_exp=0)
-            main.pop("bonus_roll", None)
             _apply_item_template(main)
             result = _build_inventorydata(main)
         else:

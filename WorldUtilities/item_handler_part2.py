@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from expansion import forge_slot
+from expansion.workshop import TACHI
 from player_db import inventory_slot_table, inventory_tier_for_capacity, preset_prices
 
 from .item_handler import (
@@ -95,7 +97,7 @@ def handle_item_upgrade(udid, inven_sn, item_index, level_point, ugr_stone):
         player = db.get_player(udid)
         inventory = player["inventory"]
         target = _find_slot(inventory, inven_sn)
-        if (not target or target["item_index"] != item_index
+        if (not target or target.get("forge_offer") or target["item_index"] != item_index
                 or target.get("item_exp", 0) != level_point):
             return {"error_code": 306}
         category = (_item_master(item_index) or {}).get("Category")
@@ -125,6 +127,9 @@ def handle_item_upgrade(udid, inven_sn, item_index, level_point, ugr_stone):
                 return {"error_code": 301}
         remain = _consume_materials(udid, materials)
         player["currency"]["gold"] -= gold
+        if forge_slot.eligible(_item_master(target["item_index"])) and target["item_index"] != item_index:
+            _apply_item_template(target)
+            forge_slot.bumped(target)
         target.update(item_index=item_index, item_exp=xp if _upgrade_next(item_index) else 0)
         _apply_item_template(target)
         db._save()
@@ -167,7 +172,7 @@ def handle_item_sell(udid: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
             cnt = _as_int(it.get("item_count", 0))
             slot = by_sn.get(sn)
             quantities[sn] = quantities.get(sn, 0) + cnt
-            if (not slot or slot.get("is_lock") or slot.get("item_state") or cnt <= 0
+            if (not slot or slot.get("is_lock") or slot.get("item_state") or slot.get("forge_offer") or cnt <= 0
                     or slot["item_index"] != idx or quantities[sn] > slot["item_count"]):
                 return {"error_code": 306}
         # Validate the complete sale before changing any stack.
@@ -402,7 +407,8 @@ def handle_change_item_skill(udid: str, inven_sn: int) -> Dict[str, Any]:
         if not slot:
             return {"error_code": 306}
         info = _item_master(slot["item_index"])
-        if not info or not info["MaxSkillCount"]:
+        # The temporary test item has fixed bonuses even when unlocked.
+        if slot["item_index"] == TACHI or not info or not info["MaxSkillCount"] or forge_slot.eligible(info):
             return {"error_code": 307}
         cost = info["ReforgingSkillPrice"] * (1 + info["Grade"] // 5)
         if player["currency"]["gem"] < cost:
@@ -476,6 +482,9 @@ def handle_bonus_reset(udid, bonusreset_item, materials):
         if not any(limits.values()):
             return {"error_code": 332}
         target["bonus_roll"] = {key: random.randint(0, max(0, bound)) for key, bound in limits.items()}
+        if forge_slot.eligible(info):
+            target["hone_caps"] = forge_slot.caps(info)
+            _apply_item_template(target, info=info)
         remain = _consume_materials(udid, owned)
         player["currency"]["gold"] -= recipe["Price"]
         db._save()

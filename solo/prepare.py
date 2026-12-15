@@ -64,7 +64,11 @@ def images(stage):
             continue
         iid = stage.parent / "image-id"
         print(f"Building {tag}…", flush=True)
-        subprocess.run(["docker", "build", "--iidfile", str(iid), str(context)], check=True)
+        options=[]
+        if tag == player.RUNTIME:
+            subprocess.run(["docker","build","-t","ire-android-x86-runtime:local",str(context)],check=True)
+            options=["-f",str(context/"Dockerfile.graphics")]
+        subprocess.run(["docker", "build", *options, "--iidfile", str(iid), str(context)], check=True)
         value = iid.read_text().strip()
         iid.unlink()
         if not re.fullmatch(r"sha256:[a-f0-9]{64}", value) or player.inspect_image(value) != value:

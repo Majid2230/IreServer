@@ -53,8 +53,9 @@ class SoloPickups(EncryptedBMNet):
     def test_replay_matches_quest_guide_before_adding_objective_bonuses(self):
         # At level 4 Awakening (recommended 1) pays full value. The first
         # overlevel reduction applies on the next run, after reaching level 5.
+        from player_db import _level_starts
         for earned, level, xp, gold, bonus_xp, bonus_gold in (
-                (39, 4, 5, 41, 1, 3), (44, 5, 4, 38, 1, 2), (1536394, 63, 1, 8, 0, 0)):
+                (39, 4, 5, 41, 1, 3), (44, 5, 4, 38, 1, 2), (_level_starts()[62], 63, 1, 8, 0, 0)):
             with self.subTest(level=level):
                 with self.db.packet():
                     self.db.get_player("guest-A")["character_exp"] = earned

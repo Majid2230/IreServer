@@ -1,9 +1,9 @@
 # quests_bosscrack_handler.py
 # WorldBoss + Crack logic extracted from quests_handler, exported with the same names.
 from typing import Dict, Any, List, Optional, Tuple
-import os, csv, time
+import os, csv, time, random, re
 from . import encounters, reward_skills, discovery
-from expansion import rifts, world_rules
+from expansion import rifts, world_rules, rift_forge, bosses as boss_catalog
 from .objectives import quest_rank, subquest_exp
 
 from player_db import db  # persistent DB with thread lock
@@ -230,6 +230,15 @@ def handle_create_worldboss(udid, boss_index=0, grade=0):
         return {"error_code": 401}
     if st["active"] and st.get("start"):
         if encounters.solo():
+            # The fresh Android scene creates a new QuestRecorder. Match its
+            # revive menu exactly once, retaining the original loot and expiry.
+            battle = db.get_player(udid).get("battle", {})
+            if battle.get("mode") == "boss" and battle.pop("android_resume", False):
+                # Pricing restarts per scene. S+ eligibility lasts for the
+                # whole attempt, including any number of later reconnects.
+                if st.pop("revives_used", 0):
+                    battle["revived_before_resume"] = True
+                st.pop("revive_potions", None)
             # 82705 replaces both cached client values, including any changes
             # from mail, login rewards and blessings since the paid start.
             return dict(st["start"], remain_bone=db.get_currency(udid)["bone"],
@@ -296,7 +305,12 @@ def handle_success_worldboss(udid, packet):
         return {"error_code": 9999}
     # encounters.end clears this boss's offered loot.
     bonus_items = discovery.rewards(bonuses.discovery_bp, st.get("loot"))
-    rank = quest_rank(quest, packet, st.get("revives_used", 0))
+    if rifts.index(4,5) in cracks.by_index:
+        shard = rifts.rematch_shard(player,index,grade)
+        if shard:
+            bonus_items.append(_itemdata_entry(shard))
+    revived = st.get("revives_used") or player.get("battle", {}).get("revived_before_resume")
+    rank = quest_rank(quest, packet, revived)
     encounters.end(player)
     st["clear_count"] += 1
     first = grade not in st.setdefault("cleared", [])
@@ -314,6 +328,8 @@ def handle_success_worldboss(udid, packet):
                 _boss_mail(udid, row)
             from expansion.vanilla_world import promotion
             promotion(udid, st, row, worldboss)
+    from expansion.journey import mastery
+    bonus_items += [_itemdata_entry(i) for i in mastery(player, index, packet)]
     drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in packet.get("items_drop") or []]
     slots = encounters.grant(udid, drops + bonus_items)
     _guild_fame(player, quest)
@@ -538,6 +554,31 @@ def _monster_part_itemdatas(
     return _empty_itemdata(), _empty_itemdata(), _empty_itemdata()
 
 
+def _rift_pickups(qh, depth, profile, offers):
+    """Roll once at entry. Never let the generic shuffle re-add a failed weapon."""
+    gear=rifts.gear
+    candidates=gear.common_slots(depth,profile,*(random.randrange(100) for _ in range(3)))
+    fixed=[random.choice(pool) for pool in candidates]
+    equipment=set(gear.main_gear(depth,profile))
+    supplies=[j for j in offers if j not in equipment]
+    selected=[qh._drop_items_for_row({"drop_items":[j]})[0] for j in fixed]
+    return selected+qh._drop_items_for_row({"drop_items":supplies})[:3-len(selected)]
+
+
+def _bind_throne(actors):
+    """Upgrade a solo Crown packet once, retaining its original pickup rolls."""
+    if len(actors) != 1 or actors[0]["index"] != boss_catalog.CROWN:
+        return
+    (uid, actor, _), = rifts.returns.SPAWNS[boss_catalog.THRONE]
+    # One equipment roll per room. The second warden carries the final
+    # supply pickup. Both can be carved for the existing Throne Seal.
+    offerings = actors[0]["drop_items"]
+    drops = [offerings.pop()] if len(offerings) > 1 else []
+    parts = _monster_part_itemdatas(actor, [rift_forge.BREAKS[boss_catalog.THRONE]], breakable=True)
+    actors.append(dict(uid=uid, spawner_type=2, index=actor, drop_items=drops,
+                       parts1_item=parts[0], parts2_item=parts[1], parts3_item=parts[2]))
+
+
 def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int, quest_level: int) -> List[Dict[str, Any]]:
     if not quest_row:
         return []
@@ -566,6 +607,10 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
             # New quests bind the chosen actor directly. Reusing a rig at a
             # different level must not change the original card's selection.
             idx = slots[0]
+            extra = rifts.returns.NATIVE_EXTRA.get(quest_index)
+            if extra and sp.get("name")==extra[0]:
+                idx = extra[1]
+                shadow = True
         elif quest_row["quest_type"] == "TimeSpaceCrack":
             # The upper tiers reuse the low-tier species ID in Monsters.
             # Resolve the original model at this rift's recommended level.
@@ -581,15 +626,55 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
             idx = matches[0]
         else:
             idx = slots[0]
-        # The recovered winter cards have equipment-only main pools.
-        # Their breakable parts receive shards without diluting those pools.
-        materials = [96200] if quest_index in (175050,175150,175250) else quest_row.get("drop_items") or []
+        # Native parts are fixed by body location. Supply the ingredient
+        # independently of the shuffled pickups (which can include shards).
+        ingredient = rift_forge.BREAKS.get(quest_index)
+        if ingredient and item_type_num_for_index(ingredient) == 300:
+            materials = [ingredient]
+        else:
+            materials = [96200] if quest_index in (175050,175150,175250) else quest_row.get("drop_items") or []
         p1, p2, p3 = _monster_part_itemdatas(
             idx, [] if shadow else materials,
             breakable=quest_row["quest_type"] in ("WorldBoss", "TimeSpaceCrack"))
+        offers = quest_row
+        if quest_index in rifts.ALL_CARDS:
+            d,p = rifts.ALL_CARDS[quest_index]
+            offers = dict(quest_row)
+            # The quest gallery is the union. Keep each actor's pickups
+            # and material on that actor, even if the leader falls first.
+            if (d,p) in rifts.returns.PARTIES:
+                other = {j for k in rifts.returns.members(d,p)[1:]
+                         for j in [*rifts.gear.main_gear(d,k),rift_forge.WING_PARTS[d,k]]}
+                offers["drop_items"] = [j for j in quest_row["drop_items"] if j not in other]
+        elif quest_index in (176050,176060,176070):
+            # The statue's first displayed shard always has a place in the
+            # three actual pickups, including on timed clears.
+            first = next((v for v in materials if 3100000 <= v < 3100300), None)
+            if first is not None:
+                offers = dict(quest_row, featured_ids={first})
         result.append(dict(uid=sp["guid"], spawner_type=2, index=idx,
-                           drop_items=qh._drop_items_for_row(quest_row),
+                           drop_items=[] if shadow and quest_index in rifts.RETURNS else
+                           _rift_pickups(qh,d,p,offers["drop_items"]) if quest_index in rifts.ALL_CARDS
+                           else qh._drop_items_for_row(offers),
                            parts1_item=p1, parts2_item=p2, parts3_item=p3))
+    if quest_index == boss_catalog.THRONE:
+        if slots != [boss_catalog.CROWN, boss_catalog.VEIL] or len(result) != 1:
+            return []
+        _bind_throne(result)
+        return result
+    for uid, actor, _ in rifts.returns.SPAWNS.get(quest_index, ()):
+        drops = []
+        parts = [_empty_itemdata() for _ in range(3)]
+        if quest_index != rifts.returns.MORGAN:
+            d, lead = rifts.RETURNS[quest_index]
+            member = next(p for p in rifts.returns.members(d,lead) if rifts.returns.actor(d,p)==actor)
+            material = rift_forge.WING_PARTS[d,member]
+            picks = rifts.gear.main_gear(d,member)
+            rolls = _rift_pickups(qh,d,member,picks+[material,96200])
+            drops = [rolls[0]] + [x for x in rolls[1:] if x["item_index"] == material]
+            parts = _monster_part_itemdatas(actor,[material],breakable=True)
+        result.append(dict(uid=uid, spawner_type=2, index=actor, drop_items=drops,
+                           parts1_item=parts[0],parts2_item=parts[1],parts3_item=parts[2]))
     return result
 
 
@@ -716,6 +801,27 @@ def handle_crack_join(udid, index=0):
     return dict(_ok_base(), remain_bone=cur["bone"], cracks_data=_cards(udid))
 
 
+def _bad_attempt(request):
+    if "ire_attempt" not in request:
+        return False
+    token = request["ire_attempt"]
+    return type(token) is not str or re.fullmatch(r"[0-9a-f]{32}", token) is None
+
+
+def _bind_attempt(state, token):
+    # The native result has neither a room ID nor a purchase serial. Keep
+    # accepted IDs across losses, supersession and opening the same card again.
+    if token is None:
+        state["active"].pop("ire_attempt", None)
+    else:
+        state["active"]["ire_attempt"] = token
+        # Limit the save cost to 128 IDs per character. This filters recent
+        # create replays only. Every result still needs the exact active ID.
+        recent = state.setdefault("attempt_ids", [])
+        recent.append(token)
+        del recent[:-128]
+
+
 def handle_create_crack(udid, index, *, extra=None):
     from .otherquests_handler import get_character_buffs
     request = extra or {}
@@ -730,21 +836,53 @@ def handle_create_crack(udid, index, *, extra=None):
     # Retransmitting a start must preserve the randomly generated boss drops.
     state = _ensure_crack_state(udid)
     prior = state.get("active", {})
+    same = (prior.get("sn") == rift["crack_sn"] and prior.get("index") == index
+            and prior.get("level") == level and bool(prior.get("start")))
+    battle = player.get("battle", {})
+    token = None
+    if encounters.solo():
+        if _bad_attempt(request):
+            return {"error_code": 9999}
+        token = request.get("ire_attempt")
+        previous = prior.get("ire_attempt")
+        resume = battle.get("mode") == "rift" and battle.get("android_resume")
+        if token is not None and token == previous:
+            # After login the next scene must present a fresh ID. A delayed
+            # duplicate from the previous scene must not reset its revives.
+            if not same or resume:
+                return {"error_code": 9997}
+        elif token is not None and token in state.get("attempt_ids", ()):
+            return {"error_code": 9997}
+        elif not resume and ((same and token != previous) or (previous and token is None)):
+            return {"error_code": 9997}
     friends = request.get("friends")
     if friends is None:
         friends = []
     points = _quests_module().spawner_index.find_spawners_for_quest(index, ("Companion",))
-    if prior.get("sn") == rift["crack_sn"] and prior.get("level") == level and prior.get("start"):
+    if same:
         if not isinstance(friends, list) or any(type(sn) is not int for sn in friends):
             return {"error_code": 704}
         # CrackSection rebuilds the list on login, auto-selecting only ready
         # helpers. Keep the original party, drops, timer and spent summons.
         if friends != prior.get("friends", []):
-            if not encounters.solo() or not player.get("battle", {}).get("android_resume"):
+            if not encounters.solo() or not (battle.get("android_resume") or battle.get("rift_reentered")):
                 return {"error_code": 9999}
             if encounters.allies(udid, points, friends) is None:
                 return {"error_code": 704}
+        if index == boss_catalog.THRONE and len(prior["start"]["boss_data"]) == 1:
+            # A paid attempt from the old client has no Veil spawner yet.
+            # Keep the existing timer, party, payment and exact item rolls.
+            _bind_throne(prior["start"]["boss_data"])
+            prior["loot"] = encounters.loot_budget(prior["start"]["boss_data"])
         if encounters.solo():
+            # A fresh Android session loads the room with a new QuestRecorder.
+            # Consume the login marker only after validating this start. A
+            # retransmission may reselect helpers but must not reset revives.
+            if battle.get("mode") == "rift" and battle.pop("android_resume", False):
+                battle["rift_reentered"] = True
+                prior.pop("revives_used", None)
+                prior.pop("revive_potions", None)
+                _bind_attempt(state, token)
             return dict(prior["start"], character_buff=get_character_buffs(udid))
         return prior["start"]
     helpers = encounters.allies(udid, points, friends)
@@ -763,12 +901,19 @@ def handle_create_crack(udid, index, *, extra=None):
     encounters.record_summons(player, friends)
     state["active"] = dict(index=index, level=level, sn=rift["crack_sn"], loot=allowed, start=result,
                            friends=friends, quest_index=index, quest_level=level)
+    if token is not None:
+        _bind_attempt(state, token)
     return result
 
 
-def _active_crack(udid, ref):
+def _active_crack(udid, ref, request):
     active = _ensure_crack_state(udid).get("active")
     if active and (ref is None or _as_int(ref) in (active["sn"], active["index"])):
+        if encounters.solo():
+            token = active.get("ire_attempt")
+            if (_bad_attempt(request) or request.get("ire_attempt") != token
+                    or (token and db.get_player(udid).get("battle", {}).get("android_resume"))):
+                return None, None
         rift = _available(udid).get(active["index"])
         if rift and rift["crack_sn"] == active["sn"]:
             return active, rift
@@ -776,7 +921,7 @@ def _active_crack(udid, ref):
 
 
 def handle_fail_crack(udid, crack_ref=None, extra=None):
-    active, _ = _active_crack(udid, crack_ref)
+    active, _ = _active_crack(udid, crack_ref, extra or {})
     if not active:
         return {"error_code": 9997}
     encounters.end(db.get_player(udid))
@@ -803,7 +948,7 @@ def _summoner_mail(rift, player):
 
 
 def handle_success_crack(udid, crack_ref=None, extra=None):
-    active, rift = _active_crack(udid, crack_ref)
+    active, rift = _active_crack(udid, crack_ref, extra or {})
     if not active:
         return {"error_code": 9997}
     quest = timespace_quests.get(active["index"], active["level"])
@@ -820,6 +965,8 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
         return {"error_code": 9999}
     drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in pickups]
     bonus_items = discovery.rewards(bonuses.discovery_bp, active.get("loot"))
+    from expansion.journey import mastery
+    bonus_items += [_itemdata_entry(i) for i in mastery(player, active["index"], request)]
     bonus_items += [_itemdata_entry(item) for item in rifts.clear(player, active["index"])]
     slots = encounters.grant(udid, drops + bonus_items)
 

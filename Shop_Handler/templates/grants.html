@@ -15,7 +15,8 @@ button:disabled{background:transparent;color:#aaa;cursor:default}aside{padding:.
 </style>
 <main><header><b>IRE &nbsp; / &nbsp; LOCAL SERVER</b><h1>Character rewards</h1>
 {% if sn %}
-<p><strong>{{remaining}} of {{daily_limit}} virtual USD left today.</strong> Resets at 00:00 UTC. No real payment is involved.</p>
+{% if remaining is none %}<p><strong>Unlimited virtual spending for solo testing.</strong> No real payment is involved.</p>
+{% else %}<p><strong>{{remaining}} of {{daily_limit}} virtual USD left today.</strong> Resets at 00:00 UTC. No real payment is involved.</p>{% endif %}
 <p>Choose a character, then grant a reward. Sign back into the game to see the updated inventory.</p>
 <form><label>Character &nbsp;<select name="character">{% for n,name in characters %}
 <option value="{{n}}" {% if n==sn %}selected{% endif %}>{{name}} · {{n}}</option>{% endfor %}</select></label>

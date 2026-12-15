@@ -1,19 +1,22 @@
 """Build the private edition from the supplied catalog and local revision 8."""
-import argparse, csv, hashlib, json, shutil, sys
+import argparse, csv, hashlib, json, shutil, struct, sys
+from copy import copy
 from collections import Counter
 from pathlib import Path
 import UnityPy
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from expansion import bosses, gear, rifts, world, world_rules, vanilla_bosses
+from expansion import bosses, gear, rifts, world, world_rules, vanilla_bosses, progression
 from scripts import local_offers
 PATCH=ROOT/'patch/Android/251'
 FILES={
     'gamedata.10birds':('MonsterAction','MonsterAffect'),
-    'defaultdata.10birds':('Quest','Item','Monster'),
+    'defaultdata.10birds':('Quest','Item','Monster','Player','Achievement','PlayerSkill'),
+    'collectionbooks.10birds':('Collection',),
+    'premiumshop.10birds':('PremiumShop',),
     'crack.10birds':('Crack',),
-    'inventorydata.10birds':('Recipe',),
+    'inventorydata.10birds':('Recipe','Transcendence','BonusPassiveUpgrade','PresetSlot'),
     'worldboss.10birds':('WorldBoss',),
     'localize.en':('Localize_EN',),
     'localize.fallback':('Localize_EN',)
@@ -36,8 +39,42 @@ def objects(env,keys):
     rows={obj.peek_name().removeprefix('SystemData_'):obj for obj in env.objects if obj.type.name=='MonoBehaviour'}
     return {key:rows[key] for key in keys}
 
+def script_slots(env):
+    # In the supplied Unity v15 files each behaviour has a script PPtr in
+    # its payload and an independent index into the file's MonoScript table.
+    for obj in env.objects:
+        if obj.type.name!='MonoBehaviour':continue
+        f=obj.assets_file
+        if f.header.version!=15 or f.header.endian!='<':
+            raise ValueError(('unexpected Unity serialization format',obj.path_id))
+        ref=struct.unpack_from('<iq',obj.get_raw_data(),16)
+        slot,=(i for i,s in enumerate(f.script_types)
+               if (s.local_serialized_file_index,s.local_identifier_in_file)==ref)
+        yield obj,slot
+
+def restore_game_scripts(env):
+    # UnityPy shares one SerializedType for the identically shaped player
+    # and monster tables. Give each writer its own script index.
+    for obj,slot in script_slots(env):
+        obj.serialized_type=copy(obj.serialized_type)
+        obj.serialized_type.script_type_index=slot
+
+def verify_script_slots(env,name):
+    # Re-reading SerializedType would repeat the aliasing. Read the actual
+    # index in each v15 object header, after path, offset, size, type and class.
+    for obj,slot in script_slots(env):
+        f=obj.assets_file
+        meta=f.reader.bytes[:f.header.data_offset]
+        prefix=struct.pack('<qIIiH',obj.path_id,obj.byte_start-f.header.data_offset,
+                           obj.byte_size,obj.type_id,114)
+        if meta.count(prefix)!=1:
+            raise ValueError((name,obj.path_id,'ambiguous object header'))
+        actual,=struct.unpack_from('<h',meta,meta.index(prefix)+len(prefix))
+        if actual!=slot:
+            raise ValueError((name,obj.peek_name(),'script index',actual,'expected',slot))
+
 def verify(tables,csvs):
-    for table,fields in (('Quest',['Index','QuestLevel']),('Monster',['Index']),('Crack',['Index']),('Item',['Index']),('WorldBoss',['Index','BossGrade']),('Localize_EN',['Keyword']),('Recipe',['Index'])):
+    for table,fields in (('Player',['Level']),('Quest',['Index','QuestLevel']),('Monster',['Index']),('Crack',['Index']),('Item',['Index']),('WorldBoss',['Index','BossGrade']),('Localize_EN',['Keyword']),('Recipe',['Index']),('Achievement',['Index','Grade']),('Collection',['Index','Grade']),('PremiumShop',['Index'])):
         def keys(records):return Counter(tuple(str(row[f])for f in fields) for row in records)
         rows=keys(tables[table])
         if max(rows.values())!=1: raise ValueError((table,'duplicate',rows.most_common(3)))
@@ -59,16 +96,19 @@ def verify(tables,csvs):
         card=row['Index']
         assert row['OfferingIndex'] in items and (row['QuestIndex'],row['QuestLevel']) in quests,card
         assert str(card) in labels,card
-        if card in rifts.CARDS:
-            d,p=rifts.CARDS[card]
-            for q in gear.BONUS_TIERS[d]:
+        if card in rifts.ALL_CARDS:
+            d,p=rifts.ALL_CARDS[card]
+            for q in gear.bonus_tiers(d,p):
                 ids=gear.bonus_gear(d,p,q)
                 assert ids and all(items[x]['Rarity']==q for x in ids)
     for (idx,lvl),q in quests.items():
         if not (175300<=idx<176000 or idx in world_rules.SCENES or lvl==6 and 20001<=idx<=20063):continue
         assert all(k in items for k in q['DropItems'] if k),(idx,q['DropItems'])
         assert not q['Boss'] or q['Boss'] in mobs,(idx,q['Boss'])
-        assert q['Scene'] in {r['Scene']for r in quests.values() if r['Index']==world_rules.scene_id(idx)},(idx,q['Scene'])
+        if idx==rifts.returns.MOT:
+            assert q['Scene']==rifts.returns.MOT_ROOM and world_rules.scene_id(idx)==750000
+        else:
+            assert q['Scene'] in {r['Scene']for r in quests.values() if r['Index']==world_rules.scene_id(idx)},(idx,q['Scene'])
         if lvl>1:assert (idx,lvl-1) in quests,(idx,lvl)
     for w in tables['WorldBoss']:
         assert (w['Index'],w['BossGrade']) in quests
@@ -81,23 +121,84 @@ def bake(out,revision):
     out.mkdir(exist_ok=True,parents=True)
     (out/'.solo-build').touch()
     assert 9<=revision<100
+    files=dict(FILES)
+    if revision>=46:
+        files.update({'despair.10birds':('Despair','DespairRank'),'package.10birds':('Package',)})
     tt={}
-    for name,keys in FILES.items():
+    for name,keys in files.items():
         if name=='localize.fallback':continue
         for key,obj in objects(package(name),keys).items():tt[key]=obj.read_typetree()['data']
-    # Keep the pre-expansion tables separate from the ready-to-run server.
-    source=ROOT/'tools/base8/DB_Data'
-    cc={key:csvread(source/f'SystemData_{key}.csv') for key in tt if key!='Recipe'}
+    def original(name):
+        saved=ROOT/'tools/base8/DB_Data'/name
+        return saved if saved.is_file() else ROOT/'DB_Data'/name
+    cc={key:csvread(original(f'SystemData_{key}.csv')) for key in tt if key not in ('Despair','DespairRank','Recipe','Collection','Transcendence','BonusPassiveUpgrade','PresetSlot')}
+    cc['Collection']=json.loads(original('SystemData_Collection.json').read_text())
     base={k:len(v)for k,v in tt.items()}
+    if revision >= 24:progression.extend(tt,cc,revision=revision)
     bosses.apply(tt,cc)
     gear.apply(tt,cc)
+    if revision >= 29:
+        from expansion import plus_levels, return_gear
+        return_gear.apply(tt,cc)
+        if revision>=45:
+            from expansion import forgotten
+            forgotten.apply(tt,cc)
+        plus_levels.apply(tt,cc)
     rifts.apply(tt,cc)
     world.apply(tt,cc)
     vanilla_bosses.apply(tt,cc,managed=True)
+    if revision>=25:
+        from expansion import books
+        books.apply(tt,cc)
+        if revision >= 30:
+            from expansion import workshop
+            workshop.apply(tt,cc)
+            if revision>=31:workshop.complete(tt,cc)
+        for row in tt['Localize_EN']:
+            if row['Keyword']=='DESPAIRRESET':
+                row['Contents']='Refill your Bridge tickets and restart this league at floor 1? Your weekly score and Beyond the Bridge progress are safe.'
+    if revision >= 33:
+        from expansion import rift_forge
+        rift_forge.apply(tt,cc)
+        if revision >= 34:
+            rift_forge.power_caps(tt,cc)
+    if revision >= 41:
+        from expansion import relics
+        relics.extend_presets(tt['PresetSlot'])
+        relics.mend_ladders(tt['Item'])
+    if revision >= 46:
+        from expansion import bridge_floors, bridge_rewards
+        bridge_floors.apply(tt,cc)
+        bridge_rewards.apply(tt,cc)
+    if revision>=47:
+        from expansion import arsenal
+        arsenal.apply(tt,cc,out)
+    if revision>=48:
+        from expansion import terminology, balance48
+        balance48.apply(tt,cc,out)
+        terminology.apply(tt,cc)
     # Sort within each quest index as Find(index,level) uses array offsets.
     for t in tt,cc:
         for key,step in [('WorldBoss','BossGrade'),('Quest','QuestLevel')]:
             t[key].sort(key=lambda r:(int(r['Index']),int(r[step])))
+    if revision>=46:
+        from scripts.local_tables import despair
+        floors = despair(tt['Quest'])
+        # The unmodified client finds league N at array offset N-1 per floor.
+        assert [(v['QuestIndex'],v['QuestLevel']) for v in floors] == [
+            (270000+f,l) for f in range(1,51) for l in range(1,9)]
+        assert [v for v in floors if v['QuestLevel']<=5] == tt['Despair'], 'Legacy Bridge changed'
+        tt['Despair']=floors
+        for v in floors:
+            if v['QuestLevel']<6:continue
+            key=(v['QuestLevel'],v['Name'])
+            index=v['RewardItemIndex']
+            if key not in bridge_rewards.MILESTONES:
+                assert index==0 and v['RewardItemAmount']==0
+                continue
+            item,count=bridge_rewards.MILESTONES[key]
+            assert [(p['ItemIndex'],p['RewardAmount']) for p in tt['Package'] if p['Index']==index]==[(item,count)]
+            assert [(int(p['ItemIndex']),int(p['RewardAmount'])) for p in cc['Package'] if int(p['Index'])==index]==[(item,count)]
     # Ship the actual text displayed by this release, including the offline
     # store and mileage strings from the base server's local patch.
     # Keep the pre-localization offers solely for transformation and stale-text tests.
@@ -105,28 +206,45 @@ def bake(out,revision):
     if revision >= 16:
         # Both localization bundles and the server export share these rows.
         local_offers.update_descriptions(active)
+    if revision>=48:
+        # Store offers are formatted separately, after localization.
+        for row in active.values():
+            for key in ('Name','Contents','Tooltip'):
+                row[key]=terminology.translate(row[key])
     originals=[r for r in cc['Localize_EN'] if r['Name']!=active[r['Keyword']]['Name'] or
                r['Contents'].replace('\r\n','\n')!=active[r['Keyword']]['Contents'].replace('\r\n','\n')]
     (out/'tests/fixtures').mkdir(parents=True,exist_ok=True)
     emit(out/'tests/fixtures/pre_solo_strings.csv',originals)
     cc['Localize_EN']=[dict(row) for row in tt['Localize_EN']]
     verify(tt,cc)
-    shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','.venv','.env','__pycache__','solo','*.log','*.xapk','*.apk','*.obb','*.pem','*.key','*.jks','*.keystore','*.iso','*.tar.gz','ire_players.json','players.json','*.crt'))
-    for k,rows in cc.items():emit(out/'DB_Data'/f'SystemData_{k}.csv',rows)
+    shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('solo','docs','.venv','.runtime','.git','__pycache__','*.log','*.xapk','*.apk','*.obb','*.pem'))
+    shutil.copy2(original('Android251_Actors.json'),out/'DB_Data/Android251_Actors.json')
+    if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])
+    for k,rows in cc.items():
+        if k=='Collection':
+            if tt[k]!=rows: raise ValueError('Collection export differs from Android')
+            (out/'DB_Data/SystemData_Collection.json').write_text(json.dumps(rows,ensure_ascii=False))
+        else:emit(out/'DB_Data'/f'SystemData_{k}.csv',rows)
     (out/'DB_Data/SystemData_Recipe.json').write_text(json.dumps(tt['Recipe'],ensure_ascii=False))
     emit(out/'inventorydata/SystemData_Item.csv',cc['Item'])
     fields=['Index','BonusAttackPower','BonusElementPower','BonusAbnormalPower']
     emit(out/'inventorydata/SystemData_ItemBonus.csv',[dict(Index=x['Index'],**{k:x['Lookup'][k]for k in fields[1:]})for x in tt['Item']])
+    if revision >= 29:
+        emit(out/'inventorydata/SystemData_Transcendence.txt', plus_levels.server_rows(tt['Transcendence']))
+    if revision >= 41:
+        emit(out/'inventorydata/SystemData_PresetSlot.txt',tt['PresetSlot'])
     folder=out/'patch/Android/251'/str(revision)
     shutil.copytree(PATCH/'8',folder,dirs_exist_ok=True)
-    for name,keys in FILES.items():
+    for name,keys in files.items():
         env=package(name)
         for key,obj in objects(env,keys).items():
             block=obj.read_typetree()
             block['data']=tt[key]
             obj.save_typetree(block)
+        if name=='gamedata.10birds':restore_game_scripts(env)
         blob=env.file.save(packer='lz4')
         check=UnityPy.load(blob)
+        verify_script_slots(check,name)
         for key,obj in objects(check,keys).items():
             stream=obj.read_typetree()['data']
             if stream!=tt[key]:
@@ -140,8 +258,12 @@ def bake(out,revision):
     (folder.parent/'0/bundle_version.txt').write_text(str(revision))
     # Identical resource mapping on both sides. Only the scene name, never the key, is substituted.
     selectors=dict(world_rules.SCENES)
-    for k in [*rifts.CARDS,175600,175601,175602]:selectors[k]=rifts.scene_id(k)
+    for k in [*rifts.ALL_CARDS,175600,175601,175602]:selectors[k]=rifts.scene_id(k)
     cases=''.join(f'case "{k}": return "{v}";\n'for k,v in selectors.items())
-    (out/'expansion/Map.cs').write_text('namespace Ire {public static class EditionMap {public static string Scene(string id) {switch(id){'+cases+'default:return id;}}}}')
-    (out/'checks.json').write_text(json.dumps(dict(revision=revision,base=base,now={k:len(v)for k,v in tt.items()},bundles={n:hashlib.sha256((folder/n).read_bytes()).hexdigest()for n in FILES})))
+    # Emit the exact same spawn identifiers consumed by the server.
+    teams = ''.join('case '+str(card)+': return new string[]{'+
+                    ','.join('"'+uid+'"' for uid,_,_ in bindings)+'};\n'
+                    for card,bindings in rifts.returns.SPAWNS.items())
+    (out/'expansion/Map.cs').write_text('namespace Ire {public static class EditionMap {public static string Scene(string id) {switch(id){'+cases+'default:return id;}} public static string[] ExtraSpawns(int id){switch(id){'+teams+'default:return null;}}}}')
+    (out/'checks.json').write_text(json.dumps(dict(revision=revision,base=base,now={k:len(v)for k,v in tt.items()},bundles={n:hashlib.sha256((folder/n).read_bytes()).hexdigest()for n in files})))
 if __name__=='__main__':bake(Path(sys.argv[1]).resolve(),int(sys.argv[2]))

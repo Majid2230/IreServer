@@ -190,9 +190,6 @@ public static class LocalPlatform
             Bind("CampMgr", "ViewNotice", "Guide");
             Bind("CampMgr", "GameCenter", "LocalOnly");
             Bind("ChatUI", "VisibleChannel", "LocalOnly");
-            Bind("CampMgr", "OpenArenaServerList", "LocalOnly");
-            Bind("CampMgr", "ClickArena", "LocalOnly");
-            Bind("CampMgr", "GoToArena", "LocalOnly");
             Bind("WebViewSection", "Init", "Guide");
             SoloNetwork();
             CampUI();

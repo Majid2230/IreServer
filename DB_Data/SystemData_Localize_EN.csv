@@ -219,7 +219,7 @@ Continue?",
 POLISHINGTARGET,Hone,,
 POLISHINGBEFORE,Before,,
 POLISHINGAFTER,After,,
-BONUSPASSIVEUPGRADE,Upgrade Bonus Skill,Max. +50,
+BONUSPASSIVEUPGRADE,Upgrade Bonus Skill,Max. +10,
 BONUSPASSIVEUPGRADESUCCESS,Upgraded,,
 BONUSPASSIVEUPGRADEBEFORE,Before,,
 BONUSPASSIVEUPGRADEAFTER,After,,
@@ -395,7 +395,7 @@ RIFTEASY,Deep,,
 RIFTNORMAL,Deeper,,
 RIFTHARD,Deepest,,
 MINE,Quarry,Complete 2-7,
-MINESPEECH1,Thonius,A gift from the gods; neither moth nor rust devoureth it; but the mind of man is devoured by this supreme possession.,
+MINESPEECH1,Thonius,A gift from the kings; neither moth nor rust devoureth it; but the mind of man is devoured by this supreme possession.,
 MINESPEECH2,Thonius,Gold is pure and holy. One cannot expect great things without giving the gift of gold.,
 MINESPEECH3,Thonius,Upgrade quarry for more gold.,
 MINESPEECHRETAKE1,Thonius,Damn corrupt. No one takes from me!,
@@ -404,7 +404,7 @@ MINESPEECHRETAKE3,Thonius,It is the law of the world: Only the strong will inher
 TEMPLE,Church,Complete 3-4,
 TEMPLESPEECH1,Priestess,Pray. The strong will inherit the earth. Their memories will remain true. Their actions will live on in memory.,
 TEMPLESPEECH2,Priestess,The road to penance is thorny and harsh. Our prayers will give you strength.,
-TEMPLESPEECH3,Priestess,Upgrade church for a more enduring blessing.,
+TEMPLESPEECH3,Priestess,Upgrade church for longer-lasting aid.,
 CATACOMB,Catacomb,Complete 4-14,
 CATACOMBSPEECH1,Udaeus,The bones that make these walls possess powers of the past and the will of the future.,
 CATACOMBSPEECH2,Udaeus,Struggle and sacrifice fill these bones with mysterious power!,
@@ -668,7 +668,7 @@ STARTMANUFACTURE,Start,,
 UNLOCK,Unlock,,
 BUY,Purchase,,
 ADDBUY,More,,
-BLACKSMITH,Forge,For a pretty gold coin I’ll forge you something that even the petty gods would envy.,
+BLACKSMITH,Forge,For a pretty gold coin I’ll forge you something that even the petty kings would envy.,
 UPGRADE,Reinforce ,Auto allots shards by price efficiency.,
 TRANSCENDENCEUPGRADE,Transcend,Select recipe items and tap Transcend.,
 TRANSCENDENCESUCCESS,Transcended,,
@@ -816,7 +816,7 @@ SAVEFILESYNC,Store Save-File,※ Upload and store local save-file to Google Driv
 CLOUDUPLOAD,Save,,
 CLOUDDOWNLOAD,Load,,
 TOOLTIPDESCRIPTION,※Tap icons to view drop info. ,※ Tap portrait and skill icons to view details.,
-FORNEWBIEDESCRIPTION,,※ Reinforce your equipment or receive Blessing from Church to strengthen Champion.,
+FORNEWBIEDESCRIPTION,,※ Reinforce your equipment or receive Aid from Church to strengthen Champion.,
 UNDERCONSTRUCTION,Coming soon.,,
 SALVATIONWIN,[color #FFD700]Hunted[/color] ,,
 SALVATIONLOSE,[color #9C9C9C]Unsuccessful[/color],,
@@ -899,7 +899,7 @@ ECOBUFFDEACTIVATE,,"[color #FFA500][Echo][/color]
 
 Complete 
 [color #FFD700]this quest[/color].",
-TEMPLEBUFFCONDITION,,"[color #FFA500][Blessing][/color]
+TEMPLEBUFFCONDITION,,"[color #FFA500][Aid][/color]
 
 Find 
 [color #FFD700]Church[/color].",
@@ -1330,7 +1330,7 @@ NOT_FIND_FRIEND,Info,[color #FF0066]User does not exist.[/color],
 SYSTEM_ERROR,Info,[color #FF0066]System error.[/color],
 INVALID_REQUEST,Info,[color #FF0066]Invalid request.[/color],
 BILLING_SUCCESS,Info,[color #FF0066]Gems have been purchased.[/color],
-BILLING_ERROR,Daily limit,"Over the $1,000 virtual daily limit. Resets at 00:00 UTC.",
+BILLING_ERROR,Virtual shop,Could not grant this reward. Check the offer requirements and your virtual balance.,
 OTHER_CONNECTION_DETECTED,Info,[color #FF0066]Connected to another device.[/color],
 HIDDEN_CHARACTER_PLAYER,Info,[color #FF0066]Corrupt hide in fear.[/color],
 NOT_FOUND_ACHIEVEMENT,Info,"[color #FF0066]Challenge does not exist. Please, start Ire again.[/color]",
@@ -1540,7 +1540,7 @@ Take from this what you will. The choice to continue is yours, and yours alone."
 Ho there, soldier! Look at the sight of you... Do you really expect to jump into battle and survive, garbed in that bucket of rust? You must be nursing a death wish.
 [NEXT]
 [color #000000][color #FFD700]Weyland[/color]
-I’m Weyland the Smith, and for a pretty gold coin I’ll forge you something that even the petty gods would envy. Hah hah hah! What good is wealth in this broken world…? Yes, I know... but old habits die hard, and I don’t see any harm in being rewarded for an honest day’s work.
+I’m Weyland the Smith, and for a pretty gold coin I’ll forge you something that even the petty kings would envy. Hah hah hah! What good is wealth in this broken world…? Yes, I know... but old habits die hard, and I don’t see any harm in being rewarded for an honest day’s work.
 [NEXT]
 [color #000000][color #FFD700]Weyland[/color]
 There’s a lot of armour, weapons, and the like strewn around out there for the picking... Some perchance are of fallen compatriots you knew. All that is needed is for me to merge and composite the objects together in order to reinforce your wares. 
@@ -1648,7 +1648,7 @@ If you are what they say you are, and I’m not saying you aren’t, you’ll wa
 Ah, Champion, you’ve come. I’ve waited for what seems like an eternity. 
 [NEXT]
 [color #000000][color #FFD700]Thonius[/color]
-Fortune would have it that the thick and cavernous walls have kept me from the influences of the outside. In the name of the Absolutes, I have stood here guarding this precious place against invaders… this place containing the gift of the gods… 
+Fortune would have it that the thick and cavernous walls have kept me from the influences of the outside. In the name of the Absolutes, I have stood here guarding this precious place against invaders… this place containing the gift of the kings… 
 [NEXT]
 [color #000000][color #FFD700]Thonius[/color]
 pure and holy… which neither moth nor rust can devour; but the mind of man is devoured by this supreme possession, is it not? Unwavering faith is the only thing that stands between us and corruption.
@@ -1697,10 +1697,10 @@ Our hearts ache with deep sadness… but I must believe that those who have pass
 187250,,"[color #000000][color #FFD700]Priestess[/color]
 Thank you for bringing news of our sisters, though tragic it may be... We’ve not much to offer, but please, call on us when time permits, and when you are most in need. We will pray for you and provide strength in your travails.",
 187260,,"[color #000000][color #FFD700]Guide: Church[/color]
-A holy place of prayer, the Champion can receive the gift of divine [color #FFA500]Blessing[/color] for status boost.
+A holy place of prayer, the Champion can receive the gift of divine [color #FFA500]Aid[/color] for status boost.
 [NEXT]
 [color #000000][color #FFD700]Guide: Church[/color]
-Upgrade Church to receive [color #FFA500]Blessing[/color] of stronger strength.",
+Upgrade Church to receive [color #FFA500]Aid[/color] of greater strength.",
 187263,,"[color #000000][color #FFD700]Guide: Imbue[/color]
 [color #FFA500]Imbue[/color] skill shards to your equipment to increase skills.
 [NEXT]
@@ -1900,10 +1900,10 @@ Acquire equipment Grade A or above, and tap Transcend in inventory - forge.",
 The grounds from beyond old Qurrehm quaked and gave way to an unholy light that pierced the skies from beyond the canyons to the east. Was it not but a tale, the sacrifice of Lyrius to spare the realm, both good and evil swallowed into the abyss? 
 [NEXT]
 [color #000000][color #FFD700]Petrified Merchant[/color]
-What wayward soul has provoked the ire of the gods… to split open the Rift, chronicled by the scribes of the time of the Ancients.
+What wayward soul has provoked the ire of the kings… to split open the Rift, chronicled by the scribes of the time of the Ancients.
 [NEXT]
 [color #000000][color #FFD700]Petrified Merchant[/color]
-Alas, the Faint will lay this world to waste once more. Though treacherous it is, you must traverse between this world and the next to save these lands… and as an added blessing, lay your hands upon very precious things that hide betwixt.
+Alas, the Faint will lay this world to waste once more. Though treacherous it is, you must traverse between this world and the next to save these lands… and with a little extra aid, lay your hands upon very precious things that hide betwixt.
 [NEXT]
 [color #000000][color #FFD700]Petrified Merchant[/color]
 I am Mugen, and I travel distant lands in search of rare items. If something I have catches your eye, perhaps we can make a fair trade… Heh Heh… Heh Heh Heh Heh Heh...",
@@ -1962,7 +1962,7 @@ King Lyrius and his men marched into battle, never to return.
 [color #000000][color #FFD700]Lethe[/color]
 Legends say, in answer to Lyrius’s prayer, Kerr was thrown back into the Void, and his army swallowed by the Rift... and Lyrius confined to the land, to watch over Cadmeia forever.",
 188090,,"[color #000000][color #FFD700]Lethe[/color]
-All are not able to speak directly with the gods. Effigies, such as prayer dolls, are used to reach out to the heavens. And on the night this calamity befell us the dolls whispered in concert, and the voice of the Absolutes streamed forth…
+All are not able to speak directly with the kings. Effigies, such as prayer dolls, are used to reach out to the heavens. And on the night this calamity befell us the dolls whispered in concert, and the voice of the Absolutes streamed forth…
 [NEXT]
 [color #000000][color #FFD700]Lethe[/color]
 “So whispered Kerr, sweet promises to Munin, Keeper of Memories... Did you not feel a quiet sense of power come from their suffering?”
@@ -2027,7 +2027,7 @@ Others say that they were once the Einher, now roaming the earth having lost all
 One thing is clear… They are estranged, having lost their way and what they once were.
 [NEXT]
 [color #000000][color #FFD700]Lethe[/color]
-Some call them nephilim, but the people of this land know them as the Disowned. Once warriors of gods or of men, they have lost their way, and wander day and night the corridors of the forgotten and forlorn.",
+Some call them nephilim, but the people of this land know them as the Disowned. Once warriors of kings or of men, they have lost their way, and wander day and night the corridors of the forgotten and forlorn.",
 189050,,"[color #000000][color #FFD700]Lethe[/color]
 It is said that the brave souls of warriors fallen in battle were risen by the Norns, maidens of the slain, to serve the Absolutes. These brave souls gathered were known as the Einher.",
 189060,,"[color #000000][color #FFD700]Aker[/color]
@@ -2071,7 +2071,7 @@ But a boy, under the cover of a new moon, Cadmus took spear in hand and marched 
 The winds howled, and from the air boomed Kerr’s voice promising vengeance over the death of his child. Cadmus sowed the dragon’s teeth and scattered its blood upon the soil. 
 [NEXT]
 [color #000000][color #FFD700]Lethe[/color]
-From it, they say, rose the mightiest warriors of the realm, the Spartoi. So sprung forth from flesh and bone the foundation of Cadmeia, the reign of the Ancients, and the ire of the gods.",
+From it, they say, rose the mightiest warriors of the realm, the Spartoi. So sprung forth from flesh and bone the foundation of Cadmeia, the reign of the Ancients, and the ire of the kings.",
 190020,,"[color #000000][color #FFD700]Lethe[/color]
 Will the Champion choose to stand?",
 200020,,"[color #000000][color #FFD700]Lethe[/color]
@@ -2113,7 +2113,7 @@ ACT5_QUEST1_EVENTTOAST_1,EVENTTOAST,Lethe: Stay true to your path. There is no t
 ACT5_QUEST11_EVENTTOAST_0,EVENTTOAST,Lethe: There is no reason to raise the fallen.,
 ACT5_QUEST11_EVENTTOAST_1,EVENTTOAST,"Aker: Our transgressions chain us to this land… Never are we to return.
 Aker: Why should it be different for you?",
-ACT5_QUEST11_EVENTTOAST_2,EVENTTOAST,"Dainn: What has stolen your clarity, my friend? As the gods are my advocates, I am providence… and I cannot allow you to continue.
+ACT5_QUEST11_EVENTTOAST_2,EVENTTOAST,"Dainn: What has stolen your clarity, my friend? As the kings are my advocates, I am providence… and I cannot allow you to continue.
 [color #A32626]Save Aker.[/color]",
 ACT6_QUEST4_EVENTTOAST_1,EVENTTOAST,Lethe: Do not trust what is seen.,
 ACT6_QUEST7_EVENTTOAST_1,EVENTTOAST,Dainn: An iron veil has been draped before your eyes...,
@@ -2149,7 +2149,7 @@ BLOODMEMORY_EVENTTOAST_07,EVENTTOAST,"Pelorus: The winds have changed for the wo
 Pelorus: What is it they seek?",
 BLOODMEMORY_EVENTTOAST_08,EVENTTOAST,"Bloodwed: Champion! Have you led my brother only to throw him into the maw of death?! 
 Bloodwed: You! Out of my way.",
-BLOODMEMORY_EVENTTOAST_09,EVENTTOAST,"Thonius: I know this smell, this tart tinge of singe in the air… the ire of the gods.
+BLOODMEMORY_EVENTTOAST_09,EVENTTOAST,"Thonius: I know this smell, this tart tinge of singe in the air… the ire of the kings.
 Thonius: Death and madness run rampant.",
 BLOODMEMORY_EVENTTOAST_10,EVENTTOAST,"Aker: I know my sin, my crime, my punishment. We are the Gatekeepers, and none shall step foot beyond this realm towards Empyrean.",
 EVENTTOAST_DUNGEON_MORGAN_01,EVENTTOAST,Morgan the Pilgrim: You! Was it you all along? I will smash your voice into silence!,
@@ -2331,7 +2331,7 @@ A blunt instrument risen by Kerr. They are come to life by the lost and imprison
 Attack: Strong Physical attack, Stun
 Weakness: Burst"
 10700,The Disowned,,"[color #FFD700]The Disowned[/color]
-Some call them nephilim, but the people of this land know them as the Disowned. Once warriors of gods or of men, they have lost their way, and wander day and night the corridors of the forgotten and forlorn.
+Some call them nephilim, but the people of this land know them as the Disowned. Once warriors of kings or of men, they have lost their way, and wander day and night the corridors of the forgotten and forlorn.
 
 Attack: Strong Physical attack, Poison
 Weakness: Stun"
@@ -2456,7 +2456,7 @@ A blunt instrument risen by Kerr. They are come to life by the lost and imprison
 Attack : Strong Physical attack, Stun
 Weakness : Burst"
 15700,Gohpa the Disowned,,"[color #FFD700]Gohpa the Disowned[/color]
-Some call them nephilim, but the people of this land know them as the Disowned. Once warriors of gods or of men, they have lost their way, and wander day and night the corridors of the forgotten and forlorn.
+Some call them nephilim, but the people of this land know them as the Disowned. Once warriors of kings or of men, they have lost their way, and wander day and night the corridors of the forgotten and forlorn.
 
 Attack : Strong Physical attack, Poison
 Weakness : Physical, Stun"
@@ -2701,12 +2701,12 @@ Lady of Memory. Whispered a sweet promise by Kerr, the goddess fell from the sky
 
 Attack : Flame, Poison
 Weakness : Night, Stun"
-179900,"Mot, Lord of the Dead",,"[color #FFD700][Mot, Lord of the Dead][/color]
+179900,"Mot, King of the Dead",,"[color #FFD700][Mot, King of the Dead][/color]
 He ferries the dead to the place of inevitability, but on that rare occassion from one world to the next. Mot transcends all worlds to retrieve the unwilling resisters of fate.
 
 Attack : Unknown
 Weakness : Unknown"
-179903,"Mot, Lord of the Dead",,"[color #FFD700][Mot, Lord of the Dead][/color]
+179903,"Mot, King of the Dead",,"[color #FFD700][Mot, King of the Dead][/color]
 He ferries the dead to the place of inevitability, but on that rare occassion from one world to the next. Mot transcends all worlds to retrieve the unwilling resisters of fate.
 
 Attack : Unknown
@@ -3192,10 +3192,10 @@ Upon being released by the Champion, Lyrius the Spared sinks beyond Cadmeia to p
 177004,Lyrius's Memory,"Vidar, you have gone too far… Nir, my loyal friend, forgive me!",5-11. Aker the Spjot
 177005,Etchy's Memory,Voices of my boon upon the whispering wind. Or is it the breath of my enemy? The sound of trapped souls…,5-11. Aker the Spjot
 177006,Pelorus's Memory,From the grounds of Qurrehm they rise… Is this what we become?,5-11. Aker the Spjot
-177007,Bloodwed's Memory,"Man or gods, no matter! Cut down all I shall in search of my brother!",5-11. Aker the Spjot
+177007,Bloodwed's Memory,"Man or kings, no matter! Cut down all I shall in search of my brother!",5-11. Aker the Spjot
 177008,Thonius's Memory,Is this what the people have become... Mirth turned into scornful ash?,5-11. Aker the Spjot
 177009,Aker's Memory,"What fool has set yet you free?! Fallen are we, but Gatekeepers we will be!",5-11. Aker the Spjot
-750000,"Mot, Lord of the Dead","He ferries the dead to the place of inevitability, but on that rare occassion from one world to the next. Mot transcends all worlds to retrieve the unwilling resisters of fate.",
+750000,"Mot, King of the Dead","He ferries the dead to the place of inevitability, but on that rare occassion from one world to the next. Mot transcends all worlds to retrieve the unwilling resisters of fate.",
 30000,Mortal Gauntlet,"From ancient craftsmanship handed down by the Guild of Smiths. 
 
 Swift and agile.","Mortal Gauntlet
@@ -3217,8 +3217,8 @@ Deluge of Fire and Burst."
 Tempestuous Wind unleashed."
 31100,Fume Gauntlet,A rage of Poison and Wind.,"Fume Gauntlet
 A rage of Poison and Wind."
-31494,Lightning Gauntlet,Crackling ire of the gods.,"Lightning Gauntlet
-Crackling ire of the gods."
+31494,Lightning Gauntlet,Crackling ire of the kings.,"Lightning Gauntlet
+Crackling ire of the kings."
 31600,Surge Gauntlet,"From the dust. (Lightning, Stun)","Surge Gauntlet
 From the dust. (Lightning, Stun)"
 31994,Night Gauntlet,Shadows prey on those weak against Night.,"Night Gauntlet
@@ -3277,8 +3277,8 @@ Deluge of Fire and Burst."
 Tempestuous Wind unleashed."
 36100,Fume Sword,A rage of Poison and Wind.,"Fume Sword
 A rage of Poison and Wind."
-36494,Lightning Sword,Crackling ire of the gods.,"Lightning Sword
-Crackling ire of the gods."
+36494,Lightning Sword,Crackling ire of the kings.,"Lightning Sword
+Crackling ire of the kings."
 36600,Surge Sword,"From the dust. (Lightning, Stun)","Surge Sword
 From the dust. (Lightning, Stun)"
 36994,Night Sword,Shadows prey on those weak against Night.,"Night Sword
@@ -3359,8 +3359,8 @@ Deluge of Fire and Burst."
 Tempestuous Wind unleashed."
 41100,Fume Lance,A rage of Poison and Wind.,"Fume Lance
 A rage of Poison and Wind."
-41494,Lightning Lance,Crackling ire of the gods.,"Lightning Lance
-Crackling ire of the gods."
+41494,Lightning Lance,Crackling ire of the kings.,"Lightning Lance
+Crackling ire of the kings."
 41600,Surge Lance,"From the dust. (Lightning, Stun)","Surge Lance
 From the dust. (Lightning, Stun)"
 41994,Night Lance,Shadows prey on those weak against Night.,"Night Lance
@@ -3388,7 +3388,7 @@ Weapon forged with the essence of Mot.
 43982,Aker's Spear,"Divine spear of Aker the Spjot.
 Now it is pointed towards mortals.","Aker's Spear
 Divine spear of Aker the Spjot.
-Now it is pointed towards mortals and gods alike."
+Now it is pointed towards mortals and kings alike."
 40030,Otherworldly Mortal Lance,Mortal Lance bonded with the residuum of the Rift.,"Otherworldly Mortal Lance
 Weapon bonded with the residuum of the Rift."
 40068,Otherworldly Concussion Lance,Concussion Lance bonded with the residuum of the Rift.,"Otherworldly Concussion Lance
@@ -3427,8 +3427,8 @@ Deluge of Fire and Burst."
 Tempestuous Wind unleashed."
 46100,Dual Fume,A rage of Poison and Wind.,"Dual Fume
 A rage of Poison and Wind."
-46494,Dual Lightning,Crackling ire of the gods.,"Dual Lightning
-Crackling ire of the gods."
+46494,Dual Lightning,Crackling ire of the kings.,"Dual Lightning
+Crackling ire of the kings."
 46600,Dual Surge,"From the dust. (Lightning, Stun)","Dual Surge
 From the dust. (Lightning, Stun)"
 46994,Dual Night,Shadows prey on those weak against Night.,"Dual Night
@@ -4202,8 +4202,8 @@ Curse attack ▲ {0}%
 [color #FFA500]Burst weapons only.[/color]","Burst Ring
 Burst attack ▲ {0}%
 [color #FFA500]Burst weapons only.[/color]"
-80550,Spirit Ring,Physical/elemental attacks ▲ {0}% when HP is below 30%.,"Spirit Ring
-Physical/elemental attacks ▲ {0}% when HP is below 30%."
+80550,Spirit Ring,Physical/elemental attacks ▲ {0}% at 30% HP or less.,"Spirit Ring
+Physical/elemental attacks ▲ {0}% at 30% HP or less."
 80600,Stagger Ring,Stagger ▲ {0}%,"Stagger Ring
 Stagger ▲ {0}%"
 81000,Feronia's Ring,"Ring of Feronia, Goddess of the Hunt.
@@ -4287,7 +4287,7 @@ Up to 3 bonus skills and unlocked slots (random).
 96006,Activated Weapon,,[color #D5D5D5]Summon Boon[/color]
 96007,Reset Time to Summon Boon,,[color #D5D5D5]Summon Boon[/color]
 96010,Purchase Echo,,[color #D5D5D5]Summon Boon[/color]
-96011,Purchase Blessing,,[color #D5D5D5]Summon Boon[/color]
+96011,Purchase Aid,,[color #D5D5D5]Summon Boon[/color]
 96020,Shield1,,[color #D5D5D5]Summon Boon[/color]
 96021,Shield2,,[color #D5D5D5]Summon Boon[/color]
 96022,Shield3,,[color #D5D5D5]Summon Boon[/color]
@@ -5678,9 +5678,9 @@ Curse attack ▲ {0}%
 Burst attack ▲ {0}%
 [color #FFA500]Burst weapons only.[/color]
 [color #FFA500]Imbue in empty slot.[/color]"
-99220,Spirit Shard,"Physical/elemental attacks ▲ {0}% below 30% HP.
+99220,Spirit Shard,"Physical/elemental attacks ▲ {0}% at 30% HP or less.
 [color #FFA500]Imbue in empty slot.[/color]","Spirit Shard
-Physical/elemental attacks ▲ {0}% below 30% HP.
+Physical/elemental attacks ▲ {0}% at 30% HP or less.
 [color #FFA500]Imbue in empty slot.[/color]"
 99240,Stagger Shard,"Stagger ▲ {0}%
 [color #FFA500]Imbue in empty slot.[/color]","Stagger Shard
@@ -6099,43 +6099,43 @@ Sign in each of the next 29 days (UTC) for 100 gems, 2 keys and 10 Lesser Amber 
 125102,Daily Premium Pack,"Virtual $19.99 · Claim every 30 days.
 Get 2,000 gems now.
 Sign in each of the next 29 days (UTC) for 100 gems, 600 Bone Shards and 100,000 gold in your Inbox. Missed days expire.",
-125105,Nickname Pass,"Virtual $1.99 · Repeatable within the daily limit.
+125105,Nickname Pass,"Virtual $1.99 · Repeatable.
 Use one pass in Inventory to change your name.",
-125110,Gem x300,"Virtual $2.99 · Repeatable within the daily limit.
+125110,Gem x300,"Virtual $2.99 · Repeatable.
 Get 300 gems.",
-125120,Gem x500,"Virtual $4.99 · Repeatable within the daily limit.
+125120,Gem x500,"Virtual $4.99 · Repeatable.
 Get 500 gems.",
-125130,"Gem x1,000 +100","Virtual $9.99 · Repeatable within the daily limit.
+125130,"Gem x1,000 +100","Virtual $9.99 · Repeatable.
 Get 1,100 gems.",
-125140,"Gem x3,000 +450","Virtual $29.99 · Repeatable within the daily limit.
+125140,"Gem x3,000 +450","Virtual $29.99 · Repeatable.
 Get 3,450 gems.",
-125141,"Gem x3,000 +450","Virtual $23.99 · Repeatable within the daily limit.
+125141,"Gem x3,000 +450","Virtual $23.99 · Repeatable.
 Get 3,450 gems.",
-125142,"Gem x3,000 +450","Virtual $29.99 · Repeatable within the daily limit.
+125142,"Gem x3,000 +450","Virtual $29.99 · Repeatable.
 Get 3,450 gems.",
-125150,"Gem x5,000 +1,000","Virtual $49.99 · Repeatable within the daily limit.
+125150,"Gem x5,000 +1,000","Virtual $49.99 · Repeatable.
 Get 6,000 gems.",
-125151,"Gem x5,000 +1,000","Virtual $39.99 · Repeatable within the daily limit.
+125151,"Gem x5,000 +1,000","Virtual $39.99 · Repeatable.
 Get 6,000 gems.",
-125152,"Gem x5,000 +1,000","Virtual $49.99 · Repeatable within the daily limit.
+125152,"Gem x5,000 +1,000","Virtual $49.99 · Repeatable.
 Get 6,000 gems.",
-125160,"Gem x10,000 +2,500","Virtual $99.99 · Repeatable within the daily limit.
+125160,"Gem x10,000 +2,500","Virtual $99.99 · Repeatable.
 Get 12,500 gems.",
-125161,"Gem x10,000 +2,500","Virtual $79.99 · Repeatable within the daily limit.
+125161,"Gem x10,000 +2,500","Virtual $79.99 · Repeatable.
 Get 12,500 gems.",
-125162,"Gem x10,000 +2,500","Virtual $99.99 · Repeatable within the daily limit.
+125162,"Gem x10,000 +2,500","Virtual $99.99 · Repeatable.
 Get 12,500 gems.",
 125166,"Gem x10,000 +2,500","Virtual $59.99 · Claim up to 3 times a month.
 Get 12,500 gems.",
-125145,"Gem x3,000 +1,950","Virtual $29.99 · Repeatable within the daily limit.
+125145,"Gem x3,000 +1,950","Virtual $29.99 · Repeatable.
 Get 4,950 gems.",
-125155,"Gem x5,000 +3,500","Virtual $49.99 · Repeatable within the daily limit.
+125155,"Gem x5,000 +3,500","Virtual $49.99 · Repeatable.
 Get 8,500 gems.",
 125163,3rd Anniversary Gems,"Virtual $9.99 · Claim once a month.
 Get 12,500 gems.",
 125164,"Gem x12,500","Virtual $49.99 · Claim once a month.
 Get 12,500 gems.",
-125165,"Gem x10,000 +7,500","Virtual $99.99 · Repeatable within the daily limit.
+125165,"Gem x10,000 +7,500","Virtual $99.99 · Repeatable.
 Get 17,500 gems.",
 125300,Gold Sack (90k),"Purchase gold x90,000.
 [color #FFA500]※ Sell Gold Sack in Inventory for gold currency.[/color]
@@ -6214,23 +6214,23 @@ Bone shard x1,500",
 +10,500 ","Purchase bone shard x15,000. 
 [color #FFA500]※ +3,000[/color]
 [color #FFA500]※ +7,500 during sale period[/color]",
-126000,Bloodied Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+126000,Bloodied Cloak,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126001,Bloodied Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+126001,Bloodied Cloak,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126002,Cloak of the Ancient King,"Virtual $2.99 · Repeatable within the daily limit.
+126002,Cloak of the Ancient King,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126003,Pale Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+126003,Pale Cloak,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126004,Deer Pelt,"Virtual $2.99 · Repeatable within the daily limit.
+126004,Deer Pelt,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126005,Sunken Knight Blue Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+126005,Sunken Knight Blue Cloak,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126006,Sunken Knight Red Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+126006,Sunken Knight Red Cloak,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126007,Aker's Cloak,"Virtual $2.99 · Repeatable within the daily limit.
+126007,Aker's Cloak,"Virtual $2.99 · Repeatable.
 Includes 1 open skill shard slot.",
-126008,Deathly Cloak,"Virtual $9.99 · Repeatable within the daily limit.
+126008,Deathly Cloak,"Virtual $9.99 · Repeatable.
 Includes 3 open skill shard slots.",
 126500,Bloodied Cloak,"
 [color #FFA500]1 slot to imbue skill shard![/color]
@@ -6730,11 +6730,11 @@ S+ dual x3 inside!
 ※ Unable to cancel after purchase.[/color]
 
 [color #FFA500][Item(s)][/color]",
-128320,Rift Weapon Package,"Virtual $49.99 · Repeatable within the daily limit.
+128320,Rift Weapon Package,"Virtual $49.99 · Repeatable.
 Appraise the box for a Grade S Rift weapon.",
-128330,Expansion Weapon Package,"Virtual $29.99 · Repeatable within the daily limit.
+128330,Expansion Weapon Package,"Virtual $29.99 · Repeatable.
 Appraise the box for a Grade S Expansion weapon.",
-128340,Expansion/Rift Armour,"Virtual $99.99 · Repeatable within the daily limit.
+128340,Expansion/Rift Armour,"Virtual $99.99 · Repeatable.
 Appraise the boxes for 3 Grade S Rift or Expansion armour pieces.",
 128350,Holiday Package,Virtual $99.99 · Claim up to 3 times a month.,
 128351,Holiday Package,Virtual $99.99 · Claim up to 3 times a month.,
@@ -7037,7 +7037,7 @@ AddMaxST,Max Stamina,Max Stamina ▲ {0}% (max 150%),"[color #FFA500]Max Stamina
 AddRecoveryST,Stamina Charge,Stamina charge ▲ {0}% (max100%),"[color #FFA500]Stamina Charge[/color]
 ▲ {0}% "
 DecSpendST,Stamina Control,Stamina consumption ▼ {0}% (max 50%),[color #FFA500]Stamina Consumption[/color] ▼ {0}% 
-AddAttackPower,Attack,Attack ▲ {0}% (max 45%),"[color #FFA500]Physical Attack[/color]
+AddAttackPower,Attack,Attack ▲ {0}% (max 100%),"[color #FFA500]Physical Attack[/color]
 ▲ {0}%"
 AddDefensePower,Defense,Defense ▲ {0}% (max 45%),"[color #FFA500]Defense[/color]
 ▲ {0}% "
@@ -7045,16 +7045,16 @@ AddGuardLevel,Guard,{0}% chance of lower stun/damage in guard stance. (max 100%)
 ▲ {0}% "
 AddCriticalRate,Critical,Critical rate ▲ {0}% (max 30%),"[color #FFA500]Critical Rate[/color]
 ▲ {0}%"
-AddFirePower,Flame,"Flame attack ▲ {0}% (max 45%)
+AddFirePower,Flame,"Flame attack ▲ {0}% (max 100%)
 [color #FFA500]Flame weapons only.[/color]","[color #FFA500]Flame Attack[/color]
 ▲ {0}%"
-AddWindPower,Wind,"Wind attack ▲ {0}% (max 45%)
+AddWindPower,Wind,"Wind attack ▲ {0}% (max 100%)
 [color #FFA500]Wind weapons only.[/color]","[color #FFA500]Wind Attack[/color]
 ▲ {0}%"
-AddElectronicPower,Lightning,"Lightning attack ▲ {0}% (max 45%)
+AddElectronicPower,Lightning,"Lightning attack ▲ {0}% (max 100%)
 [color #FFA500]Lightning weapons only.[/color]","[color #FFA500]Lightning Attack[/color]
 ▲ {0}%"
-AddDarknessPower,Night,"Night attack ▲ {0}% (max 45%)
+AddDarknessPower,Night,"Night attack ▲ {0}% (max 100%)
 [color #FFA500]Night weapons only.[/color]","[color #FFA500]Night Attack[/color]
 ▲ {0}%"
 AddFireResist,Flame RES,Flame RES ▲ {0}% (max 45%),"[color #FFA500]Flame RES[/color]
@@ -7067,16 +7067,16 @@ AddDarknessResist,Night RES,Night RES ▲ {0}% (max 45%),"[color #FFA500]Night R
 ▲ {0}% "
 AddGroggyPower,Incapacitate,Boss incapacitation ▲ {0}% (max 150%),"[color #FFA500]Incapacitate[/color]
 ▲ {0}% "
-AddStunPower,Stun,"Stun attack ▲ {0}% (max 45%)
+AddStunPower,Stun,"Stun attack ▲ {0}% (max 100%)
 [color #FFA500]Stun weapons only.[/color]","[color #FFA500]Stun Attack[/color]
 ▲ {0}% "
-AddWeakPower,Curse,"Curse attack ▲ {0}% (max 45%)
+AddWeakPower,Curse,"Curse attack ▲ {0}% (max 100%)
 [color #FFA500]Curse weapons only.[/color]","[color #FFA500]Curse Attack[/color]
 ▲ {0}%"
-AddPoisonPower,Poison,"Poison attack ▲ {0}% (max 45%)
+AddPoisonPower,Poison,"Poison attack ▲ {0}% (max 100%)
 [color #FFA500]Poison weapons only.[/color]","[color #FFA500]Poison Attack[/color]
 ▲ {0}%"
-AddExplosionPower,Burst,"Burst attack ▲ {0}% (max 45%)
+AddExplosionPower,Burst,"Burst attack ▲ {0}% (max 100%)
 [color #FFA500]Burst weapons only.[/color]","[color #FFA500]Burst Attack[/color]
 ▲ {0}%"
 AddStunImmune,Stun RES,Stun occurrence ▼ {0}% (max 75%),"[color #FFA500]Stun RES[/color]
@@ -7099,8 +7099,8 @@ AddRewardTooth,Bone Shards,{0}% chance of 1 extra bone shard for defeating corru
 ▲ {0}%"
 AutoRecovery,Life Charge,{0}% max HP replenished. (max 75%).,"[color #FFA500]Life Charge[/color]
 {0}% "
-Berserker,Spirit,Physical/elemental attacks ▲ {0}% when HP is below 30% (max 100%).,"[color #FFA500]Spirit[/color]
-Physical/elemental attacks ▲ {0}% when HP is below 30%."
+Berserker,Spirit,Physical/elemental attacks ▲ {0}% at 30% HP or less (max 100%).,"[color #FFA500]Spirit[/color]
+Physical/elemental attacks ▲ {0}% at 30% HP or less."
 AddMoveSpeed,Movement,Speed ▲ {0}% (max 30%),"[color #FFA500]Movement[/color]
 ▲ {0}% "
 DecSpecialAttackCoolTime,Lethal Attack,Lethal attack cool time ▼ {0}% (max 39%),"[color #FFA500]Lethal Attack[/color]
@@ -7125,29 +7125,29 @@ AddRecoverySTDeactivate,Stamina Charge,Stamina charge ▲ (max 100%),"[color #FF
 Stamina charge ▲ (max 100%)"
 DecSpendSTDeactivate,Stamina Control,Stamina consumption ▼ (max 50%),"[color #FFA500]Stamina Consumption[/color]
 ▼ (max 50%)"
-AddAttackPowerDeactivate,Attack,Attack ▲ (max 45%),"[color #FFA500]Attack[/color]
-▲ (max 45%)"
+AddAttackPowerDeactivate,Attack,Attack ▲ (max 100%),"[color #FFA500]Attack[/color]
+▲ (max 100%)"
 AddDefensePowerDeactivate,Defense,Defense ▲ (max 45%),"[color #FFA500]Defense[/color]
 ▲ (max 45%)"
 AddGuardLevelDeactivate,Guard,Chance of lower stun/damage in guard stance. (max 100%),"[color #FFA500]Guard[/color]
 Chance of lower stun/damage in guard stance. (max 100%)"
 AddCriticalRateDeactivate,Critical Rate,Critical rate ▲ (max 30%),"[color #FFA500]Critical Rate[/color]
 ▲ (max 30%)"
-AddFirePowerDeactivate,Flame,"Flame attack ▲ (max 45%)
+AddFirePowerDeactivate,Flame,"Flame attack ▲ (max 100%)
 [color #FFA500]※ Flame weapons only.[/color]","[color #FFA500]Flame[/color]
-Flame attack ▲ (max 45%)
+Flame attack ▲ (max 100%)
 [color #FFA500]※ Flame weapons only.[/color]"
-AddWindPowerDeactivate,Wind,"Wind attack ▲ (max 45%)
+AddWindPowerDeactivate,Wind,"Wind attack ▲ (max 100%)
 [color #FFA500]※ Wind weapons only.[/color]","[color #FFA500]Wind[/color]
-Wind attack ▲ (max 45%)
+Wind attack ▲ (max 100%)
 [color #FFA500]※ Wind weapons only.[/color]"
-AddElectronicPowerDeactivate,Lightning,"Lightning attack ▲ (max 45%)
+AddElectronicPowerDeactivate,Lightning,"Lightning attack ▲ (max 100%)
 [color #FFA500]※ Lightning weapons only.[/color]","[color #FFA500]Lightning[/color]
-Lightning attack ▲ (max 45%)
+Lightning attack ▲ (max 100%)
 [color #FFA500]※ Lightning weapons only.[/color]"
-AddDarknessPowerDeactivate,Night,"Night attack ▲ (max 45%)
+AddDarknessPowerDeactivate,Night,"Night attack ▲ (max 100%)
 [color #FFA500]※ Night weapons only.[/color]","[color #FFA500]Night[/color]
-Night attack ▲ (max 45%)
+Night attack ▲ (max 100%)
 [color #FFA500]※ Night weapons only.[/color]"
 AddFireResistDeactivate,Flame RES,Flame RES ▲ (max 45%),"[color #FFA500]Flame RES[/color]
 Flame RES ▲ (max 45%)"
@@ -7159,21 +7159,21 @@ AddDarknessResistDeactivate,Night RES,Night RES ▲ (max 45%),"[color #FFA500]Ni
 ▲ (max 45%)"
 AddGroggyPowerDeactivate,Incapacitate,Boss incapacitation ▲ (max 150%),"[color #FFA500]Incapacitate[/color]
 Boss incapacitation ▲ (max 150%)"
-AddStunPowerDeactivate,Stun,"Stun attack ▲ (max 45%)
+AddStunPowerDeactivate,Stun,"Stun attack ▲ (max 100%)
 [color #FFA500]※ Stun weapons only.[/color]","[color #FFA500]Stun[/color]
-Stun attack ▲ (max 45%)
+Stun attack ▲ (max 100%)
 [color #FFA500]※ Stun weapons only.[/color]"
-AddWeakPowerDeactivate,Curse,"Curse attack ▲ (max 45%)
+AddWeakPowerDeactivate,Curse,"Curse attack ▲ (max 100%)
 [color #FFA500]※ Curse weapons only.[/color]","[color #FFA500]Curse[/color]
-Curse attack ▲ (max 45%)
+Curse attack ▲ (max 100%)
 [color #FFA500]※ Curse weapons only.[/color]"
-AddPoisonPowerDeactivate,Poison,"Poison attack ▲ (max 45%)
+AddPoisonPowerDeactivate,Poison,"Poison attack ▲ (max 100%)
 [color #FFA500]※ Poison weapons only.[/color]","[color #FFA500]Poison[/color]
-Poison attack ▲ (max 45%)
+Poison attack ▲ (max 100%)
 [color #FFA500]※ Poison weapons only.[/color]"
-AddExplosionPowerDeactivate,Burst,"Burst attack ▲ (max 45%)
+AddExplosionPowerDeactivate,Burst,"Burst attack ▲ (max 100%)
 [color #FFA500]※ Burst weapons only.[/color]","[color #FFA500]Burst[/color]
-Burst attack ▲ (max 45%)
+Burst attack ▲ (max 100%)
 [color #FFA500]※ Burst weapons only.[/color]"
 AddStunImmuneDeactivate,Stun RES,Stun occurrence ▼ (max 75%),"[color #FFA500]Stun RES[/color]
 Stun occurrence ▼ (max 75%)"
@@ -7195,8 +7195,8 @@ AddRewardToothDeactivate,Atone,Chance of 1 extra bone shard for defeating corrup
 Chance of 1 extra bone shard for defeating corrupt in quest. (max 100%)"
 AutoRecoveryDeactivate,Life Charge,HP replenished (max 75%).,"[color #FFA500]Life Charge[/color]
 HP replenished (max 75%)."
-BerserkerDeactivate,Spirit,Physical/elemental attacks ▲ when HP is below 30% (max 100%).,"[color #FFA500]Spirit[/color]
-Physical/elemental attacks ▲ when HP is below 30% (max 100%)."
+BerserkerDeactivate,Spirit,Physical/elemental attacks ▲ at 30% HP or less (max 100%).,"[color #FFA500]Spirit[/color]
+Physical/elemental attacks ▲ at 30% HP or less (max 100%)."
 AddMoveSpeedDeactivate,Movement,Speed ▲ (max 30%),"[color #FFA500]Movement[/color]
 Speed ▲ (max 30%)"
 DecSpecialAttackCoolTimeDeactivate,Lethal Attack,Lethal attack cool time ▼ (max 39%),"[color #FFA500]Lethal Attack[/color]
@@ -7236,84 +7236,84 @@ Companion17,Boon Boost 17,,
 Companion18,Boon Boost 18,,
 Companion19,Boon Boost 19,,
 Companion20,Boon Boost 20,,
-Temple1,Blessing,Max HP ▲ 20%,"[color #FFA500][Blessing][/color]
+Temple1,Aid,Max HP ▲ 20%,"[color #FFA500][Aid][/color]
 Max HP ▲ 20%"
-Temple2,Blessing,Max HP/Stamina ▲ 23%,"[color #FFA500][Blessing][/color]
+Temple2,Aid,Max HP/Stamina ▲ 23%,"[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 23%"
-Temple3,Blessing,"Max HP/Stamina ▲ 26%
-Attack ▲ 26%","[color #FFA500][Blessing][/color]
+Temple3,Aid,"Max HP/Stamina ▲ 26%
+Attack ▲ 26%","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 26%
 Attack ▲ 26%"
-Temple4,Blessing,"Max HP/Stamina ▲ 29%
-Physical/Elemental attacks ▲ 29%","[color #FFA500][Blessing][/color]
+Temple4,Aid,"Max HP/Stamina ▲ 29%
+Physical/Elemental attacks ▲ 29%","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 29%
 Physical/Elemental attacks ▲ 29%"
-Temple5,Blessing,"Max HP/Stamina ▲ 32%
+Temple5,Aid,"Max HP/Stamina ▲ 32%
 Physical/Elemental attacks ▲ 32%
-Elemental RES ▲ 12%","[color #FFA500][Blessing][/color]
+Elemental RES ▲ 12%","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 32%
 Physical/Elemental attacks ▲ 32%
 Elemental RES ▲ 12%"
-Temple6,Blessing,"Max HP/Stamina ▲ 35%
+Temple6,Aid,"Max HP/Stamina ▲ 35%
 Physical/Elemental attacks ▲ 35%
 Status Effect ▲ 35%
-Elemental RES ▲ 15%","[color #FFA500][Blessing][/color]
+Elemental RES ▲ 15%","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 35%
 Physical/Elemental attacks ▲ 35%
 Status Effect ▲ 35%
 Elemental RES ▲ 15%"
-Temple7,Blessing,"Max HP/Stamina ▲ 38%
+Temple7,Aid,"Max HP/Stamina ▲ 38%
 Physical/Elemental attacks ▲ 38%
 Status Effect ▲ 38%
 Elemental RES ▲ 18%
-Status Effect RES ▲ 18%","[color #FFA500][Blessing][/color]
+Status Effect RES ▲ 18%","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 38%
 Physical/Elemental attacks ▲ 38%
 Status Effect ▲ 38%
 Elemental RES ▲ 18%
 Status Effect RES ▲ 18%"
-Temple8,Blessing,"Max HP/Stamina ▲ 41%
+Temple8,Aid,"Max HP/Stamina ▲ 41%
 Physical/Elemental attacks ▲ 41%
 Status Effect ▲ 41%
 Elemental RES ▲ 21%
 Status Effect RES ▲ 21%
-HP charges by 15% once depleted.","[color #FFA500][Blessing][/color]
+HP charges by 15% once depleted.","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 41%
 Physical/Elemental attacks ▲ 41%
 Status Effect ▲ 41%
 Elemental RES ▲ 21%
 Status Effect RES ▲ 21%
 HP charges by 15% once depleted."
-Temple9,Blessing,"Max HP/Stamina ▲ 44%
+Temple9,Aid,"Max HP/Stamina ▲ 44%
 Physical/Elemental attacks ▲ 44%
 Status Effect ▲ 44%
 Elemental RES ▲ 24%
 Status Effect RES ▲ 24%
-HP charges by 18% once depleted.","[color #FFA500][Blessing][/color]
+HP charges by 18% once depleted.","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 44%
 Physical/Elemental attacks ▲ 44%
 Status Effect ▲ 44%
 Elemental RES ▲ 24%
 Status Effect RES ▲ 24%
 HP charges by 18% once depleted."
-Temple10,Blessing,"Max HP/Stamina ▲ 47%
+Temple10,Aid,"Max HP/Stamina ▲ 47%
 Physical/Elemental attacks ▲ 47%
 Status Effect ▲ 47%
 Elemental RES ▲ 27%
 Status Effect RES ▲ 27%
-HP charges by 21% once depleted.","[color #FFA500][Blessing][/color]
+HP charges by 21% once depleted.","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 47%
 Physical/Elemental attacks ▲ 47%
 Status Effect ▲ 47%
 Elemental RES ▲ 27%
 Status Effect RES ▲ 27%
 HP charges by 21% once depleted."
-Temple11,Blessing,"Max HP/Stamina ▲ 50%
+Temple11,Aid,"Max HP/Stamina ▲ 50%
 Physical/Elemental attacks ▲ 50%
 Status Effect ▲ 50%
 Elemental RES ▲ 30%
 Status Effect RES ▲ 30%
-HP charges by 24% once depleted.","[color #FFA500][Blessing][/color]
+HP charges by 24% once depleted.","[color #FFA500][Aid][/color]
 Max HP/Stamina ▲ 50%
 Physical/Elemental attacks ▲ 50%
 Status Effect ▲ 50%
@@ -7380,14 +7380,14 @@ Max Stamina ▲ 36%
 Physical attack ▲ 26%
 Elemental attack ▲ 26%
 Status effect ▲ 13%"
-Collect1_Description,,50 sets to activate.,
-Collect2_Description,,100 sets to activate.,
-Collect3_Description,,150 sets to activate.,
-Collect4_Description,,200 sets to activate.,
-Collect5_Description,,250 sets to activate.,
-Collect6_Description,,300 sets to activate.,
-Collect7_Description,,350 sets to activate.,
-Collect8_Description,,400 sets to activate.,
+Collect1_Description,,50 points to activate.,
+Collect2_Description,,100 points to activate.,
+Collect3_Description,,150 points to activate.,
+Collect4_Description,,200 points to activate.,
+Collect5_Description,,250 points to activate.,
+Collect6_Description,,300 points to activate.,
+Collect7_Description,,350 points to activate.,
+Collect8_Description,,400 points to activate.,
 EcoBuff,Echo Activated,Battle assist works after receiving Echo in completed quests.,"[color #FFA500][Echo activated][/color]
 Battle assist works after receiving Echo in completed quests."
 Apply,Applied,{0} applied,
@@ -7457,8 +7457,8 @@ Press and hold icons to preview weapon or armour.",
 WEAPONCOLLECTIONBOOK,Weapon,,
 ARMORCOLLECTIONBOOK,Armour,,
 ACCESSORYCOLLECTIONBOOK,Accessory,,
-COLLECTIONBOOKBUFF,Codex Boost,Codex Boost Lv {1} activates when completing {0} Codex sets.,
-COLLECTIONBOOKBUFFMAX,Codex complete,,
+COLLECTIONBOOKBUFF,Codex Boost,Codex Boost Lv {1} unlocks at {0} points.,
+COLLECTIONBOOKBUFFMAX,Codex Boost Lv 9,,
 COLLECTIONBOOKBUFFDESCRIPTION,,Tap icon for details.,
 PREVIEWINITIALIZATION,Reset,Press and hold icons to preview weapon or armour.,
 COLLECTLOCATION,Drop Area,Tap arrows for grade and level details.,
@@ -7469,12 +7469,8 @@ DESPAIR,Bridge of Despair,,
 DESPAIRSTART,,"Start
 [sprite ""Icon_DespairTryCount""] 1",
 DESPAIROPENCONDITION,,Complete 4-7,
-STEPNUMBER,Lv {0},,
-DESPAIRRESET,Reset,"Use gems to reset Bridge of Despair?
-
-[color #FFA500]※ Used Edge of Despair and progress will be reset.[/color]
-[color #FFA500]※ Able to acquire drops and Memory Shards again.[/color]
-[color #FFA500]※ Acquired Strife will be kept.[/color]",
+STEPNUMBER,Floor {0},,
+DESPAIRRESET,Reset,Refill your Bridge tickets and restart this league at floor 1? Your weekly score and Beyond the Bridge progress are safe.,
 SOUL,Strife,,
 DESPAIRTRYCOUNT,Despair,,
 DESPAIRBRONZEREWARD,"[color #E5BD80]Reward[/color] [sprite ""Icon_Bone""] [color #FFD700]77,200[/color]",,
@@ -7487,7 +7483,7 @@ DESPAIRFAIL,Fail,,
 AUTONEXTSTAGETIMER,Start,Start in {0},
 DESPAIRNEXTSTEP,Next,,
 RETRYDESPAIR,Try again,,
-STEPSUCCESS,Lv {0} passed,,
+STEPSUCCESS,Floor {0} cleared,,
 DESPAIRLEAGUEINFO,League,"※ Champion's level progression influences league affiliation.
 ※ Difficulty and rewards are varied depending on league.",
 DESPAIRPAUSE,Pause ,All progress and items will be lost for this session upon exiting session.,
@@ -7798,7 +7794,8 @@ PostPayBackGem,Event Reward,"600 gems received from [color #FFA500]Spend Gems, R
 181009,Ashmouth,It breathes through the broken chimneys. Sidestep the row of cooling embers.,It breathes through the broken chimneys. Sidestep the row of cooling embers.
 181010,Ophir the Blind,Ophir hunts by the shadows of the living. Follow the gap through the broken crown.,Ophir hunts by the shadows of the living. Follow the gap through the broken crown.
 181011,The Pale Comet,A falling star followed the king home. Cross its path before the light returns.,A falling star followed the king home. Cross its path before the light returns.
-181012,The Empty Throne,"The realm still kneels. First the court burns around you, then the seat itself.","The realm still kneels. First the court burns around you, then the seat itself."
+181012,Crown,Crown falters against Night and Poison. Veil fears Lightning and Stun. Ice protects the resting warden.,Crown falters against Night and Poison. Veil fears Lightning and Stun. Ice protects the resting warden.
+181018,Veil,Lightning and Stun break through her shroud. She resists Night and Poison.,Lightning and Stun break through her shroud. She resists Night and Poison.
 181013,The Astronomer,She keeps a map of stars that never rose. Read the changing triangle at your feet.,She keeps a map of stars that never rose. Read the changing triangle at your feet.
 181014,The Unsetting Sun,It is always noon at the end of the world. The dark heart of the halo will not stay safe.,It is always noon at the end of the world. The dark heart of the halo will not stay safe.
 181101,The Salt Collector,It scrapes the names from drowned headstones. Cut across the white wake.,It scrapes the names from drowned headstones. Cut across the white wake.
@@ -7848,139 +7845,156 @@ PostPayBackGem,Event Reward,"600 gems received from [color #FFA500]Spend Gems, R
 181155,Keeper of Noon,A bell rings for a sun no one can see. The first halo shelters those inside it.,A bell rings for a sun no one can see. The first halo shelters those inside it.
 RarityMythical,Mythical,,
 RarityChaos,Chaos,,
-3090040,Tideglass Splinter,"Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet.","Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet."
-3090140,Tideglass Jewel Box,"Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet.","Clear Rift depth 4. Compose 10 pieces for one Legendary ring, necklace or bracelet."
-3090240,Tideglass Ring,Attack. Found in the Tideglass cache. Salvage for 3 fragments.,Attack. Found in the Tideglass cache. Salvage for 3 fragments.
-3090241,Tideglass Necklace,Vitality. Found in the Tideglass cache. Salvage for 3 fragments.,Vitality. Found in the Tideglass cache. Salvage for 3 fragments.
-3090242,Tideglass Bracelet,Precision. Found in the Tideglass cache. Salvage for 3 fragments.,Precision. Found in the Tideglass cache. Salvage for 3 fragments.
-3090041,Tideglass Shred,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.
-3090141,Tideglass Cloak Box,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.,Clear Rift depth 4. Compose 22 pieces for one Legendary cloak.
-3090243,Tideglass Mantle,Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.,Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.
-3090244,Tideglass Shroud,Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.,Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.
-3000040,Pearl Knuckles,The stones inside rattle like teeth shaken loose by the sea.,The stones inside rattle like teeth shaken loose by the sea.
-3000080,Floodtide,Still bound with a rope from the last ship to enter the harbor.,Still bound with a rope from the last ship to enter the harbor.
-3000120,The Two Shallows,Twins named for the reefs where Neris gathered her first pearls.,Twins named for the reefs where Neris gathered her first pearls.
-3000160,Stormwall,Its copper face carries the scorch marks of a thousand storms.,Its copper face carries the scorch marks of a thousand storms.
-3000240,Squall Tachi,The first stroke calls the clouds. The second sets them loose.,The first stroke calls the clouds. The second sets them loose.
-3000400,Breakwater Helm,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3000440,Breakwater Cuirass,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3000480,Breakwater Cuisses,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3000520,Breakwater Gauntlets,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3000560,Breakwater Boots,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3000600,Undertow Helm,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3000640,Undertow Cuirass,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3000680,Undertow Cuisses,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3000720,Undertow Gauntlets,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3000760,Undertow Boots,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3000800,Bell Diver Helm,A green bell with the clapper removed. Something inside still rings.,A green bell with the clapper removed. Something inside still rings.
-3002000,Saltwind,The glass edge is clear enough to watch the tide turn inside it.,The glass edge is clear enough to watch the tide turn inside it.
-3002040,Pearl Knuckles,The stones inside rattle like teeth shaken loose by the sea.,The stones inside rattle like teeth shaken loose by the sea.
-3002080,Floodtide,Still bound with a rope from the last ship to enter the harbor.,Still bound with a rope from the last ship to enter the harbor.
-3002120,The Two Shallows,Twins named for the reefs where Neris gathered her first pearls.,Twins named for the reefs where Neris gathered her first pearls.
-3002160,Stormwall,Its copper face carries the scorch marks of a thousand storms.,Its copper face carries the scorch marks of a thousand storms.
-3002200,Sounding Hammer,"A sounding weight, raised from the floor of a drowned city.","A sounding weight, raised from the floor of a drowned city."
-3002240,Squall Tachi,The first stroke calls the clouds. The second sets them loose.,The first stroke calls the clouds. The second sets them loose.
-3002280,Keelbreaker,Its tip leaves a wake of blue sparks.,Its tip leaves a wake of blue sparks.
-3002400,Breakwater Helm,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3002440,Breakwater Cuirass,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3002480,Breakwater Cuisses,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3002520,Breakwater Gauntlets,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3002560,Breakwater Boots,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3002600,Undertow Helm,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3002640,Undertow Cuirass,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3002680,Undertow Cuisses,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3002720,Undertow Gauntlets,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3002760,Undertow Boots,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3002800,Bell Diver Helm,A green bell with the clapper removed. Something inside still rings.,A green bell with the clapper removed. Something inside still rings.
-3004000,Saltwind,The glass edge is clear enough to watch the tide turn inside it.,The glass edge is clear enough to watch the tide turn inside it.
-3004040,Pearl Knuckles,The stones inside rattle like teeth shaken loose by the sea.,The stones inside rattle like teeth shaken loose by the sea.
-3004080,Floodtide,Still bound with a rope from the last ship to enter the harbor.,Still bound with a rope from the last ship to enter the harbor.
-3004120,The Two Shallows,Twins named for the reefs where Neris gathered her first pearls.,Twins named for the reefs where Neris gathered her first pearls.
-3004160,Stormwall,Its copper face carries the scorch marks of a thousand storms.,Its copper face carries the scorch marks of a thousand storms.
-3004200,Sounding Hammer,"A sounding weight, raised from the floor of a drowned city.","A sounding weight, raised from the floor of a drowned city."
-3004240,Squall Tachi,The first stroke calls the clouds. The second sets them loose.,The first stroke calls the clouds. The second sets them loose.
-3004400,Breakwater Helm,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3004440,Breakwater Cuirass,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3004480,Breakwater Cuisses,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3004520,Breakwater Gauntlets,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3004560,Breakwater Boots,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.,Iron from the pilings of a flooded gate. Its weight holds the wearer against a gale.
-3004600,Undertow Helm,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3004640,Undertow Cuirass,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3004680,Undertow Cuisses,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3004720,Undertow Gauntlets,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3004760,Undertow Boots,Thread spun from the pale hair of the drowned. It tightens in the dark.,Thread spun from the pale hair of the drowned. It tightens in the dark.
-3004800,Bell Diver Helm,A green bell with the clapper removed. Something inside still rings.,A green bell with the clapper removed. Something inside still rings.
-3090050,Sunforge Splinter,"Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet.","Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet."
-3090150,Sunforge Jewel Box,"Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet.","Clear Rift depth 5. Compose 14 pieces for one Mythical ring, necklace or bracelet."
-3090250,Sunforge Ring,Attack. Found in the Sunforge cache. Salvage for 5 fragments.,Attack. Found in the Sunforge cache. Salvage for 5 fragments.
-3090251,Sunforge Necklace,Vitality. Found in the Sunforge cache. Salvage for 5 fragments.,Vitality. Found in the Sunforge cache. Salvage for 5 fragments.
-3090252,Sunforge Bracelet,Precision. Found in the Sunforge cache. Salvage for 5 fragments.,Precision. Found in the Sunforge cache. Salvage for 5 fragments.
-3090051,Sunforge Shred,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.
-3090151,Sunforge Cloak Box,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.,Clear Rift depth 5. Compose 32 pieces for one Mythical cloak.
-3090253,Sunforge Mantle,Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.,Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.
-3090254,Sunforge Shroud,Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.,Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.
+3090040,Tideglass Splinter,"Clear Rift depth 4. Compose 100 pieces for one Legendary ring, necklace or bracelet.","Clear Rift depth 4. Compose 100 pieces for one Legendary ring, necklace or bracelet."
+3090140,Tideglass Jewel Box,"Clear Rift depth 4. Compose 100 pieces for one Legendary ring, necklace or bracelet.","Clear Rift depth 4. Compose 100 pieces for one Legendary ring, necklace or bracelet."
+3090240,Tideglass Ring,Clear Rift IV. Compose 100 Tideglass Splinters for a box. Attack. Found in the Tideglass cache. Salvage for 3 fragments.,Clear Rift IV. Compose 100 Tideglass Splinters for a box. Attack. Found in the Tideglass cache. Salvage for 3 fragments.
+3090241,Tideglass Necklace,Clear Rift IV. Compose 100 Tideglass Splinters for a box. Vitality. Found in the Tideglass cache. Salvage for 3 fragments.,Clear Rift IV. Compose 100 Tideglass Splinters for a box. Vitality. Found in the Tideglass cache. Salvage for 3 fragments.
+3090242,Tideglass Bracelet,Clear Rift IV. Compose 100 Tideglass Splinters for a box. Precision. Found in the Tideglass cache. Salvage for 3 fragments.,Clear Rift IV. Compose 100 Tideglass Splinters for a box. Precision. Found in the Tideglass cache. Salvage for 3 fragments.
+3090041,Tideglass Shred,Clear Rift depth 4. Compose 100 pieces for one Legendary cloak.,Clear Rift depth 4. Compose 100 pieces for one Legendary cloak.
+3090141,Tideglass Cloak Box,Clear Rift depth 4. Compose 100 pieces for one Legendary cloak.,Clear Rift depth 4. Compose 100 pieces for one Legendary cloak.
+3090243,Tideglass Mantle,Clear Rift IV. Compose 100 Tideglass Shreds for a box. Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.,Clear Rift IV. Compose 100 Tideglass Shreds for a box. Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.
+3090244,Tideglass Shroud,Clear Rift IV. Compose 100 Tideglass Shreds for a box. Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.,Clear Rift IV. Compose 100 Tideglass Shreds for a box. Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.
+3000000,Saltwind,Neris cut the glass from her lantern. A curse whispers on the salt wind.,Neris cut the glass from her lantern. A curse whispers on the salt wind.
+3000040,Pearl Knuckles,Neris hid black pearls beneath her nails. Her first blow steals the breath.,Neris hid black pearls beneath her nails. Her first blow steals the breath.
+3000080,Floodtide,Neris tied this harpoon to the last ship in the harbor. Its line sings in the gale. Light status buildup.,Neris tied this harpoon to the last ship in the harbor. Its line sings in the gale. Light status buildup.
+3000120,The Two Shallows,Neris marked each reef with a coral knife. Both carry the curse of the drowned.,Neris marked each reef with a coral knife. Both carry the curse of the drowned.
+3000160,Stormwall,The lip of the Drowned Bell still rings with lightning. Light status buildup.,The lip of the Drowned Bell still rings with lightning. Light status buildup.
+3000240,Squall Tachi,Vey caught a storm in the fin of a ray. Sparks burst from its silver edge.,Vey caught a storm in the fin of a ray. Sparks burst from its silver edge.
+3000400,Breakwater Helm,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3000440,Breakwater Cuirass,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3000480,Breakwater Cuisses,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3000520,Breakwater Gauntlets,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3000560,Breakwater Boots,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3000600,Undertow Helm,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3000640,Undertow Cuirass,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3000680,Undertow Cuisses,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3000720,Undertow Gauntlets,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3000760,Undertow Boots,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3002000,Saltwind,Neris cut the glass from her lantern. A curse whispers on the salt wind.,Neris cut the glass from her lantern. A curse whispers on the salt wind.
+3002040,Pearl Knuckles,Neris hid black pearls beneath her nails. Her first blow steals the breath.,Neris hid black pearls beneath her nails. Her first blow steals the breath.
+3002080,Floodtide,Neris tied this harpoon to the last ship in the harbor. Its line sings in the gale. Light status buildup.,Neris tied this harpoon to the last ship in the harbor. Its line sings in the gale. Light status buildup.
+3002120,The Two Shallows,Neris marked each reef with a coral knife. Both carry the curse of the drowned.,Neris marked each reef with a coral knife. Both carry the curse of the drowned.
+3002160,Stormwall,The lip of the Drowned Bell still rings with lightning. Light status buildup.,The lip of the Drowned Bell still rings with lightning. Light status buildup.
+3002240,Squall Tachi,Vey caught a storm in the fin of a ray. Sparks burst from its silver edge.,Vey caught a storm in the fin of a ray. Sparks burst from its silver edge.
+3002280,Keelbreaker,The Salt Collector split a wreck to prise the salt from its keel.,The Salt Collector split a wreck to prise the salt from its keel.
+3002400,Breakwater Helm,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3002440,Breakwater Cuirass,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3002480,Breakwater Cuisses,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3002520,Breakwater Gauntlets,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3002560,Breakwater Boots,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3002600,Undertow Helm,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3002640,Undertow Cuirass,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3002680,Undertow Cuisses,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3002720,Undertow Gauntlets,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3002760,Undertow Boots,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3004120,The Two Shallows,Neris marked each reef with a coral knife. Both carry the curse of the drowned.,Neris marked each reef with a coral knife. Both carry the curse of the drowned.
+3004200,Sounding Hammer,Torv sounded the hull three times. From the deep came a curse in answer.,Torv sounded the hull three times. From the deep came a curse in answer.
+3004240,Squall Tachi,Vey caught a storm in the fin of a ray. Sparks burst from its silver edge.,Vey caught a storm in the fin of a ray. Sparks burst from its silver edge.
+3004400,Breakwater Helm,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3004440,Breakwater Cuirass,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3004480,Breakwater Cuisses,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3004520,Breakwater Gauntlets,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3004560,Breakwater Boots,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.,The Breakwater wore the iron gates of the harbor. Heavy plates brace against Wind.
+3004800,Drowned Bell Helm,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3004840,Drowned Bell Cuirass,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3004880,Drowned Bell Cuisses,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3004920,Drowned Bell Gauntlets,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3004960,Drowned Bell Boots,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3000800,Drowned Bell Helm,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3002200,Sounding Hammer,Torv sounded the hull three times. From the deep came a curse in answer.,Torv sounded the hull three times. From the deep came a curse in answer.
+3002800,Drowned Bell Helm,Five bells in perfect tune. Their echoes dampen all four elements equally.,Five bells in perfect tune. Their echoes dampen all four elements equally.
+3004000,Saltwind,Neris cut the glass from her lantern. A curse whispers on the salt wind.,Neris cut the glass from her lantern. A curse whispers on the salt wind.
+3004040,Pearl Knuckles,Neris hid black pearls beneath her nails. Her first blow steals the breath.,Neris hid black pearls beneath her nails. Her first blow steals the breath.
+3004080,Floodtide,Neris tied this harpoon to the last ship in the harbor. Its line sings in the gale. Light status buildup.,Neris tied this harpoon to the last ship in the harbor. Its line sings in the gale. Light status buildup.
+3004160,Stormwall,The lip of the Drowned Bell still rings with lightning. Light status buildup.,The lip of the Drowned Bell still rings with lightning. Light status buildup.
+3004600,Undertow Helm,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3004640,Undertow Cuirass,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3004680,Undertow Cuisses,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3004720,Undertow Gauntlets,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3004760,Undertow Boots,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.,Vey stitched these fins with the hair of the drowned. Light fins ward off Night and Wind.
+3090050,Sunforge Splinter,"Clear Rift depth 5. Compose 100 pieces for one Mythical ring, necklace or bracelet.","Clear Rift depth 5. Compose 100 pieces for one Mythical ring, necklace or bracelet."
+3090150,Sunforge Jewel Box,"Clear Rift depth 5. Compose 100 pieces for one Mythical ring, necklace or bracelet.","Clear Rift depth 5. Compose 100 pieces for one Mythical ring, necklace or bracelet."
+3090250,Sunforge Ring,Clear Rift V. Compose 100 Sunforge Splinters for a box. Attack. Found in the Sunforge cache. Salvage for 5 fragments.,Clear Rift V. Compose 100 Sunforge Splinters for a box. Attack. Found in the Sunforge cache. Salvage for 5 fragments.
+3090251,Sunforge Necklace,Clear Rift V. Compose 100 Sunforge Splinters for a box. Vitality. Found in the Sunforge cache. Salvage for 5 fragments.,Clear Rift V. Compose 100 Sunforge Splinters for a box. Vitality. Found in the Sunforge cache. Salvage for 5 fragments.
+3090252,Sunforge Bracelet,Clear Rift V. Compose 100 Sunforge Splinters for a box. Precision. Found in the Sunforge cache. Salvage for 5 fragments.,Clear Rift V. Compose 100 Sunforge Splinters for a box. Precision. Found in the Sunforge cache. Salvage for 5 fragments.
+3090051,Sunforge Shred,Clear Rift depth 5. Compose 100 pieces for one Mythical cloak.,Clear Rift depth 5. Compose 100 pieces for one Mythical cloak.
+3090151,Sunforge Cloak Box,Clear Rift depth 5. Compose 100 pieces for one Mythical cloak.,Clear Rift depth 5. Compose 100 pieces for one Mythical cloak.
+3090253,Sunforge Mantle,Clear Rift V. Compose 100 Sunforge Shreds for a box. Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.,Clear Rift V. Compose 100 Sunforge Shreds for a box. Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.
+3090254,Sunforge Shroud,Clear Rift V. Compose 100 Sunforge Shreds for a box. Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.,Clear Rift V. Compose 100 Sunforge Shreds for a box. Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.
 3090350,Crucible Thread,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.
 3090450,Crucible Reliquary,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Crucible piece. Missing slots are chosen first.
 3090351,Cinder Bride Thread,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.
 3090451,Cinder Bride Reliquary,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Cinder Bride piece. Missing slots are chosen first.
-3022000,Emberbrand,A newborn blade bearing the thumbprint of its maker.,A newborn blade bearing the thumbprint of its maker.
-3022040,Kiln Fists,The furnace breathes through the seams of the iron.,The furnace breathes through the seams of the iron.
-3022080,Branding Lance,"Serit's mark is burned into its haft, too hot to touch.","Serit's mark is burned into its haft, too hot to touch."
-3022120,Coal and Clinker,Two knives quenched in the same drop of blood.,Two knives quenched in the same drop of blood.
-3022160,Hearthkeeper,Carried through the foundry before the coals were lit.,Carried through the foundry before the coals were lit.
-3022200,Nine Sparks,A smith died for each of its nine brass studs.,A smith died for each of its nine brass studs.
-3022240,Cinder Tachi,The train of a wedding gown smolders along the edge.,The train of a wedding gown smolders along the edge.
-3022280,White Heat,A filament of molten silver hums down the fuller.,A filament of molten silver hums down the fuller.
-3022400,Crucible Helm,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3022440,Crucible Cuirass,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3022480,Crucible Cuisses,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3022520,Crucible Gauntlets,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3022560,Crucible Boots,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3022600,Cinder Bride Helm,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3022640,Cinder Bride Cuirass,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3022680,Cinder Bride Cuisses,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3022720,Cinder Bride Gauntlets,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3022760,Cinder Bride Boots,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3022800,Ashmouth Helm,Ash sifts from its teeth whenever a lie is spoken.,Ash sifts from its teeth whenever a lie is spoken.
-3024040,Kiln Fists,The furnace breathes through the seams of the iron.,The furnace breathes through the seams of the iron.
-3024080,Branding Lance,"Serit's mark is burned into its haft, too hot to touch.","Serit's mark is burned into its haft, too hot to touch."
-3024120,Coal and Clinker,Two knives quenched in the same drop of blood.,Two knives quenched in the same drop of blood.
-3024160,Hearthkeeper,Carried through the foundry before the coals were lit.,Carried through the foundry before the coals were lit.
-3024240,Cinder Tachi,The train of a wedding gown smolders along the edge.,The train of a wedding gown smolders along the edge.
-3024400,Crucible Helm,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3024440,Crucible Cuirass,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3024480,Crucible Cuisses,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3024520,Crucible Gauntlets,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3024560,Crucible Boots,The furnace walls remember every blow of the smith's hammer.,The furnace walls remember every blow of the smith's hammer.
-3024600,Cinder Bride Helm,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3024640,Cinder Bride Cuirass,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3024680,Cinder Bride Cuisses,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3024720,Cinder Bride Gauntlets,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3024760,Cinder Bride Boots,"Born white as linen, this hammered veil drank the last fires of the court.","Born white as linen, this hammered veil drank the last fires of the court."
-3024800,Ashmouth Helm,Ash sifts from its teeth whenever a lie is spoken.,Ash sifts from its teeth whenever a lie is spoken.
-3026160,Door of the Kiln,A shield cut from the door that sealed the first flame.,A shield cut from the door that sealed the first flame.
-3026200,The Ninth Thunder,"After the ninth blow, Orren waited in vain for the echo.","After the ninth blow, Orren waited in vain for the echo."
-3026240,Vow of Ash,The last vow the bride spoke before she turned to cinders.,The last vow the bride spoke before she turned to cinders.
-3026400,Crucible Helm,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
-3026440,Crucible Cuirass,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
-3026480,Crucible Cuisses,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
-3026520,Crucible Gauntlets,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
-3026560,Crucible Boots,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.,The furnace walls remember every blow of the smith's hammer. Salvage for thread of this set and tier.
-3026600,Cinder Bride Helm,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
-3026640,Cinder Bride Cuirass,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
-3026680,Cinder Bride Cuisses,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
-3026720,Cinder Bride Gauntlets,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
-3026760,Cinder Bride Boots,"Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier.","Born white as linen, this hammered veil drank the last fires of the court. Salvage for thread of this set and tier."
-3026800,Ashmouth Helm,Ash sifts from its teeth whenever a lie is spoken.,Ash sifts from its teeth whenever a lie is spoken.
-3090060,Eclipse Splinter,"Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet.","Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet."
-3090160,Eclipse Jewel Box,"Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet.","Clear Rift depth 6. Compose 18 pieces for one Chaos ring, necklace or bracelet."
-3090260,Eclipse Ring,Attack. Found in the Eclipse cache. Salvage for 6 fragments.,Attack. Found in the Eclipse cache. Salvage for 6 fragments.
-3090261,Eclipse Necklace,Vitality. Found in the Eclipse cache. Salvage for 6 fragments.,Vitality. Found in the Eclipse cache. Salvage for 6 fragments.
-3090262,Eclipse Bracelet,Precision. Found in the Eclipse cache. Salvage for 6 fragments.,Precision. Found in the Eclipse cache. Salvage for 6 fragments.
-3090061,Eclipse Shred,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.
-3090161,Eclipse Cloak Box,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.,Clear Rift depth 6. Compose 42 pieces for one Chaos cloak.
-3090263,Eclipse Mantle,Swiftness. Found in the Eclipse cache. Salvage for 12 fragments.,Swiftness. Found in the Eclipse cache. Salvage for 12 fragments.
-3090264,Eclipse Shroud,Stamina recovery. Found in the Eclipse cache. Salvage for 12 fragments.,Stamina recovery. Found in the Eclipse cache. Salvage for 12 fragments.
+3022000,Emberbrand,Serit marked her prisoners with a hot blade. The curse outlived the scar. Light status buildup.,Serit marked her prisoners with a hot blade. The curse outlived the scar. Light status buildup.
+3022080,Branding Lance,Serit burned her mark into the haft. Its touch sears flesh and numbs the limbs.,Serit burned her mark into the haft. Its touch sears flesh and numbs the limbs.
+3022120,Coal and Clinker,Serit quenched these knives in the poisoned trough beneath his forge.,Serit quenched these knives in the poisoned trough beneath his forge.
+3022160,Hearthkeeper,Ashmouth breathed through this iron flue. A cursed wind still passes through its vents. Light status buildup.,Ashmouth breathed through this iron flue. A cursed wind still passes through its vents. Light status buildup.
+3022240,Cinder Tachi,The Bride dipped the hem of her burning gown in venom and drew this blade across it.,The Bride dipped the hem of her burning gown in venom and drew this blade across it.
+3022280,White Heat,Serit hid a thread of quicksilver in the fuller. A spark draws the poison out.,Serit hid a thread of quicksilver in the fuller. A spark draws the poison out.
+3022400,Crucible Helm,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3022440,Crucible Cuirass,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3022480,Crucible Cuisses,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3022520,Crucible Gauntlets,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3022560,Crucible Boots,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3022600,Cinder Bride Helm,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3022640,Cinder Bride Cuirass,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3022680,Cinder Bride Cuisses,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3022720,Cinder Bride Gauntlets,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3022760,Cinder Bride Boots,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3022800,Ashmouth Helm,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3022840,Ashmouth Cuirass,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3022880,Ashmouth Cuisses,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3022920,Ashmouth Gauntlets,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3022960,Ashmouth Boots,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3024000,Emberbrand,Serit marked her prisoners with a hot blade. The curse outlived the scar. Light status buildup.,Serit marked her prisoners with a hot blade. The curse outlived the scar. Light status buildup.
+3024040,Kiln Fists,The Mother of Coals cast her fists in molten brass. A single blow leaves the head ringing.,The Mother of Coals cast her fists in molten brass. A single blow leaves the head ringing.
+3024080,Branding Lance,Serit burned her mark into the haft. Its touch sears flesh and numbs the limbs.,Serit burned her mark into the haft. Its touch sears flesh and numbs the limbs.
+3024120,Coal and Clinker,Serit quenched these knives in the poisoned trough beneath his forge.,Serit quenched these knives in the poisoned trough beneath his forge.
+3024160,Hearthkeeper,Ashmouth breathed through this iron flue. A cursed wind still passes through its vents. Light status buildup.,Ashmouth breathed through this iron flue. A cursed wind still passes through its vents. Light status buildup.
+3024200,Nine Sparks,Mother of Coals set nine live embers into the head. Each holds a spark from the forge.,Mother of Coals set nine live embers into the head. Each holds a spark from the forge.
+3024240,Cinder Tachi,The Bride dipped the hem of her burning gown in venom and drew this blade across it.,The Bride dipped the hem of her burning gown in venom and drew this blade across it.
+3024280,White Heat,Serit hid a thread of quicksilver in the fuller. A spark draws the poison out.,Serit hid a thread of quicksilver in the fuller. A spark draws the poison out.
+3024400,Crucible Helm,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3024440,Crucible Cuirass,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3024480,Crucible Cuisses,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3024520,Crucible Gauntlets,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3024560,Crucible Boots,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame.
+3024600,Cinder Bride Helm,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3024640,Cinder Bride Cuirass,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3024680,Cinder Bride Cuisses,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3024720,Cinder Bride Gauntlets,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3024760,Cinder Bride Boots,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning.
+3024800,Ashmouth Helm,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3024840,Ashmouth Cuirass,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3024880,Ashmouth Cuisses,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3024920,Ashmouth Gauntlets,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3024960,Ashmouth Boots,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3026160,Door of the Kiln,Serit sealed a furnace in this shield. Pure Flame feeds the pressure behind its door. Light status buildup.,Serit sealed a furnace in this shield. Pure Flame feeds the pressure behind its door. Light status buildup.
+3026200,The Ninth Thunder,Orren forged iron and lightning in equal measure. Thunder bursts from the fault between them.,Orren forged iron and lightning in equal measure. Thunder bursts from the fault between them.
+3026240,Vow of Ash,The Unsetting Sun burned the last vow of the foundry. Its ashes ride a poisoned wind.,The Unsetting Sun burned the last vow of the foundry. Its ashes ride a poisoned wind.
+3026320,Furnace Jaw,The wind whistles between Ashmouth's teeth. Heavy blows build stagger and curse.,The wind whistles between Ashmouth's teeth. Heavy blows build stagger and curse.
+3026400,Crucible Helm,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.
+3026440,Crucible Cuirass,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.
+3026480,Crucible Cuisses,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.
+3026520,Crucible Gauntlets,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.
+3026560,Crucible Boots,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.,Each plate once lined the Last Crucible. Heavy brass stops blades and Flame. Salvage for thread of this set and tier.
+3026600,Cinder Bride Helm,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.
+3026640,Cinder Bride Cuirass,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.
+3026680,Cinder Bride Cuisses,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.
+3026720,Cinder Bride Gauntlets,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.
+3026760,Cinder Bride Boots,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.,The Cinder Bride wore a veil of hammered flowers. Light petals turn Flame and Lightning. Salvage for thread of this set and tier.
+3022040,Kiln Fists,The Mother of Coals cast her fists in molten brass. A single blow leaves the head ringing.,The Mother of Coals cast her fists in molten brass. A single blow leaves the head ringing.
+3022200,Nine Sparks,Mother of Coals set nine live embers into the head. Each holds a spark from the forge.,Mother of Coals set nine live embers into the head. Each holds a spark from the forge.
+3026800,Ashmouth Helm,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.,Vents in each plate let Ashmouth breathe. Their flues disperse Flame and Wind.
+3090060,Eclipse Splinter,"Clear Rift VI. Compose 100 pieces for a Mythical Sunforge ring, necklace or bracelet. Missing pieces first.","Clear Rift VI. Compose 100 pieces for a Mythical Sunforge ring, necklace or bracelet. Missing pieces first."
+3090160,Eclipse Jewel Box,"Clear Rift VI. Compose 100 pieces for a Mythical Sunforge ring, necklace or bracelet. Missing pieces first.","Clear Rift VI. Compose 100 pieces for a Mythical Sunforge ring, necklace or bracelet. Missing pieces first."
+3090260,Eclipse Ring,Chaos accessory every 25th Unsetting Sun win. Attack. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.,Chaos accessory every 25th Unsetting Sun win. Attack. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.
+3090261,Eclipse Necklace,Chaos accessory every 25th Unsetting Sun win. Vitality. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.,Chaos accessory every 25th Unsetting Sun win. Vitality. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.
+3090262,Eclipse Bracelet,Chaos accessory every 25th Unsetting Sun win. Precision. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.,Chaos accessory every 25th Unsetting Sun win. Precision. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.
+3090061,Eclipse Shred,Clear Rift VI. Compose 100 pieces for a Mythical Sunforge cloak. Missing pieces first.,Clear Rift VI. Compose 100 pieces for a Mythical Sunforge cloak. Missing pieces first.
+3090161,Eclipse Cloak Box,Clear Rift VI. Compose 100 pieces for a Mythical Sunforge cloak. Missing pieces first.,Clear Rift VI. Compose 100 pieces for a Mythical Sunforge cloak. Missing pieces first.
+3090263,Eclipse Mantle,Chaos accessory every 25th Unsetting Sun win. Swiftness. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.,Chaos accessory every 25th Unsetting Sun win. Swiftness. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.
+3090264,Eclipse Shroud,Chaos accessory every 25th Unsetting Sun win. Stamina recovery. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.,Chaos accessory every 25th Unsetting Sun win. Stamina recovery. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.
 3090360,Hollow Crown Thread,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.
 3090460,Hollow Crown Reliquary,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Hollow Crown piece. Missing slots are chosen first.
 3090361,Astronomer Thread,Weave 3 threads into one Mythical Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Mythical Astronomer piece. Missing slots are chosen first.
@@ -7989,196 +8003,531 @@ RarityChaos,Chaos,,
 3090462,Hollow Crown Reliquary,Weave 3 threads into one Chaos Hollow Crown piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Hollow Crown piece. Missing slots are chosen first.
 3090363,Astronomer Thread,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.
 3090463,Astronomer Reliquary,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.,Weave 3 threads into one Chaos Astronomer piece. Missing slots are chosen first.
-3042040,Pale Grasp,The last light of the comet runs between the knuckles.,The last light of the comet runs between the knuckles.
-3042080,Long Night,At sunset its shadow reaches all the way to the throne.,At sunset its shadow reaches all the way to the throne.
-3042120,Perihelion,One edge follows the other in the orbit of a vanished star.,One edge follows the other in the orbit of a vanished star.
-3042160,Occultation,Raise the black disk to hide the stars.,Raise the black disk to hide the stars.
-3042240,Night Meridian,A line drawn in the dark for the lost to follow.,A line drawn in the dark for the lost to follow.
-3042400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3042440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3042480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3042520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3042560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3042600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3042640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3042680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3042720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3042760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3042800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
-3044000,Ophir's Blindfold,Ophir cut away the dawn with a strip of blackened silver.,Ophir cut away the dawn with a strip of blackened silver.
-3044040,Pale Grasp,The last light of the comet runs between the knuckles.,The last light of the comet runs between the knuckles.
-3044080,Long Night,At sunset its shadow reaches all the way to the throne.,At sunset its shadow reaches all the way to the throne.
-3044120,Perihelion,One edge follows the other in the orbit of a vanished star.,One edge follows the other in the orbit of a vanished star.
-3044160,Occultation,Raise the black disk to hide the stars.,Raise the black disk to hide the stars.
-3044200,Falling Star,Three smiths pulled a living star from the ice and gave it weight.,Three smiths pulled a living star from the ice and gave it weight.
-3044240,Night Meridian,A line drawn in the dark for the lost to follow.,A line drawn in the dark for the lost to follow.
-3044280,Afterimage,A streak of silver hangs in the air long after each cut.,A streak of silver hangs in the air long after each cut.
-3044400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3044440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3044480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3044520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3044560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold.,The royal guard stood and waited long after the throne went cold.
-3044600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3044640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3044680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3044720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3044760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse.,Each silver rivet marks a star visible only during the eclipse.
-3044800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
-3046160,Veil of Totality,At the instant of totality the shield becomes as light as smoke.,At the instant of totality the shield becomes as light as smoke.
-3046200,Skyfall,A meteor pinned to the end of a staff of ironwood.,A meteor pinned to the end of a staff of ironwood.
-3046240,Midnight Arc,Its edge follows the curve of an invisible moon.,Its edge follows the curve of an invisible moon.
-3046400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3046440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3046480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3046520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3046560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3046600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3046640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3046680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3046720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3046760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3046800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
-3048000,Last Horizon,A seam between day and night. The horizon bleeds when it opens.,A seam between day and night. The horizon bleeds when it opens.
-3048040,The Broken Hours,Opals from the comet's heart tick in the palms.,Opals from the comet's heart tick in the palms.
-3048080,Spindle of Dusk,Upon this point the heavens turned.,Upon this point the heavens turned.
-3048120,Dawn and Ruin,Forged a heartbeat apart on either side of the eclipse.,Forged a heartbeat apart on either side of the eclipse.
-3048400,Hollow Crown Helm,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3048440,Hollow Crown Cuirass,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3048480,Hollow Crown Cuisses,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3048520,Hollow Crown Gauntlets,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3048560,Hollow Crown Boots,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.,The royal guard stood and waited long after the throne went cold. Salvage for thread of this set and tier.
-3048600,Astronomer Helm,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3048640,Astronomer Cuirass,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3048680,Astronomer Cuisses,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3048720,Astronomer Gauntlets,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3048760,Astronomer Boots,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.,Each silver rivet marks a star visible only during the eclipse. Salvage for thread of this set and tier.
-3048800,Unsetting Sun Helm,An empty crown of light. Its shadow points toward the vanished sun.,An empty crown of light. Its shadow points toward the vanished sun.
+3044000,Ophir's Blindfold,The Keeper took this strip of blackened silver from Ophir. The dark struck men senseless.,The Keeper took this strip of blackened silver from Ophir. The dark struck men senseless.
+3044040,Pale Grasp,The Collector bound its hands with sea salt. Lightning wakes the ancient curse.,The Collector bound its hands with sea salt. Lightning wakes the ancient curse.
+3044080,Long Night,The Keeper pierced the last star. Its light bursts from a wound in the night.,The Keeper pierced the last star. Its light bursts from a wound in the night.
+3044120,Perihelion,The Collector dug two splinters of ice from the surf. A bolt leaps between their edges.,The Collector dug two splinters of ice from the surf. A bolt leaps between their edges.
+3044160,Occultation,The Keeper wore this black disc over its heart. Poison seeps from the dark side. Light status buildup.,The Keeper wore this black disc over its heart. Poison seeps from the dark side. Light status buildup.
+3044200,Falling Star,The Mother caught a star in her kiln. Each spark leaves a trail of bitter dust.,The Mother caught a star in her kiln. Each spark leaves a trail of bitter dust.
+3044240,Night Meridian,The Keeper drew this line across the sky. Beneath it the whole court stood still.,The Keeper drew this line across the sky. Beneath it the whole court stood still.
+3044280,Afterimage,At noon the Keeper casts a second shadow. Its silver light carries a curse. Light status buildup.,At noon the Keeper casts a second shadow. Its silver light carries a curse. Light status buildup.
+3044400,Hollow Crown Helm,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3044440,Hollow Crown Cuirass,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3044480,Hollow Crown Cuisses,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3044520,Hollow Crown Gauntlets,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3044560,Hollow Crown Boots,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3044600,Astronomer Helm,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3044640,Astronomer Cuirass,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3044680,Astronomer Cuisses,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3044720,Astronomer Gauntlets,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3044760,Astronomer Boots,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3044800,Unsetting Sun Helm,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3044840,Unsetting Sun Cuirass,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3044880,Unsetting Sun Cuisses,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3044920,Unsetting Sun Gauntlets,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3044960,Unsetting Sun Boots,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3046160,Veil of Totality,Ophir bound the curse of his blindness to this disc. Night spills from the rim.,Ophir bound the curse of his blindness to this disc. Night spills from the rim.
+3046200,Skyfall,At the heart of the Pale Comet sleeps a drop of poison as black as night.,At the heart of the Pale Comet sleeps a drop of poison as black as night.
+3046240,Midnight Arc,A crescent cut from the broken rim of Ophir's crown. Its edge is pure Night.,A crescent cut from the broken rim of Ophir's crown. Its edge is pure Night.
+3046320,Split Gate,"Two wardens held one gate. Guard behind the frozen half, then stun with the other.","Two wardens held one gate. Guard behind the frozen half, then stun with the other."
+3046360,Severed Halo,A sliver of the Unsetting Sun. Dodge farther through the flames and answer with Burst.,A sliver of the Unsetting Sun. Dodge farther through the flames and answer with Burst.
+3046600,Astronomer Helm,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3046640,Astronomer Cuirass,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3046680,Astronomer Cuisses,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3046720,Astronomer Gauntlets,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3046760,Astronomer Boots,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3048000,Last Horizon,Ophir drew this sword across the sunrise. Night bursts through the wound.,Ophir drew this sword across the sunrise. Night bursts through the wound.
+3048040,The Broken Hours,Opals from the Pale Comet tick in the palms. Each spark releases a breath of venom.,Opals from the Pale Comet tick in the palms. Each spark releases a breath of venom.
+3048080,Spindle of Dusk,The Astronomer spun the evening wind around this lance. Each gust carries her curse.,The Astronomer spun the evening wind around this lance. Each gust carries her curse.
+3048120,Dawn and Ruin,Two sparks from the heart of the Unsetting Sun. Their glare leaves the court stunned.,Two sparks from the heart of the Unsetting Sun. Their glare leaves the court stunned.
+3048400,Hollow Crown Helm,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3048440,Hollow Crown Cuirass,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3048480,Hollow Crown Cuisses,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3048520,Hollow Crown Gauntlets,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3048560,Hollow Crown Boots,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3042040,Pale Grasp,The Collector bound its hands with sea salt. Lightning wakes the ancient curse.,The Collector bound its hands with sea salt. Lightning wakes the ancient curse.
+3042080,Long Night,The Keeper pierced the last star. Its light bursts from a wound in the night.,The Keeper pierced the last star. Its light bursts from a wound in the night.
+3042120,Perihelion,The Collector dug two splinters of ice from the surf. A bolt leaps between their edges.,The Collector dug two splinters of ice from the surf. A bolt leaps between their edges.
+3042160,Occultation,The Keeper wore this black disc over its heart. Poison seeps from the dark side. Light status buildup.,The Keeper wore this black disc over its heart. Poison seeps from the dark side. Light status buildup.
+3042240,Night Meridian,The Keeper drew this line across the sky. Beneath it the whole court stood still.,The Keeper drew this line across the sky. Beneath it the whole court stood still.
+3042400,Hollow Crown Helm,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3042440,Hollow Crown Cuirass,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3042480,Hollow Crown Cuisses,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3042520,Hollow Crown Gauntlets,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3042560,Hollow Crown Boots,The wardens of the Empty Throne wore these heavy spires to ground Lightning.,The wardens of the Empty Throne wore these heavy spires to ground Lightning.
+3042600,Astronomer Helm,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3042640,Astronomer Cuirass,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3042680,Astronomer Cuisses,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3042720,Astronomer Gauntlets,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3042760,Astronomer Boots,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning.
+3042800,Unsetting Sun Helm,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3046400,Hollow Crown Helm,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3046440,Hollow Crown Cuirass,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3046480,Hollow Crown Cuisses,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3046520,Hollow Crown Gauntlets,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3046560,Hollow Crown Boots,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.,The wardens of the Empty Throne wore these heavy spires to ground Lightning. Salvage for thread of this set and tier.
+3046800,Unsetting Sun Helm,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3048600,Astronomer Helm,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3048640,Astronomer Cuirass,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3048680,Astronomer Cuisses,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3048720,Astronomer Gauntlets,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3048760,Astronomer Boots,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.,The Astronomer set a rivet for each star. Light mail wards off Night and Lightning. Salvage for thread of this set and tier.
+3048800,Unsetting Sun Helm,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.,The Keeper of Noon wears a halo of gold. Its rays deflect Flame and Lightning.
+3090500,Astronomer's Mantle,Only from the Unsetting Sun in Rift VI. A map of the night sky. Night attack and a longer dodge. Salvage for 12 Eclipse Shreds.,Only from the Unsetting Sun in Rift VI. A map of the night sky. Night attack and a longer dodge. Salvage for 12 Eclipse Shreds.
+3090540,Unsetting Sun Pendant,Only from the Unsetting Sun in Rift VI. A bead of noon held in a golden ring. Flame and Burst power. Salvage for 6 Eclipse Splinters.,Only from the Unsetting Sun in Rift VI. A bead of noon held in a golden ring. Flame and Burst power. Salvage for 6 Eclipse Splinters.
+3090520,Broken Seal,Collect 100 Broken Seals from Kerr for one Mythical accessory.,Collect 100 Broken Seals from Kerr for one Mythical accessory.
+3090521,Breaker's Reliquary,Collect 100 Broken Seals from Kerr for one Mythical accessory.,Collect 100 Broken Seals from Kerr for one Mythical accessory.
+3090530,Breaker Ring,Physical and Night attack. Legacy item. Kerr now drops the Mythical version in Rift V.,Physical and Night attack. Legacy item. Kerr now drops the Mythical version in Rift V.
+3090531,Void Necklace,Vitality and defence. Legacy item. Kerr now drops the Mythical version in Rift V.,Vitality and defence. Legacy item. Kerr now drops the Mythical version in Rift V.
+3090532,Dusk Bracelet,Critical rate and stamina recovery. Legacy item. Kerr now drops the Mythical version in Rift V.,Critical rate and stamina recovery. Legacy item. Kerr now drops the Mythical version in Rift V.
+3090560,Breaker Ring,Physical and Night attack. Legacy item. Kerr now drops the Mythical version in Rift V.,Physical and Night attack. Legacy item. Kerr now drops the Mythical version in Rift V.
+3090561,Void Necklace,Vitality and defence. Legacy item. Kerr now drops the Mythical version in Rift V.,Vitality and defence. Legacy item. Kerr now drops the Mythical version in Rift V.
+3090562,Dusk Bracelet,Critical rate and stamina recovery. Legacy item. Kerr now drops the Mythical version in Rift V.,Critical rate and stamina recovery. Legacy item. Kerr now drops the Mythical version in Rift V.
+3090570,Breaker Ring,Physical and Night attack. Defeat Kerr in Rift V or compose 100 Broken Seals.,Physical and Night attack. Defeat Kerr in Rift V or compose 100 Broken Seals.
+3090571,Void Necklace,Vitality and defence. Defeat Kerr in Rift V or compose 100 Broken Seals.,Vitality and defence. Defeat Kerr in Rift V or compose 100 Broken Seals.
+3090572,Dusk Bracelet,Critical rate and stamina recovery. Defeat Kerr in Rift V or compose 100 Broken Seals.,Critical rate and stamina recovery. Defeat Kerr in Rift V or compose 100 Broken Seals.
+3139200,Morgan's Hammer,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3140000,Rifthound Burst Gauntlet,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3140040,Rifthound Burst Sword,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3140080,Rifthound Burst Lance,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3140120,Rifthound Dual Burst,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3140400,Shadow Wind Lance,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3140440,Shadow Dual Wind,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3140480,Shadow Dual Fume,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3140800,The Faint's Helm,Depth 4 / The Faint.,Depth 4 / The Faint.
+3140840,The Faint's Cuirass,Depth 4 / The Faint.,Depth 4 / The Faint.
+3140880,The Faint's Cuisses,Depth 4 / The Faint.,Depth 4 / The Faint.
+3140920,The Faint's Gloves,Depth 4 / The Faint.,Depth 4 / The Faint.
+3140960,The Faint's Boots,Depth 4 / The Faint.,Depth 4 / The Faint.
+3141200,Klaus's Helm,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3141240,Klaus's Cuirass,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3141280,Klaus's Cuisses,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3141320,Klaus's Gloves,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3141360,Klaus's Boots,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3141600,Dainn's Helm,Depth 4 / Dainn.,Depth 4 / Dainn.
+3141640,Dainn's Cuirass,Depth 4 / Dainn.,Depth 4 / Dainn.
+3141680,Dainn's Cuisses,Depth 4 / Dainn.,Depth 4 / Dainn.
+3141720,Dainn's Gloves,Depth 4 / Dainn.,Depth 4 / Dainn.
+3141760,Dainn's Boots,Depth 4 / Dainn.,Depth 4 / Dainn.
+3142000,Bloodwed's Helm,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3142040,Bloodwed's Cuirass,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3142080,Bloodwed's Cuisses,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3142120,Bloodwed's Gloves,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3142160,Bloodwed's Boots,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3142400,King's Helm,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3142440,King's Cuirass,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3142480,King's Cuisses,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3142520,King's Gloves,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3142560,King's Boots,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3142600,Tarnished Sword,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3142800,Surge Sword,Depth 5 / Dust.,Depth 5 / Dust.
+3142840,Surge Lance,Depth 5 / Dust.,Depth 5 / Dust.
+3142880,Dual Surge,Depth 5 / Dust.,Depth 5 / Dust.
+3143200,Gatekeeper's Helm,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3143240,Gatekeeper's Cuirass,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3143280,Gatekeeper's Cuisses,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3143320,Gatekeeper's Gloves,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3143360,Gatekeeper's Boots,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3143600,Klaus's Helm,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3143640,Klaus's Cuirass,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3143680,Klaus's Cuisses,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3143720,Klaus's Gloves,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3143760,Klaus's Boots,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3144000,Morgan's Helm,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3144040,Morgan's Cuirass,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3144080,Morgan's Cuisses,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3144120,Morgan's Gloves,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3144160,Morgan's Boots,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3144400,Vidar's Mace,Depth 6 / Vidar the Spartoi.,Depth 6 / Vidar the Spartoi.
+3144800,Overwatch Gauntlet,Depth 6 / Destroyer's Overwatch.,Depth 6 / Destroyer's Overwatch.
+3145200,Western Dusk,Depth 6 / Western Shadow. The sun has set on the western edge. Its blade strikes with pure Night.,Depth 6 / Western Shadow. The sun has set on the western edge. Its blade strikes with pure Night.
+3145600,Deathly Sword,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145640,Deathly Gauntlet,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145680,Deathly Lance,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145720,Deathly Dual,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145760,Deathly Crown,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145800,Deathly Cuirass,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145840,Deathly Cuisses,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145880,Deathly Gloves,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3145920,Deathly Boots,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3120000,Rifthound Burst Gauntlet,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3120040,Rifthound Burst Sword,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3120080,Rifthound Burst Lance,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3120120,Rifthound Dual Burst,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3120400,Rifthound Sword,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3120800,Shadow Wind Lance,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3120840,Shadow Dual Wind,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3120880,Shadow Dual Fume,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3121200,Shadow Fume Lance,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3121600,The Faint's Helm,Depth 4 / The Faint.,Depth 4 / The Faint.
+3121640,The Faint's Cuirass,Depth 4 / The Faint.,Depth 4 / The Faint.
+3121680,The Faint's Cuisses,Depth 4 / The Faint.,Depth 4 / The Faint.
+3121720,The Faint's Gloves,Depth 4 / The Faint.,Depth 4 / The Faint.
+3121760,The Faint's Boots,Depth 4 / The Faint.,Depth 4 / The Faint.
+3122000,The Faint's Helm,Depth 4 / The Faint.,Depth 4 / The Faint.
+3122040,The Faint's Cuirass,Depth 4 / The Faint.,Depth 4 / The Faint.
+3122080,The Faint's Cuisses,Depth 4 / The Faint.,Depth 4 / The Faint.
+3122120,The Faint's Gloves,Depth 4 / The Faint.,Depth 4 / The Faint.
+3122160,The Faint's Boots,Depth 4 / The Faint.,Depth 4 / The Faint.
+3122400,King's Helm,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3122440,King's Cuirass,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3122480,King's Cuisses,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3122520,King's Gloves,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3122560,King's Boots,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3122800,Tarnished Sword,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3123200,Surge Sword,Depth 5 / Dust.,Depth 5 / Dust.
+3123240,Surge Lance,Depth 5 / Dust.,Depth 5 / Dust.
+3123280,Dual Surge,Depth 5 / Dust.,Depth 5 / Dust.
+3123600,Surge Gauntlet,Depth 5 / Dust.,Depth 5 / Dust.
+3124400,Klaus's Helm,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3124440,Klaus's Cuirass,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3124480,Klaus's Cuisses,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3124520,Klaus's Gloves,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3124560,Klaus's Boots,Depth 4 / Adjudicator Klaus.,Depth 4 / Adjudicator Klaus.
+3126000,King's Helm,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3126040,King's Cuirass,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3126080,King's Cuisses,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3126120,King's Gloves,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3126160,King's Boots,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3126400,King's Sword,Depth 5 / Lyrius the Spared.,Depth 5 / Lyrius the Spared.
+3126800,Surge Sword,Depth 5 / Dust.,Depth 5 / Dust.
+3126840,Surge Lance,Depth 5 / Dust.,Depth 5 / Dust.
+3126880,Dual Surge,Depth 5 / Dust.,Depth 5 / Dust.
+3127200,Surge Gauntlet,Depth 5 / Dust.,Depth 5 / Dust.
+3127600,Gatekeeper's Helm,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3127640,Gatekeeper's Cuirass,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3127680,Gatekeeper's Cuisses,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3127720,Gatekeeper's Gloves,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3127760,Gatekeeper's Boots,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3128000,Aker's Spear,Depth 5 / The Gatekeeper.,Depth 5 / The Gatekeeper.
+3128400,Rifthound Burst Gauntlet,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3128440,Rifthound Burst Sword,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3128480,Rifthound Burst Lance,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3128520,Rifthound Dual Burst,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3128800,Rifthound Sword,Depth 4 / Rifthound.,Depth 4 / Rifthound.
+3129200,Shadow Wind Lance,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3129240,Shadow Dual Wind,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3129280,Shadow Dual Fume,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3129600,Shadow Fume Lance,Depth 4 / Shadow Soldier.,Depth 4 / Shadow Soldier.
+3130400,The Faint's Helm,Depth 4 / The Faint.,Depth 4 / The Faint.
+3130440,The Faint's Cuirass,Depth 4 / The Faint.,Depth 4 / The Faint.
+3130480,The Faint's Cuisses,Depth 4 / The Faint.,Depth 4 / The Faint.
+3130520,The Faint's Gloves,Depth 4 / The Faint.,Depth 4 / The Faint.
+3130560,The Faint's Boots,Depth 4 / The Faint.,Depth 4 / The Faint.
+3131200,Klaus's Helm,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3131240,Klaus's Cuirass,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3131280,Klaus's Cuisses,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3131320,Klaus's Gloves,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3131360,Klaus's Boots,Depth 5 / Adjudicator Klaus.,Depth 5 / Adjudicator Klaus.
+3132000,Vidar's Mace,Depth 6 / Vidar the Spartoi.,Depth 6 / Vidar the Spartoi.
+3132400,Vidar's Mace,Depth 6 / Vidar the Spartoi.,Depth 6 / Vidar the Spartoi.
+3132800,Overwatch Gauntlet,Depth 6 / Destroyer's Overwatch.,Depth 6 / Destroyer's Overwatch.
+3133200,Overwatch Gauntlet,Depth 6 / Destroyer's Overwatch.,Depth 6 / Destroyer's Overwatch.
+3133600,Western Dusk,Depth 6 / Western Shadow. The sun has set on the western edge. Its blade strikes with pure Night.,Depth 6 / Western Shadow. The sun has set on the western edge. Its blade strikes with pure Night.
+3134000,Western Dusk,Depth 6 / Western Shadow. The sun has set on the western edge. Its blade strikes with pure Night.,Depth 6 / Western Shadow. The sun has set on the western edge. Its blade strikes with pure Night.
+3134400,Deathly Sword,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134440,Deathly Gauntlet,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134480,Deathly Lance,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134520,Deathly Dual,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134560,Deathly Crown,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134600,Deathly Cuirass,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134640,Deathly Cuisses,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134680,Deathly Gloves,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134720,Deathly Boots,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134800,Deathly Sword,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134840,Deathly Gauntlet,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134880,Deathly Lance,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134920,Deathly Dual,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3134960,Deathly Crown,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3135000,Deathly Cuirass,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3135040,Deathly Cuisses,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3135080,Deathly Gloves,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3135120,Deathly Boots,"Depth 6 / Mot, King of the Dead.","Depth 6 / Mot, King of the Dead."
+3136000,Dainn's Helm,Depth 4 / Dainn.,Depth 4 / Dainn.
+3136040,Dainn's Cuirass,Depth 4 / Dainn.,Depth 4 / Dainn.
+3136080,Dainn's Cuisses,Depth 4 / Dainn.,Depth 4 / Dainn.
+3136120,Dainn's Gloves,Depth 4 / Dainn.,Depth 4 / Dainn.
+3136160,Dainn's Boots,Depth 4 / Dainn.,Depth 4 / Dainn.
+3136400,Dainn's Giant Axe,Depth 4 / Dainn.,Depth 4 / Dainn.
+3136800,Bloodwed's Helm,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3136840,Bloodwed's Cuirass,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3136880,Bloodwed's Cuisses,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3136920,Bloodwed's Gloves,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3136960,Bloodwed's Boots,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3137200,Bloodwed's Blade,Depth 4 / Bloodwed.,Depth 4 / Bloodwed.
+3138400,Morgan's Helm,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3138440,Morgan's Cuirass,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3138480,Morgan's Cuisses,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3138520,Morgan's Gloves,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3138560,Morgan's Boots,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3138800,Morgan's Hammer,Depth 5 / Morgan the Pilgrim.,Depth 5 / Morgan the Pilgrim.
+3200000,Lantern Fang,"A lantern burns in the fuller. Wind strikes restore 2% of damage dealt as HP, up to 1% of maximum HP per hit.","A lantern burns in the fuller. Wind strikes restore 2% of damage dealt as HP, up to 1% of maximum HP per hit."
+3200100,Drowned Sailor's Cloak,Its hem still drips salt water. Wind resistance +3%. Stamina recovery +5%.,Its hem still drips salt water. Wind resistance +3%. Stamina recovery +5%.
+3200200,Hollow Hammer,"The bell inside the head rings on every third consecutive hit, dealing 30% more stagger.","The bell inside the head rings on every third consecutive hit, dealing 30% more stagger."
+3200300,Sounder's Ring,A brass sounding weight worn smooth by the tide. Deal 8% more damage to staggered enemies.,A brass sounding weight worn smooth by the tide. Deal 8% more damage to staggered enemies.
+3200400,Harbor Guard,A perfect guard restores 10% of maximum stamina. Awaken this shield into Breakwater in Depth IV.,A perfect guard restores 10% of maximum stamina. Awaken this shield into Breakwater in Depth IV.
+3205000,Old Breakwater Helm,"The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance.","The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance."
+3205001,Old Breakwater Cuirass,"The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance.","The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance."
+3205002,Old Breakwater Cuisses,"The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance.","The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance."
+3205003,Old Breakwater Gloves,"The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance.","The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance."
+3205004,Old Breakwater Boots,"The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance.","The harbor watch wore this against the weight of the sea. High physical defense, weak elemental resistance."
+3201000,Breakwater,Harbor Guard awakened in Depth IV. A perfect guard restores 10% of maximum stamina.,Harbor Guard awakened in Depth IV. A perfect guard restores 10% of maximum stamina.
 182000,A Lantern at Sea,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.
-175600,A Lantern at Sea,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.,An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.
+175600,A Lantern at Sea,"An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.
+Bonus rolls · Weapon 8% / cloak 12% / extra Rift Shard 15%","An empty boat has come ashore. The lantern at its bow is still warm. Step off the line of light.
+Bonus rolls · Weapon 8% / cloak 12% / extra Rift Shard 15%"
 182001,Three Knocks,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.
-175601,Three Knocks,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.,The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.
+175601,Three Knocks,"The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.
+Bonus rolls · Weapon 7% / ring 10% / extra Rift Shard 25%","The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.
+Bonus rolls · Weapon 7% / ring 10% / extra Rift Shard 25%"
 182002,The Unbarred Gate,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.
-175602,The Unbarred Gate,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.,A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.
-3100000,Neris of the Shoals · Shard,"The Drowned City   /   Arms I
-One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Arms I
+175602,The Unbarred Gate,"A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.
+Bonus rolls · Weapon 5% / armor piece 20% / extra Rift Shard 35%","A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.
+Bonus rolls · Weapon 5% / armor piece 20% / extra Rift Shard 35%"
+183505,Rifthound,Its howl is answered from the water.,Its howl is answered from the water.
+183506,Shadow Soldier,The tide has washed the poison from his blade into the sand.,The tide has washed the poison from his blade into the sand.
+183507,The Faint,Only the shadow of the knight survived the crossing.,Only the shadow of the knight survived the crossing.
+183510,Adjudicator Klaus,Frost creeps along the flooded quay.,Frost creeps along the flooded quay.
+183511,Dainn,Watch the axe head. Dodge across its arc.,Watch the axe head. Dodge across its arc.
+183512,Bloodwed,Wait out the last sweep before closing in.,Wait out the last sweep before closing in.
+183513,Kerr the Breaker,Bring lightning. Break the seals to forge Mythical jewels.,Bring lightning. Break the seals to forge Mythical jewels.
+183525,Lyrius the Spared,The pale shadow of the son answers the king.,The pale shadow of the son answers the king.
+183526,Dust,The foundry wakes under a shell of hammered brass.,The foundry wakes under a shell of hammered brass.
+183527,The Gatekeeper,The gate opens into a furnace.,The gate opens into a furnace.
+183531,Adjudicator Klaus,His sentence falls like winter on the forge.,His sentence falls like winter on the forge.
+183532,Morgan the Pilgrim,Separate the two Sunken Knights. Watch for the faster hammer.,Separate the two Sunken Knights. Watch for the faster hammer.
+183545,Vidar the Spartoi,Vidar rises beneath a sky without stars.,Vidar rises beneath a sky without stars.
+183546,Destroyer's Overwatch,The eye of the storm has opened a second time.,The eye of the storm has opened a second time.
+183547,Western Shadow,The western blade drinks the last light of day.,The western blade drinks the last light of day.
+183548,"Mot, King of the Dead",Break the rider. The king beneath the armor must fall as well.,Break the rider. The king beneath the armor must fall as well.
+183592,Sunken Knight (Sword),Separate the two Sunken Knights. Watch for the faster hammer.,Separate the two Sunken Knights. Watch for the faster hammer.
+183593,Sunken Knight (Polearm),Separate the two Sunken Knights. Watch for the faster hammer.,Separate the two Sunken Knights. Watch for the faster hammer.
+183590,"Mot, the Pale Rider",Break the rider. The king beneath the armor must fall as well.,Break the rider. The king beneath the armor must fall as well.
+183591,Pale Shadow of the Son,The pale shadow of the son answers the king.,The pale shadow of the son answers the king.
+3100000,Neris of the Shoals · Shard,"The Drowned City   /   The Two Shallows
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   The Two Shallows
 One shard opens this Rift. Earn shards from the new world bosses."
-175300,IV · Neris of the Shoals,"The Drowned City  /  Arms I
-Leave the line of lights before the tide turns.
-Bonus · 8% Legendary","The Drowned City  /  Arms I
-Leave the line of lights before the tide turns.
-Bonus · 8% Legendary"
-3100001,Torv the Sounder · Shard,"The Drowned City   /   Arms II
-One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Arms II
+175300,IV · Neris of the Shoals,"The Two Shallows
+Cross the light before the tide returns.
+Bonus · 2% Legendary","The Two Shallows
+Cross the light before the tide returns.
+Bonus · 2% Legendary"
+3100001,Torv the Sounder · Shard,"The Drowned City   /   Sounding Hammer
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Sounding Hammer
 One shard opens this Rift. Earn shards from the new world bosses."
-175301,IV · Torv the Sounder,"The Drowned City  /  Arms II
-The middle of the sounding ring is quiet.
-Bonus · 8% Legendary","The Drowned City  /  Arms II
-The middle of the sounding ring is quiet.
-Bonus · 8% Legendary"
-3100002,The Breakwater · Shard,"The Drowned City   /   Bulwark
-One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Bulwark
+175301,IV · Torv the Sounder,"Sounding Hammer
+Three knocks. Step through the rings.
+Bonus · 2% Legendary","Sounding Hammer
+Three knocks. Step through the rings.
+Bonus · 2% Legendary"
+3100002,The Breakwater · Shard,"The Drowned City   /   Breakwater Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Breakwater Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175302,IV · The Breakwater,"The Drowned City  /  Bulwark
-Slip between the two gates as they fall.
-Bonus · 8% Legendary","The Drowned City  /  Bulwark
-Slip between the two gates as they fall.
-Bonus · 8% Legendary"
-3100003,Vey of the Undertow · Shard,"The Drowned City   /   Ward
-One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Ward
+175302,IV · The Breakwater,"Breakwater Set
+Slip through the gap between its claws.
+Bonus · 2% Legendary","Breakwater Set
+Slip through the gap between its claws.
+Bonus · 2% Legendary"
+3100011,Dainn · Shard,"The Drowned City   /   Dainn's Giant Axe
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Dainn's Giant Axe
 One shard opens this Rift. Earn shards from the new world bosses."
-175303,IV · Vey of the Undertow,"The Drowned City  /  Ward
-Step off your own reflection.
-Bonus · 8% Legendary","The Drowned City  /  Ward
-Step off your own reflection.
-Bonus · 8% Legendary"
-3100004,The Drowned Bell · Shard,"The Drowned City   /   Helm
-One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Helm
+175311,IV · Dainn,"Dainn's Giant Axe
+Watch the axe head. Dodge across its arc.
+Bonus · 2% Legendary","Dainn's Giant Axe
+Watch the axe head. Dodge across its arc.
+Bonus · 2% Legendary"
+3100003,Vey of the Undertow · Shard,"The Drowned City   /   Squall Tachi
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Squall Tachi
 One shard opens this Rift. Earn shards from the new world bosses."
-175304,IV · The Drowned Bell,"The Drowned City  /  Helm
-The bell leaves one silent circle under its lip.
-Bonus · 8% Legendary","The Drowned City  /  Helm
-The bell leaves one silent circle under its lip.
-Bonus · 8% Legendary"
-3100100,Serit the Brand · Shard,"The Last Foundry   /   Arms I
-One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Arms I
+175303,IV · Vey of the Undertow,"Squall Tachi
+Vey strikes where you stood. Keep moving.
+Bonus · 2% Legendary","Squall Tachi
+Vey strikes where you stood. Keep moving.
+Bonus · 2% Legendary"
+3100012,Bloodwed · Shard,"The Drowned City   /   Bloodwed's Blade
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Bloodwed's Blade
 One shard opens this Rift. Earn shards from the new world bosses."
-175400,V · Serit the Brand,"The Last Foundry  /  Arms I
-Now it burns the long road between you.
-Bonus · 4% Mythical","The Last Foundry  /  Arms I
-Now it burns the long road between you.
-Bonus · 4% Mythical"
-3100101,Orren Nine Sparks · Shard,"The Last Foundry   /   Arms II
-One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Arms II
+175312,IV · Bloodwed,"Bloodwed's Blade
+Wait out the last sweep before closing in.
+Bonus · 2% Legendary","Bloodwed's Blade
+Wait out the last sweep before closing in.
+Bonus · 2% Legendary"
+3100004,The Drowned Bell · Shard,"The Drowned City   /   Drowned Bell Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Drowned Bell Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175401,V · Orren Nine Sparks,"The Last Foundry  /  Arms II
-Three strikes. Leave each mark in turn.
-Bonus · 4% Mythical","The Last Foundry  /  Arms II
-Three strikes. Leave each mark in turn.
-Bonus · 4% Mythical"
-3100102,The Last Crucible · Shard,"The Last Foundry   /   Bulwark
-One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Bulwark
+175304,IV · The Drowned Bell,"Drowned Bell Set
+Go inside the first toll, then leave the heart.
+Bonus · 2% Legendary","Drowned Bell Set
+Go inside the first toll, then leave the heart.
+Bonus · 2% Legendary"
+3100005,The Drowned Three · Shard,"The Drowned City   /   Rifthound Sword / Shadow Fume Lance / The Faint's Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Rifthound Sword / Shadow Fume Lance / The Faint's Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175402,V · The Last Crucible,"The Last Foundry  /  Bulwark
-Stand inside the molten rim when it falls.
-Bonus · 4% Mythical","The Last Foundry  /  Bulwark
-Stand inside the molten rim when it falls.
-Bonus · 4% Mythical"
-3100103,The Cinder Bride · Shard,"The Last Foundry   /   Ward
-One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Ward
+175305,IV · The Drowned Three,"Rifthound Sword / Shadow Fume Lance / The Faint's Set
+Rifthound, Shadow Soldier and the Faint. Split the pack.
+Bonus · 2% Legendary","Rifthound Sword / Shadow Fume Lance / The Faint's Set
+Rifthound, Shadow Soldier and the Faint. Split the pack.
+Bonus · 2% Legendary"
+3100010,Adjudicator Klaus · Shard,"The Drowned City   /   Klaus's Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Drowned City   /   Klaus's Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175403,V · The Cinder Bride,"The Last Foundry  /  Ward
-Watch the floor on both sides of her path.
-Bonus · 4% Mythical","The Last Foundry  /  Ward
-Watch the floor on both sides of her path.
-Bonus · 4% Mythical"
-3100104,Ashmouth · Shard,"The Last Foundry   /   Helm
-One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Helm
+175310,IV · Adjudicator Klaus,"Klaus's Set
+Frost creeps along the flooded quay.
+Bonus · 2% Legendary","Klaus's Set
+Frost creeps along the flooded quay.
+Bonus · 2% Legendary"
+3100100,Serit the Brand · Shard,"The Last Foundry   /   Door of the Kiln
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Door of the Kiln
 One shard opens this Rift. Earn shards from the new world bosses."
-175404,V · Ashmouth,"The Last Foundry  /  Helm
-Sidestep the row of cooling embers.
-Bonus · 4% Mythical","The Last Foundry  /  Helm
-Sidestep the row of cooling embers.
-Bonus · 4% Mythical"
-3100200,Ophir the Blind · Shard,"The Vanished Sun   /   Arms I
-One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Arms I
+175400,V · Serit the Brand,"Door of the Kiln
+The brand burns twice. Step aside and wait.
+Bonus · 1% Mythical","Door of the Kiln
+The brand burns twice. Step aside and wait.
+Bonus · 1% Mythical"
+3100101,Orren Nine Sparks · Shard,"The Last Foundry   /   The Ninth Thunder
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   The Ninth Thunder
 One shard opens this Rift. Earn shards from the new world bosses."
-175500,VI · Ophir the Blind,"The Vanished Sun  /  Arms I
-Follow the gap through the broken crown.
-Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Arms I
-Follow the gap through the broken crown.
-Bonus · 7% Mythical or 5% Chaos"
-3100201,The Pale Comet · Shard,"The Vanished Sun   /   Arms II
-One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Arms II
+175401,V · Orren Nine Sparks,"The Ninth Thunder
+Each blow marks a different piece of floor.
+Bonus · 1% Mythical","The Ninth Thunder
+Each blow marks a different piece of floor.
+Bonus · 1% Mythical"
+3100102,The Last Crucible · Shard,"The Last Foundry   /   Crucible Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Crucible Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175501,VI · The Pale Comet,"The Vanished Sun  /  Arms II
-Cross its path before the light returns.
-Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Arms II
-Cross its path before the light returns.
-Bonus · 7% Mythical or 5% Chaos"
-3100202,The Empty Throne · Shard,"The Vanished Sun   /   Bulwark
-One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Bulwark
+175402,V · The Last Crucible,"Crucible Set
+Leave the red vents, then approach the rim.
+Bonus · 1% Mythical","Crucible Set
+Leave the red vents, then approach the rim.
+Bonus · 1% Mythical"
+3100103,The Cinder Bride · Shard,"The Last Foundry   /   Cinder Bride Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Cinder Bride Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175502,VI · The Empty Throne,"The Vanished Sun  /  Bulwark
-First the court burns around you, then the seat itself.
-Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Bulwark
-First the court burns around you, then the seat itself.
-Bonus · 7% Mythical or 5% Chaos"
-3100203,The Astronomer · Shard,"The Vanished Sun   /   Ward
-One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Ward
+175403,V · The Cinder Bride,"Cinder Bride Set
+Her train crosses the aisle after the vows.
+Bonus · 1% Mythical","Cinder Bride Set
+Her train crosses the aisle after the vows.
+Bonus · 1% Mythical"
+3100104,Ashmouth · Shard,"The Last Foundry   /   Furnace Jaw
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Furnace Jaw
 One shard opens this Rift. Earn shards from the new world bosses."
-175503,VI · The Astronomer,"The Vanished Sun  /  Ward
-Read the changing triangle at your feet.
-Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Ward
-Read the changing triangle at your feet.
-Bonus · 7% Mythical or 5% Chaos"
-3100204,The Unsetting Sun · Shard,"The Vanished Sun   /   Helm
-One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Helm
+175404,V · Ashmouth,"Furnace Jaw
+Watch the jaws. The third breath splits.
+Bonus · 1% Mythical","Furnace Jaw
+Watch the jaws. The third breath splits.
+Bonus · 1% Mythical"
+3100111,Adjudicator Klaus · Shard,"The Last Foundry   /   Klaus's Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Klaus's Set
 One shard opens this Rift. Earn shards from the new world bosses."
-175504,VI · The Unsetting Sun,"The Vanished Sun  /  Helm
-The dark heart of the halo will not stay safe.
-Bonus · 7% Mythical or 5% Chaos","The Vanished Sun  /  Helm
-The dark heart of the halo will not stay safe.
-Bonus · 7% Mythical or 5% Chaos"
+175411,V · Adjudicator Klaus,"Klaus's Set
+His sentence falls like winter on the forge.
+Bonus · 1% Mythical","Klaus's Set
+His sentence falls like winter on the forge.
+Bonus · 1% Mythical"
+3100107,The Gatekeeper · Shard,"The Last Foundry   /   Aker's Spear
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Aker's Spear
+One shard opens this Rift. Earn shards from the new world bosses."
+175407,V · The Gatekeeper,"Aker's Spear
+The gate opens into a furnace.
+Bonus · 1% Mythical","Aker's Spear
+The gate opens into a furnace.
+Bonus · 1% Mythical"
+3100105,Lyrius & Dust · Shard,"The Last Foundry   /   King's Sword / Surge Gauntlet
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   King's Sword / Surge Gauntlet
+One shard opens this Rift. Earn shards from the new world bosses."
+175405,V · Lyrius & Dust,"King's Sword / Surge Gauntlet
+Dust guards Lyrius. Watch for the king's shadow.
+Bonus · 1% Mythical","King's Sword / Surge Gauntlet
+Dust guards Lyrius. Watch for the king's shadow.
+Bonus · 1% Mythical"
+3100013,Kerr the Breaker · Shard,"The Last Foundry   /   Breaker Jewels
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Breaker Jewels
+One shard opens this Rift. Earn shards from the new world bosses."
+175313,V · Kerr the Breaker,"Breaker Jewels
+Bring lightning. Break the seals to forge Mythical jewels.
+Bonus · 3% Mythical","Breaker Jewels
+Bring lightning. Break the seals to forge Mythical jewels.
+Bonus · 3% Mythical"
+3100112,Morgan the Pilgrim · Shard,"The Last Foundry   /   Morgan's Hammer
+One shard opens this Rift. Earn shards from the new world bosses.","The Last Foundry   /   Morgan's Hammer
+One shard opens this Rift. Earn shards from the new world bosses."
+175412,V · Morgan the Pilgrim,"Morgan's Hammer
+Separate the two Sunken Knights. Watch for the faster hammer.
+Bonus · 1% Mythical or 0.1% Chaos","Morgan's Hammer
+Separate the two Sunken Knights. Watch for the faster hammer.
+Bonus · 1% Mythical or 0.1% Chaos"
+3100200,Ophir the Blind · Shard,"The Vanished Sun   /   Last Horizon
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Last Horizon
+One shard opens this Rift. Earn shards from the new world bosses."
+175500,VI · Ophir the Blind,"Last Horizon
+Stand in the gap in the blind king’s crown.
+Bonus · 1.5% Mythical or 0.2% Chaos","Last Horizon
+Stand in the gap in the blind king’s crown.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100201,The Pale Comet · Shard,"The Vanished Sun   /   The Broken Hours
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   The Broken Hours
+One shard opens this Rift. Earn shards from the new world bosses."
+175501,VI · The Pale Comet,"The Broken Hours
+The comet returns along a second path.
+Bonus · 1.5% Mythical or 0.2% Chaos","The Broken Hours
+The comet returns along a second path.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100202,The Empty Throne · Shard,"The Vanished Sun   /   Hollow Crown Set
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Hollow Crown Set
+One shard opens this Rift. Earn shards from the new world bosses."
+175502,VI · The Empty Throne,"Hollow Crown Set
+10s each, then 10s together. Ice protects them.
+Bonus · 1.5% Mythical or 0.2% Chaos","Hollow Crown Set
+10s each, then 10s together. Ice protects them.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100203,The Astronomer · Shard,"The Vanished Sun   /   Spindle of Dusk
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Spindle of Dusk
+One shard opens this Rift. Earn shards from the new world bosses."
+175503,VI · The Astronomer,"Spindle of Dusk
+Leave the triangle before the stars meet.
+Bonus · 1.5% Mythical or 0.2% Chaos","Spindle of Dusk
+Leave the triangle before the stars meet.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100205,Vidar the Spartoi · Shard,"The Vanished Sun   /   Vidar's Mace
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Vidar's Mace
+One shard opens this Rift. Earn shards from the new world bosses."
+175505,VI · Vidar the Spartoi,"Vidar's Mace
+Vidar rises beneath a sky without stars.
+Bonus · 1.5% Mythical or 0.2% Chaos","Vidar's Mace
+Vidar rises beneath a sky without stars.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100206,Destroyer's Overwatch · Shard,"The Vanished Sun   /   Overwatch Gauntlet
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Overwatch Gauntlet
+One shard opens this Rift. Earn shards from the new world bosses."
+175506,VI · Destroyer's Overwatch,"Overwatch Gauntlet
+The eye of the storm has opened a second time.
+Bonus · 1.5% Mythical or 0.2% Chaos","Overwatch Gauntlet
+The eye of the storm has opened a second time.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100207,Western Shadow · Shard,"The Vanished Sun   /   Western Dusk
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Western Dusk
+One shard opens this Rift. Earn shards from the new world bosses."
+175507,VI · Western Shadow,"Western Dusk
+The western blade drinks the last light of day.
+Bonus · 1.5% Mythical or 0.2% Chaos","Western Dusk
+The western blade drinks the last light of day.
+Bonus · 1.5% Mythical or 0.2% Chaos"
+3100204,The Unsetting Sun · Shard,"The Vanished Sun   /   Dawn and Ruin
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Dawn and Ruin
+One shard opens this Rift. Earn shards from the new world bosses."
+175504,VI · The Unsetting Sun,"Dawn and Ruin
+Cross the rim as the black sun opens.
+Bonus · 1.5% Mythical or 0.2% Chaos · Chaos accessory 0.8% or every 25 wins","Dawn and Ruin
+Cross the rim as the black sun opens.
+Bonus · 1.5% Mythical or 0.2% Chaos · Chaos accessory 0.8% or every 25 wins"
+3100208,"Mot, King of the Dead · Shard","The Vanished Sun   /   Deathly Arsenal
+One shard opens this Rift. Earn shards from the new world bosses.","The Vanished Sun   /   Deathly Arsenal
+One shard opens this Rift. Earn shards from the new world bosses."
+175508,"VI · Mot, King of the Dead","Deathly Arsenal
+Break the rider. The king beneath the armor must fall as well.
+Bonus · 1.5% Mythical or 0.2% Chaos","Deathly Arsenal
+Break the rider. The king beneath the armor must fall as well.
+Bonus · 1.5% Mythical or 0.2% Chaos"
 QUESTLEVEL6,NG+5,NG+5 Complete,NG+5 Complete
 182143,The Chainbearer,The ferry took his shield and left the blade.,The ferry took his shield and left the blade.
 182232,Hound of Salt,He followed the drowned past the last milepost.,He followed the drowned past the last milepost.
@@ -8203,3 +8552,352 @@ QUESTLEVEL6,NG+5,NG+5 Complete,NG+5 Complete
 182910,The Bell Thief,He stole the bells and left the ringing.,He stole the bells and left the ringing.
 182911,Morrow,It took the sun from the mouth of the night.,It took the sun from the mouth of the night.
 182912,The First Hunter,He wrote the list. His own name came last.,He wrote the list. His own name came last.
+270001,Floor 1,,
+270002,Floor 2,,
+270003,Floor 3,,
+270004,Floor 4,,
+270005,Floor 5,,
+270006,Floor 6,,
+270007,Floor 7,,
+270008,Floor 8,,
+270009,Floor 9,,
+270010,Floor 10,,
+270011,Floor 11,,
+270012,Floor 12,,
+270013,Floor 13,,
+270014,Floor 14,,
+270015,Floor 15,,
+270016,Floor 16,,
+270017,Floor 17,,
+270018,Floor 18,,
+270019,Floor 19,,
+270020,Floor 20,,
+270021,Floor 21,,
+270022,Floor 22,,
+270023,Floor 23,,
+270024,Floor 24,,
+270025,Floor 25,,
+270026,Floor 26,,
+270027,Floor 27,,
+270028,Floor 28,,
+270029,Floor 29,,
+270030,Floor 30,,
+270031,Floor 31,,
+270032,Floor 32,,
+270033,Floor 33,,
+270034,Floor 34,,
+270035,Floor 35,,
+270036,Floor 36,,
+270037,Floor 37,,
+270038,Floor 38,,
+270039,Floor 39,,
+270040,Floor 40,,
+270041,Floor 41,,
+270042,Floor 42,,
+270043,Floor 43,,
+270044,Floor 44,,
+270045,Floor 45,,
+270046,Floor 46,,
+270047,Floor 47,,
+270048,Floor 48,,
+270049,Floor 49,,
+270050,Floor 50,,
+738000,IV Saltwind ({0}),,
+738001,IV Soundings ({0}),,
+738002,IV Pearl and Keel ({0}),,
+738003,IV Stormwall ({0}),,
+738004,IV Breakwater ({0}),,
+738005,IV Undertow ({0}),,
+738006,IV Drowned Bell ({0}),,
+738007,IV Tideglass Jewels ({0}),,
+738008,IV Tideglass Cloaks ({0}),,
+738009,V The Brand ({0}),,
+738010,V Nine Sparks ({0}),,
+738011,V White Heat ({0}),,
+738012,V Hearthkeeper ({0}),,
+738013,V Crucible ({0}),,
+738014,V Cinder Bride ({0}),,
+738015,V Ashmouth ({0}),,
+738016,V Sunforge Jewels ({0}),,
+738017,V Sunforge Cloaks ({0}),,
+738018,VI The Blind King ({0}),,
+738019,VI Falling Star ({0}),,
+738020,VI Afterimage ({0}),,
+738021,VI Night Meridian ({0}),,
+738022,VI Hollow Crown ({0}),,
+738023,VI Astronomer ({0}),,
+738024,VI Unsetting Sun ({0}),,
+738025,VI Eclipse Jewels ({0}),,
+738026,VI Eclipse Cloaks ({0}),,
+740000,Forgotten Relics ({0}),,
+740001,Old Breakwater ({0}),,
+123700,Veteran,,
+123700_1,Veteran {0},Reach Lv{0},Reach Lv{0}
+123710,Know the Enemy,,
+123710_1,Know the Enemy {0},Defeat {0} different Rift IV-VI or new world bosses,Defeat {0} different Rift IV-VI or new world bosses
+123730,The Black List,,
+123730_1,The Black List {0},Defeat {0} different bounties,Defeat {0} different bounties
+123720,Weekly - Choose two,,
+123720_1,Weekly - Choose two,Bridge checkpoint / 2 bounties / Scout or Rift IV+,Bridge checkpoint / 2 bounties / Scout or Rift IV+
+3150104,Heroic Strength Shard,"Attack ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Strength Shard
+Attack ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150106,Heroic Critical Rate Shard,"Critical rate ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Critical Rate Shard
+Critical rate ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150107,Heroic Flame Shard,"Flame attack ▲ {0}%
+[color #FFA500]Flame weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Flame Shard
+Flame attack ▲ {0}%
+[color #FFA500]Flame weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150108,Heroic Wind Shard,"Wind attack ▲ {0}%
+[color #FFA500]Wind weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Wind Shard
+Wind attack ▲ {0}%
+[color #FFA500]Wind weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150109,Heroic Lightning Shard,"Lightning attack ▲ {0}%
+[color #FFA500]Lightning weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Lightning Shard
+Lightning attack ▲ {0}%
+[color #FFA500]Lightning weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150110,Heroic Night Shard,"Night attack ▲ {0}%
+[color #FFA500]Night weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Night Shard
+Night attack ▲ {0}%
+[color #FFA500]Night weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150115,Heroic Exploit Shard,"Boss incapacitation ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Exploit Shard
+Boss incapacitation ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150116,Heroic Stun Shard,"Stun attack ▲ {0}%
+[color #FFA500]Stun weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Stun Shard
+Stun attack ▲ {0}%
+[color #FFA500]Stun weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150118,Heroic Poison Shard,"Poison attack ▲ {0}%
+[color #FFA500]Poison weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Poison Shard
+Poison attack ▲ {0}%
+[color #FFA500]Poison weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150117,Heroic Curse Shard,"Curse attack ▲ {0}%
+[color #FFA500]Curse weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Curse Shard
+Curse attack ▲ {0}%
+[color #FFA500]Curse weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150119,Heroic Burst Shard,"Burst attack ▲ {0}%
+[color #FFA500]Burst weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]","Burst Shard
+Burst attack ▲ {0}%
+[color #FFA500]Burst weapons only.[/color]
+[color #FFA500]Imbue in empty slot.[/color]"
+3150131,Heroic Spirit Shard,"Physical/elemental attacks ▲ {0}% at 30% HP or less.
+[color #FFA500]Imbue in empty slot.[/color]","Spirit Shard
+Physical/elemental attacks ▲ {0}% at 30% HP or less.
+[color #FFA500]Imbue in empty slot.[/color]"
+3150137,Heroic Stagger Shard,"Stagger ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Stagger Shard
+Stagger ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150105,Heroic Defense Shard,"Defense ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Defense Shard
+Defense ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150111,Heroic Flame RES Shard,"Flame RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Flame RES Shard
+Flame RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150112,Heroic Wind RES Shard,"Wind RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Wind RES Shard
+Wind RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150113,Heroic Lightning RES Shard,"Lightning RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Lightning RES Shard
+Lightning RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150114,Heroic Night RES Shard,"Night RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Night RES Shard
+Night RES ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150120,Heroic Stun RES Shard,"Stun occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Stun RES Shard
+Stun occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150122,Heroic Poison RES Shard,"Poison occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Poison RES Shard
+Poison occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150121,Heroic Curse RES Shard,"Curse occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Curse RES Shard
+Curse occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150123,Heroic Burst RES Shard,"Burst occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Burst RES Shard
+Burst occurrence ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150124,Heroic Dodge Shard,"Dodge time ▲ {0}sec
+[color #FFA500]Imbue in empty slot.[/color]","Dodge Shard
+Dodge time ▲ {0}sec
+[color #FFA500]Imbue in empty slot.[/color]"
+3150125,Heroic Guard Shard,"{0}% chance of lower stun/damage in guard stance.
+[color #FFA500]Imbue in empty slot.[/color]","Guard Shard
+{0}% chance of lower stun/damage in guard stance.
+[color #FFA500]Imbue in empty slot.[/color]"
+3150130,Heroic Life Charge Shard,"{0}% max HP replenished.
+[color #FFA500]Imbue in empty slot.[/color]","Life Charge Shard
+{0}% max HP replenished.
+[color #FFA500]Imbue in empty slot.[/color]"
+3150138,Heroic Poise Shard,"Poise ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Poise Shard
+Poise ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150100,Heroic HP Shard,"Max HP ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","HP Shard
+Max HP ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150101,Heroic Stamina Shard,"Max Stamina ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Stamina Shard
+Max Stamina ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150102,Heroic Stamina Charge Shard,"Stamina charge per sec ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Stamina Charge Shard
+Stamina charge per sec ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150103,Heroic Stamina Control Shard,"Stamina consumption ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Stamina Control Shard
+Stamina consumption ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150126,Heroic XP Shard,"Additional XP {0}%
+[color #FFA500]Imbue in empty slot.[/color]","XP Shard
+Additional XP {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150127,Heroic Gold Shard,"Additional gold {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Gold Shard
+Additional gold {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150128,Heroic Discovery Shard,"{0}% chance of up to 3 bonus drops.
+[color #FFA500]Imbue in empty slot.[/color]","Discovery Shard
+{0}% chance of up to 3 bonus drops.
+[color #FFA500]Imbue in empty slot.[/color]"
+3150129,Heroic Atone Shard,"Obtain 1 extra bone shard defeating corrupt in quest ▲ {0}%.
+[color #FFA500]Imbue in empty slot.[/color]","Atone Shard
+Obtain 1 extra bone shard defeating corrupt in quest ▲ {0}%.
+[color #FFA500]Imbue in empty slot.[/color]"
+3150132,Heroic Movement Shard,"Speed ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Movement Shard
+Speed ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150133,Heroic Lethal Attack Shard,"Lethal attack cool time ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Lethal Attack Shard
+Cool time ▼ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150134,Heroic Siege Weapon Shard,"Ballista attack ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Siege Weapon Shard
+Ballista attack ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150135,Heroic Dodge Distance Shard,"Dodge distance ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Dodge Distance Shard
+Dodge distance ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150139,Heroic Recovery Shard,"HP replenishment ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]","Recovery Shard
+HP replenishment ▲ {0}%
+[color #FFA500]Imbue in empty slot.[/color]"
+3150000,Eclipse · Test Katana,"9,999 base per channel.
+Plus levels and honing apply before
+skills and shards.","Temporary solo test item. 9,999 base per channel. Each plus level adds power before skill and shard bonuses. Builds Stun, Curse, Poison and Burst on eligible hits. Stats include equipped gear."
+739000,IV Rifthound · Arsenal ({0}),,
+739001,IV Shadow Soldier · Arsenal ({0}),,
+739002,IV The Faint · Attire ({0}),,
+739003,V Lyrius · Tarnished ({0}),,
+739004,V Lyrius the Spared · Attire ({0}),,
+739005,V Dust · Arsenal ({0}),,
+739006,IV Adjudicator Klaus · Attire ({0}),,
+739007,V Lyrius the Spared · Arsenal ({0}),,
+739008,V The Gatekeeper · Arsenal ({0}),,
+739009,V The Gatekeeper · Attire ({0}),,
+739010,VI Vidar the Spartoi · Arsenal ({0}),,
+739011,VI Destroyer's Overwatch · Arsenal ({0}),,
+739012,VI Western Shadow · Arsenal ({0}),,
+739013,VI Mot · Arsenal ({0}),,
+739014,VI Mot · Attire ({0}),,
+739015,IV Dainn · Arsenal ({0}),,
+739016,IV Dainn · Attire ({0}),,
+739017,IV Bloodwed · Arsenal ({0}),,
+739018,IV Bloodwed · Attire ({0}),,
+739019,V Morgan the Pilgrim · Arsenal ({0}),,
+739020,V Morgan the Pilgrim · Attire ({0}),,
+739021,V Kerr · Breaker Jewels ({0}),,
+308,Codex Boost Lv 9,"Max HP ▲ 38%
+Max Stamina ▲ 38%
+Physical attack ▲ 28%
+Elemental attack ▲ 28%
+Status effect ▲ 14%","[color #FFA500][Codex Boost Lv 9][/color]
+Max HP ▲ 38%
+Max Stamina ▲ 38%
+Physical attack ▲ 28%
+Elemental attack ▲ 28%
+Status effect ▲ 14%"
+308_Description,,450 points to activate.,
+Collect9,Codex Boost Lv 9,"Max HP ▲ 38%
+Max Stamina ▲ 38%
+Physical attack ▲ 28%
+Elemental attack ▲ 28%
+Status effect ▲ 14%","[color #FFA500][Codex Boost Lv 9][/color]
+Max HP ▲ 38%
+Max Stamina ▲ 38%
+Physical attack ▲ 28%
+Elemental attack ▲ 28%
+Status effect ▲ 14%"
+Collect9_Description,,450 points to activate.,
+3160000,Neris's Lantern Glass,Break a part of Neris of the Shoals. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Neris of the Shoals. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160001,Torv's Sounding Pin,Break a part of Torv the Sounder. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Torv the Sounder. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160002,Breakwater Plate,Break a part of The Breakwater. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Breakwater. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160003,Vey's Silver Fin,Break a part of Vey of the Undertow. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Vey of the Undertow. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160004,Drowned Bell Clapper,Break a part of The Drowned Bell. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Drowned Bell. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160010,Serit's Brand,Break a part of Serit the Brand. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Serit the Brand. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160011,Orren's Sparkstone,Break a part of Orren Nine Sparks. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Orren Nine Sparks. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160012,Crucible Slag,Break a part of The Last Crucible. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Last Crucible. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160013,Cinder Bride's Petal,Break a part of The Cinder Bride. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Cinder Bride. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160014,Ashmouth's Fang,Break a part of Ashmouth. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Ashmouth. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160020,Ophir's Crown Shard,Break a part of Ophir the Blind. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Ophir the Blind. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160021,Pale Comet Core,Break a part of The Pale Comet. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Pale Comet. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160022,Throne Seal,Break a part of The Empty Throne. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Empty Throne. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160023,Astronomer's Lens,Break a part of The Astronomer. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Astronomer. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160024,Unsetting Sun's Halo,Break a part of The Unsetting Sun. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of The Unsetting Sun. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160030,Klaus's Frost Seal,Break a part of Adjudicator Klaus. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Adjudicator Klaus. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160031,Western Shadow's Edge,Break a part of Western Shadow. Use one to raise this boss's Rift equipment from S MAX to S+.,Break a part of Western Shadow. Use one to raise this boss's Rift equipment from S MAX to S+.
+3160032,Mot's Death Sigil,"Break a part of Mot, King of the Dead. Use one to raise this boss's Rift equipment from S MAX to S+.","Break a part of Mot, King of the Dead. Use one to raise this boss's Rift equipment from S MAX to S+."
+350306,Vey of the Undertow,Vey walks the old riverbed backwards. Step off your own reflection.,Vey walks the old riverbed backwards. Step off your own reflection.
+350406,Neris of the Shoals,She brought the drowned home by lantern. Leave the line of lights before the tide turns.,She brought the drowned home by lantern. Leave the line of lights before the tide turns.
+350506,The Wakekeeper,The bells strike inwards. Slip through the tolling rings. Night and Poison break its shell.,The bells strike inwards. Slip through the tolling rings. Night and Poison break its shell.
+360306,The Cinder Bride,A bridal train of sparks follows her. Watch the floor on both sides of her path.,A bridal train of sparks follows her. Watch the floor on both sides of her path.
+360406,Serit the Brand,Her mark once freed a prisoner. Now it burns the long road between you.,Her mark once freed a prisoner. Now it burns the long road between you.
+360506,The Nail Saint,Watch for a second hammer blow along the crossing seam. Weak to Wind and Curse.,Watch for a second hammer blow along the crossing seam. Weak to Wind and Curse.
+370306,The Pale Comet,A falling star followed the king home. Cross its path before the light returns.,A falling star followed the king home. Cross its path before the light returns.
+370406,The Breakwater,All that remains of the harbor guard. Slip between the two gates as they fall.,All that remains of the harbor guard. Slip between the two gates as they fall.
+370506,Keeper of the Last Door,Follow the rotating gaps through the broken gate. Weak to Lightning and Stun.,Follow the rotating gaps through the broken gate. Weak to Lightning and Stun.
+3220001,Otherworldly Weapon Box,Appraise for one S+ Otherworldly Weapon. Earned on the Bridge of Despair.,Appraise for one S+ Otherworldly Weapon. Earned on the Bridge of Despair.
+3220002,Otherworldly Armour Box,Appraise for one S+ Otherworldly Armour. Earned on the Bridge of Despair.,Appraise for one S+ Otherworldly Armour. Earned on the Bridge of Despair.
+3220003,Otherworldly Skill Shard Box,Appraise for one Otherworldly Skill Shard. Earned on the Bridge of Despair.,Appraise for one Otherworldly Skill Shard. Earned on the Bridge of Despair.
+3220004,Heroic Weapon Box,Appraise for one S Heroic Weapon. Earned on the Bridge of Despair.,Appraise for one S Heroic Weapon. Earned on the Bridge of Despair.
+3220005,Heroic Armour Box,Appraise for one S Heroic Armour. Earned on the Bridge of Despair.,Appraise for one S Heroic Armour. Earned on the Bridge of Despair.
+3220006,Heroic Skill Shard Box,Appraise for one Heroic Skill Shard. Earned on the Bridge of Despair.,Appraise for one Heroic Skill Shard. Earned on the Bridge of Despair.
+3220014,Rift IV Offering,Appraise for one random Depth IV summon shard. Campaign unlocks still apply.,Appraise for one random Depth IV summon shard. Campaign unlocks still apply.
+3220015,Rift V Offering,Appraise for one random Depth V summon shard. Campaign unlocks still apply.,Appraise for one random Depth V summon shard. Campaign unlocks still apply.
+3220016,Rift VI Offering,Appraise for one random Depth VI summon shard. Campaign unlocks still apply.,Appraise for one random Depth VI summon shard. Campaign unlocks still apply.
+3220025,Unknown Chest V,"Appraise for one weapon or armour piece. Otherworldly 95%, Heroic 5%. Excludes boss equipment.","Appraise for one weapon or armour piece. Otherworldly 95%, Heroic 5%. Excludes boss equipment."
+3220026,Unknown Chest VI,"Appraise for one weapon or armour piece. Otherworldly 80%, Heroic 19%, Legendary 1%. Excludes boss equipment.","Appraise for one weapon or armour piece. Otherworldly 80%, Heroic 19%, Legendary 1%. Excludes boss equipment."
+3220027,Unknown Chest VII,"Appraise for one weapon or armour piece. Otherworldly 50%, Heroic 47%, Legendary 3%. Excludes boss equipment.","Appraise for one weapon or armour piece. Otherworldly 50%, Heroic 47%, Legendary 3%. Excludes boss equipment."
+3220028,Unknown Chest VIII,"Appraise for one weapon or armour piece. Otherworldly 20%, Heroic 73%, Legendary 7%. Excludes boss equipment.","Appraise for one weapon or armour piece. Otherworldly 20%, Heroic 73%, Legendary 7%. Excludes boss equipment."
+3220036,Soldier's Scroll VI,"Use in Inventory to gain 110,000 XP.","Use in Inventory to gain 110,000 XP."
+3220037,Soldier's Scroll VII,"Use in Inventory to gain 150,000 XP.","Use in Inventory to gain 150,000 XP."
+3220038,Soldier's Scroll VIII,"Use in Inventory to gain 190,000 XP.","Use in Inventory to gain 190,000 XP."

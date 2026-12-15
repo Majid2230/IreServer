@@ -15,7 +15,8 @@ namespace Ire
 
         public static string Frame(string rarity)
         {
-            if (rarity == "Mythical" || rarity == "Chaos") return "Legendary";
+            // Util prefixes Frame_Item_. RarityFrames handles the two new
+            // names on the target sprite, panel, or collection button.
             return rarity;
         }
         public static int SceneStep(int step) { return step > 5 ? 5 : step; }

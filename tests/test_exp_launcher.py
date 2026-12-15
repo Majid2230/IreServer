@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import sys
 import tempfile
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import call, patch, Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "android_x86"))
 import device
@@ -46,7 +46,7 @@ class EditionBoot(unittest.TestCase):
         vm, api = solo.machine_args(), solo.server_args()
         self.assertEqual(vm[vm.index("--network")+1], "none")
         self.assertEqual(api[api.index("--network")+1], "container:ire-solo-edition")
-        self.assertEqual(vm[-1], "ire-android-x86-runtime:local")
+        self.assertEqual(vm[-1], "ire-solo-graphics:local")
         self.assertEqual(api[-1], "ire-solo-edition-server:local")
         self.assertIn("type=volume,src=ire-solo-edition-saves,dst=/data", api)
         self.assertIn("IRE_EDITION_SOLO=1", api)
@@ -126,6 +126,113 @@ class EditionBoot(unittest.TestCase):
         self.assertFalse(any(c.args[0] in ("run", "stop", "restart", "rm")
                              for c in self.docker.call_args_list))
         self.exec.assert_called_once_with("server", capture=True)
+
+    def test_verified_system_ui_freeze_uses_cold_boot(self):
+        self.mock(solo, "check_volume")
+        self.mock(solo, "query", side_effect=["ready", json.dumps(self.manifest)])
+        self.mock(solo.time, "sleep")
+        vm, api = self.machine(), self.machine(api=True)
+        vm["State"]["Paused"] = True
+        off = self.machine(api=True)
+        off["State"]["Running"] = False
+        self.inspect.side_effect = [vm, api, vm, off]
+        self.docker.return_value = "  mCurrentFocus=Window{a6fe94e u0 Application Not Responding: com.android.systemui}\n"
+        raw = b'{"players":{"test":{"character_sn":1,"quests":{}}}}'
+        self.mock(solo.subprocess, "check_output", return_value=raw)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(solo, "EDITION", Path(tmp)):
+            solo.provision(self.manifest, audio=True)
+            backups = list(Path(tmp, ".runtime", "backups").glob("*.json"))
+            self.assertEqual([p.read_bytes() for p in backups], [raw])
+        self.assertIn(call("restart", "-t", "3", solo.VM), self.docker.call_args_list)
+        self.assertIn(call("start", seconds=300, audio=True), self.exec.call_args_list)
+        self.assertFalse(any("rm" in c.args for c in self.docker.call_args_list))
+
+    def test_resumed_activity_is_not_enough_to_reboot(self):
+        vm, api = self.machine(), self.machine(api=True)
+        vm["State"]["Paused"] = True
+        self.mock(solo.time, "sleep")
+        block = "mCurrentFocus=Window{a6fe94e u0 Application Not Responding: com.android.systemui}"
+        normal = "mCurrentFocus=Window{adcd6fa u0 " + guest.ACTIVITY + "}"
+        for screen in [normal, "mCurrentFocus=null", block.replace("systemui","systemui.other"),
+                       block.replace("mCurrentFocus","mLastFocus"), block.replace("com.android.systemui",guest.PACKAGE)]:
+            self.docker.return_value = screen
+            self.assertFalse(solo.blocked_by_system_ui(vm, api))
+        self.docker.side_effect = [block, normal]
+        self.assertFalse(solo.blocked_by_system_ui(vm, api))
+        self.docker.side_effect = None
+        self.docker.return_value = block
+        with patch.object(solo.subprocess, "check_output") as read:
+            for part in ['"battle":{"mode":"rift"}', '"quests":{"active":1}']:
+                read.return_value = ('{"players":{"a":{"character_sn":1,' + part + '}}}').encode()
+                self.assertFalse(solo.blocked_by_system_ui(vm, api))
+            vm["State"]["Paused"] = False
+            self.assertFalse(solo.blocked_by_system_ui(vm, api))
+            self.assertEqual(read.call_count, 2)
+        self.assertFalse(any("sync" in c.args for c in self.docker.call_args_list))
+
+    def test_resume_revalidates_focus_and_the_saved_character_after_sync(self):
+        vm, api = self.machine(), self.machine(api=True)
+        vm["State"]["Paused"] = True
+        block = "mCurrentFocus=Window{abc u0 Application Not Responding: com.android.systemui}"
+        raw = b'{"players":{"a":{"character_sn":1}}}'
+        battle = b'{"players":{"a":{"character_sn":1,"battle":{"mode":"rift"}}}}'
+        self.mock(solo.time, "sleep")
+        self.mock(solo, "write_backup", return_value=Mock(read_bytes=Mock(return_value=raw)))
+        read = self.mock(solo.subprocess, "check_output", side_effect=[raw, battle, raw, raw])
+        self.docker.side_effect = [block,block,"",block,block,block,"","mCurrentFocus=null",
+                                   block,block,OSError("sync failed")]
+        self.assertFalse(solo.blocked_by_system_ui(vm, api))
+        self.assertEqual(read.call_count, 2)
+        self.assertFalse(solo.blocked_by_system_ui(vm, api))
+        with self.assertRaises(OSError):
+            solo.blocked_by_system_ui(vm, api)
+        self.assertEqual(read.call_count, 4)
+        self.assertFalse(any("restart" in c.args for c in self.docker.call_args_list))
+
+    def test_transient_probe_error_does_not_disable_later_confirmation(self):
+        import threading
+        closed, retry = Mock(), threading.Event()
+        closed.wait.return_value = closed.is_set.return_value = False
+        check = self.mock(solo, "blocked_by_system_ui", side_effect=[OSError("timeout"), False, True])
+        solo.watch_resume((self.machine(), self.machine(api=True)), closed, retry)
+        self.assertEqual(check.call_count, 3)
+        self.assertTrue(retry.is_set())
+
+    def test_delayed_dialog_on_resume_is_checked_and_retried_once(self):
+        import threading
+        vm, api = self.machine(), self.machine(api=True)
+        vm["State"]["Paused"] = True
+        closed = Mock()
+        closed.wait.return_value = closed.is_set.return_value = False
+        retry = threading.Event()
+        check = self.mock(solo, "blocked_by_system_ui", side_effect=[False, False, True])
+        solo.watch_resume((vm, api), closed, retry)
+        self.assertEqual(check.call_count, 3)
+        self.assertTrue(retry.is_set())
+        retry.clear()
+        closed.wait.return_value = True
+        solo.watch_resume((vm, api), closed, retry)
+        self.assertFalse(retry.is_set())
+        closed.wait.return_value = False
+        check.side_effect = RuntimeError("backup unavailable")
+        solo.watch_resume((vm, api), closed, retry)
+        self.assertFalse(retry.is_set())
+
+    def test_slow_resume_allows_one_recovery_and_normal_user_close(self):
+        provision = self.mock(solo, "provision", return_value=(self.machine(),self.machine(api=True)))
+        self.mock(solo, "backup_after_pause")
+        self.mock(solo, "watch_resume")
+        self.mock(solo, "launch_game")
+        view = self.mock(solo.display, "view", side_effect=["recover", None, None])
+        self.inspect.return_value = self.machine()
+        with patch.dict(solo.os.environ, IRE_GUEST_AUDIO="0"):
+            solo.session(self.manifest)
+            self.assertEqual(view.call_count,2)
+            self.assertEqual(provision.call_count,2)
+            self.assertEqual(view.call_args_list[-1],call(solo.VM))
+            solo.session(self.manifest)
+            self.assertEqual(view.call_count,3)
+            self.assertEqual(provision.call_count,3)
 
     def test_stale_qemu_restarts_only_the_dedicated_guest(self):
         self.mock(solo, "check_volume")

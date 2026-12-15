@@ -30,9 +30,9 @@ API = VM + "-api"
 VOLUME = VM + "-saves"
 IMAGE = VM + "-server:local"
 LABEL = "local.ire.solo.edition"
-RUNTIME = "ire-android-x86-runtime:local"
+RUNTIME = "ire-solo-graphics:local"
 LABEL_ARG = LABEL + "=1"
-GUEST_FILES = ("device.py", "solo_device.py", "relay.py", "audio_output.py", "display.py")
+GUEST_FILES = ("device.py", "solo_device.py", "relay.py", "audio_output.py", "display.py", "graphics.py")
 NETWORK = "container:" + VM
 ENV = ("IRE_SOLO=1", "IRE_EDITION_SOLO=1", "IRE_GUILD_RELOAD=1", "IRE_CAMPAIGN_GRACE_SECONDS=3600",
        "IRE_DB_PATH=/data/players.json", "IRE_PUBLIC_URL=http://10.0.2.2:8080")
@@ -181,7 +181,7 @@ def check_volume(required=False):
 def machine_args():
     return ("run", "-d", "--name", VM, "--label", LABEL_ARG, "--pull=never",
             "--network", "none", "--dns", "127.0.0.1", "--cap-drop", "ALL",
-            "--security-opt", "no-new-privileges", "--memory", "4500m", "--cpus", "6",
+            "--security-opt", "no-new-privileges", "--memory", "4500m", "--cpus", "12",
             "--pids-limit", "384", "--tmpfs", "/tmp", RUNTIME)
 
 
@@ -197,6 +197,8 @@ def server_args():
 
 def guest(action, seconds=60, *, capture=False, audio=False):
     opts = ["-e", "IRE_GUEST_AUDIO=1"] if audio else []
+    if action == "start" and os.getenv("IRE_MAC_SCREEN", "800") == "800":
+        opts += ["-e", "IRE_MAC_SCREEN=800"]
     # Bound the child inside the guest as well as docker exec on the Mac.
     return subprocess.run(["docker", "exec", *opts, VM, "timeout", "--kill-after=10",
                            str(seconds), "python", "-u", "solo_device.py", action],
@@ -215,6 +217,50 @@ def resume(name, info):
         docker("unpause", name)
     elif not info["State"]["Running"]:
         docker("start", name)
+
+
+def blocked_by_system_ui(vm, api):
+    """Only recover a suspended guest with a persistent System UI timeout."""
+    if not (vm and vm["State"].get("Paused") and api and api["State"].get("Running")
+            and not api["State"].get("Paused")):
+        return False
+    # Android can still report Unity as the resumed activity while a
+    # different window owns input. Neither a black frame nor a slow load
+    # alone is a reason to restart a guest.
+    adb = ("exec", vm["Id"], "adb", "-s", "127.0.0.1:5557", "shell")
+    dialog = re.compile(r"(?m)^\s*mCurrentFocus=Window\{[0-9a-f]+ u0 "
+                        r"Application Not Responding: com\.android\.systemui\}\s*$")
+    def blocked():
+        windows = docker(*adb, "dumpsys", "window", "windows", timeout=6)
+        return isinstance(windows, str) and dialog.search(windows)
+    try:
+        if not blocked():
+            return False
+        time.sleep(0.6)
+        if not blocked():
+            return False
+    except (OSError, subprocess.SubprocessError):
+        return False
+    command = ["docker", "exec", api["Id"], "cat", "/data/players.json"]
+    raw = subprocess.check_output(command, timeout=15)
+    save = json.loads(raw)
+    if any(p.get("battle") or (p.get("quests") or {}).get("active")
+           for p in save["players"].values()):
+        print("Android is blocked. Preserving the suspended fight.", flush=True)
+        return False
+    backup = write_backup(raw)
+    if not backup or backup.read_bytes() != raw:
+        raise RuntimeError("Android is blocked and a save backup could not be verified. The disk was preserved.")
+    docker(*adb, "sync", timeout=20)
+    # The player may have recovered while the disk was being flushed.
+    if not blocked():
+        return False
+    # A phone can enter a battle or change the save during the guest sync.
+    # Defer recovery until a fresh, idle snapshot is confirmed.
+    if subprocess.check_output(command, timeout=15) != raw:
+        return False
+    print("Android System UI stopped responding. The save backup is verified.", flush=True)
+    return True
 
 
 def provision(values, audio):
@@ -246,6 +292,8 @@ def provision(values, audio):
             docker("cp", str(EDITION / source), VM + ":/vm/" + dest, timeout=1200)
         docker("cp", str(EDITION / "sha256.json"), VM + ":/vm/pending.json")
         guest("verify", seconds=600)
+    if state == "ready" and blocked_by_system_ui(vm, api):
+        state = "stale"
     if state == "stale":
         print("Recovering the stopped player from its private disk…", flush=True)
         if api and api["State"]["Running"]:
@@ -272,6 +320,8 @@ def provision(values, audio):
         guest("start", seconds=300, audio=audio)
     else:
         print("Connecting to the private player…", flush=True)
+        if vm and vm["State"].get("Paused"):
+            return (vm,api)
 
 
 def launch_game(closed):
@@ -373,11 +423,31 @@ def backup_after_pause():
               file=sys.stderr, flush=True)
 
 
-def session(values, prepare=False):
+def watch_resume(previous, closed, retry):
+    """A delayed TIME_TICK can freeze Android well after Unity resumes."""
+    vm, api = previous
+    for _ in range(25):
+        if closed.wait(5):
+            return
+        try:
+            # Requires two matching foreground dialogs, no active fight, a
+            # verified snapshot, and a final foreground check after disk sync.
+            if blocked_by_system_ui(vm, api) and not closed.is_set():
+                retry.set()
+                return
+        except (OSError, subprocess.SubprocessError):
+            # A transient timeout must not disable later checks.
+            continue
+        except (ValueError, RuntimeError):
+            # A failed probe never authorizes a restart.
+            return
+
+
+def session(values, prepare=False, allow_retry=True):
     audio = sys.platform == "darwin" and os.getenv("IRE_GUEST_AUDIO", "1") == "1"
     # Keep the emulated output device available even during headless setup.
     # Muting host playback must not remove Unity's Android audio backend.
-    provision(values, audio=True)
+    previous = provision(values, audio=True)
     closed = threading.Event()
     if prepare:
         launch_game(closed)
@@ -395,11 +465,23 @@ def session(values, prepare=False):
     print("Keep Terminal open while playing. Close the game window to suspend.", flush=True)
     loader = threading.Thread(target=load, name="Ire setup", daemon=True)
     loader.start()
+    watcher = None
+    retry = threading.Event()
+    if allow_retry and isinstance(previous, tuple) and len(previous) == 2:
+        watcher = threading.Thread(target=watch_resume, args=(previous, closed, retry),
+                                   name="Ire resume check", daemon=True)
+        watcher.start()
+    again = False
     try:
         with audio_output.playback(VM) if audio else nullcontext():
-            display.view(VM)
+            if watcher is None:
+                display.view(VM)
+            else:
+                again = display.view(VM, retry) == "recover"
     finally:
         closed.set()
+        if watcher is not None:
+            watcher.join()
         loader.join(timeout=1)
         if loader.is_alive():
             print("Finishing the current setup step before suspending…", flush=True)
@@ -408,7 +490,13 @@ def session(values, prepare=False):
         if state and state["State"]["Running"] and not state["State"].get("Paused"):
             docker("pause", VM)
             backup_after_pause()
-            print("Player suspended. Reopen Play Ire Expansion to resume.", flush=True)
+            if not again:
+                print("Player suspended. Reopen Play Ire Expansion to resume.", flush=True)
+    if again and allow_retry:
+        # The ordinary provisioning path verifies ownership, rechecks the
+        # live save and dialog, and preserves any battle opened in the interim.
+        print("Reconnecting the private player after an Android timeout…", flush=True)
+        return session(values, allow_retry=False)
     if failures:
         raise RuntimeError(str(failures[0]))
 

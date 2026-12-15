@@ -194,7 +194,9 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
             battle = player.get("battle", {})
             if battle.get("mode") == "boss":
                 cancel_unaffordable_boss(udid)
-            elif battle.get("mode") in ("rift", "plunder"):
+                if player.get("battle") is battle:
+                    battle["android_resume"] = True
+            elif battle.get("mode") in ("campaign", "rift", "plunder"):
                 battle["android_resume"] = True
             expedition = player.get("exped_state", {})
             if battle.get("mode") == "plunder" or expedition.get("npc_grade"):
@@ -496,6 +498,9 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
     if pid_in == 80407 and 'handle_create_quest' in globals():
         qidx = int(inner_in.get("quest_index") or inner_in.get("questid") or inner_in.get("index") or 0)
         qlv  = int(inner_in.get("quest_level") or inner_in.get("level") or 1)
+        if 41 <= qlv <= 44:
+            from expansion import gauntlet
+            return gauntlet.start(udid, qidx, qlv)
         row = quests.get_exact(qidx, qlv)
         if not row or row["quest_type"].lower() not in {"normal", "storyquest", "prologue"}:
             return {"error_code": 401}
@@ -508,6 +513,12 @@ def handle(pid_in: int, inner_in: Dict[str, Any], meta: Dict[str, Any]) -> Dict[
         qidx, qlv, star = _resolve_quest_context(udid, inner_in)
         if (qidx, qlv) != (active["quest_index"], active["quest_level"]):
             return {"error_code": 403}
+        if "gauntlet" in active:
+            from expansion import gauntlet
+            return gauntlet.finish(udid, active, inner_in, pid_in == 80403)
+        # Never consume a delayed gauntlet completion as a campaign clear.
+        if pid_in == 80403 and isinstance(inner_in.get("quest"), list) and len(inner_in["quest"]) == 46:
+            return {"error_code": 9997}
         if pid_in == 80405:
             return handle_fail_quest(udid, qidx, qlv)
         return handle_success_quest(udid, qidx, star, qlv, inner_in)

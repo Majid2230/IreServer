@@ -51,7 +51,7 @@ class DespairPackages(EncryptedBMNet):
         with (ROOT / "DB_Data/SystemData_Quest.csv").open(encoding="utf-8-sig", newline="") as f:
             quests = [dict(q, QuestType=11, Boss=0, Index=int(q["Index"]), QuestLevel=int(q["QuestLevel"]))
                       for q in csv.DictReader(f) if q["QuestType"] == "Despair"]
-        floors = despair(quests)
+        floors = [r for r in despair(quests) if r["QuestLevel"] <= 5]
         for league in range(1, 6):
             self.assertEqual([(r["Name"], r["QuestIndex"]) for r in floors if r["QuestLevel"] == league],
                              [(number, 270000 + number) for number in range(1, 51)])
@@ -91,7 +91,7 @@ class DespairPackages(EncryptedBMNet):
             self.assertEqual(self.totals(), expected)
         self.assertEqual(len(awarded), 50)
         self.assertTrue(awarded.isdisjoint(range(139995, 140005)))
-        for index, league in ((270000, 1), (270055, 5), (270005, 0), (270005, 6)):
+        for index, league in ((270000, 1), (270055, 5), (270005, 0), (270005, 9)):
             self.assertEqual(package_id(index, league), 0)
 
     def test_rejected_win_preserves_attempt_and_success_reports_every_changed_stack(self):

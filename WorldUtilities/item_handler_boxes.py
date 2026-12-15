@@ -8,7 +8,7 @@ import csv
 from functools import lru_cache
 from pathlib import Path
 
-from expansion import gear
+from expansion import bridge_rewards, forgotten, gear, return_gear
 
 
 WEAPONS = ("Gauntlet", "Blade", "Lance", "Dual")
@@ -44,7 +44,8 @@ def pools(path):
     for idx, row in by_id.items():
         # Grade-only boxes would otherwise include the new gear.
         # Expansion rewards use explicit tables below and in the Rift handler.
-        if gear.BASE <= idx < gear.LIMIT:
+        if (3150000 <= idx < 3151000 or gear.BASE <= idx < gear.LIMIT
+                or return_gear.BASE <= idx < return_gear.LIMIT or forgotten.BASE <= idx < forgotten.LIMIT):
             continue
         if row["Type"] == "Box" or row["Localize"] not in labels:
             continue
@@ -206,6 +207,7 @@ def pools(path):
     for key, targets in gear.APPRAISALS.items():
         if key in by_id:
             put(key, targets)
+    boxes.update(bridge_rewards.appraisals(by_id))
     return boxes, products
 
 
@@ -226,6 +228,8 @@ def draw(path, drop_idx, rng, product=None, *, inventory=()):
                 amount = 3
             if drop_idx in gear.REWOVEN and product is None:
                 pool = gear.choose_missing(pool, inventory)
+            if drop_idx in gear.jewel_boxes(6) and product is None:
+                pool = gear.prefer_missing(pool, inventory)
             return rng.choice(pool), amount
         roll -= weight
     raise ValueError(f"Invalid box weights for {drop_idx}")

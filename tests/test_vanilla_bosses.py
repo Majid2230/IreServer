@@ -82,7 +82,7 @@ class StockCombat(unittest.TestCase):
                     self.assertEqual(old['AffectName'], new[event]['AffectName'])
                 if old['NextAction']:
                     self.assertEqual(old['NextAction'], new[event]['NextAction'])
-        self.assertEqual(Counter(groups.values()), {1: 18, 5: 9})
+        self.assertEqual(Counter(groups.values()), {1: 17, 2: 1, 5: 9})
 
     def test_safe_beacons_and_guard(self):
         for ident, enc, i, band in vb._roster():
@@ -256,8 +256,20 @@ class StockCombat(unittest.TestCase):
                 cards.append(redirect.get(path, path))
             details.append("UI/Monster/" + icon)
         details.extend("UI/Monster/" + self.byid[ident]['Icon'] for ident, *_ in HUNTS)
-        self.assertEqual((len(cards), len(details)), (18, 75))
-        self.assertEqual(set(redirect.values()) - set(cards), set())
+        self.assertEqual((len(cards), len(details)), (19, 76))
+        # Mot's raid portrait is a tall texture under UI/Monster. The other
+        # returnees use a separate square texture for their detail panels.
+        from expansion.returns import ROSTER
+        for spec in ROSTER.values():
+            icon = self.byid[spec.model]["Icon"]
+            path = "UI/Crack/" + icon
+            if spec.model == 179905:
+                self.assertEqual(redirect[path], "UI/Monster/"+icon)
+                cards.append(redirect[path])
+            else:
+                cards.append(redirect.get(path,path))
+            details.append("UI/Monster/" + icon)
+        self.assertEqual(set(redirect.values()) - set(cards+details), set())
         with zipfile.ZipFile(next(root.glob("*.obb"))) as obb:
             for name in set(cards + details):
                 path, pid = refs[name.lower()]
@@ -272,6 +284,25 @@ class StockCombat(unittest.TestCase):
                     self.assertAlmostEqual(ratio, 1., msg=name)
         rigs = {}
         with zipfile.ZipFile(next(root.glob("*.obb"))) as obb:
+            # A monster without BossController would lose its independent
+            # HP and break meters. The room HUD must keep both gauges alive.
+            def script(obj):
+                if obj.type.name == "MonoBehaviour":
+                    return classes.get(str(struct.unpack_from('<q', obj.get_raw_data(), 20)[0]))
+            for actor in (bosses.CROWN, bosses.VEIL):
+                path, _ = refs["monster/" + self.byid[actor]["Resource"].lower()]
+                prefab = objects(obb, path)
+                self.assertIn("BossController", {script(o) for o in prefab.values()})
+            scenes = json.loads((root / "build.json").read_text())["scenes"]
+            level, = [n for n, name in enumerate(scenes) if name.endswith("/175206.unity")]
+            arena = objects(obb, "level" + str(level))
+            self.assertIn("CrackHUD", {script(o) for o in arena.values()})
+            lists = [o.get_raw_data() for o in arena.values() if script(o) == "ToastController"]
+            gauges, = [block for block in lists if arena[struct.unpack_from("<q", block, 4)[0]].peek_name() == "BossHPList"]
+            # In the supplied ToastController the last fields are max_line
+            # and alive_time. Extra lines would evict an existing gauge.
+            max_line, _ = struct.unpack_from("<if", gauges, len(gauges)-8)
+            self.assertGreaterEqual(max_line, 2)
             for ident, enc, i, band in vb._roster():
                 model = self.byid[ident]
                 resource = model['Resource']

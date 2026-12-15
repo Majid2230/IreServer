@@ -33,6 +33,16 @@ def verify(path, kind):
         raise ValueError(f"{path} differs from the expected Android-x86 release or original Ire 2.5.1 files")
 
 
+def geometry():
+    # Only the private edition uses VirGL. The shared Android-x86 runtime
+    # has no X server and keeps its existing VESA boot options.
+    if PACKAGE == "local.ire.solo":
+        import graphics
+        return ("8", graphics.prepare(),
+                f"video={graphics.WIDTH}x{graphics.HEIGHT} DPI={graphics.DPI}")
+    return "6", ["-vga", "std", "-display", "none"], "nomodeset xforcevesa vga=0x343 DPI=160"
+
+
 def start():
     if Path("/tmp/monitor").exists():
         raise ValueError("This QEMU instance already has a monitor. Check status before starting again.")
@@ -61,16 +71,17 @@ def start():
                 raise RuntimeError(f"Could not start {name}. Check {name}.log.")
     subprocess.run(["adb", "start-server"], check=True)
     sound = audio_output.prepare() if os.environ.get("IRE_GUEST_AUDIO") == "1" else []
+    cores, video, mode = geometry()
     subprocess.run([
         "qemu-system-i386", "-name", "ire-test", "-machine", "pc", "-accel", "tcg,thread=multi",
-        "-cpu", "Nehalem,-lm", "-smp", "6", "-m", "2048",
+        "-cpu", "Nehalem,-lm", "-smp", cores, "-m", "2048",
         "-nic", "user,model=e1000,hostfwd=tcp:127.0.0.1:5557-:5555",
         "-drive", "file=android-data.img,format=raw,if=ide,index=0",
         "-drive", "file=live.iso,format=raw,media=cdrom,if=ide,index=2,readonly=on",
-        *sound, "-device", "virtio-multitouch-pci,id=iretouch", "-vga", "std", "-display", "none",
+        *sound, "-device", "virtio-multitouch-pci,id=iretouch", *video,
         "-qmp", "unix:/tmp/monitor,server=on,wait=off", "-serial", "file:boot.log", "-no-reboot",
         "-pidfile", "/tmp/qemu.pid", "-daemonize", "-kernel", "kernel", "-initrd", "initrd.img",
-        "-append", "root=/dev/ram0 vmalloc=192M console=tty0 console=ttyS0,115200 DATA=sda VIRT_WIFI=0 nomodeset xforcevesa vga=0x343 DPI=160"
+        "-append", "root=/dev/ram0 vmalloc=192M console=tty0 console=ttyS0,115200 DATA=sda VIRT_WIFI=0 " + mode
     ], check=True)
 
 
@@ -178,7 +189,7 @@ def install():
         raise ValueError("Refusing to replace expansion files")
     # Choose a cheaper render size on this dedicated guest before the first
     # launch. Changing size while Unity is running can restart the app.
-    if "Override size:" not in adb("shell", "wm", "size"):
+    if PACKAGE != "local.ire.solo" and "Override size:" not in adb("shell", "wm", "size"):
         adb("shell", "wm", "size", "480x360")
         adb("shell", "wm", "density", "110")
     if "Success" not in adb("install", "/vm/client.apk").splitlines():

@@ -1,0 +1,7 @@
+FROM ire-android-x86-runtime:local
+RUN set -eux; apt-get update; \
+    modules=""; if apt-cache show qemu-system-modules-opengl >/dev/null 2>&1; then modules=qemu-system-modules-opengl; fi; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends qemu-system-gui $modules libvirglrenderer1 xvfb mesa-utils libgl1-mesa-dri libegl-mesa0 x11-apps; \
+    qemu-system-i386 -display help; \
+    qemu-system-i386 -device help | grep -i virtio-vga-gl; \
+    rm -rf /var/lib/apt/lists/*

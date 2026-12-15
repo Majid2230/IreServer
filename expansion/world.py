@@ -6,6 +6,7 @@ bindings use the template's internal Name, Resource, and Group unchanged.
 """
 from copy import deepcopy
 
+from . import bosses
 from .world_rules import (RIFT_ARMOR, RIFT_WEAPONS, SCENES, SEALS, campaign_id)
 
 # Two support roles followed by ordered key opponents. Names are local clues
@@ -244,6 +245,8 @@ class Catalog:
             defense = ELEMENTS[actor["ElementType"]]+"RESIST"
         row.update(RecommendAttack=[attack], RecommendDefense=[defense],
                    EventGold=round(1.2 * row["Gold"]), EventExp=round(1.2 * row["EXP"]))
+        if 176050 <= row["Index"] <= 176080:
+            row["RecommendAttack"], row["RecommendDefense"] = bosses.counters(actor)
         if any(k not in self.items for k in row["DropItems"] if k):
             raise ValueError(("Unresolved quest items", key, row["DropItems"]))
         csv_row.update({k:_string(v) for k,v in row.items() if k in csv_row and k not in ("QuestType","CorruptBuff","CompanionBuff")})
@@ -330,8 +333,32 @@ def _campaign(cat):
                 raise ValueError("Bad first-clear prize %s" % key)
 
 
+# Each five-grade route starts with a shard tied to the statue. The Salt
+# Collector leads to the shoals, the brand and the ice crystal. The twin
+# furnaces lead to the gate, the anvil and the Sun. The Keeper leads to the
+# bell, the Bride and the Astronomer. Every route still cycles through all
+# five break rewards, including on grades without the timed bonus.
+SHARD_ROUTES = {
+    4: (0, 1, 2, 3, 4),
+    5: (0, 2, 1, 4, 3),
+    6: (1, 2, 4, 0, 3),
+}
+
+
+def statue_loot(slot, grade):
+    from . import gear, rifts
+    bosses.world(slot, grade)  # Validate the roster and grade.
+    depth = 4 + (grade-1)//5
+    start = 2*slot + (grade-1) % 5
+    profiles = SHARD_ROUTES[depth]
+    fragments = [rifts.offering(depth, profiles[(start+offset) % 5]) for offset in range(4)]
+    # Only the first three materials are available from a part break.
+    common = [*gear.mats(depth), *fragments[:3]]
+    extra = gear.world_gear(slot, grade)
+    return common + [98763] + extra, common + [fragments[3]] + extra
+
+
 def _statues(cat):
-    from . import bosses, gear, rifts
     for slot, index in enumerate((176050, 176060, 176070)):
         for grade in range(1, 16):
             actor, title, detail, room = bosses.world(slot, grade)
@@ -340,14 +367,7 @@ def _statues(cat):
                 raise ValueError(("World grade mismatch", index, grade))
             if grade == 1:
                 cat.label(index, title, detail)
-            depth = 4 + (grade-1)//5
-            band = (grade-1) % 5
-            # Each window has all five offerings across the three statues.
-            # Two crafting materials and the first offering are part-eligible.
-            fragments = [rifts.offering(depth, (2*slot + band + x) % 5) for x in range(3)]
-            common = [*gear.mats(depth), *fragments]
-            regular = common + [98763]
-            timed = common + [rifts.offering(depth, (2*slot + band + 3) % 5)]
+            regular, timed = statue_loot(slot, grade)
             seed = min((k for k in cat.w if k[0] == room),
                        key=lambda k: abs(cat.q[k]["RecommendLevel"] - level))
             base = cat.q[seed]
@@ -362,6 +382,49 @@ def _statues(cat):
                       LevelDownPrice=0, BonusDropItems=timed)
 
 
+# Bounty grade order. HP, combined direct power, weak and normal defense,
+# then status power. The five original families have different growth rates.
+# Preserve their damage mix, status identities and existing weak channels.
+# At 16% status buildup per unguarded hit, most bars take about five hits
+# to fill against an unmodified hero at the recommended level.
+_BOUNTY_STATS = (
+    (22000, 5800, 180, 500, 1440),
+    (26500, 6200, 0, 750, 1750),
+    (32000, 7000, 0, 970, 2070),
+    (38000, 7900, 0, 1280, 2380),
+    (46000, 8300, 0, 1500, 2690),
+    (55000, 13300, 1220, 1930, 2940),
+    (66000, 10000, 0, 2100, 3250),
+    (80000, 12100, 0, 2890, 3940),
+    (96000, 13700, 0, 3660, 4250),
+    (119000, 14200, 1650, 3600, 4940),
+    (137000, 27200, 3000, 4860, 5570),
+    (165000, 20300, 1630, 5100, 7940),
+)
+
+
+def _bounty_actor(cat, grade, template, level, label):
+    hp, power, weak, normal, buildup = _BOUNTY_STATS[grade-1]
+    actor = cat.actor(template, 182900+grade, level, hp, damage=power,
+                      label=label, parts=True)
+    monster = cat.mob[actor]
+    ability = monster["Ability"]
+    plain = cat.raw[actor]
+    channels = ("DefensePower", "FireResist", "WindResist", "ElectronicResist", "DarknessResist")
+    lowest = min(ability[k] for k in channels)
+    for key in channels:
+        value = weak if ability[key] == lowest else normal
+        ability[key] = float(value)
+        plain[key] = str(value)
+    ability["AbnormalPower"] = float(buildup)
+    plain["AbnormalPower"] = str(buildup)
+    ability["CriticalRate"] = 500 + 50 * grade
+    plain["CriticalRate"] = str(ability["CriticalRate"])
+    monster["GroggyResist"] = round(hp * .6)
+    plain["GroggyResist"] = str(monster["GroggyResist"])
+    return actor
+
+
 def _hunts(cat):
     # Different species on successive grades, beginning when the first
     # statue appears. Low-tier material rewards stay separated from the Rifts.
@@ -371,8 +434,7 @@ def _hunts(cat):
         source = next(key for key,row in cat.q.items() if 176000 <= key[0] <= 176040 and row["Boss"] == template)
         base = cat.q[source]
         level = cat.mob[template]["Level"]
-        actor = cat.actor(template, 182900+grade, level, round(cat.mob[template]["MaxHP"]*1.06),
-                          label=(title, clue), parts=True)
+        actor = _bounty_actor(cat, grade, template, level, (title, clue))
         seed = min((k for k in cat.w if k[0] == SCENES[index]),
                    key=lambda k: abs(cat.q[k]["RecommendLevel"] - level))
         tier = min(2, (grade-1)//4)

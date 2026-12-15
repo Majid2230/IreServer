@@ -594,3 +594,33 @@ Index,Name,RewardType,RewardAmount,ItemIndex,LevelUp
 139997,절망의 나락 - 할로윈 이벤트,Item,3,98791,0
 139998,절망의 나락 - 할로윈 이벤트,Item,4,98791,0
 139999,절망의 나락 - 할로윈 이벤트,Item,5,98791,0
+145005,Bridge Abyssal 5,Item,1,3220001,0
+145010,Bridge Abyssal 10,Item,1,3220002,0
+145015,Bridge Abyssal 15,Item,1,3220003,0
+145020,Bridge Abyssal 20,Item,2,97400,0
+145025,Bridge Abyssal 25,Item,1,97202,0
+145030,Bridge Abyssal 30,Item,1,3220014,0
+145035,Bridge Abyssal 35,Item,2,3220014,0
+145040,Bridge Abyssal 40,Item,1,3220036,0
+145045,Bridge Abyssal 45,Item,1,3220025,0
+145050,Bridge Abyssal 50,Item,1,3220026,0
+146005,Bridge Infernal 5,Item,2,3220001,0
+146010,Bridge Infernal 10,Item,1,3220005,0
+146015,Bridge Infernal 15,Item,2,3220003,0
+146020,Bridge Infernal 20,Item,3,97400,0
+146025,Bridge Infernal 25,Item,2,97202,0
+146030,Bridge Infernal 30,Item,1,3220015,0
+146035,Bridge Infernal 35,Item,2,3220015,0
+146040,Bridge Infernal 40,Item,1,3220037,0
+146045,Bridge Infernal 45,Item,1,3220026,0
+146050,Bridge Infernal 50,Item,1,3220027,0
+147005,Bridge Eclipse 5,Item,1,3220004,0
+147010,Bridge Eclipse 10,Item,2,3220005,0
+147015,Bridge Eclipse 15,Item,1,3220006,0
+147020,Bridge Eclipse 20,Item,5,97400,0
+147025,Bridge Eclipse 25,Item,3,97202,0
+147030,Bridge Eclipse 30,Item,1,3220016,0
+147035,Bridge Eclipse 35,Item,2,3220016,0
+147040,Bridge Eclipse 40,Item,1,3220038,0
+147045,Bridge Eclipse 45,Item,1,3220027,0
+147050,Bridge Eclipse 50,Item,1,3220028,0

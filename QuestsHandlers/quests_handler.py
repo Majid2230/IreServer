@@ -581,6 +581,15 @@ def _drop_items_for_row(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
     picks = list(kept)
     random.shuffle(picks)
+    featured = row.get("featured_ids")
+    if featured:
+        # Draw one signature from the shuffled list without replacement.
+        # Leave the distribution of all remaining items intact.
+        first = next((j for j in picks if j in featured), None)
+        if first is None:
+            raise ValueError("Boss has no valid signature item")
+        picks.remove(first)
+        picks.insert(0,first)
 
     for di in picks[:3]:
         items.append({
@@ -930,6 +939,15 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
         active = q.get("active") or {}
         actual = active.get("campaign_level", active.get("quest_level"))
         if (active.get("quest_index"), actual) == (quest_index, quest_level) and active.get("start"):
+            # The fresh Android scene has a new recorder and potion menu.
+            # A retransmitted start in that scene must retain its revive count.
+            battle = player.get("battle", {})
+            if encounters.solo() and battle.get("mode") == "campaign" and battle.pop("android_resume", False):
+                # Pricing restarts per scene. S+ eligibility lasts for the
+                # whole attempt, including any number of later reconnects.
+                if active.pop("revives_used", 0):
+                    battle["revived_before_resume"] = True
+                active.pop("revive_potions", None)
             if quest_index == 20000:
                 # Repair old cached starts without resetting the attempt.
                 for actor in active["start"]["monster_data"]:
@@ -993,7 +1011,8 @@ def handle_success_quest(udid: str,
             act = (p.get("quests") or {}).get("active") or {}
             qi = int(act.get("quest_index") or 0)
             ql = int(act.get("quest_level") or ql or 1)
-    active = db.get_player(udid)["quests"].get("active") or {}
+    player = db.get_player(udid)
+    active = player["quests"].get("active") or {}
     if (active.get("quest_index"), active.get("quest_level")) != (qi, ql):
         return {"error_code": 9997}
     visible = ql
@@ -1004,7 +1023,7 @@ def handle_success_quest(udid: str,
         return {"error_code": 9997}
     # Match QuestGuide's preview before applying the client's separate
     # objective bonuses or increasing the player's level for this clear.
-    reward_exp, reward_gold = encounters.level_rewards(db.get_player(udid), row)
+    reward_exp, reward_gold = encounters.level_rewards(player, row)
     reward_bone = 0
 
     ex = extra or {}
@@ -1030,7 +1049,8 @@ def handle_success_quest(udid: str,
     get_exp = bonuses.exp + subquest_exp(row, ex, reward_exp)
     get_gold, get_bone = bonuses.gold, bonuses.bone
     ach_updates_in = ex.get("achieve_update_datas") or []
-    clear_rank = quest_rank(row, ex, active.get("revives_used", 0), clear_star)
+    revived = active.get("revives_used") or player.get("battle", {}).get("revived_before_resume")
+    clear_rank = quest_rank(row, ex, revived, clear_star)
 
     # --- First clear detection ---
     with db.lock:

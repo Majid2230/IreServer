@@ -86,7 +86,7 @@ def load(t, *, solo_raid=True, item_labels=True):
     leagues = load_rules("leagues")["leagues"]
     t.update(BloodMemory=blood_memory(t, item_labels=item_labels), Despair=despair(t["Quest"]), DespairRank=leagues(),
              CorruptHunt=leagues(), Policy=[{"Index": 1}])
-    assert len(t["Despair"]) == 250
+    assert len(t["Despair"]) in (250, 400)
     for key in ("GuildLevel", "GuildMemberLimit", "GuildRank", "GuildRaid", "GuildRaidReward"):
         t[key] = guild(key, solo_raid=solo_raid)
     return t

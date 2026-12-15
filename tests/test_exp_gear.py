@@ -33,10 +33,13 @@ class ExpansionEquipment(EncryptedBMNet):
         from QuestsHandlers.quests_handler import itemtype_resolver
         reached = set()
         weapon_types = {"Mythical": set(), "Chaos": set()}
+        active = Counter()
+        suits = Counter()
+        models = set()
         for d in (4,5,6):
             for p in range(5):
                 entries = gear.main_gear(d, p)
-                self.assertEqual(len(entries), (10,10,24,24,8)[p])
+                self.assertEqual(len(entries), {4:(16,0,20,24,4), 5:(16,0,20,24,24), 6:(6,4,10,12,14)}[d][p])
                 self.assertEqual(len(set(entries)), len(entries))
                 for rarity in gear.BONUS_TIERS[d]:
                     bonus = gear.bonus_gear(d, p, rarity)
@@ -44,10 +47,20 @@ class ExpansionEquipment(EncryptedBMNet):
                     for index in bonus:
                         row = self.expansion[index]
                         self.assertEqual(row["Rarity"], rarity)
+                        if row["Category"] == "Accessory":
+                            self.assertEqual(row["Grade"], "30")
+                            self.assertIn(index, (3090500, 3090540))
+                            self.assertEqual(row["DropQuestIndex"], f"{175000+(d-1)*100+p}_0")
+                            continue
                         self.assertEqual(row["Grade"], "16")
-                        if p < 2 and rarity in weapon_types:
+                        if rarity in weapon_types and row["Category"] == "Weapon":
                             weapon_types[rarity].add(row["Type"])
-                    entries += bonus
+                            active[rarity, row["Type"]] += 1
+                            self.assertNotIn(row["Prefab"], models)
+                            models.add(row["Prefab"])
+                        elif rarity in weapon_types:
+                            suits[rarity, row["Name"].rsplit(" ", 1)[0]] += 1
+                        entries.append(index)
                 for index in entries:
                     group, quality, grade = (self.expansion[index][key] for key in ("Group", "Rarity", "Grade"))
                     q = str(175000+(d-1)*100+p) + "_0"
@@ -72,13 +85,43 @@ class ExpansionEquipment(EncryptedBMNet):
                             index = nxt
         self.assertEqual(weapon_types, {"Mythical":{"Tachi","Hammer","OneHand"},
                                         "Chaos":{"Blade","Lance","Dual","Gauntlet"}})
-        self.assertEqual(reached, {i for i,v in self.expansion.items() if v["Category"] in ("Weapon","Armor")})
+        self.assertEqual(active, {(r,t): 3 if r == "Mythical" else 1
+                                  for r,types in weapon_types.items() for t in types})
+        self.assertEqual(suits, {("Mythical","Crucible"):5, ("Mythical","Cinder Bride"):5,
+                                 ("Mythical","Astronomer"):5, ("Chaos","Hollow Crown"):5})
+        for slot in range(3):
+            for grade in range(11,16):
+                for j in gear.world_gear(slot,grade):
+                    for g in range(16,31):
+                        item = self.expansion[j + g - 16]
+                        self.assertIn(f"{176050+slot*10}_0",item["DropQuestIndex"].split(","))
+                        self.assertEqual(item["Localize"], self.expansion[j]["Localize"])
+                        reached.add(j + g - 16)
+        # Keelbreaker still supports older grade 11–15 inventory.
+        reached.update(range(3002291,3002296))
+        all_gear = {i for i,v in self.expansion.items() if v["Category"] in ("Weapon","Armor")}
+        legacy = all_gear - reached
+        self.assertEqual(len(all_gear),3015)
+        self.assertEqual(legacy,{i for i in all_gear if self.expansion[i]["DropQuestIndex"]=="0_0"})
+        for j in legacy:
+            row = self.expansion[j]
+            self.assertEqual(row["DropQuestIndex"], "0_0")
+            grade = int(row["Grade"])
+            if grade == 30:
+                self.assertEqual((row["ComposeIndex"],row["UpgradeIndex"]), ("0","0"))
+            elif grade % 5:
+                self.assertEqual(int(row["UpgradeIndex"]), j+1)
+            else:
+                self.assertEqual(self.recipes[int(row["ComposeIndex"])]["ResultIndex"], j+1)
 
     def test_existing_box_pools_remain_separate(self):
         from WorldUtilities.item_handler_boxes import pools
         boxes, products = pools(str(ROOT/"DB_Data/SystemData_Item.csv"))
-        self.assertEqual(len(boxes), 171+len(gear.APPRAISALS))
-        self.assertEqual(len(gear.APPRAISALS),12)
+        from expansion import bridge_rewards
+        bridge = bridge_rewards.appraisals(self.catalog)
+        self.assertEqual(set(boxes) & set(bridge),set(bridge))
+        self.assertEqual(len(boxes), 171+len(gear.APPRAISALS)+len(bridge))
+        self.assertEqual(len(gear.APPRAISALS),13)
         for key, weights in list(boxes.items()) + list(products.items()):
             if key in gear.APPRAISALS:
                 self.assertEqual(weights, [(1000,gear.APPRAISALS[key])])
@@ -112,6 +155,48 @@ class ExpansionEquipment(EncryptedBMNet):
         self.assert_rejected(c,80239,306,**request)
         return res["get_item"]
 
+    def test_accessory_box_cost_and_rejection(self):
+        c = self.create()
+        self.db.set_currency("guest-A",gold=1_000_000)
+        with self.db.packet():
+            self.db.get_player("guest-A")["exp_depths"] = {str(d):1 for d in (4,5,6)}
+        previous = {gear.SEAL:12}
+        for d, old in ((4,(10,22)),(5,(14,32)),(6,(14,32))):
+            previous.update(zip(gear.mats(d),old))
+            for kind, pool in enumerate(gear.jewelry(d)):
+                refund = {4:(3,6),5:(5,9),6:(6,12)}[d][kind]
+                for j in pool:
+                    self.assertEqual(int(self.catalog[j]["DisassembleFixRewardAmount"]),refund)
+        for idx, old in previous.items():
+            with self.subTest(material=idx):
+                gold, box, cost = gear.EXCHANGES[idx]
+                self.assertEqual(cost,100)
+                self.assertEqual(self.recipes[int(self.catalog[idx]["ComposeIndex"])]["Materials"],
+                                 [dict(Index=idx,Value=99)])
+                for j in (idx,box):
+                    self.assertIn("100",self.words[str(j)]["Contents"])
+                slot = self.db.add_item("guest-A",idx,99)
+                before = self.db.get_player("guest-A")["currency"]["gold"]
+                fields = dict(compose_main=dict(slot,item_count=1))
+                # Old prices, 99 total and overdrawing the same stack all fail.
+                for n in (old-1,98,99):
+                    self.assert_rejected(c,82325,839,**fields,
+                                         compose_material=[dict(slot,item_count=n)])
+                self.assertEqual(self.db.get_player("guest-A")["currency"]["gold"],before)
+                self.assertEqual(self.inventory(c)[slot["inven_sn"]]["item_count"],99)
+                self.db.add_item("guest-A",idx,1)
+                crafted = self.send(c,82325,**fields,compose_material=[dict(slot,item_count=99)])
+                self.assertEqual(crafted["compose_main"]["item_count"],0)
+                self.assertEqual(crafted["compose_result"]["item_index"],box)
+                self.assertEqual(crafted["remain_gold"],before-gold)
+                self.db.add_item("guest-A",idx,200)
+                payment = next(x for x in self.inventory(c).values() if x["item_index"]==idx)
+                batch = self.send(c,82325,compose_main=dict(payment,item_count=2),
+                                  compose_material=[dict(payment,item_count=99)])
+                self.assertEqual(batch["compose_main"]["item_count"],0)
+                self.assertEqual(batch["compose_result"]["get_item_count"],2)
+                self.assertEqual(batch["remain_gold"],before-3*gold)
+
     def test_both_craft_routes_at_all_three_depths(self):
         c = self.create()
         self.db.set_currency("guest-A",gold=1_000_000)
@@ -121,15 +206,15 @@ class ExpansionEquipment(EncryptedBMNet):
                 item = self.open_box(c, box)
                 j = item["item_index"]
                 self.assertIn(j,gear.APPRAISALS[box["item_index"]])
-                self.assertEqual(len(item["items_socket"]),5)
+                self.assertEqual(len(item["items_socket"]),min(d,5) + 2)
                 self.assertIn(len(item["items_skill"]),range(1,4))
-                self.assertEqual(self.expansion[j]["Rarity"],gear.TIERS[d-2])
+                self.assertEqual(self.expansion[j]["Rarity"],gear.TIERS[min(d,5)-2])
                 self.db._load()
                 saved = self.inventory(c)[item["inven_sn"]]
                 self.assertEqual(saved["items_skill"], item["items_skill"])
                 result = self.send(c,82321,items=[saved])
                 reward, = result["items_get"]
-                self.assertEqual(reward["item_index"],mat)
+                self.assertEqual(reward["item_index"], mat - (10 if d==6 else 0))
                 self.assertEqual(reward["get_item_count"],int(self.expansion[j]["DisassembleFixRewardAmount"]))
                 self.assertLess(reward["get_item_count"],gear.EXCHANGES[mat][2])
 
@@ -164,12 +249,17 @@ class ExpansionEquipment(EncryptedBMNet):
                 self.assertEqual(result["item_index"], j)
                 if self.expansion[j]["Category"]=="Weapon":
                     self.assertGreater(result["bonusattack"]+result["bonuselement"],0)
-            for box, reward_set in zip(gear.jewel_boxes(d),gear.jewelry(d)):
+            for box, reward_set in zip(gear.jewel_boxes(d),gear.jewelry(min(d,5))):
                 for j in reward_set:
                     with patch("WorldUtilities.item_handler._RNG.choice",return_value=j):
                         item = self.open_box(c,self.db.add_item("guest-A",box))
                     self.assertEqual(item["item_index"], j)
                     self.send(c,80205,inven_sn=item["inven_sn"],item_index=j)
+            if d == 6:
+                from QuestsHandlers.encounters import grant
+                for j in gear.SUN_CHAOS:
+                    slot, = grant("guest-A",[dict(item_index=j, item_count=1)])
+                    self.send(c,80205,inven_sn=slot["inven_sn"],item_index=j)
             self.db._load()
             active = [v for v in self.inventory(c).values() if v.get("item_state")]
             types = Counter(v["item_type"] for v in active)

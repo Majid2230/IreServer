@@ -7,6 +7,7 @@ import os, json, time, threading, csv, zipfile, io, tempfile
 from contextlib import contextmanager
 from copy import deepcopy
 from bisect import bisect_right
+from expansion import honors, progression
 from functools import lru_cache
 from typing import Dict, Any, Iterable, Optional
 
@@ -324,6 +325,25 @@ def _default_player(udid: str) -> Dict[str, Any]:
     }
 
 
+_PRESET_GEAR = ("weapon", "head", "upper", "lower", "gloves", "boots",
+                "cape", "necklace", "ring", "bracelet")
+
+
+def _forget_removed_gear(player, previous):
+    """Clear only serials that disappeared during this successful transaction."""
+    presets = player.get("item_sets")
+    if not presets:
+        return
+    removed = {s["inven_sn"] for s in previous}
+    removed.difference_update(s["inven_sn"] for s in player["inventory"])
+    removed.discard(0)
+    if removed:
+        for preset in presets:
+            for field in _PRESET_GEAR:
+                if preset.get(field) in removed:
+                    preset[field] = 0
+
+
 class PlayerDB:
     def __init__(self, path: str = DB_PATH):
         self.path = path
@@ -363,6 +383,7 @@ class PlayerDB:
             p = self.data.get("players", {}).get(key)
             if not p or int(p.get("character_sn", 0)) == 0:
                 return None
+            self.normalize_progression(p)
             c = p["currency"]
             inv = p.get("inventory") or []  # <--- define inv
             return {
@@ -399,11 +420,23 @@ class PlayerDB:
                 counters["ad_count"] = 0
 
             p["last_login"] = now
+            # Existing saves may have been read with template-only stats.
+            # Persist compatible bonus lines and polish once for each item.
+            from WorldUtilities.item_handler import initialize_endgame
+            for slot in p.get("inventory", ()):
+                initialize_endgame(slot)
+            if progression.active(_level_starts()):
+                honors.record_items(p)
             self._save()
             return {
                 "is_today_first_login": bool(p["flags"]["is_today_first_login"]),
                 "attend_count": int(p.get("counters", {}).get("attend_count", 1)),
             }
+
+    def normalize_progression(self, player):
+        """Apply the active catalog once before calculating or paying XP."""
+        if progression.migrate(player, _level_starts()):
+            self._save()
 
     # ---------- persistence ----------
     def _load(self):
@@ -427,8 +460,18 @@ class PlayerDB:
             try:
                 yield
                 self._in_packet = False
-                for player in self.data["players"].values():
-                    player["character_level"] = max(1, bisect_right(_level_starts(), player["character_exp"]))
+                starts = _level_starts()
+                current = progression.active(starts)
+                for key, player in self.data["players"].items():
+                    # Dormant profiles still have XP on the previous scale.
+                    if current and player.get("xp_curve") != progression.CURVE:
+                        continue
+                    old_slots = before["players"].get(key, {}).get("inventory", ())
+                    if old_slots != player.get("inventory", ()):
+                        _forget_removed_gear(player, old_slots)
+                        if current:
+                            honors.record_items(player, old_slots)
+                    player["character_level"] = max(1, bisect_right(starts, player["character_exp"]))
                 if self.data != before:
                     self._save()
             except BaseException:
@@ -649,10 +692,13 @@ class PlayerDB:
         p = self.data["players"].get(key)
         if not p:
             p = _default_player(key)
+            if progression.active(_level_starts()):
+                p["xp_curve"] = progression.CURVE
             self.data["players"][key] = p
             self._save()
         # Normalize/migrate (idempotent)
-        if self._normalize_player_schema_nolock(p):
+        migrated = progression.migrate(p, _level_starts())
+        if self._normalize_player_schema_nolock(p) or migrated:
             self._save()
         return p
 
@@ -861,6 +907,9 @@ class PlayerDB:
                     "item_count": take,
                     "item_state": 1 if equipped else 0,
                 }
+                if unique_equipment:
+                    from WorldUtilities.item_handler import initialize_endgame
+                    initialize_endgame(item)
                 inventory.append(item)
                 updated_slot = item
                 remaining -= take
@@ -1072,6 +1121,7 @@ class PlayerDB:
                 p["character_sn"] = self._new_character_sn()
                 # NOTE: leave inventory grant behavior as you prefer.
             self._save()
+            self.normalize_progression(p)
             c = p["currency"]
             inv = p.get("inventory") or []  # <--- define inv
             return {

@@ -85,6 +85,20 @@ class Shop(EncryptedBMNet):
             self.assertEqual(next_day["remain_gem"], gems - 150)
 
 class LocalGrants(EncryptedBMNet):
+    def offer_days(self, indices):
+        """Keep the monthly steps ordered and start a new day when an offer won't fit."""
+        from Shop_Handler.catalog import shop
+        now = 1_780_272_000  # June 1, 2026 at 00:00 UTC
+        spent = 0
+        for index in indices:
+            price = shop.get(int(index))["virtual_cents"]
+            self.assertTrue(0 < price <= 10_000, index)
+            if spent + price > 10_000:
+                now += 86400
+                spent = 0
+            spent += price
+            yield index, now, spent
+
     def test_every_archived_product_grants_the_catalog_reward_without_billing(self):
         from Shop_Handler.logic import shop
         from collections import Counter
@@ -98,15 +112,14 @@ class LocalGrants(EncryptedBMNet):
             for item in self.db.get_player("guest-A")["inventory"]:
                 result[item["item_index"]] += item["item_count"]
             return result
-        # Exercise every offer across consecutive shop days. Ten of the
-        # highest-priced products fit within a single day's allowance.
-        for n, index in enumerate(offers):
-            with self.subTest(index=index), patch("time.time", return_value=1_780_272_000 + n // 10 * 86400):
+        for index, now, spent in self.offer_days(offers):
+            with self.subTest(index=index), patch("time.time", return_value=now):
                 row = shop.get(index)
                 before = self.db.get_currency("guest-A").copy()
                 items = inventory()
                 result = self.send(c, 80803, index=index, device_type=2)
                 self.assertEqual(result["get_data"]["index"], index)
+                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["spent_cents"], spent)
                 gains = Counter(mileage=row["mileage_bonus"])
                 expected = Counter()
                 lines = [r for r in packages if int(r["Index"]) == index] if row["reward_type"] == "Package" else [
@@ -303,8 +316,8 @@ class LocalGrants(EncryptedBMNet):
         sn = self.db.get_player("guest-A")["character_sn"]
         products = re.findall(r'name="product" value="(\d+)"', c.get("/local-shop").get_data(as_text=True))
         self.assertEqual(len(set(products)), 92)
-        for n, idx in enumerate(products):  # Keep the monthly steps in order.
-            with self.subTest(product=idx), patch("time.time", return_value=1_780_272_000 + n // 10 * 86400):
+        for idx, now, spent in self.offer_days(products):
+            with self.subTest(product=idx), patch("time.time", return_value=now):
                 page = c.get("/local-shop", query_string={"find": idx}).get_data(as_text=True)
                 form = re.search(rf'name="product" value="{idx}">\s*<input type="hidden" name="token" '
                                  r'value="(\w+)">\s*<button\s*>Grant</button>', page)
@@ -312,6 +325,7 @@ class LocalGrants(EncryptedBMNet):
                 payload = dict(character=sn, product=idx, token=form[1])
                 self.assertEqual(c.post("/local-shop", data=payload).status_code, 303)
                 self.db._load()
+                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["spent_cents"], spent)
                 saved = self.save.read_bytes()
                 self.assertEqual(c.post("/local-shop", data=payload).status_code, 409)
                 self.assertEqual(self.save.read_bytes(), saved)

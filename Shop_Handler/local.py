@@ -79,12 +79,16 @@ def details(row):
     return lines
 
 
-def token(sn, index, meta):
+def token(sn, index, meta, player):
     # Bind to the saved count and timestamp. Re-submitting a form after success
     # must never duplicate a grant, even when a product has no purchase limit.
     # An old form must not become valid when a period reset drops the counter.
     day = int(time.time()) // 86400
-    content = f"{sn}/{index}/{day}/{meta.get('count',0)}/{meta.get('last_buy',0)}"
+    # An open testing form must not consume the daily allowance after a
+    # settings change. Include the mode even on saves without a revision.
+    revision = player.get("journey", {}).get("revision", 0)
+    unlimited = int(budget.balance(player).get("unlimited", False))
+    content = f"{sn}/{index}/{day}/{revision}/{unlimited}/{meta.get('count',0)}/{meta.get('last_buy',0)}"
     return hmac.digest(_key, content.encode(), "sha256").hex()
 
 
@@ -132,11 +136,11 @@ def page():
             uid = characters[sn][0]
             meta = db.get_shop_purchases(uid).get(str(index), {})
             supplied = request.form.get("token", "").encode()
-            if not hmac.compare_digest(supplied, token(sn, index, meta).encode()):
+            if not hmac.compare_digest(supplied, token(sn, index, meta, db.get_player(uid)).encode()):
                 abort(409, "This form has expired. Reload the local shop to try again.")
             result = buy_shop_item_response(uid, index)
             if result["error_code"] == budget.LIMIT_ERROR:
-                abort(409, "This would exceed your $1,000 virtual shop budget. It resets at 00:00 UTC.")
+                abort(409, f"This would exceed your {budget.dollars(budget.LIMIT_CENTS)} virtual shop budget. It resets at 00:00 UTC.")
             if result["error_code"]:
                 abort(409, "This reward is locked. Check the purchase limit and previous steps.")
             return redirect(url_for(".page", character=sn, granted=index, find=query), code=303)
@@ -147,7 +151,8 @@ def page():
         title = product_names()
         if sn:
             uid = characters[sn][0]
-            remaining = budget.balance(db.get_player(uid))["remaining_cents"]
+            player = db.get_player(uid)
+            remaining = budget.balance(player)["remaining_cents"]
             purchases = db.get_shop_purchases(uid)
             def current_count(index):
                 previous = purchases.get(str(index), {})
@@ -166,7 +171,7 @@ def page():
                     status = "Claimed"
                 elif prev and not current_count(prev):
                     status = f"Requires {prev}"
-                elif row["virtual_cents"] > remaining:
+                elif remaining is not None and row["virtual_cents"] > remaining:
                     status = "Over budget"
                 name = title.get(str(index), row["name"])
                 lines = details(row)
@@ -179,9 +184,9 @@ def page():
                 products.append(dict(index=index, name=name, lines=lines,
                                      cost=budget.dollars(row["virtual_cents"]),
                                      reward=f"{amount:,} {reward}" if amount else reward,
-                                     token=token(sn, index, meta), status=status))
+                                     token=token(sn, index, meta, player), status=status))
         return render_template("grants.html", sn=sn, products=products, query=query,
-                               remaining=budget.dollars(remaining) if sn else None,
+                               remaining=budget.dollars(remaining) if remaining is not None else None,
                                daily_limit=budget.dollars(budget.LIMIT_CENTS),
                                wallet=db.get_currency(characters[sn][0]) if sn else {},
                                granted=title.get(request.args.get("granted")),

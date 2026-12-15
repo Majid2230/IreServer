@@ -1,4 +1,5 @@
 Keyword,Name,Contents,Tooltip
+BONUSPASSIVEUPGRADE,Upgrade Bonus Skill,Max. +50,
 MILEAGE,Mileage,"[sprite ""Icon_Mileage""] Monthly mileage: {0}",
 EXTINCTIONMILEAGE,"[sprite ""Icon_Mileage""]Monthly Mileage: {0}",Mileage expires in {0} (UTC+9).,
 INITIALIZESUMMON,"Reset Summon
@@ -684,9 +685,42 @@ Able to unlock 8 slots from 3 (Savings: up to 50 gems and 10 refined ambers).
 [color #FF4444]※ Unable to cancel after using partially or entirely.[/color]
 
 [color #FFA500][Item(s)][/color]",
+Collect1_Description,,50 sets to activate.,
+Collect2_Description,,100 sets to activate.,
+Collect3_Description,,150 sets to activate.,
+Collect4_Description,,200 sets to activate.,
+Collect5_Description,,250 sets to activate.,
+Collect6_Description,,300 sets to activate.,
+Collect7_Description,,350 sets to activate.,
+Collect8_Description,,400 sets to activate.,
+COLLECTIONBOOKBUFF,Codex Boost,Codex Boost Lv {1} activates when completing {0} Codex sets.,
+COLLECTIONBOOKBUFFMAX,Codex complete,,
+STEPNUMBER,Lv {0},,
+DESPAIRRESET,Reset,"Use gems to reset Bridge of Despair?
+
+[color #FFA500]※ Used Edge of Despair and progress will be reset.[/color]
+[color #FFA500]※ Able to acquire drops and Memory Shards again.[/color]
+[color #FFA500]※ Acquired Strife will be kept.[/color]",
+STEPSUCCESS,Lv {0} passed,,
 GUILDINTRO,Introduction,"Introduce your guild to other players.
 Enter up to 100 characters.",
 PostMonthlyPremiumReward,Premium Subscription,Day {0} out of 29 from [color #FFA500]Premium Subscription[/color],
 PostGuildGemReward,Guild Gem Package Purchased,[color #FFA500]{0}[/color] sent [color #FFA500]Gems[/color].,
 SUMMONGUILDMEMBER,Summon Member,Guild summon: 3 summons per member. Total summon count shared by all members.,
 SUMMONGUILDMEMBERCOUNT,Summon,Summon member: {0} / 2,
+3090240,Tideglass Ring,Attack. Found in the Tideglass cache. Salvage for 3 fragments.,Attack. Found in the Tideglass cache. Salvage for 3 fragments.
+3090241,Tideglass Necklace,Vitality. Found in the Tideglass cache. Salvage for 3 fragments.,Vitality. Found in the Tideglass cache. Salvage for 3 fragments.
+3090242,Tideglass Bracelet,Precision. Found in the Tideglass cache. Salvage for 3 fragments.,Precision. Found in the Tideglass cache. Salvage for 3 fragments.
+3090243,Tideglass Mantle,Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.,Swiftness. Found in the Tideglass cache. Salvage for 6 fragments.
+3090244,Tideglass Shroud,Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.,Stamina recovery. Found in the Tideglass cache. Salvage for 6 fragments.
+3090250,Sunforge Ring,Attack. Found in the Sunforge cache. Salvage for 5 fragments.,Attack. Found in the Sunforge cache. Salvage for 5 fragments.
+3090251,Sunforge Necklace,Vitality. Found in the Sunforge cache. Salvage for 5 fragments.,Vitality. Found in the Sunforge cache. Salvage for 5 fragments.
+3090252,Sunforge Bracelet,Precision. Found in the Sunforge cache. Salvage for 5 fragments.,Precision. Found in the Sunforge cache. Salvage for 5 fragments.
+3090253,Sunforge Mantle,Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.,Swiftness. Found in the Sunforge cache. Salvage for 9 fragments.
+3090254,Sunforge Shroud,Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.,Stamina recovery. Found in the Sunforge cache. Salvage for 9 fragments.
+3090260,Eclipse Ring,Attack. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.,Attack. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.
+3090261,Eclipse Necklace,Vitality. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.,Vitality. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.
+3090262,Eclipse Bracelet,Precision. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.,Precision. Only from the Unsetting Sun in Rift VI. Salvage for 6 fragments.
+3090263,Eclipse Mantle,Swiftness. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.,Swiftness. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.
+3090264,Eclipse Shroud,Stamina recovery. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.,Stamina recovery. Only from the Unsetting Sun in Rift VI. Salvage for 12 fragments.
+3150000,Eclipse · Test Katana,"Temporary solo test item. 9,999 base per channel. Each plus level adds power before skill and shard bonuses. Builds Stun, Curse, Poison and Burst on eligible hits. Stats include equipped gear.","Temporary solo test item. 9,999 base per channel. Each plus level adds power before skill and shard bonuses. Builds Stun, Curse, Poison and Burst on eligible hits. Stats include equipped gear."

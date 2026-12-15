@@ -17,7 +17,24 @@ case "175501": return "175207";
 case "175502": return "175206";
 case "175503": return "175209";
 case "175504": return "175208";
+case "175305": return "175000";
+case "175310": return "175050";
+case "175311": return "175206";
+case "175312": return "175000";
+case "175313": return "175206";
+case "175405": return "175103";
+case "175407": return "175105";
+case "175411": return "175150";
+case "175412": return "175206";
+case "175505": return "175206";
+case "175506": return "175207";
+case "175507": return "175208";
+case "175508": return "750000";
 case "175600": return "175105";
 case "175601": return "175206";
 case "175602": return "175210";
-default:return id;}}}}
+default:return id;}} public static string[] ExtraSpawns(int id){switch(id){case 175305: return new string[]{"a83fbf33-6628-46c1-8e61-382334aacc26","c86384a7-6ab6-42f0-90c9-c6e7b09efb1c"};
+case 175405: return new string[]{"777029e5-5416-4bee-8e4f-e79be546f6c2"};
+case 175412: return new string[]{"ab1ce8dc-5983-43c1-a8ba-b1ea73f091ea","7b1c8a95-2c87-4b46-b620-589a91bd86da"};
+case 175502: return new string[]{"0c11e25c-bcd7-489b-b0df-7bb6f0633b10"};
+default:return null;}}}}

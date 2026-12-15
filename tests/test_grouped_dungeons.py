@@ -73,13 +73,14 @@ class GroupedDungeons(EncryptedBMNet):
         self.clock.return_value += 3600
         self.assertEqual(self.prices()[215010], (1, 0))
 
-    def test_all_three_queues_and_fifteen_player_grades(self):
+    def test_all_three_queues_and_all_player_grades(self):
         self.send(self.c, 84105, guild_name="Solstice", emblem=1)
-        serial = self.db.add_item("guest-A", KEY, 45)["inven_sn"]
-        keys, fame = 45, 0
+        grades = (max(self.xp)-1)//6+1
+        serial = self.db.add_item("guest-A", KEY, grades*3)["inven_sn"]
+        keys, fame = grades*3, 0
         for group in GROUPS:
             scenes = [group + n for n in (1, 2, 3)]
-            for grade in range(1, 16):
+            for grade in range(1, grades+1):
                 self.unlock(level=6 * grade - 5)
                 reply = self.start(group, grade, "Item")
                 keys -= 1
@@ -112,7 +113,7 @@ class GroupedDungeons(EncryptedBMNet):
         self.assertNotIn(serial, self.inventory(self.c))
         self.assertEqual(self.send(self.c, 84103)["fame"], fame)
         self.assertEqual({i: value for i, value in self.prices().items() if value != (1, 0)},
-                         {i: (16, 3600) for i in GROUPS})
+                         {i: (grades+1, 3600) for i in GROUPS})
 
     def test_combined_pickups_and_one_final_receipt(self):
         self.unlock(level=63, gems=50)

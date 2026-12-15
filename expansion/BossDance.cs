@@ -10,7 +10,7 @@ namespace Ire
         enum Route { Hook, Switch, Wake, Crescent, Pincer, Orbit, Spear, Cross }
         enum Shape { Wake, Bell, Gate, Well, Anvil, Crown, Cross, Orbit }
 
-        // The first two beats vary at 68% and 34% HP. Each entry is a whole
+        // Beat selection follows the encounter’s phase. Each entry is a whole
         // sequence supported by that actor's behavior tree and rig. A/B = the
         // two light attacks, 1..6 = skill slots. Never append to a native queue.
         sealed class Score
@@ -65,6 +65,7 @@ namespace Ire
 
         static int Profile(int id)
         {
+            if (id == 181018) return 12;
             if (id >= 181000 && id < 181015) return id - 181000;
             if (id >= 182000 && id < 182003) return id - 182000;
             int n = id - 181101;
@@ -82,15 +83,27 @@ namespace Ire
         NavMeshPath path;
         Vector3 probe, lastGoal;
         bool probeOk;
-        int Phase
-        {
-            get
-            {
-                float ratio = owner.HP.NormalizedHP;
-                if (lesson) return 0;
-                return ratio > .68f ? 0 : ratio > .34f ? 1 : 2;
-            }
+        public float Casting { get { return count>0 && warning>0 && progress<warning ? progress/warning : 0f; } }
+        public float Discharge { get { return count>0 && progress>=warning ? Mathf.Clamp01(linger/.29f) : 0f; } }
+        public bool Direct,Holding;
+        // Index order follows scenes and bounties. A zero final threshold
+        // means the fight ends in its second form, including at zero HP.
+        static readonly int[] middleAt={
+            52,48,43,74,66, 58,65,78,64,59, 61,73,75,67,80,
+            71,76,60, 55,44,50,60,47,53,45,58,78,65,74,66};
+        static readonly int[] finalAt={
+            0,0,0,40,29, 0,28,45,36,30, 27,33,25,42,40,
+            32,44,20, 0,0,0,0,0,0,0,21,41,33,46,23};
+        public static int FinalStage(int design){
+            return design<0||design>=finalAt.Length?0:finalAt[design]==0?1:2;
         }
+        public static int StageFor(int design,float hp,bool lesson){
+            if(lesson || design<0 || design>=middleAt.Length)return 0;
+            if(hp>middleAt[design]/100f)return 0;
+            return finalAt[design]!=0&&hp<=finalAt[design]/100f?2:1;
+        }
+        public int Stage { get { return Phase; } }
+        int Phase { get { return StageFor(profile,owner.HP.NormalizedHP,lesson); } }
 
         public static void Attach(MonsterController actor)
         {
@@ -109,6 +122,7 @@ namespace Ire
 
         void Initialize(MonsterController actor, int index)
         {
+            Direct=Holding=false;
             owner = actor; id = actor.MonsterIndex; game = Util.GetGameManager();
             profile = index; score = scores[index]; lesson = id >= 182000;
             elapsed = warning = progress = linger = 0f;
@@ -145,7 +159,7 @@ namespace Ire
             if (cmds == null || cmds.Length == 0 ||
                 (cmds[0] != Command.Attack1 && cmds[0] != Command.Attack2)) return cmds;
             BossDance b = Live(actor);
-            if (b == null || actor.TargetController == null || !string.IsNullOrEmpty(actor.custom_state_name)
+            if (b == null || b.Direct || actor.TargetController == null || !string.IsNullOrEmpty(actor.custom_state_name)
                 || !actor.CharacterAnimation.IsNeutral() || !actor.TargetController.IsTargetable()
                 || (actor.commandQueue.Count > 0 && actor.commandQueue.Peek() >= 0))
                 return cmds;
@@ -187,6 +201,7 @@ namespace Ire
         public static Vector3 Steer(MonsterController actor, Vector3 pos)
         {
             BossDance b = Live(actor);
+            if (b!=null && b.Direct && b.Holding) return actor.CachedTransform.position;
             if (b == null || actor.TargetController == null || actor.naviAgent == null ||
                 !actor.naviAgent.enabled || !actor.naviAgent.isOnNavMesh ||
                 (actor.TargetController.CachedTransform.position - pos).sqrMagnitude > .25f) return pos;
@@ -427,6 +442,7 @@ namespace Ire
         {
             if (game != null && game.CurProcess == GameMgr.GameProcess.Pause) return;
             if (Time.deltaTime <= 0f) return;
+            if (Direct){count=0; elapsed+=Time.deltaTime; return;}
             if (!Active())
             {
                 count = 0;

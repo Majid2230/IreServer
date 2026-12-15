@@ -95,6 +95,9 @@ _EARLY = (
 def _roster():
     for i, enc in enumerate(bosses.RIFTS):
         yield 181000 + i, enc, i, 0
+    # Veil uses the Munin skeleton and its matching native action event
+    # names. BossArt uses the actor index to select her own combat behavior.
+    yield bosses.VEIL, bosses.VEIL_SPEC, 13, 0
     for slot, enc in enumerate(bosses.WORLDS):
         for grade in range(1, 16):
             yield bosses.world(slot, grade)[0], enc, 15 + slot, (grade - 1) // 5
@@ -292,7 +295,7 @@ def _csv(row):
 def apply(tables, csvs, *, managed=False):
     """Append battle assets and select their keys on the new actors only.
 
-    Run on unmodified combat tables. Requiring the sixty roster rows catches
+    Run on unmodified combat tables. Requiring the sixty-one roster rows catches
     build-order mistakes. The three early encounters are optional as a group.
     """
     mm, db = ({int(v['Index']): v for v in source['Monster']} for source in (tables, csvs))

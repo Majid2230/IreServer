@@ -93,14 +93,14 @@ class SoloGuest(EncryptedBMNet):
         self.restart()
         fresh, _ = self.login("fresh")
         self.assertEqual(self.send(fresh, 82009, crack_index=card, crack_level=1), attempt)
-        with patch.object(rifts, "randrange", return_value=7):
+        with patch.object(rifts, "randrange", return_value=15):
             self.send(fresh, 82015)
         self.restart()
         restored, _ = self.login("restored")
         self.assert_rejected(restored, 82015, 9997)
-        helmet, = gear.bonus_gear(6, 4, "Chaos")
+        pendant, = gear.bonus_gear(6, 4, "Chaos")
         held = [slot["item_index"] for slot in self.inventory(restored).values()]
-        self.assertEqual(held.count(helmet), 1)
+        self.assertEqual(held.count(pendant), 1)
         self.assertNotIn(rifts.offering(6, 4), held)
         self.assertEqual(self.db.get_player("first")["exp_depths"], {"6": 1})
         self.assertEqual(self.db.list_players(), ["first"])

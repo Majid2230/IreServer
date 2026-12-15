@@ -1,5 +1,6 @@
 """Local backup and non-destructive recovery rehearsal for the Ire Docker service."""
 import argparse
+import csv
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -66,6 +67,18 @@ def snapshot(raw, folder):
     return path
 
 
+def expected_progression(original):
+    """Calculate the exact allowed XP conversion without reading a live database."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from expansion import progression
+    with (ROOT / "DB_Data/SystemData_Player.csv").open(encoding="utf-8-sig") as source:
+        starts = tuple(int(row["Start_Exp"]) for row in csv.DictReader(source))
+    expected = original.copy()
+    progression.migrate(expected, starts)
+    return expected
+
+
 def check_fidelity(before, after):
     """Check saved values, allowing migration to add previously missing defaults."""
     if before["players"].keys() != after["players"].keys():
@@ -75,6 +88,19 @@ def check_fidelity(before, after):
             raise ValueError("Recovery changed " + field)
     for key, original in before["players"].items():
         loaded = after["players"][key]
+        if loaded.get("xp_curve") != original.get("xp_curve"):
+            original = expected_progression(original)
+        for field in ("xp_curve", "xp_legacy"):
+            if original.get(field) != loaded.get(field):
+                raise ValueError("Recovery changed " + field)
+        # A login refreshes the Veteran counter from the actual level.
+        # Permit only that precise change for a migrated, unfinished goal.
+        if original.get("xp_legacy") and original.get("achievements") != loaded.get("achievements"):
+            goals = original.get("achievements", {})
+            veteran = goals.get("123700")
+            if veteran and not veteran.get("finished"):
+                changed = dict(veteran, count=original["character_level"])
+                original = dict(original, achievements={**goals, "123700": changed})
         for field in ("udid", "character_sn", "character_name", "character_level",
                       "character_exp", "weapon_item_type", "currency", "inventory",
                       "next_inven_sn", "item_sets", "preset_slots", "posts",

@@ -60,3 +60,14 @@ patch/Android/251/[12345678]/*
 *.iso
 *.tar.gz
 .DS_Store
+
+!/patch/Android/251/48/
+!/patch/Android/251/48/*.10birds
+!/patch/Android/251/48/localize.*
+*.jks
+.signing/
+*.app/
+*.dll
+*.secret
+/player/
+*.pass

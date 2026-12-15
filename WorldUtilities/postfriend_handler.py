@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timezone
 from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index, single_stack_reward
 from player_db import db
+from expansion import books
 
 import os, csv
 
@@ -531,7 +532,21 @@ def _ensure_ach_struct(p: Dict[str, Any]) -> Dict[str, Any]:
                 del a[key]
     if previous is None or previous < today:
         p["achievement_day"] = today
+    if books.CONTRACT in ach_catalog.by_index:
+        books.weekly(p, today, a)
     return a
+
+
+def _sync_goals(player, store):
+    # Rebuild counters during login and before paying a claim. No fabricated
+    # count from a client update may complete one of the solo goals.
+    if books.VETERAN not in ach_catalog.by_index:
+        return
+    for index, count in books.progress(player, _now() // 86400, store).items():
+        state = store.setdefault(str(index), {"grade": 1, "count": 0})
+        if not state.get("finished"):
+            state["count"] = min(count, ach_catalog.count_limit(index))
+
 
 def _myach_entry(index: int, grade: int, count: int) -> Dict[str, Any]:
     """
@@ -566,6 +581,7 @@ def handle_get_achieve_list(udid: str) -> Dict[str, Any]:
     with db.lock:
         p = _get_player(udid)
         store = _ensure_ach_struct(p)
+        _sync_goals(p, store)
         hidden = _hidden_achievements()
         snap = []
         for idx in ach_catalog.list_indices():
@@ -603,6 +619,8 @@ def handle_update_achieve(udid: str, updates: List[Dict[str, Any]], *, server_up
             grade = _parse_int((upd or {}).get("grade"), 1)
             cnt   = _parse_int((upd or {}).get("count"), 0)
             if idx <= 0 or idx in hidden:
+                continue
+            if idx in books.GOALS and position >= len(server_updates):
                 continue
             k = str(idx)
             cur = store.get(k) or {"grade": ach_catalog.first_grade(idx), "count": 0}
@@ -645,6 +663,8 @@ def handle_get_achieve_reward(udid: str, index: int, grade: int, count: int) -> 
     with db.lock:
         p = _get_player(udid)
         store = _ensure_ach_struct(p)
+        if index in books.GOALS:
+            _sync_goals(p, store)
         k = str(index)
         st = store.get(k) or {"grade": ach_catalog.first_grade(index), "count": 0}
 
@@ -705,10 +725,13 @@ def apply_progress(udid, pid, request, response, previous_run):
     if solo():
         subjects.update({82710: "QuestSuccess", 82814: "QuestSuccess"})
     updates = request.get("achieve_update_datas") if "achieve_update_datas" in response else []
-    if pid not in subjects and not updates:
+    goals = books.VETERAN in ach_catalog.by_index
+    goal_event = goals and (pid in (82015, 83105) or "remain_exp" in response)
+    if pid not in subjects and not updates and not goal_event:
         return
     player = db.get_player(udid)
     store = _ensure_ach_struct(player)
+    counters = books.progress(player, _now() // 86400, store, pid, request, response) if goals else {}
     events = {subjects.get(pid)}
     if solo() and pid in (80403, 82710, 82814):
         if response.get("quest_index") == 20000:  # Prologue only grants ClearQuest.
@@ -737,7 +760,9 @@ def apply_progress(udid, pid, request, response, previous_run):
         row = ach_catalog.row_for(idx, grade)
         subject = row["subject"]
         amount = state["count"]
-        if subject == "Upgrade" and pid == 80211:
+        if idx in counters:
+            amount = counters[idx]
+        elif subject == "Upgrade" and pid == 80211:
             # WebController.80212 counts stones spent, including batch upgrades.
             amount += sum(int(s["item_count"]) for s in request["ugr_stone"])
         elif subject in events:

@@ -122,7 +122,7 @@ class SoloDungeons(EncryptedBMNet):
                     self.assertEqual(item["item_count"], 1)
 
     def test_every_dungeon_and_grade(self):
-        self.assertEqual(max(self.levels), 90)
+        self.assertIn(max(self.levels), (90,120))
         self.send(self.c, 84105, guild_name="Solstice", emblem=1)
         self.unlocked()
         keys = self.db.add_item("guest-A", 97400, 180)["inven_sn"]
@@ -131,9 +131,9 @@ class SoloDungeons(EncryptedBMNet):
             for grade in range(1, 21):
                 quest = self.quests[index, grade]
                 self.assertEqual((quest["PrevIndex"], quest["PrevLevel"]), ("20051", "1"))
-                # Util.GetDungeonGrade reaches 1–15. The other five grades
-                # have complete quest rows and are exercised by direct packet.
-                level = min(90, 6 * (grade - 1) + 1)
+                # The expansion reaches grade 20. Also exercise grades 16–20
+                # by direct packet when testing the original level-90 data.
+                level = min(max(self.levels), 6 * (grade - 1) + 1)
                 with self.db.packet():
                     self.db.get_player("guest-A")["character_exp"] = self.levels[level]
                 self.assertEqual(self.profile(self.c)["character_level"], level)

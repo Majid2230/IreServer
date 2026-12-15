@@ -45,6 +45,20 @@ class Recovery(EncryptedBMNet):
         self.assertTrue(report["lock_round_trip"])
         self.assertIsNone(report["rollback_storage"])
 
+    def test_legacy_item_displays_minimum_sockets_without_changing_storage(self):
+        item = self.db.add_item(self.uid, 30030)
+        slot = next(s for s in self.db.get_player(self.uid)["inventory"]
+                    if s["inven_sn"] == item["inven_sn"])
+        occupied = {"socket_arr": 1, "socket_index": 123, "isfree": False}
+        slot["items_socket"] = [occupied]
+        self.db._save()
+        original = self.save.read_bytes()
+        wire = self.inventory(self.client)[item["inven_sn"]]
+        self.assertEqual(wire["items_socket"], [occupied] + [
+            {"socket_arr": pos, "socket_index": 0, "isfree": True} for pos in (2, 3, 4)])
+        self.assertTrue(recovery.rehearse(original)["lock_round_trip"])
+        self.assertEqual(self.save.read_bytes(), original)
+
     def test_pinned_storage_rollback(self):
         if not (save_check.ROOT / ".git").exists():
             self.skipTest("Repository export without Git history")

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Ire Solo</string>
+<key>CFBundleDisplayName</key><string>Ire Solo</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleExecutable</key><string>IreSolo</string>
+<key>CFBundleIdentifier</key><string>local.ire.solo.mac</string>
+<key>CFBundleIconFile</key><string>Ire.icns</string>
+<key>CFBundleShortVersionString</key><string>27.0</string>
+<key>CFBundleVersion</key><string>27</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Open your local Ire Solo Edition game files and back up your saved character.</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict></plist>

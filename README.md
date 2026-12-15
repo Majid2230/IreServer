@@ -1,6 +1,12 @@
-# Ire Solo Edition
+# Ire Solo Edition 48 · Rift Trials
 
-Private offline server and Android-x86 client for the supplied Ire 2.5.1 game. This checkout contains the playable server tables, revision 16 content patch, Android changes, signed client, and the Mac launcher. The original expansion data, Android disk image, Docker archive, local saves and private signing key stay on the owner's machine.
+[Encounter and equipment guide](docs/Ire%20-%20Rift%20Trials%2048.html) · [Release checks](docs/Ire%20-%20Edition%2048%20checks.md)
+
+This is the private test edition. The developer options and temporary test gear belong to this branch. The signed APK is the Mac player’s Android x86 build. The separate ARM phone build embeds a private home network route, so only the builder and relay sources are included. Personal saves, session addresses and credentials stay local.
+
+To build the optional Apple silicon window after preparing the player, run `cd solo/macos && bash build.sh ..` from the repository root. Open the resulting app next to the prepared Ire Solo Edition folder. The phone builder uses local Unity and Android tools under `player/` and Mono.Cecil.dll at the repository root. Supply a private URL via `solo/Ire Phone/.runtime/base.txt` and a separate setup code in the same directory. Keep the entire runtime directory private.
+
+Private offline server and Android-x86 client for the supplied Ire 2.5.1 game. This checkout contains the playable server tables, revision 48 content patch, Android changes, signed client, and the Mac launcher. The original expansion data, Android disk image, Docker archive, local saves and private signing key stay on the owner's machine.
 
 ## Play on this Mac
 
@@ -36,4 +42,4 @@ python3 -m venv .venv
 
 Optional tests need the private client files and Mono test image. A manual historical replay also needs the original private capture and matching save. Keep those out of Git.
 
-Revision 16 is already built. To regenerate the content tables from the retained baseline, install `UnityPy==1.25.2` in a build environment and run `python3 tools/build_expansion.py ../ire-solo-build 16`. Use a fresh destination outside the checkout. The builder reads revision 8 bundles and the baseline CSVs under `tools/base8/`. The live data is under `DB_Data/`, `inventorydata/` and `patch/Android/251/16/`.
+Revision 48 is already built. To regenerate the content tables from the retained baseline, install `UnityPy==1.25.2` in a build environment and run `python3 tools/build_expansion.py ../ire-solo-build 48`. Use a fresh destination outside the checkout. The builder reads revision 8 bundles and the baseline CSVs under `tools/base8/`. The live data is under `DB_Data/`, `inventorydata/` and `patch/Android/251/48/`.

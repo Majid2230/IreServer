@@ -15,11 +15,11 @@ import display
 
 class BudgetViewer(unittest.TestCase):
     def test_integer_amounts_and_bad_or_empty_data(self):
-        for cents, expected in ((100000, "$1,000.00"), (99101, "$991.01"), (5, "$0.05"), (0, "$0.00")):
-            self.assertEqual(display.budget_text(f"[{cents},100000,1]"),
+        for cents, expected in ((10000, "$100.00"), (9901, "$99.01"), (5, "$0.05"), (0, "$0.00")):
+            self.assertEqual(display.budget_text(f"[{cents},10000,1]"),
                              f"Virtual shop    {expected} left today")
         for line in ("", "null", "{}", "[true,5,3]", "[0.3,2,1]", "[1,1,0]",
-                     "[10,5,1]", "[-1,100000,1]", "[1,1]", "garbled"):
+                     "[10,5,1]", "[10001,10000,1]", "[-1,10000,1]", "[1,1]", "garbled"):
             self.assertEqual(display.budget_text(line), "")
 
     def test_edition_only_and_no_process_if_missing(self):
@@ -36,8 +36,8 @@ class BudgetViewer(unittest.TestCase):
         process = Mock()
         process.stdout.fileno.return_value = 13
         process.stdout.read.side_effect = [
-            None, b"[999", b"99,100000,1]\n", None, b"[430,100000,1]\n[91,100000,1]\n",
-            b"\n", b"[100,100000,1]\n", None, b""]
+            None, b"[99", b"99,10000,1]\n", None, b"[430,10000,1]\n[91,10000,1]\n",
+            b"\n", b"[100,10000,1]\n", None, b""]
         with patch.object(display.subprocess, "Popen", return_value=process) as start, \
                 patch.object(display.os, "set_blocking") as nonblocking, \
                 patch.object(display.time, "monotonic", return_value=20) as clock:
@@ -45,8 +45,8 @@ class BudgetViewer(unittest.TestCase):
                 nonblocking.assert_called_once_with(13, False)
                 self.assertEqual(feed.read(), "")
                 self.assertEqual(feed.read(), "")
-                self.assertIn("$999.99", feed.read())
-                self.assertIn("$999.99", feed.read())
+                self.assertIn("$99.99", feed.read())
+                self.assertIn("$99.99", feed.read())
                 self.assertIn("$0.91", feed.read())
                 self.assertEqual(feed.read(), "")
                 self.assertIn("$1.00", feed.read())
@@ -81,9 +81,9 @@ class BudgetViewer(unittest.TestCase):
             return r
         client = Mock()
         client.getresponse.side_effect = [
-            response(204), response(200, b'{"remaining_cents":45,"limit_cents":100000,"reset_at":42}'),
+            response(204), response(200, b'{"remaining_cents":45,"limit_cents":10000,"reset_at":42}'),
             response(500), OSError("local API restarted"), response(200, b"{}"),
-            response(200, b'{"remaining_cents":0,"limit_cents":100000,"reset_at":43}')]
+            response(200, b'{"remaining_cents":0,"limit_cents":10000,"reset_at":43}')]
         output = StringIO()
         with patch.object(http.client, "HTTPConnection", return_value=client) as connect, \
                 patch.object(select, "select", side_effect=[([],[],[])] * 11 + [([sys.stdin],[],[])]), \
@@ -91,6 +91,6 @@ class BudgetViewer(unittest.TestCase):
             exec(display._BUDGET_MONITOR, {})
         connect.assert_called_once_with("127.0.0.1", 8080, timeout=1)
         self.assertEqual(client.request.call_args_list, [call("GET", "/local-budget")] * 6)
-        self.assertEqual(output.getvalue().splitlines(), ["", "[45, 100000, 42]", "", "", "",
-                                                      "[0, 100000, 43]"])
+        self.assertEqual(output.getvalue().splitlines(), ["", "[45, 10000, 42]", "", "", "",
+                                                      "[0, 10000, 43]"])
         self.assertTrue(client.close.called)
