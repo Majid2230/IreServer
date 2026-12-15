@@ -4,6 +4,26 @@ from sign import *
 
 def digest(f):
     with f.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+DUAL_EVENTS = 'assets/bin/Data/4e0599212c5ae8f4186de2efd152d341'
+
+
+def dual_events(data):
+    """Restore the original finisher's missing start. Preserve the end and all timings."""
+    if hashlib.sha256(data).hexdigest() != '1ecbefad8ca273a1434817a8a33ff8e7d5af87ac949281362c9ef922bf377c9a':
+        raise ValueError('Review Dual event asset for this build')
+    def field(name):
+        return len(name).to_bytes(4, 'little') + name + bytes(-len(name) % 4)
+    old = field(b'StatBodyAction')
+    new = field(b'StartBodyAction')
+    arg = field(b'Dual_1-3_Finish')
+    offset = data.index(old)
+    assert len(old) == len(new) and data.count(old) == 1
+    assert data[offset + len(old) + 16:].startswith(arg)
+    end = data.index(field(b'EndBodyAction'), offset)
+    assert data[end + len(field(b'EndBodyAction')) + 16:].startswith(arg)
+    return data[:offset] + new + data[offset + len(old):]
+
+
 def make(abi):
     if abi not in ('x86','armeabi-v7a'):raise ValueError('No matching Unity runtime')
     game=here/'.build/game'
@@ -11,7 +31,7 @@ def make(abi):
     managed=here/'managed'
     inputs=json.loads((game/'sha256.json').read_text())
     dest=here/'android'
-    path=dest/('ire_slop-52-'+abi+'.apk')
+    path=dest/('ire_slop-55-'+abi+'.apk')
     tool=player/'aapt2'
     libs=player/'libs'/abi
     assert all(digest(game/n)==inputs[n] for n in ('client.apk','client.obb'))
@@ -44,9 +64,13 @@ def make(abi):
             for p in sorted(release.rglob('*')):
                 if p.is_file():add(p.relative_to(release).as_posix(),p.read_bytes(),p.suffix in ('.imy','.zip','.dex'))
             assert len(data.namelist())==11191
+            assert DUAL_EVENTS in data.NameToInfo
             for f in data.infolist():
                 assert f.filename.startswith('assets/bin/Data/') and '..' not in f.filename
-                rawcopy(data,f)
+                if f.filename == DUAL_EVENTS:
+                    add(f.filename, dual_events(data.read(f)), f.compress_type == zipfile.ZIP_STORED)
+                else:
+                    rawcopy(data,f)
             expected={i.filename:(i.file_size,i.CRC) for i in z.infolist()}
         print(abi,'assembled',raw.stat().st_size,flush=True)
         signed_apk(raw,final)

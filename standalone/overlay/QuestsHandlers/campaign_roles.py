@@ -51,3 +51,23 @@ def binding(index, level, point, slots):
         species = "ElectronicHellhound"
     choices = _GUARDS.get(index, {}).get(species, ())
     return choices[level - 1] if level <= len(choices) else None
+
+
+# Only fresh first-cycle starts use these variants. The default preview often
+# repeats level 1 or 3 actors late into the campaign. Keep the existing prefab,
+# tribe, moves, element and status family. Use lower variants for dense waves.
+FIRST_CYCLE_VARIANTS = {
+    20029: {10200: 10202},
+    20030: {10100: 10102, 15100: 15121},
+    20031: {10100: 10102, 10300: 10301, 15100: 15121, 15300: 15311},
+    20038: {10300: 10303},
+    20042: {10500: 10502, 15500: 15510},
+    20048: {10000: 10003, 10050: 10053, 15000: 15025},
+    20051: {10200: 10204, 15200: 15215},
+    20052: {10050: 10053, 15000: 15025},
+    20054: {10300: 10304},
+    20056: {10600: 10602, 15600: 15605},
+    20058: {10300: 10303},
+    20059: {10300: 10303},
+    20060: {10100: 10106},
+}

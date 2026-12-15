@@ -23,6 +23,27 @@ namespace Ire
         internal static string Region;
         const string ProfileKey = "ire.local.profile";
 
+        // Called only from the original Unity main-thread cleanup sites.
+        // Leave automatic collection and every native resource release intact.
+        // A scene change can dispose several models and unload two resource
+        // lists in a burst. One forced collection is sufficient for the burst.
+        static float lastCollection = -10f;
+        public static void CollectAfterUnload()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now >= lastCollection && now - lastCollection < 5f) return;
+            lastCollection = now;
+            GC.Collect();
+        }
+
+        public static void CollectAfterDespawn()
+        {
+            // Replacing one model should never force a heap scan mid-fight.
+            var game = Attire.CurrentGame;
+            if (game != null && game.CurProcess == GameMgr.GameProcess.Play) return;
+            CollectAfterUnload();
+        }
+
         public static void Activate(GameCore core)
         {
             ResourcesMgr.version = core.bundleversion.Replace(".", "");

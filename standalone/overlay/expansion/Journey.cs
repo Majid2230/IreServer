@@ -56,6 +56,7 @@ namespace Ire
         static Journey Attach(Component owner){
             var ui=owner.GetComponent<Journey>();
             if(ui==null)ui=owner.gameObject.AddComponent<Journey>();
+            ui.useGUILayout=false; // Fixed Rect IMGUI only, including while closed.
             current=ui;
             return ui;
         }
@@ -114,10 +115,14 @@ namespace Ire
         void Seen(){
             if(seen)return;
             seen=true;
-            if(Array.IndexOf(Cards(),Index())>=0)PlayerPrefs.SetInt(Key("seen."+Index()),1);
+            // Field notes cover the added bosses. No campaign stage is a card.
+            int card=Index();
+            if(card>=175000 && Array.IndexOf(Cards(),card)>=0)PlayerPrefs.SetInt(Key("seen."+card),1);
         }
         public static void StartRun(GameMgr gm){
             DespairSlot.Begin(gm);
+            CombatStartup.Begin();
+            Relics.Ready(gm);
             var ui=Attach(gm);
             ui.game=gm;ui.results=null;ui.finished=ui.seen=ui.open=false;
             ui.broken.Clear();
@@ -156,7 +161,7 @@ namespace Ire
             finished=true;results=popup;
             Seen();
             int card=Index(),extra=broken.Count+carves;
-            bool eligible=Array.IndexOf(Cards(),card)>=0;
+            bool eligible=card>=175000&&Array.IndexOf(Cards(),card)>=0;
             int credit=eligible&&win?1+extra:0;
             if(credit!=0){
                 PlayerPrefs.SetInt(PartKey(card),Parts(card)+credit);

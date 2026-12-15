@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 52
+# ire_slop · standalone Android edition 55
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -14,9 +14,31 @@ Everything needed for play lives in a single APK. A private game service starts 
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
 
-## Upgrading from Editions 49–51
+## Edition 55 changes
 
-Install the matching Edition 52 APK **over** your existing app. Keep the same signing key, application ID and Android user. Leave app storage intact. Edition 52 corrects campaign enemy assignments, including the nine ordinary lions and single Nir in 5-4. It also clarifies the 5-11 rescue and protects Lyrius from the other boss’s scripted death on NG+5. Re-entering an affected stage also repairs saved enemy assignments while preserving the attempt, drops and progress. If Android refuses the update, check the signing certificate and package before making changes to your installation.
+* Positive direct hits below one damage now survive rounding in both directions for local PvE. Incoming damage is finalized after equipment. The player calculation keeps the later encounter modifiers. Blocks, parries, dodges, immunity, periodic effects and zero-power actions keep their normal rules.
+* Nine early mini-boss variants reused across eight first-cycle maps get a bounded correction when armour absorbs most of the hit. Existing regular enemy tuning and the later campaign cycles keep their damage curves.
+* If a player melee box opens and closes without a physics tick, the normal end event checks its closing pose against actual hostile capsules. Normal physics samples, interrupted swings and the original per-swing victim list stay intact.
+* Combat setup prepares the equipped relics and a spare campaign enemy gauge. Campaign hits skip the expansion boss journal lookup. On the ARM64 compatibility build, ordinary enemies use native death and decay animations and ordinary scenery keeps its break effect without generating a pile of physical fragments. Bosses, bombs and pickup objects keep their own logic.
+
+## Edition 54 changes
+
+* Selling reports every changed stack and every removed serial back to the inventory screen. You can sell consecutive batches without reloading. A rejected sale changes neither gold nor inventory.
+* A campaign chest that would give equipment now has a 5% chance to keep the stage item. It can instead give Gold Ore (25%), a Weapon Shard (35%) or an Armour Shard (35%). Resource rank follows the campaign cycle from D to S+. This is a local rule based on the merchant description. The original server odds are unknown. Existing summon and resource drops, enemy loot, first-clear rewards and Forge boxes stay separate. The game keeps any roll already assigned to a saved attempt.
+* The Dual 1-3 finisher now dispatches the intended hit start at 45.9% of its animation, with its original end at 61%.
+* Combat labels on monsters, bosses, allies and the player show positive fractions below one as <1. A real zero stays zero. This formatting leaves defensive windows and collision timing intact.
+
+## Edition 53 changes
+
+* Ordinary weapon and armour appraisals now award the first available upgrade step of the rolled rank and rarity. Single-step variants can still be fully upgraded. Appraisals exclude two NPC costume groups. Existing gear and explicit prizes keep their properties.
+* When original odds were unavailable, the local edition previously gave equal weight to each eligible item. That made rare pools grow with the number of variants. The free Forge now has a 3% special pool, Fortune Pouch and Hallow Pumpkin each have a 10% S+ pool, and Deathly boxes roll 96% Otherworldly, 3% Heroic and 1% Legendary. Two 100-gold test offers have been retired.
+* Fresh first-cycle runs on 4-4, 4-5, 4-6, 4-13, 5-3, 5-9, 6-1, 6-2, 6-4, 6-6, 7-1, 7-2 and 7-3 use stronger versions of 102 ordinary enemies and 16 stage leaders. The actor models, actions, elements and weaknesses remain the same. Existing attempts retain their old lineup.
+* Ordinary unblocked enemy strikes in first-cycle normal campaign fights retain fractional damage through armour. They gain 15% before later modifiers, or more against heavy armour to retain at least 20% of the move’s power at the defence step. The multiplier is limited to 4×. A positive eligible strike costs at least 1 HP. This damage formula excludes bosses, guards, evades, damage-over-time, story scenes, Gauntlet, NG+ and other modes. The quest HUD displays <1 for any remaining positive damage below one point.
+* The player skips effect-list snapshots for actors without effects, skips idle trail updates after the final clear, reuses combat references and avoids repeated forced collections on model changes. Animation timing, hit volumes, resolution and the 60 FPS target are unchanged.
+
+## Upgrading from Editions 49–54
+
+Install the matching Edition 55 APK **over** your existing app. Keep the same signing key, application ID and Android user. Leave app storage intact. Edition 52 corrects campaign enemy assignments, including the nine ordinary lions and single Nir in 5-4. It also clarifies the 5-11 rescue and protects Lyrius from the other boss’s scripted death on NG+5. Re-entering an affected stage also repairs saved enemy assignments while preserving the attempt, drops and progress. If Android refuses the update, check the signing certificate and package before making changes to your installation.
 
 The original launcher artwork and adaptive icon are retained. The original combat guides use Unity’s dialog completion callbacks again. Muting boss messages no longer dismisses tutorial prompts. The opening enemy lineup and first-clear requirements are unchanged.
 
@@ -53,13 +75,13 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-52-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-55-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked52/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked55/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
-* `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests whether the original damage, pause and finisher paths remain intact.
+* `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
 * For ARM64, `port/upstream.py` downloads the [pinned Armbat source](https://github.com/dima-xd/armbat/tree/2ca9fbd60a58bf358d705dccea7377bdeb2b20bb). `port/deps-build/runtime.py` checks the [official 0.2.1 release](https://github.com/dima-xd/armbat/releases/tag/v0.2.1) and extracts the runtime, platform shim and notices. `port/guest.py` signs the private game. The host build regenerates its source and guest digest from these inputs. `port/assemble_host.py` combines both layers, checks the embedded game and verifies the resulting APK. See [host dependencies](port/deps-build/README.md) and the [license](port/host/ARMBAT-LICENSE) and [notice](port/host/ARMBAT-NOTICE).
 
@@ -68,15 +90,15 @@ Use the matching final file under `android/ire_slop-52-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-52-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-52-arm64-v8a.apk baked52/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-52-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-55-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-55-arm64-v8a.apk baked55/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-55-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-For the Edition 51 to 52 upgrade check, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+For the Edition 51, 52, 53 or 54 to 55 upgrade check, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-51-arm64-v8a.apk android/ire_slop-52-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-54-arm64-v8a.apk android/ire_slop-55-arm64-v8a.apk
 ```

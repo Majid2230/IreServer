@@ -32,6 +32,7 @@ namespace Ire {
             if(Blocked()||WebController.Instance==null)return true;
             var ui=source.GetComponent<BonusForge>();
             if(ui==null)ui=source.gameObject.AddComponent<BonusForge>();
+            ui.useGUILayout=false; // Fixed Rect IMGUI only, including while closed.
             current=ui;ui.camp=source;ui.item=gear;ui.serial=bag.inven_sn;
             ui.character=WebController.Instance.character_sn;
             ui.limit=gear.Rarity=="Mythical"?1:(int)gear.Category==0?3:2;

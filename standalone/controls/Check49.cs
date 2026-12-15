@@ -29,6 +29,22 @@ class VerifyRelease
      }
     }
   }
+  foreach(var site in new[]{new[]{"ResourcesMgr","UnLoadAll","CollectAfterUnload"},
+                            new[]{"CombineCharacter","Despawn","CollectAfterDespawn"}}) {
+    var expected=Calls(Method(orig,site[0],site[1])).Select(c=>c.Replace("System.GC::Collect()", "Ire.LocalServices::"+site[2]+"()"));
+    Assert(Calls(Method(game,site[0],site[1])).SequenceEqual(expected),"Cleanup "+site[1]);
+  }
+  var actor=Method(game,"MoveController","Update").Body.Instructions;
+  var skip=actor.Single(i=>i.OpCode==OpCodes.Brfalse && i.Previous.Operand is MethodReference &&
+       ((MethodReference)i.Previous.Operand).Name=="get_Count");
+  Assert(((FieldReference)((Instruction)skip.Operand).Next.Operand).Name=="decalShadow" &&
+       skip.Next.Next.Next.OpCode==OpCodes.Newobj,"Only empty effect snapshots can be skipped");
+  var trail=Method(game,"MeleeWeaponTrail","Update");
+  var idle=trail.Body.Instructions.TakeWhile(i=>i.OpCode!=OpCodes.Ret).ToArray();
+  Assert(idle.Count(i=>i.OpCode==OpCodes.Brtrue)==5 &&
+    idle.Last().Operand==idle.Last().Next.Next &&
+    Calls(trail).Skip(3).SequenceEqual(Calls(Method(orig,"MeleeWeaponTrail","Update"))),
+    "Active trail rendering changed");
   var take=Calls(Method(game,"PlayerController","OnDamage",1));
   Assert(take.Count(n=>n.Contains("Ire.HP::OnDamage("))==1,"Player HP damage lost");
   foreach(var name in new[]{"OnPart_Release","ReleaseGroggy"}){
@@ -53,6 +69,29 @@ class VerifyRelease
   var bonus=Calls(Method(game,"Affect_Damage","CalculateDamage"));
   foreach(var n in new[]{"SoloWorkshop::Elements(","SoloWorkshop::Statuses(","Attire::Buildup("})Assert(bonus.Any(x=>x.Contains(n)),"missing power hook "+n);
   Assert(Calls(Method(game,"CampMgr","Start",0)).Any(n=>n.Contains("Journey::Camp(")),"no journal");
+  // Presentation gates may choose the existing decay branch or retire
+  // scenery. The original callbacks, kill credit and drops must stay intact.
+  foreach(var pair in new[]{new[]{"MoveController","OnDie"},new[]{"MonsterController","OnDie"},
+      new[]{"BreakableController","BreakAll"},new[]{"BreakableController","OnDie"},
+      new[]{"BombController","Explode"},new[]{"MonsterBaseSpawner","OnSpawnedDie"},
+      new[]{"MonsterBaseSpawner","OnSpawnedEnd"}}){
+    Assert(Calls(Method(orig,pair[0],pair[1])).SequenceEqual(
+        Calls(Method(game,pair[0],pair[1])).Where(x=>!x.Contains("Ire.CombatStartup::")&&!x.Contains("Ire.DespairSlot::"))),
+        "Native death callbacks diverged "+pair[0]+"."+pair[1]);
+  }
+  Assert(Calls(Method(game,"MoveController","OnDie")).Count(x=>x.Contains("CombatStartup::Fragments("))==3,
+         "Expected 3 cosmetic branches");
+  var props=Method(game,"BreakableController","BreakAll").Body.Instructions;
+  var retire=props.Single(x=>x.Operand is MethodReference&&((MethodReference)x.Operand).Name=="RetireProp");
+  var split=props.Single(x=>x.Operand is MethodReference&&((MethodReference)x.Operand).Name=="Split");
+  Assert(retire.Next.OpCode==OpCodes.Brtrue&&retire.Next.Operand==split.Next&&
+         retire.Next.Next.OpCode==OpCodes.Ldc_I4_3,"Scenery shortcut must only skip shard creation");
+  Assert(Calls(Method(game,"QuestHUD","Start")).Count(x=>x.Contains("CombatStartup::PrepareGauge("))==1,
+         "Gauge setup not wired");
+  Assert(Calls(Method(ext,"Journey","StartRun")).Any(x=>x.Contains("CombatStartup::Begin("))&&
+         Calls(Method(ext,"Journey","StartRun")).Any(x=>x.Contains("Relics::Ready(")),
+         "Combat setup not wired");
+  Assert(ext.GetType("Ire.TestClock")==null,"Timing probe in release");
   Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause, title and tutorials preserved, boss speech muted, journal and power hooks present, no private features.");
  }
 }

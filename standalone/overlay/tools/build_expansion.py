@@ -240,6 +240,13 @@ def bake(out,revision):
         terminology.apply(tt,cc)
     if revision >= 52:
         restore_rescue_objective(tt, cc)
+    if revision >= 53:
+        # Retain the two original QA product IDs and their package records for
+        # old saves. Both the client and shop handler honor the Sell flag.
+        for catalog, disabled in ((tt, 0), (cc, "0")):
+            products = {int(row["Index"]): row for row in catalog["PremiumShop"]}
+            for index in (125000, 125001):
+                products[index]["Sell"] = disabled
     # Sort within each quest index as Find(index,level) uses array offsets.
     for t in tt,cc:
         for key,step in [('WorldBoss','BossGrade'),('Quest','QuestLevel')]:

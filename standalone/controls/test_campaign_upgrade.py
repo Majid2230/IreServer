@@ -1,4 +1,4 @@
-"""Exercise 51 -> 52 campaign upgrades with temporary, synthetic player profiles.
+"""Exercise 51, 52, 53 or 54 -> 55 campaign upgrades with temporary, synthetic player profiles.
 
     python3 -B controls/test_campaign_upgrade.py previous.apk candidate.apk
 
@@ -104,7 +104,7 @@ def pickups(packet):
     return earned
 
 
-def run(root, revision):
+def run(root, revision, previous):
     os.chdir(root)
     source = root / str(revision)
     sys.path.insert(0, str(source))
@@ -122,7 +122,11 @@ def run(root, revision):
     from QuestsHandlers.quests_handler import monsters
 
     assert Path(db.path) == save_path
-    upgraded = revision == 52
+    upgraded = revision == 55
+    if upgraded:
+        from QuestsHandlers.campaign_roles import FIRST_CYCLE_VARIANTS
+        assert set(FIRST_CYCLE_VARIANTS) == {20029, 20030, 20031, 20038, 20042, 20048, 20051,
+                                             20052, 20054, 20056, 20058, 20059, 20060}
     points = {k: {p['guid']: p for p in v if p['type'] == 'Monster'}
               for k, v in scene_index.levels().items()}
     counts = Counter()
@@ -147,12 +151,17 @@ def run(root, revision):
         case = root / f'{index}-{level}-{kind}.json'
         restore(setup_case(base, index, level, kind))
         random.seed(index * 10 + level)
+        # 54 added a separate random stream for petrified merchants. Match
+        # both streams for fresh starts, then change both for the resume check.
+        if revision >= 54:
+            from QuestsHandlers.scavenging import _rng as chest_rng
+            chest_rng.seed(1000000 + index * 10 + level)
         if kind == 'retry':
             assert call(80407, **req)['is_first_try']
             call(80405, **req)
         fresh = call(80407, **req)
         assert fresh['is_first_try'] == (kind == 'first')
-        actors = validate_actors(index, level, fresh, points[str(index)], monsters, upgraded)
+        actors = validate_actors(index, level, fresh, points[str(index)], monsters, revision >= 52)
         if kind == 'retry':
             call(80221, use_type=305, trade_type=1)
         attempt = saved()
@@ -165,16 +174,57 @@ def run(root, revision):
         expected = deepcopy(original)
         # The full saved state may change only in the IDs bound to existing spawn points.
         cached = profile(expected)['quests']['active']['start']
+        # Old attempts retain their original level variants, loot and timer.
+        # Only the Edition 51 role repairs apply to an in-flight encounter.
+        variants = FIRST_CYCLE_VARIANTS.get(index, {}) if upgraded and previous < 53 and level == 1 else {}
         changed = False
+        replaced = set()
         for mob in cached['monster_data']:
             actor = actors[mob['uid']]
+            if variants:
+                old_actor = mob['index']
+                assert actor == variants.get(old_actor, old_actor)
+                if actor != old_actor:
+                    replaced.add(old_actor)
+                    assert monsters.by_index[actor]['resource'] == monsters.by_index[old_actor]['resource']
+                    if kind == 'first':
+                        counts['changed_slots'] += 1
             changed |= mob['index'] != actor
             mob['index'] = actor
-        assert changed == (upgraded and (index, level) in MONSTER_FIXES | LEADER_FIXES)
-        assert expected == attempt, 'Fresh start differs from the original outside actor IDs'
+        assert replaced == set(variants)
+        assert changed == (bool(variants) or
+                           (upgraded and previous == 51 and (index, level) in MONSTER_FIXES | LEADER_FIXES))
+        if upgraded and previous < 54:
+            # The new roll can only replace gear on a freshly generated chest.
+            # Compare every other field including enemy drops and saved RNG results.
+            from QuestsHandlers.quests_handler import _items_index
+            from QuestsHandlers.scavenging import resources
+            new_boxes = fresh['item_data']
+            assert len(cached['item_data']) == len(new_boxes)
+            for old, new in zip(cached['item_data'], new_boxes):
+                if old == new:
+                    continue
+                a, = old['drop_items']
+                b, = new['drop_items']
+                assert old['spawner_type'] == new['spawner_type'] == 0
+                assert _items_index.info(a['item_index'])['category'] in ('Weapon', 'Armor')
+                assert b['item_index'] in resources(level) and a['item_count'] == b['item_count'] == 1
+                assert b['item_type'] in (300, 301, 302) and b['inven_sn'] == 0
+                old['drop_items'] = new['drop_items']
+            profile(expected)['quests']['active']['loot'] = {str(k):v for k,v in pickups(cached).items()}
+        assert expected == attempt, 'Unexpected change in fresh start or pickup budget'
 
+        # Resume and finish the OLD roll including its exact IDs and budget.
+        if upgraded:
+            expected = deepcopy(original)
+            if changed and not variants:
+                for mob in profile(expected)['quests']['active']['start']['monster_data']:
+                    mob['index'] = actors[mob['uid']]
+        resume_start = profile(expected)['quests']['active']['start']
         # Use different randomness so a regenerated roll cannot silently pass as a resume.
         random.seed(index + level)
+        if revision >= 54:
+            chest_rng.seed(index + level)
         for login in (False, True):
             restore(original)
             target = deepcopy(expected)
@@ -187,7 +237,7 @@ def run(root, revision):
                     active.pop('revive_potions')
                     p['battle']['revived_before_resume'] = True
             for _ in range(2):
-                assert call(80407, **req) == fresh, 'Resume packet mismatch'
+                assert call(80407, **req) == resume_start, 'Resume packet mismatch'
                 assert saved() == target, 'Saved player changed on resume'
                 db._load()
 
@@ -233,6 +283,7 @@ def run(root, revision):
                     except Exception as exc:
                         raise AssertionError((revision, index, level, kind, str(exc))) from exc
     assert counts['cases'] == 1135
+    assert counts['changed_slots'] == (118 if upgraded and previous < 53 else 0)
     print(f"Edition {revision} passed {counts['cases']} scenarios, {counts[80407]} start requests.",
           flush=True)
 
@@ -246,15 +297,19 @@ def main():
         parser.error('Run without -O so assertions are enabled')
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve()
-        unpack(args.previous, root / '51', 51)
-        unpack(args.candidate, root / '52', 52)
-        for revision in (51, 52):
-            worker = multiprocessing.get_context('spawn').Process(target=run, args=(root, revision))
+        with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
+            previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
+        if previous not in (51, 52, 53, 54):
+            raise ValueError('Use Edition 51, 52, 53 or 54 as the previous APK')
+        unpack(args.previous, root / str(previous), previous)
+        unpack(args.candidate, root / '55', 55)
+        for revision in (previous, 55):
+            worker = multiprocessing.get_context('spawn').Process(target=run, args=(root, revision, previous))
             worker.start()
             worker.join()
             if worker.exitcode:
                 raise SystemExit(f'Edition {revision} checks failed')
-    print('Verified Edition 51 saved starts against 52 for the prologue and 63 stages in all six cycles.')
+    print(f'Verified Edition {previous} saved starts against 55 for the prologue and 63 stages in all six cycles.')
 
 
 if __name__ == '__main__':

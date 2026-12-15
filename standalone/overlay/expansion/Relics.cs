@@ -90,10 +90,24 @@ namespace Ire
         static GameMgr battle;
         static int chain,count;
         static float hitAt,hurtAt,critAt,comboAt;
+        static void Snapshot(GameMgr game,MoveController hero){
+            if(owner==hero&&battle==game&&worn!=null)return;
+            var loadout=new Equipment();
+            owner=hero;battle=game;last=null;count=chain=0;
+            hitAt=critAt=comboAt=hurtAt=-100;
+            worn=loadout;
+        }
+        // Same equipment snapshot as Hit, before combat. Keep Hit's lazy path
+        // if the local actor appears later or the player respawns.
+        internal static void Ready(GameMgr game){
+            if(game==null||game is PrologueMgr||game is NetMatchMgr||game.LocalPlayer==null||
+               Player.Instance==null||WebController.Instance==null||Inventory==null)return;
+            Snapshot(game,game.LocalPlayer);
+        }
         public static void Hit(Affect_Damage hit,MoveController target){
             if(hit==null||target==null||hit.Creator==null||hit.GetPhysicalDamage()<=0||
                hit.IsDot||hit.IsEvaded()||hit.IsGuarded())return;
-            var game=Util.GetGameManager();
+            var game=Attire.CurrentGame;
             if(game==null||game is PrologueMgr||game is NetMatchMgr||WebController.Instance==null||Inventory==null)return;
             var hero=game.LocalPlayer;
             if(hero==null||hero.HP==null||!hero.HP.IsAlive)return;
@@ -101,11 +115,7 @@ namespace Ire
             if(!outgoing&&!(target==hero&&hit.Creator is MonsterController))return;
             if(outgoing&&(target.HP==null||!target.HP.IsAlive||BossArt.PhaseGuard(target)))return;
             float now=Time.time;
-            if(owner!=hero||battle!=game||worn==null){
-                owner=hero;battle=game;last=null;count=chain=0;
-                hitAt=critAt=comboAt=hurtAt=-100;
-                worn=new Equipment();
-            }
+            Snapshot(game,hero);
             if(!outgoing){
                 hurtAt=now;
                 int ward=Ward(worn.pairs,worn.full,worn.armor);

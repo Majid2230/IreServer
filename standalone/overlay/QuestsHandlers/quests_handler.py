@@ -1,5 +1,5 @@
 """Campaign progression and UID-bound encounter data for the supplied Android scenes."""
-from . import scene_index, encounters, reward_skills, discovery, campaign_roles
+from . import scene_index, encounters, reward_skills, discovery, campaign_roles, scavenging
 from expansion import vanilla_world, world_rules
 from .objectives import quest_rank, subquest_exp
 import re
@@ -755,10 +755,13 @@ def _build_spawn_monsters_from_spawner_index(row):
     slots = _monster_slots_for_row(row)
     result = []
     roles = world_rules.roster(row["index"], row["level"], actors, slots)
+    variants = (campaign_roles.FIRST_CYCLE_VARIANTS.get(row["index"], {})
+                if row["level"] == 1 and row["quest_type"] == "Normal" else {})
     for position, sp in enumerate(actors):
         chosen = roles[sp["guid"]] if roles is not None else _scene_monster(row, sp, slots, position)
         if not chosen:
             continue
+        chosen = variants.get(chosen, chosen)
         # Campaign drops are assigned once across monsters and boxes together.
         drops = [] if _is_main_quest(row["quest_type"]) else _drop_items_for_row(row)
         result.append(dict(uid=sp["guid"], spawner_type=SPAWNER_MONSTER, index=chosen, drop_items=drops))
@@ -797,7 +800,8 @@ def _campaign_loot(row, monster_data, points):
     if not nodes:
         return []
     random.shuffle(candidates)
-    if encounters.solo():
+    solo = encounters.solo()
+    if solo:
         # The missing box tables never specify the original drop rates.
         # Give each chest a pickup. Fill short scenes to three from enemies
         # and give the act boss one extra roll on chapter reward stages.
@@ -814,6 +818,12 @@ def _campaign_loot(row, monster_data, points):
         selected = [nodes[i % len(nodes)] for i in range(((len(nodes) + count - 1) // count) * count)]
     for i, node in enumerate(selected):
         idx = candidates[i % len(candidates)]
+        # Only replace a merchant's equipment roll. Leave summon materials,
+        # enemy drops, opening rewards and archived profiles exactly as assigned.
+        if (solo and i < len(boxes) and row["quest_type"] == "Normal"
+                and 20001 <= row["index"] <= 20062
+                and _items_index.info(idx)["category"] in ("Weapon", "Armor")):
+            idx = scavenging.pickup(row["level"], idx)
         node["drop_items"].append(dict(inven_sn=0, item_index=idx,
                                         item_type=util_item_type_num_for_index(idx), item_count=1))
     return boxes

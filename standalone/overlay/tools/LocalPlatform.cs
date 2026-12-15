@@ -194,8 +194,80 @@ public static class LocalPlatform
             }
         }
 
+        // Preserve the original mutation-safe snapshot whenever any effects are
+        // active. With none, jump to the same shadow update as an empty loop.
+        void SkipEmptyEffects()
+        {
+            var method = Method("MoveController", "Update");
+            var code = method.Body.Instructions;
+            var il = method.Body.GetILProcessor();
+            var input = code.Single(i => i.OpCode == OpCodes.Ldfld &&
+                ((FieldReference)i.Operand).Name == "holdingAffects");
+            var count = code.Single(i => i.OpCode == OpCodes.Callvirt &&
+                ((MethodReference)i.Operand).Name == "get_Count");
+            var shadow = code.First(i => i.OpCode == OpCodes.Ldfld &&
+                ((FieldReference)i.Operand).Name == "decalShadow").Previous;
+            if (input.Previous.OpCode != OpCodes.Ldarg_0 || input.Next.OpCode != OpCodes.Newobj ||
+                shadow.OpCode != OpCodes.Ldarg_0 || code.IndexOf(shadow) <= code.IndexOf(count) ||
+                ((FieldReference)input.Operand).FieldType.FullName !=
+                ((MethodReference)count.Operand).DeclaringType.FullName)
+                throw new InvalidOperationException("Review actor effect update");
+            var copy = input.Next;
+            il.InsertBefore(copy, il.Create(OpCodes.Callvirt, (MethodReference)count.Operand));
+            il.InsertBefore(copy, il.Create(OpCodes.Brfalse, shadow));
+            il.InsertBefore(copy, il.Create(OpCodes.Ldarg_0));
+            il.InsertBefore(copy, il.Create(OpCodes.Ldfld, (FieldReference)input.Operand));
+        }
+
+        // A finished, empty trail has no points to age or vertices to clear.
+        // Keep the end-of-swing frame, fade, and first clear exactly as before.
+        void SkipIdleTrails()
+        {
+            var method = Method("MeleeWeaponTrail", "Update");
+            var code = method.Body.Instructions;
+            var first = code[0];
+            var il = method.Body.GetILProcessor();
+            var count = (MethodReference)code.First(i => i.OpCode == OpCodes.Callvirt &&
+                ((MethodReference)i.Operand).Name == "get_Count").Operand;
+            var vertices = (MethodReference)code.First(i => i.OpCode == OpCodes.Callvirt &&
+                ((MethodReference)i.Operand).Name == "get_vertexCount").Operand;
+            foreach (var name in new[] {"_emit", "_lastFrameEmit", "_points", "_smoothedPoints", "_trailMesh"})
+            {
+                var field = method.DeclaringType.Fields.Single(f => f.Name == name);
+                il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+                il.InsertBefore(first, il.Create(OpCodes.Ldfld, field));
+                if (name == "_points" || name == "_smoothedPoints")
+                {
+                    if (count.DeclaringType.FullName != field.FieldType.FullName)
+                        throw new InvalidOperationException("Review trail point type");
+                    il.InsertBefore(first, il.Create(OpCodes.Callvirt, count));
+                }
+                if (name == "_trailMesh")
+                {
+                    il.InsertBefore(first, il.Create(OpCodes.Brfalse, first));
+                    il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+                    il.InsertBefore(first, il.Create(OpCodes.Ldfld, field));
+                    il.InsertBefore(first, il.Create(OpCodes.Callvirt, vertices));
+                }
+                il.InsertBefore(first, il.Create(OpCodes.Brtrue, first));
+            }
+            il.InsertBefore(first, il.Create(OpCodes.Ret));
+        }
+
+        void PaceCleanup(string type, string method, string service)
+        {
+            var call = Method(type, method).Body.Instructions.Single(i =>
+                i.OpCode == OpCodes.Call && i.Operand is MethodReference &&
+                ((MethodReference)i.Operand).FullName == "System.Void System.GC::Collect()");
+            call.Operand = Local(service);
+        }
+
         public void Link()
         {
+            SkipEmptyEffects();
+            SkipIdleTrails();
+            PaceCleanup("ResourcesMgr", "UnLoadAll", "CollectAfterUnload");
+            PaceCleanup("CombineCharacter", "Despawn", "CollectAfterDespawn");
             Bind("GameCore", "Awake", "Activate", true);
             Bind("InitGUI", "Start", "StartPlayer", true);
             Bind("Util", "GetAndroid_UID", "Profile");

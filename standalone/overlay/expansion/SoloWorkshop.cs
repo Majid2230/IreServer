@@ -25,7 +25,7 @@ namespace Ire {
         // apply a preset to a tutorial actor, a monster or a party member.
         static int Weapon(MoveController who){
             if(!(who is PlayerController))return 0;
-            var game=Util.GetGameManager();
+            var game=Attire.CurrentGame;
             if(game==null || game.LocalPlayer!=who || game is PrologueMgr ||
                Player.Instance==null || Player.Instance.InvenMgr==null)return 0;
             var item=Player.Instance.InvenMgr.GetEquippedItem(EquipSlot.Weapons);

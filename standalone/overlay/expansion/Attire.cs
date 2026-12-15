@@ -111,6 +111,11 @@ namespace Ire
             bool Pair(int set){return Count(set,false)>=2;}
             bool Trio(int set){return Count(set,true)>=3;}
             bool Full(int set){return Count(set,false)==5;}
+            // Test once at the run boundary. Most outfits cannot scale a strike.
+            internal bool ModifiesStrike {get{
+                return ring==ForgeRing||ring==EclipseRing||ring==BreakerRing||cape==StarMantle||
+                    Full(Crown)||Full(Stars)||Trio(Deathly)||Full(Deathly)||Full(Faint)||Full(Klaus);
+            }}
             internal bool ObserveDodge {get{return cape!=0||Full(Bride)||Full(Stars);}}
             internal bool ParryBonus {get{return Full(Faint);}}
             internal int Ring {get{return ring;}}
@@ -222,15 +227,23 @@ namespace Ire
         // One combat snapshot per run. Never read from an inventory preview,
         // another player, a suspended scene or a network match.
         static GameMgr game;
+        // Begin is called from GameMgr.Start on every run. Unity invalidates
+        // destroyed objects. Fall back to the original lookup during scene setup.
+        internal static GameMgr CurrentGame {
+            get {return game!=null&&game.isActiveAndEnabled?game:Util.GetGameManager();}
+        }
         static Outfit worn;
+        static bool modifiesStrike;
         static float dodgeTime,parryTime,healReady;
         internal static void Begin(GameMgr gm){
             game=gm;
             worn=new Outfit();
+            modifiesStrike=false;
             dodgeTime=parryTime=-100;
             healReady=0;
             if(gm==null||gm is NetMatchMgr||gm is PrologueMgr||Player.Instance.InvenMgr==null)return;
             worn=Outfit.From(Player.Instance.InvenMgr.GetEquippedItems());
+            modifiesStrike=worn.ModifiesStrike;
             if(worn.ObserveDodge)CombatView.Enter(gm);
         }
         static bool Local(MoveController hero){
@@ -262,7 +275,7 @@ namespace Ire
         }
         internal static void Resolve(PlayerController hero,MonsterController foe,Affect_Damage hit,ref float damage){
             // ForgottenEffects already filtered remote, evaded and periodic hits.
-            if(!Local(hero))return;
+            if((foe!=null&&!modifiesStrike)||!Local(hero))return;
             if(foe==null){
                 if(hit.IsGuarded())Restore(hero,worn.GuardStamina(true,hit.GetGuardLevel()));
                 if(damage>0)damage*=worn.Incoming(hero.HP.NormalizedHP);

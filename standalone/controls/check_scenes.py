@@ -1,12 +1,13 @@
 """Cross-check Unity scene references against a built direct or ARM64 APK.
 
 Run with Python 3.11+, UnityPy 1.25.2 and the Map.cs used in the build:
-    python3 -B controls/check_scenes.py android/<file>.apk baked52/expansion/Map.cs
+    python3 -B controls/check_scenes.py android/<file>.apk baked55/expansion/Map.cs
 
-For a pre-build data check only, add --catalog baked52 to use new bundles
+For a pre-build data check only, add --catalog baked55 to use new bundles
 with an existing APK's unchanged Unity scenes. Does not execute the game.
 """
 import argparse
+import hashlib
 from collections import Counter
 from contextlib import ExitStack
 import csv
@@ -49,7 +50,18 @@ def scan(apk, read, scene_map):
     def resource(name):
         return read(root + revision + '/' + name)
     data = bundle(resource, 'defaultdata.10birds', 'Quest', 'Monster', 'Item', 'EventFlow', 'PlayerSkill', 'Player')
-    npcs = bundle(resource, 'gamedata.10birds', 'NPC')['NPC']
+    combat = bundle(resource, 'gamedata.10birds', 'NPC', 'PlayerAction', 'PlayerAffect')
+    npcs = combat['NPC']
+    if int(revision) >= 54:
+        # This is the pinned build-132 asset with just the broken event name corrected.
+        dual = unity_file(apk, '4e0599212c5ae8f4186de2efd152d341')
+        require(hashlib.sha256(dual).hexdigest() ==
+                '5df7440d5f93fc73c4b2a5992b2dacb40b222fb6cc7e73251ff29f121d36b507',
+                'Review Dual finisher event and timing')
+        action, = (a for a in combat['PlayerAction'] if a['Key'] == 'Dual' and a['Name'] == 'Dual_1-3_Finish')
+        require(any(a['Name'] == action['AffectName'] and a['AttackRate'] > 0
+                    for a in combat['PlayerAffect']), 'Finisher has no matching attack')
+        print('Verified Dual finisher start, end and attack binding.')
     names = {r['Keyword']: r['Name'] for r in bundle(resource, 'localize.en', 'Localize_EN')['Localize_EN']}
     npc = {r['Index']: r for r in npcs}
     require(len(npc) == len(npcs), 'Duplicate NPC key')

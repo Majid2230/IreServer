@@ -182,10 +182,10 @@ def handle_item_sell(udid: str, items: List[Dict[str, Any]]) -> Dict[str, Any]:
             slot["item_count"] -= count
             if slot["item_count"] == 0:
                 inv.remove(slot)
-            else:
-                remain.append(_build_itemdata(sn, idx, item_type_num_for_index(idx), slot["item_count"]))
-        db._save()
-    cur = db.adjust_currency(udid, gold=gain)
+            # 80214 is a delta. InventoryMgr.SetItem removes a sold serial
+            # only when it receives that serial with an explicit zero count.
+            remain.append(_build_itemdata(sn, idx, item_type_num_for_index(idx), slot["item_count"]))
+        cur = db.adjust_currency(udid, gold=gain)
     out = _ok_base()
     out.update({"remain_gold": int(cur.get("gold", 0)), "remain_item": remain})
     return out

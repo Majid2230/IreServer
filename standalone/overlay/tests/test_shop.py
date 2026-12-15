@@ -7,6 +7,19 @@ from test_server import EncryptedBMNet
 
 
 class Shop(EncryptedBMNet):
+    def test_retired_test_packages_are_hidden_and_unpurchasable(self):
+        if int((ROOT / "patch/Android/251/0/bundle_version.txt").read_text()) < 53:
+            self.skipTest("Requires the Edition 53 catalog")
+        c = self.create()
+        self.db.set_currency("guest-A", gold=1000)
+        old = self.db.add_item("guest-A", 855015)["inven_sn"]
+        products = {p["index"] for p in self.send(c, 80807)["product_data"]}
+        self.assertIn(126301, products)
+        for index in (125000, 125001):
+            self.assertNotIn(index, products)
+            self.assert_rejected(c, 80803, 9995, index=index)
+        self.assertEqual(self.inventory(c)[old]["item_index"], 855015)
+
     def test_market_uses_trade_products_and_refresh_costs_fifty(self):
         c = self.create()
         with (ROOT / "DB_Data/SystemData_PremiumShop.csv").open(encoding="utf-8-sig", newline="") as f:

@@ -130,6 +130,164 @@ class Patch
         add.OpCode=OpCodes.Call;
         add.Operand=Link("ForgottenEffects.ApplyAction");
     }
+    static void CombatEffects()
+    {
+        var death=Method("MoveController","OnDie",1);
+        var gates=death.Body.Instructions.Where(i=>i.OpCode==OpCodes.Call &&
+             ((MethodReference)i.Operand).FullName=="System.Boolean Ire.GameCore::get_UseGore()").ToArray();
+        if(gates.Length!=3)throw new Exception("Review monster fragment branches");
+        var il=death.Body.GetILProcessor();
+        foreach(var gate in gates){
+            var actor=il.Create(OpCodes.Ldarg_0);
+            il.InsertAfter(gate,actor);
+            il.InsertAfter(actor,il.Create(OpCodes.Call,Link("CombatStartup.Fragments")));
+        }
+
+        var props=Method("BreakableController","BreakAll",0);
+        var planes=props.Body.Instructions.Single(i=>i.OpCode==OpCodes.Newarr &&
+            ((TypeReference)i.Operand).FullName=="UnityEngine.Plane").Previous;
+        var split=props.Body.Instructions.Single(i=>i.Operand is MethodReference&&
+            ((MethodReference)i.Operand).Name=="Split");
+        if(planes.OpCode!=OpCodes.Ldc_I4_3||split.Next.OpCode!=OpCodes.Ldarg_0)
+            throw new Exception("Review scenery break ordering");
+        // Keep the destination of the legacy rigidbody-null branch.
+        var cached=app.GetType("Ire.MoveController").Fields.Single(f=>f.Name=="cachedCollider");
+        il=props.Body.GetILProcessor();
+        planes.OpCode=OpCodes.Ldarg_0;
+        At(il,planes.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,cached),
+           il.Create(OpCodes.Call,Link("CombatStartup.RetireProp")),il.Create(OpCodes.Brtrue,split.Next),
+           il.Create(OpCodes.Ldc_I4_3));
+    }
+    static void ShortBodyWindows()
+    {
+        // A fresh component is created for each body window. Track the first
+        // simulation tick on that instance, independent of rendered frames.
+        var action=app.GetType("Ire.ActionBase");
+        var body=app.GetType("Ire.BodyAction");
+        var onHit=Method("ActionBase","OnHit",1);
+        if(body.Methods.Any(m=>m.Name=="FixedUpdate"||m.Name=="OnHit") || !onHit.IsFamily)
+            throw new Exception("Review body contact callbacks");
+        var tick=new FieldDefinition("irePhysicsTick",FieldAttributes.Private|FieldAttributes.NotSerialized,app.TypeSystem.Boolean);
+        var closed=new FieldDefinition("ireWindowEnded",FieldAttributes.Assembly|FieldAttributes.NotSerialized,app.TypeSystem.Boolean);
+        body.Fields.Add(tick);
+        action.Fields.Add(closed);
+        var fixedUpdate=new MethodDefinition("FixedUpdate",MethodAttributes.Private|MethodAttributes.HideBySig,app.TypeSystem.Void);
+        body.Methods.Add(fixedUpdate);
+        var il=fixedUpdate.Body.GetILProcessor();
+        il.Emit(OpCodes.Ldarg_0);il.Emit(OpCodes.Ldc_I4_1);il.Emit(OpCodes.Stfld,tick);il.Emit(OpCodes.Ret);
+
+        // Only explicit animation end events qualify. Interruptions call
+        // ClearAniActions/Destroy directly and must never grant an extra hit.
+        var end=Method("MoveController","EndBodyAction",1);
+        var release=Method("ActionBase","Destroy",0);
+        var call=end.Body.Instructions.Single(i=>i.OpCode==OpCodes.Callvirt && i.Operand==release);
+        il=end.Body.GetILProcessor();
+        At(il,call,il.Create(OpCodes.Dup),il.Create(OpCodes.Ldc_I4_1),il.Create(OpCodes.Stfld,closed));
+
+        // Run after removing the action from the actor (so a hit reaction
+        // cannot cancel it twice), before StopAct discards the victim list.
+        var destroy=Method("BodyAction","Destroy",0);
+        var stop=destroy.Body.Instructions.Single(i=>i.OpCode==OpCodes.Call && i.Operand==release).Previous;
+        if(stop.OpCode!=OpCodes.Ldarg_0 || ((MethodReference)stop.Previous.Operand).Name!="RemoveAniAction")
+            throw new Exception("Review BodyAction.Destroy ordering");
+        var sample=Link("BodyWindow.Sample");
+        var callback=new MethodReference(".ctor",app.TypeSystem.Void,sample.Parameters[4].ParameterType){HasThis=true};
+        callback.Parameters.Add(new ParameterDefinition(app.TypeSystem.Object));
+        callback.Parameters.Add(new ParameterDefinition(app.TypeSystem.IntPtr));
+        il=destroy.Body.GetILProcessor();
+        At(il,stop,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,tick),il.Create(OpCodes.Brtrue,stop),
+            il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,closed),il.Create(OpCodes.Brfalse,stop),
+            il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldc_I4_0),il.Create(OpCodes.Stfld,closed));
+        foreach(string field in new[]{"creator","actionData","cachedCollider","target_Layers"})
+            At(il,stop,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,action.Fields.Single(f=>f.Name==field)));
+        At(il,stop,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldftn,onHit),
+            il.Create(OpCodes.Newobj,callback),il.Create(OpCodes.Call,sample));
+    }
+
+    static void CampaignHits()
+    {
+        // Android 251 stores raw and resisted physical/elemental damage
+        // in two pairs of locals. Bind to the stores, before Workshop swaps
+        // GetElementPower, and refuse to guess if the formula changes.
+        var calc=Method("Affect_Damage","CalculateDamage",0);
+        var code=calc.Body.Instructions;
+        var il=calc.Body.GetILProcessor();
+        var target=app.GetType("Ire.Affect").Fields.Single(f=>f.Name=="target");
+        var damage=calc.DeclaringType.Fields.Single(f=>f.Name=="physicalDamage");
+        var floor=code.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Single UnityEngine.Mathf::Floor(System.Single)");
+        int[] slots={1,5,4,8};
+        string[] powers={"GetAttackPower","GetElementPower"};
+        var clamps=code.Where(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Single UnityEngine.Mathf::Clamp(System.Single,System.Single,System.Single)").ToArray();
+        if(clamps.Length!=2 || floor.Previous.Operand!=damage || floor.Next.Operand!=damage)
+            throw new Exception("Review campaign damage calculation");
+        for(int n=0;n<4;n++){
+            var store=n<2?code[code.IndexOf(code.Single(i=>i.Operand is MethodReference &&
+                ((MethodReference)i.Operand).Name==powers[n]))+8]:code[code.IndexOf(clamps[n-2])+7];
+            var local=calc.Body.Variables[slots[n]];
+            if(local.VariableType.MetadataType!=MetadataType.Single || store.Previous.OpCode!=OpCodes.Mul ||
+               !(n==0?store.OpCode==OpCodes.Stloc_1:store.OpCode==OpCodes.Stloc_S && store.Operand==local))
+                throw new Exception("Review campaign power local "+slots[n]);
+        }
+        At(il,floor,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,target),
+            il.Create(OpCodes.Ldloc,calc.Body.Variables[1]),il.Create(OpCodes.Ldloc,calc.Body.Variables[5]),il.Create(OpCodes.Add),
+            il.Create(OpCodes.Ldloc,calc.Body.Variables[4]),il.Create(OpCodes.Ldloc,calc.Body.Variables[8]),il.Create(OpCodes.Add));
+        floor.Operand=Link("CampaignDamage.Scale");
+
+        // Keep the protected damage field private to the existing game class.
+        // Finalize it once, after equipment modifiers and untouchable checks,
+        // so HP, the recorder and every later consumer see the same value.
+        var finish=new MethodDefinition("FinalizeCampaignHit",MethodAttributes.Assembly|MethodAttributes.HideBySig,
+            app.TypeSystem.Void);
+        calc.DeclaringType.Methods.Add(finish);
+        il=finish.Body.GetILProcessor();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld,damage);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld,target);
+        il.Emit(OpCodes.Call,Link("CampaignDamage.Finish"));
+        il.Emit(OpCodes.Stfld,damage); il.Emit(OpCodes.Ret);
+        var incoming=Method("PlayerController","OnDamage",1);
+        var apply=incoming.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Void Ire.HP::OnDamage(Ire.Affect_Damage,System.Boolean)");
+        il=incoming.Body.GetILProcessor();
+        At(il,apply,il.Create(OpCodes.Ldarg_1),il.Create(OpCodes.Call,finish));
+
+        // Both target gauges and player HUDs format the same float. Change
+        // only the string path, leaving the original damage and timing alone.
+        foreach(var name in new[]{"MonsterGauge","BossGauge","ComradeGauge","PlunderGauge"})
+            DamageLabel(Method(name,"UpdateGauge",2));
+        foreach(var name in new[]{"QuestHUD","BloodMemoryHUD","CrackHUD","DeathmatchHUD",
+                "DespairHUD","DungeonHUD","GuildRaidHUD","PlunderHUD","PrologueHUD",
+                "SalvationHUD","WorldBossHUD"})
+            DamageLabel(Method(name,"UpdateHP",3));
+    }
+
+    static void DamageLabel(MethodDefinition method)
+    {
+        var code=method.Body.Instructions;
+        var format=code.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Int32 UnityEngine.Mathf::FloorToInt(System.Single)" &&
+            i.Previous.OpCode==OpCodes.Callvirt && ((MethodReference)i.Previous.Operand).Name=="GetPhysicalDamage");
+        var store=format.Next;
+        var text=code.Skip(code.IndexOf(store)+1).Take(9).Single(i=>i.OpCode==OpCodes.Call &&
+            ((MethodReference)i.Operand).FullName=="System.String System.Int32::ToString()");
+        var load=text.Previous;
+        var slot=load.Operand as VariableDefinition;
+        if(load.OpCode!=OpCodes.Ldloca_S || slot==null || slot.VariableType.MetadataType!=MetadataType.Int32 ||
+           !(store.OpCode==OpCodes.Stloc_S ? store.Operand==slot :
+             store.OpCode.Code>=Code.Stloc_0 && store.OpCode.Code<=Code.Stloc_3 &&
+             (int)store.OpCode.Code-(int)Code.Stloc_0==slot.Index) ||
+           text.Next.OpCode!=OpCodes.Callvirt || ((MethodReference)text.Next.Operand).Name!="set_Text")
+            throw new Exception("Review damage label in "+method.FullName);
+        var label=new VariableDefinition(app.TypeSystem.String);
+        method.Body.Variables.Add(label);
+        format.Operand=Link("CampaignDamage.Display");
+        store.OpCode=OpCodes.Stloc; store.Operand=label;
+        load.OpCode=OpCodes.Ldloc; load.Operand=label;
+        text.OpCode=OpCodes.Nop; text.Operand=null;
+    }
     static void Workshop()
     {
         // Keep point arithmetic inside combat. Only the player-facing number
@@ -349,6 +507,12 @@ class Patch
         Attach(Method("CampMgr","Start",0),"Journey.Camp",true);
         Attach(Method("CampMgr","Start",0),"Gauntlet.Camp",true);
         Attach(Method("GameMgr","Start",0),"Journey.StartRun",false);
+        var setup=Method("QuestHUD","Start",0);
+        var ready=setup.Body.GetILProcessor();
+        var spare=setup.DeclaringType.Fields.Single(f=>f.Name=="gauge_queue");
+        var end=setup.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ret);
+        At(ready,end,ready.Create(OpCodes.Ldarg_0),ready.Create(OpCodes.Ldarg_0),
+            ready.Create(OpCodes.Ldfld,spare),ready.Create(OpCodes.Call,Link("CombatStartup.PrepareGauge")));
         Attach(Method("MonsterController","Reset",0),"Gauntlet.Scale",true);
         Attach(Method("QuestHUD","Start",0),"Gauntlet.Title",true);
         Attach(Method("QuestRecorder","OnPartAttack",0),"Journey.Carve",true);
@@ -565,6 +729,9 @@ class Patch
         Arg(Method("MonsterController","MoveTo"),"BossDance.Steer",0,true);
         AddJourneys();
         ConnectMot();
+        CampaignHits();
+        ShortBodyWindows();
+        CombatEffects();
         Workshop();
         var forge=Method("Barracks","ReforgingItem",0);
         var gate47=forge.Body.GetILProcessor();
