@@ -16,7 +16,7 @@ import ire_offline
 wire = runpy.run_path(str(root.parent/'src/crypto_utils.py'))
 
 
-def play(session):
+def play(session, inspect_stage=None):
     files = Path(session)
     endpoint = urllib.parse.urlsplit(ire_offline.start(str(files)))
     headers = {'Content-Type':'application/x-www-form-urlencoded'}
@@ -62,6 +62,8 @@ def play(session):
         entities = stage['monster_data']
         assert all(m['uid'] and m['index'] in monsters for m in entities)
         assert sorted(m['uid'] for m in entities) == spawns[index]
+        if inspect_stage:
+            inspect_stage(index, level, stage)
         result = call(80403,quest=[True,True,True,False,False])
         assert (result['quest_index'],result['quest_level'],result['is_new_clear']) == (index,level,True)
         cleared.add((index,level))
@@ -74,11 +76,15 @@ def play(session):
     print('Verified 379 simulated stage starts, spawns, victories, and saved clear ranks.',flush=True)
 
 
-if __name__=='__main__':
+def run(apk_path=None, inspect_stage=None):
     with tempfile.TemporaryDirectory(dir=root) as session:
-        if len(sys.argv)>1:
-            with ZipFile(sys.argv[1]) as apk:
+        if apk_path:
+            with ZipFile(apk_path) as apk:
                 (Path(session)/'ire-data.zip').write_bytes(apk.read('assets/ire-data.zip'))
         else:
             shutil.copy(root/'release/ire-data.zip',session)
-        play(session)
+        play(session, inspect_stage)
+
+
+if __name__=='__main__':
+    run(sys.argv[1] if len(sys.argv) > 1 else None)

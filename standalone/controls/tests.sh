@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/../baked51"
+cd "$(dirname "$0")/../baked52"
 image="${IRE_MONO_IMAGE:-ire-standalone-mono:49}"
 if docker image inspect "$image" >/dev/null 2>&1; then
     export IRE_BOSS_MONO_IMAGE="$image"

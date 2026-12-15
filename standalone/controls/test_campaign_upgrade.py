@@ -1,0 +1,261 @@
+"""Exercise 51 -> 52 campaign upgrades with temporary, synthetic player profiles.
+
+    python3 -B controls/test_campaign_upgrade.py previous.apk candidate.apk
+
+Use trusted release APKs. This executes each embedded Python service in a fresh
+process. It simulates campaign results and does not launch Unity or use a device.
+Only the Python 3.11+ standard library is needed.
+"""
+import argparse
+from collections import Counter
+from copy import deepcopy
+import hashlib
+import io
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import random
+import sys
+import tempfile
+from unittest.mock import patch
+from zipfile import ZipFile
+
+
+PROFILE = 'campaign-upgrade-test'
+MONSTER_FIXES = {(i, c) for i in (20019, 20022, 20034, 20043, 20046, 20049, 20053)
+                 for c in range(1, 6)} | {(20005, 1), (20005, 2)}
+LEADER_FIXES = {(20044, 3), (20044, 4), (20050, 6)}
+LOGIN = dict(device_type=2, android_uid=PROFILE)
+
+
+def unpack(apk, path, revision):
+    with ZipFile(apk) as host:
+        payload = host.read('assets/ire-data.zip')
+    with ZipFile(io.BytesIO(payload)) as data:
+        actual = data.read('patch/Android/251/0/bundle_version.txt').decode().strip()
+        if actual != str(revision):
+            raise ValueError(f'Expected Edition {revision}, found {actual} in {apk.name}')
+        for name in data.namelist():
+            if name.startswith(('DB_Data/', 'inventorydata/', 'DaungenFiles/',
+                                'WorldUtilities/', 'QuestsHandlers/', 'Shop_Handler/', 'expansion/')) \
+                    or name in ('player_db.py', 'bmnet_handler.py'):
+                if not (path / name).resolve().is_relative_to(path):
+                    raise ValueError(f'Invalid archive entry {name}')
+                data.extract(name, path)
+
+
+def profile(save):
+    return save['players'][PROFILE]
+
+
+def signature(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def setup_case(base, index, level, kind):
+    # Preserve history in earlier cycles, including the same stage on a lower difficulty.
+    save = deepcopy(base)
+    quests = profile(save)['quests']
+    for cycle in range(1, level + 1):
+        for prev in range(20000 if cycle == 1 else 20001, index if cycle == level else 20064):
+            key = f'{prev}:{cycle}'
+            quests['cleared_map'][key] = True
+            quests['best_rank'].setdefault(str(prev), {})[str(cycle)] = 2
+            quests['clear_count'][key] = 1
+    if kind == 'replay':
+        key = f'{index}:{level}'
+        quests['cleared_map'][key] = True
+        quests['best_rank'].setdefault(str(index), {})[str(level)] = 2
+        quests['clear_count'][key] = 2
+        quests['try_count'][key] = 4
+    return save
+
+
+def validate_actors(index, level, start, points, monsters, upgraded):
+    actors = {m['uid']: m['index'] for m in start['monster_data']}
+    assert len(actors) == len(start['monster_data']) and actors.keys() == points.keys()
+    bosses = 0
+    for uid, actor in actors.items():
+        point = points[uid]
+        leader = point['name'].startswith('[Boss]') or point['parent'].startswith('KeyMother')
+        resource = monsters.by_index[actor]['resource']
+        boss = not resource.startswith('Normal/')
+        bosses += int(boss)
+        if upgraded:
+            assert leader == boss, (point['name'], resource)
+            if index == 20043 and level <= 5:
+                expected = 'Boss/Nir_Boss_001' if leader else 'Normal/UndeadLion_Normal_001'
+                assert resource == expected, (point['name'], resource)
+            if index == 20049 and level <= 5:
+                electronic = 'Electronic' in (point['name'] if leader else point['parent'])
+                assert resource.endswith('_002' if electronic else '_001'), (point['name'], resource)
+    assert (bosses > 3) == (not upgraded and (index, level) in MONSTER_FIXES), bosses
+    if index == 20043 and level <= 5:
+        assert len(actors) == 10 and bosses == (1 if upgraded else 10)
+    return actors
+
+
+def pickups(packet):
+    earned = Counter()
+    for node in packet['item_data'] + packet['monster_data']:
+        for item in node['drop_items']:
+            earned[item['item_index']] += item['item_count']
+    return earned
+
+
+def run(root, revision):
+    os.chdir(root)
+    source = root / str(revision)
+    sys.path.insert(0, str(source))
+    sys.dont_write_bytecode = True
+    save_path = root / 'test-profile.json'
+    save_path.unlink(missing_ok=True)
+    for name in list(os.environ):
+        if name.startswith('IRE_'):
+            del os.environ[name]
+    os.environ.update(IRE_DB_PATH=str(save_path), IRE_DB_DATA_DIR=str(source / 'DB_Data'),
+                      IRE_SOLO='1', IRE_EDITION_SOLO='1', IRE_GUILD_RELOAD='1',
+                      IRE_CAMPAIGN_GRACE_SECONDS='3600', IRE_LOCAL_SHOP='0')
+    from bmnet_handler import db, handle
+    from QuestsHandlers import scene_index
+    from QuestsHandlers.quests_handler import monsters
+
+    assert Path(db.path) == save_path
+    upgraded = revision == 52
+    points = {k: {p['guid']: p for p in v if p['type'] == 'Monster'}
+              for k, v in scene_index.levels().items()}
+    counts = Counter()
+
+    def call(pid, error=0, **packet):
+        with db.packet():
+            response = handle(pid, packet, {'udid': PROFILE})
+            assert response['error_code'] == error, (pid, error, response['error_code'])
+        counts[pid] += 1
+        return json.loads(json.dumps(response))
+
+    def restore(save):
+        save_path.write_text(json.dumps(save))
+        db._load()
+
+    def saved():
+        return json.loads(save_path.read_bytes())
+
+    def check(index, level, kind):
+        key = f'{index}:{level}'
+        req = dict(quest_index=index, quest_level=level)
+        case = root / f'{index}-{level}-{kind}.json'
+        restore(setup_case(base, index, level, kind))
+        random.seed(index * 10 + level)
+        if kind == 'retry':
+            assert call(80407, **req)['is_first_try']
+            call(80405, **req)
+        fresh = call(80407, **req)
+        assert fresh['is_first_try'] == (kind == 'first')
+        actors = validate_actors(index, level, fresh, points[str(index)], monsters, upgraded)
+        if kind == 'retry':
+            call(80221, use_type=305, trade_type=1)
+        attempt = saved()
+        q = profile(attempt)['quests']
+        assert q['try_count'][key] == {'first': 1, 'retry': 2, 'replay': 5}[kind]
+        assert q['active']['start'] == fresh
+        if not upgraded:
+            case.write_bytes(save_path.read_bytes())
+        original = json.loads(case.read_bytes())
+        expected = deepcopy(original)
+        # The full saved state may change only in the IDs bound to existing spawn points.
+        cached = profile(expected)['quests']['active']['start']
+        changed = False
+        for mob in cached['monster_data']:
+            actor = actors[mob['uid']]
+            changed |= mob['index'] != actor
+            mob['index'] = actor
+        assert changed == (upgraded and (index, level) in MONSTER_FIXES | LEADER_FIXES)
+        assert expected == attempt, 'Fresh start differs from the original outside actor IDs'
+
+        # Use different randomness so a regenerated roll cannot silently pass as a resume.
+        random.seed(index + level)
+        for login in (False, True):
+            restore(original)
+            target = deepcopy(expected)
+            if login:
+                call(80001, **LOGIN)
+                p = profile(target)
+                if kind == 'retry':
+                    active = p['quests']['active']
+                    assert active.pop('revives_used') == 1
+                    active.pop('revive_potions')
+                    p['battle']['revived_before_resume'] = True
+            for _ in range(2):
+                assert call(80407, **req) == fresh, 'Resume packet mismatch'
+                assert saved() == target, 'Saved player changed on resume'
+                db._load()
+
+        earned = pickups(profile(original)['quests']['active']['start'])
+        items = [dict(item_index=i, item_count=n) for i, n in earned.items()]
+        if items:
+            inflated = [dict(items[0], item_count=items[0]['item_count'] + 1)]
+            call(80403, error=306, items_drop=inflated)
+            assert saved() == target, 'Rejected pickup consumed the attempt'
+        random.seed(index + level)
+        result = call(80403, items_drop=items, quest=[True] * 3, isdamage=False,
+                      recovery_use_count=0, revive_use_count=0)
+        assert result['clear_rank'] == (2 if kind == 'retry' or index == 20000 else 1)
+        assert result['is_new_clear'] == (kind != 'replay')
+        assert (result['quest_index'], result['quest_level']) == (index, level)
+        assert {i['item_index']: i['item_count'] for i in result['get_items_drop']} == earned
+        final = saved()
+        player = profile(final)
+        assert not player['quests']['active'] and not player.get('battle')
+        assert player['quests']['clear_count'][key] == (3 if kind == 'replay' else 1)
+        call(80403, error=9997, **req)
+        assert saved() == final, 'Duplicate payout changed the save'
+        outcome = signature([final, result])
+        if not upgraded:
+            case.with_suffix('.sha256').write_text(outcome)
+        assert outcome == case.with_suffix('.sha256').read_text(), 'Reward or completed save changed'
+        if index == 20000:
+            assert call(80407, quest_index=20001, quest_level=1)['is_first_try']
+        counts['cases'] += 1
+
+    with patch('time.time', return_value=1797343200):
+        initial = root / 'initial.json'
+        if not upgraded:
+            call(80101, character_name='CampaignQA', weapon_item_type=1, device_type=2)
+            call(80001, **LOGIN)
+            initial.write_bytes(save_path.read_bytes())
+        base = json.loads(initial.read_bytes())
+        for index in range(20000, 20064):
+            for level in range(1, 2 if index == 20000 else 7):
+                for kind in (('first',) if index == 20000 else ('first', 'retry', 'replay')):
+                    try:
+                        check(index, level, kind)
+                    except Exception as exc:
+                        raise AssertionError((revision, index, level, kind, str(exc))) from exc
+    assert counts['cases'] == 1135
+    print(f"Edition {revision} passed {counts['cases']} scenarios, {counts[80407]} start requests.",
+          flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('previous', type=Path)
+    parser.add_argument('candidate', type=Path)
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error('Run without -O so assertions are enabled')
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        unpack(args.previous, root / '51', 51)
+        unpack(args.candidate, root / '52', 52)
+        for revision in (51, 52):
+            worker = multiprocessing.get_context('spawn').Process(target=run, args=(root, revision))
+            worker.start()
+            worker.join()
+            if worker.exitcode:
+                raise SystemExit(f'Edition {revision} checks failed')
+    print('Verified Edition 51 saved starts against 52 for the prologue and 63 stages in all six cycles.')
+
+
+if __name__ == '__main__':
+    main()

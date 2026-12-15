@@ -73,6 +73,34 @@ def verify_script_slots(env,name):
         if actual!=slot:
             raise ValueError((name,obj.peek_name(),'script index',actual,'expected',slot))
 
+def restore_rescue_objective(tables, csvs):
+    # In Clash of Fates the first opponent must live. Crossing half HP
+    # summons the key enemy. Its defeat kills allies of the same tribe via
+    # GameMgr.KeyMotherDie. Keep the Gauntlet's original Lyrius untouched.
+    cat = world.Catalog(tables, csvs)
+    index = 20050
+    base = world_rules.campaign_id(index, 2)
+    protected = world_rules.campaign_id(index, 4)
+    q = cat.q[index, 6]
+    original = cat.mob[base]
+    if original["Name"] != "Lyrius" or q["Monsters"][2] != base or q["Boss"] != q["Monsters"][3]:
+        raise ValueError("Unexpected Clash of Fates roles")
+    cat.actor(base, protected, original["Level"], original["MaxHP"])
+    # Use the same faction as Aker, the original rescue target.
+    aker = cat.q[index, 1]["Monsters"][2]
+    if cat.mob[aker]["Name"] != "Aker" or cat.mob[aker]["Tribe"] == cat.mob[q["Boss"]]["Tribe"]:
+        raise ValueError("Invalid rescue factions")
+    cat.mob[protected]["Tribe"] = cat.mob[aker]["Tribe"]
+    cat.raw[protected]["Tribe"] = cat.raw[aker]["Tribe"]
+    q["Monsters"][2] = protected
+    cat.qcsv[index, 6]["Monsters"] = ",".join(map(str, q["Monsters"]))
+    labels = {r["Keyword"]: r for r in tables["Localize_EN"]}
+    for cycle in range(1, 6):
+        labels[f"20050_{cycle}"]["Name"] = "Halve Aker's HP, then defeat Dainn. Keep Aker alive."
+    cat.label("20050_6", "Halve Lyrius's HP, then defeat Fire of the Crown.",
+              "Keep Lyrius alive until Fire of the Crown falls.")
+
+
 def restore_campaign_npcs(tables):
     # NPCSpawner.Init reads the serialized scene ID directly. The supplied
     # older roster contains Morgan as #1 only. Preserve that roster for
@@ -210,6 +238,8 @@ def bake(out,revision):
         from expansion import terminology, balance48
         balance48.apply(tt,cc,out)
         terminology.apply(tt,cc)
+    if revision >= 52:
+        restore_rescue_objective(tt, cc)
     # Sort within each quest index as Find(index,level) uses array offsets.
     for t in tt,cc:
         for key,step in [('WorldBoss','BossGrade'),('Quest','QuestLevel')]:
