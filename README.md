@@ -1,5 +1,7 @@
 # ire_slop · Edition 49
 
+[How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
+
 See [standalone](standalone/) for the single-player Android build. The rest of this branch is the Edition 48 baseline for the build tools. The older standalone server and client below are separate from the new APK.
 
 # Ire Solo Edition 48 · Rift Trials
