@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 55
+# ire_slop · standalone Android edition 57
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,19 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 57 changes
+
+* Regular attacks use full power again in every campaign cycle. Enemies and bosses have 60% more HP in campaign stages, including NG+ through NG+5. The prologue, scripted invulnerable actors, allies and objectives are excluded. The same equipment can still defeat low-level opponents in a single hit.
+* At spawn, Rift bosses gain 50% HP in Deep, 30% in Deeper and 20% in Deepest and Depths IV–VI. The increase applies once per actor and leaves the underlying monster record intact. It also covers grouped bosses and both Mot bodies.
+* Rift weapon and armor ranks now favor lower grades among the available versions of the same item and rarity. On the first draw the three-rank split is 60% / 30% / 10% and the two-rank split is 70% / 30%, low to high. These are local odds. Fixed-rank rewards, the chance of drawing gear, rarity rolls and existing saved attempts are preserved.
+* Added 62 attacks across 31 custom boss forms. The longest new final-phase combos span four strikes in IV, five in V and six in VI. Crown and Veil each stay at four strikes to leave time for the handoff. Eleven bosses gain additional delayed terrain effects. The same geometry defines their warning and damage. A break or phase change clears the active hazard.
+
+## Edition 56 changes
+
+* Fresh Rift, World Boss, dungeon boss and Mot raid encounters roll once for ordinary drops. Exactly one item drops 60% of the time, two 30%, and three 10%. Shared encounters split the roll. Carving and special clear rewards stay independent. Existing attempts keep their assigned loot. The original client contains drop table references, but the server weights were unavailable. These are local rates.
+* In the forge, D MAX gear needs only its matching-grade donor. From C MAX onward, use the appropriate World Boss Wound and a matching Amber or a part from the item's family. A C MAX Rifthound Sword takes a C MAX weapon, a Rifthound's Horn and a Wound Fragment. Accessories, capes and socket shards keep all original donor counts and fit the four visible slots. Their Amber costs start at B. Exact costs are reconstructed. The generator and the Unity bundle builder share `overlay/expansion/composition.py`.
+* Regular campaign strikes from overpowered weapons scale more gently during New Game, NG+ and NG+2. The reference uses each of the seven starter weapon families and the stage level. Crit and equipment modifiers still matter. Skills, special attacks, later cycles, Rifts and enemy damage keep their prior tuning. Inventory stats are unchanged.
 
 ## Edition 55 changes
 
@@ -36,9 +49,9 @@ Unity requests 60 FPS. Actual performance depends on the device, graphics driver
 * Ordinary unblocked enemy strikes in first-cycle normal campaign fights retain fractional damage through armour. They gain 15% before later modifiers, or more against heavy armour to retain at least 20% of the move’s power at the defence step. The multiplier is limited to 4×. A positive eligible strike costs at least 1 HP. This damage formula excludes bosses, guards, evades, damage-over-time, story scenes, Gauntlet, NG+ and other modes. The quest HUD displays <1 for any remaining positive damage below one point.
 * The player skips effect-list snapshots for actors without effects, skips idle trail updates after the final clear, reuses combat references and avoids repeated forced collections on model changes. Animation timing, hit volumes, resolution and the 60 FPS target are unchanged.
 
-## Upgrading from Editions 49–54
+## Upgrading from Editions 49–56
 
-Install the matching Edition 55 APK **over** your existing app. Keep the same signing key, application ID and Android user. Leave app storage intact. Edition 52 corrects campaign enemy assignments, including the nine ordinary lions and single Nir in 5-4. It also clarifies the 5-11 rescue and protects Lyrius from the other boss’s scripted death on NG+5. Re-entering an affected stage also repairs saved enemy assignments while preserving the attempt, drops and progress. If Android refuses the update, check the signing certificate and package before making changes to your installation.
+Install the matching Edition 57 APK **over** your existing app. Keep the same signing key, application ID and Android user. Leave app storage intact. Edition 52 corrects campaign enemy assignments, including the nine ordinary lions and single Nir in 5-4. It also clarifies the 5-11 rescue and protects Lyrius from the other boss’s scripted death on NG+5. Re-entering an affected stage also repairs saved enemy assignments while preserving the attempt, drops and progress. If Android refuses the update, check the signing certificate and package before making changes to your installation.
 
 The original launcher artwork and adaptive icon are retained. The original combat guides use Unity’s dialog completion callbacks again. Muting boss messages no longer dismisses tutorial prompts. The opening enemy lineup and first-clear requirements are unchanged.
 
@@ -75,11 +88,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-55-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-57-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked55/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked57/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -90,15 +103,15 @@ Use the matching final file under `android/ire_slop-55-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-55-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-55-arm64-v8a.apk baked55/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-55-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-57-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-57-arm64-v8a.apk baked57/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-57-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-For the Edition 51, 52, 53 or 54 to 55 upgrade check, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+For the Edition 51, 52, 53, 54, 55 or 56 to 57 upgrade check, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-54-arm64-v8a.apk android/ire_slop-55-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-56-arm64-v8a.apk android/ire_slop-57-arm64-v8a.apk
 ```

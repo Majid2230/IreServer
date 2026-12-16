@@ -1,4 +1,4 @@
-"""Read the Edition 55 package layout and component hashes without installing it."""
+"""Read the Edition 57 package layout and component hashes without installing it."""
 import argparse
 import hashlib
 from pathlib import Path

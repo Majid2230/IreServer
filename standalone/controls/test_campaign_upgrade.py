@@ -1,4 +1,4 @@
-"""Exercise 51, 52, 53 or 54 -> 55 campaign upgrades with temporary, synthetic player profiles.
+"""Exercise 51, 52, 53, 54, 55 or 56 -> 57 campaign upgrades with temporary, synthetic player profiles.
 
     python3 -B controls/test_campaign_upgrade.py previous.apk candidate.apk
 
@@ -122,7 +122,7 @@ def run(root, revision, previous):
     from QuestsHandlers.quests_handler import monsters
 
     assert Path(db.path) == save_path
-    upgraded = revision == 55
+    upgraded = revision == 57
     if upgraded:
         from QuestsHandlers.campaign_roles import FIRST_CYCLE_VARIANTS
         assert set(FIRST_CYCLE_VARIANTS) == {20029, 20030, 20031, 20038, 20042, 20048, 20051,
@@ -299,17 +299,17 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54):
-            raise ValueError('Use Edition 51, 52, 53 or 54 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56):
+            raise ValueError('Use Edition 51, 52, 53, 54, 55 or 56 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
-        unpack(args.candidate, root / '55', 55)
-        for revision in (previous, 55):
+        unpack(args.candidate, root / '57', 57)
+        for revision in (previous, 57):
             worker = multiprocessing.get_context('spawn').Process(target=run, args=(root, revision, previous))
             worker.start()
             worker.join()
             if worker.exitcode:
                 raise SystemExit(f'Edition {revision} checks failed')
-    print(f'Verified Edition {previous} saved starts against 55 for the prologue and 63 stages in all six cycles.')
+    print(f'Verified Edition {previous} saved starts against 57 for the prologue and 63 stages in all six cycles.')
 
 
 if __name__ == '__main__':

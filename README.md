@@ -1,12 +1,12 @@
-# ire_slop · Edition 55
+# ire_slop · Edition 57
+
+[Download Edition 57](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.57) · [Android build guide](standalone/) · [Changes since Edition 55](standalone/#edition-57-changes)
+
+Choose the APK for your device and install it over the existing app to keep your local character. Uninstalling or clearing storage erases your save. The ARM64 package runs the original 32-bit Unity player through Armbat.
+
+Edition 57 adds new attacks for 31 boss forms, raises campaign and Rift HP and keeps full weapon damage. It also brings the revised forge recipes and boss loot from Edition 56. The drop weights are local estimates.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
-
-[Download Edition 55](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.55) · [Android build guide](standalone/)
-
-Install the matching APK over your existing installation (Editions 49–54) to keep your local character. Uninstalling or clearing storage erases your save.
-
-Edition 55 adjusts campaign loot and enemy damage, fixes repeated bulk sales and catches short melee swings that could miss a physics update. The ARM64 build also reduces stutter when regular enemies and scenery break apart. [See the changes since Edition 52](standalone/#edition-55-changes).
 
 The rest of this branch is the Edition 48 baseline for the build tools. The older standalone server and client below are separate from the new APK.
 

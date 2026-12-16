@@ -46,7 +46,7 @@ def prepare(base):
         stage.rename(dest)
     # The bake command also writes a .solo-build marker. Clear obsolete generated
     # code here so changing the set of inputs cannot leave an old class behind.
-    baked = HERE/'baked55'
+    baked = HERE/'baked57'
     generated(baked)
     if baked.exists():
         shutil.rmtree(baked)

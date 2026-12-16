@@ -287,6 +287,9 @@ def bake(out,revision):
     emit(out/'tests/fixtures/pre_solo_strings.csv',originals)
     cc['Localize_EN']=[dict(row) for row in tt['Localize_EN']]
     if revision>=50:restore_campaign_npcs(tt)
+    if revision >= 56:
+        from expansion import composition
+        composition.bake(tt, cc)
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
     if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])
@@ -334,6 +337,16 @@ def bake(out,revision):
     teams = ''.join('case '+str(card)+': return new string[]{'+
                     ','.join('"'+uid+'"' for uid,_,_ in bindings)+'};\n'
                     for card,bindings in rifts.returns.SPAWNS.items())
-    (out/'expansion/Map.cs').write_text('namespace Ire {public static class EditionMap {public static string Scene(string id) {switch(id){'+cases+'default:return id;}} public static string[] ExtraSpawns(int id){switch(id){'+teams+'default:return null;}}}}')
+    # CrackSection.Clear can empty the lobby's CrackMgr while loading a fight.
+    # Embed the actual depth of each card, including out-of-order return cards.
+    depths = {row["Index"]: row["Difficulty"] for row in tt["Crack"]}
+    if depths != {int(r["Index"]):int(r["Difficulty"]) for r in cc["Crack"]} or min(depths.values()) < 1:
+        raise ValueError("Rift difficulty differs between Unity and server")
+    layers = ''.join(f'case {card}: return {depth};\n' for card, depth in sorted(depths.items()))
+    (out/'expansion/Map.cs').write_text(
+        'namespace Ire {public static class EditionMap {public static string Scene(string id) {switch(id){'
+        + cases + 'default:return id;}} public static string[] ExtraSpawns(int id){switch(id){'
+        + teams + 'default:return null;}} public static int RiftDepth(int id){switch(id){'
+        + layers + 'default:return 0;}}}}')
     (out/'checks.json').write_text(json.dumps(dict(revision=revision,base=base,now={k:len(v)for k,v in tt.items()},bundles={n:hashlib.sha256((folder/n).read_bytes()).hexdigest()for n in files})))
 if __name__=='__main__':bake(Path(sys.argv[1]).resolve(),int(sys.argv[2]))

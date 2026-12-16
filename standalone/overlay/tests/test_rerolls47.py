@@ -242,7 +242,7 @@ class Rerolls47(EncryptedBMNet):
         self.assertEqual([polished[k] for k in forge_slot._HONES],
                          [v//2 for v in forge_slot.caps(h._item_master(3048025))])
         extra, mat = self.grant(3048025), self.grant(3160020)
-        made = self.send(self.c,82325,compose_main=polished,compose_sub=[extra],compose_material=[mat])["compose_result"]
+        made = self.send(self.c,82325,compose_main=polished,compose_sub=[extra],compose_material=[mat,self.grant(98763)])["compose_result"]
         self.assertEqual((made["inven_sn"],made["item_index"]),(sn,3048026))
         self.assertEqual(made["items_skill"][:2],polished["items_skill"])
         self.assertEqual(len(dict(pairs(made["items_skill"]))),5)

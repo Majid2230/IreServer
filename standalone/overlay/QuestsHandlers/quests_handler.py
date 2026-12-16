@@ -252,6 +252,8 @@ class ItemIndexSet:
                             "type": (row.get("Type") or ""),
                             "subgroup": (row.get("SubGroup") or ""),
                             "grade": (row.get("Grade") or ""),
+                            "localize": row.get("Localize"),
+                            "rarity": row.get("Rarity"),
                         }
                 self._mtime_items = m
                 self._item_ids = s
@@ -316,6 +318,20 @@ class ItemIndexSet:
     def package_entries(self, idx: int) -> List[Dict[str, Any]]:
         self._load()
         return list(self._pkg_entries.get(int(idx), []))
+
+    def equipment_ranks(self, offers):
+        """Group only the ranks actually offered for each weapon or armor piece."""
+        self._load()
+        lines = defaultdict(list)
+        for i in dict.fromkeys(offers):
+            item = self._item_info.get(i)
+            if not item or item["category"] not in ("Weapon", "Armor"):
+                continue
+            if not item["localize"] or not item["rarity"]:
+                continue
+            key = item["category"], item["type"], item["localize"], item["rarity"]
+            lines[key].append((int(item["grade"]), i))
+        return [tuple(i for grade, i in sorted(line)) for line in lines.values() if len(line) > 1]
 
 _items_index = ItemIndexSet()
 

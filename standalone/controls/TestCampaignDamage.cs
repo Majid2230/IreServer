@@ -17,7 +17,7 @@ namespace UnityEngine
 namespace Ire
 {
     public class MoveController { public int TeamType; }
-    class MonsterController : MoveController { public int MonsterIndex = 10405; public HP HP = new HP(); public bool Hidden;
+    class MonsterController : MoveController { public int Level = 1; public int MonsterIndex = 10405; public HP HP = new HP(); public bool Hidden;
         public MoveController BackAttackTo, BackAttackBy, PartAttackBy;
         public Animation CharacterAnimation = new Animation();
     }
@@ -26,10 +26,13 @@ namespace Ire
     class BossController : MonsterController {}
     class ActorController : MonsterController {}
     class ComradeController : MonsterController {}
+    public class Ability { public float AttackPower, ElementPower; }
     class PlayerController : MoveController
     {
         public HP HP = new HP();
-        public bool Remote;
+        public bool Remote, IsBackAttacking, IsPartAttacking;
+        public int Weapon_Type = 1;
+        public Ability Ability = new Ability();
         public bool IsNetPlayer() { return Remote; }
     }
     class HP { public bool IsAlive = true, IsInvincible; }
@@ -38,13 +41,15 @@ namespace Ire
     {
         public MoveController Creator = new MonsterController();
         public AffectType Type = AffectType.Damage;
-        public bool IsDot, Guard, Evaded;
+        public bool IsDot, Guard, Evaded, Combo;
+        public bool IsSuperCombo() { return Combo; }
+        public string Name = "Sword_Vertical_Cut_01";
         public AffectType GetAffectType() { return Type; }
         public bool IsEvaded() { return Evaded; }
         public bool IsGuarded() { return Guard; }
     }
     class Poison : Affect_Damage {}
-    class Quest { public int Index = 20043, QuestLevel = 1; }
+    class Quest { public int Index = 20043, QuestLevel = 1, RecommendLevel = 20; }
     class GameMgr
     {
         public enum GameProcess { Play, Pause }
@@ -172,9 +177,67 @@ namespace Ire
                        calls.Count(x => x == "CampaignDamage.Display") == 1, view + " damage label");
             }
         }
+        static void NormalStrikes()
+        {
+            Reset();
+            var foe = new MonsterController { MonsterIndex = 10000 };
+            hit.Creator = hero;
+            var quest = GameMgr.game_data;
+            quest.Index = 20001;
+            quest.RecommendLevel = 1;
+            hero.Ability.AttackPower = 142f;
+            Near(CampaignDamage.Scale(89.46f, hit, foe, 99.4f, 89.46f), 89, "starter sword");
+            hero.Ability.AttackPower = 3494;
+            float open = 3494 * .7f * .9f;
+            float strike = CampaignDamage.Scale(open, hit, foe, open / .9f, open);
+            Near(strike, 2201, "S+ opener retains full damage");
+            Console.WriteLine("Mortal Sword S+ opening strike " + strike);
+            hero.Ability.AttackPower = 1100;
+            hero.Ability.ElementPower = 2394;
+            Near(CampaignDamage.Scale(open, hit, foe, open / .9f, open), strike, "split element");
+            Near(CampaignDamage.Scale(open*1.3f, hit, foe, open / .9f, open),
+                 (float)Math.Floor(open*1.3f), "critical ratio");
+            Near(CampaignDamage.Scale(1.5f, hit, foe, 1.7f, 1.5f), 1, "resisted contact");
+            foreach (string special in new [] {"Sword_Skill_01", "Sword_BackAttack_03", "Sword_EvadeAttack",
+                     "Dual_1-3_Finish", "Tachi_ParryAttack", "OneHand_RageAttack_01_1", "RightFinishUppercut", ""})
+            {
+                hit.Name = special;
+                Near(CampaignDamage.Scale(open, hit, foe, open, open), (int)open, special);
+            }
+            hit.Name = "Sword_Vertical_Cut_01";
+            hit.Combo = true;
+            Near(CampaignDamage.Scale(open, hit, foe, open, open), (int)open, "super combo");
+            hit.Combo = false;
+            hero.IsBackAttacking = true;
+            Near(CampaignDamage.Scale(open, hit, foe, open, open), (int)open, "finisher");
+            hero.IsBackAttacking = false; hero.IsPartAttacking = true;
+            Near(CampaignDamage.Scale(open, hit, foe, open, open), (int)open, "part hit");
+            hero.IsPartAttacking = false;
+            hero.Ability.ElementPower = 0;
+            for (int cycle=1;cycle<=6;++cycle)
+            for (int kind=0;kind<7;++kind)
+            {
+                quest.QuestLevel = cycle;
+                quest.RecommendLevel = foe.Level = cycle == 1 ? 15 : 20 * cycle;
+                hero.Weapon_Type = kind;
+                for(int power=40;power<=70000;power+=11)
+                {
+                    hero.Ability.AttackPower = power;
+                    float powerHit = power * .63f;
+                    Near(CampaignDamage.Scale(powerHit, hit, foe, power, powerHit),
+                         (float)Math.Floor(powerHit), "unmodified power in every cycle");
+                }
+            }
+            quest.QuestLevel = 1;
+            Attire.CurrentGame = new TimeCrackMgr {LocalPlayer=hero};
+            Near(CampaignDamage.Scale(open, hit, foe, open, open), (int)open, "Rift excluded");
+            Reset();
+        }
+
         static void Main()
         {
             CheckAssembly();
+            NormalStrikes();
             Reset();
             hit.Creator = new BossController(); RoundOnly("boss");
             hit.Creator = new BossController {TeamType = 1}; Excluded("friendly boss", hero);

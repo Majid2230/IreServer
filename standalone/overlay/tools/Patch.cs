@@ -513,6 +513,7 @@ class Patch
         var end=setup.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ret);
         At(ready,end,ready.Create(OpCodes.Ldarg_0),ready.Create(OpCodes.Ldarg_0),
             ready.Create(OpCodes.Ldfld,spare),ready.Create(OpCodes.Call,Link("CombatStartup.PrepareGauge")));
+        Attach(Method("MonsterController","SetAbility",0),"EncounterHealth.Spawn",true);
         Attach(Method("MonsterController","Reset",0),"Gauntlet.Scale",true);
         Attach(Method("QuestHUD","Start",0),"Gauntlet.Title",true);
         Attach(Method("QuestRecorder","OnPartAttack",0),"Journey.Carve",true);
