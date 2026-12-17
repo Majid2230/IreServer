@@ -1,4 +1,5 @@
 """Use actual packaged logic in an isolated process. Report simulated victories."""
+from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile
 import urllib.parse
@@ -64,7 +65,20 @@ def play(session, inspect_stage=None):
         assert sorted(m['uid'] for m in entities) == spawns[index]
         if inspect_stage:
             inspect_stage(index, level, stage)
-        result = call(80403,quest=[True,True,True,False,False])
+        # Match the Unity recorder's single stack per item ID. Keep the
+        # delayed boss pickup path active by reporting only Forge materials.
+        collected = Counter()
+        for entity in entities:
+            for item in entity['drop_items']:
+                if item['item_type'] in (301,302) or item['item_index'] == 97200:
+                    collected[item['item_index']] += item['item_count']
+        report = [dict(item_index=i, item_count=n) for i,n in collected.items()]
+        result = call(80403,quest=[True,True,True,False,False],items_drop=report)
+        paid = Counter()
+        for item in result['get_items_drop']:
+            if item['item_type'] in (301,302) or item['item_index'] == 97200:
+                paid[item['item_index']] += item['item_count']
+        assert paid == collected, (index,level,paid,collected)
         assert (result['quest_index'],result['quest_level'],result['is_new_clear']) == (index,level,True)
         cleared.add((index,level))
         if len(cleared)%63==1:

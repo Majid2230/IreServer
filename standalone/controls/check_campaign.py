@@ -82,6 +82,8 @@ class Audit:
         game = bundle(load, 'gamedata.10birds', 'MonsterAction', 'MonsterAffect', 'PlayerAffect')
         self.quests = {(q['Index'], q['QuestLevel']): q for q in client['Quest'] if q['QuestType'] in (0, 2, 8)}
         self.mobs = {m['Index']: m for m in client['Monster']}
+        self.items = {item['Index']: item for item in client['Item']}
+        self.shards = {item['Index']: item for item in client['Item'] if item['Type'] in (301, 302)}
         require(len(self.mobs) == len(client['Monster']), 'Duplicate Unity monster row')
         self.actions = defaultdict(dict)
         self.effects = {a['Name'] for a in game['MonsterAffect']}
@@ -114,6 +116,27 @@ class Audit:
         if seals:
             require(not any(m['drop_items'] for m in entities),
                     ('Respawning seal guard carries a pickup', key))
+        ordinary = [m for m in entities if not points[m['uid']][0].startswith('[Boss]')
+                    and not points[m['uid']][1].startswith('KeyMother')]
+        if not seals and index not in SCRIPTED and ordinary:
+            picks = [d for m in ordinary for d in m['drop_items']]
+            amber = [d for d in picks if d['item_index'] == 97200]
+            shards = [d for d in picks if d['item_index'] in self.shards]
+            weapons = [d for d in picks if d['item_type'] in range(7)]
+            require(all(len(m['drop_items']) <= 2 for m in ordinary)
+                    and 1 <= len(shards) <= 4 and len(amber) <= 1 and len(weapons) <= 1
+                    and len(picks) == len(shards) + len(amber) + len(weapons)
+                    and all(d['item_count'] == 1 and self.items[d['item_index']]['Type'] == d['item_type']
+                            for d in picks), ('Incorrect campaign pickups', key, picks))
+            for drop in weapons:
+                item = self.items[drop['item_index']]
+                ranks = ((1,), (6,11), (6,11), (6,11), (6,11), (6,11,16))[cycle - 1]
+                require(item['Grade'] in ranks and item['Rarity'] == 'Normal'
+                        and item['Index'] in self.quests[key]['DropItems'], ('Wrong weapon', key, drop))
+            for drop in shards:
+                item = self.shards.get(drop['item_index'])
+                require(item and item['Type'] == drop['item_type'] and drop['item_count'] == 1
+                        and item['UpgradeExp'] > 0 and item['MaxCount'] > 1, ('Invalid shard', key, drop))
         for obj in packet['object_data']:
             seal = self.mobs[obj['index']]
             require(obj['spawner_type'] == 5 and seal['Group'] == 'SealStone' and 0 < seal['MaxHP'] < 99999999,

@@ -503,7 +503,7 @@ class Patch
         Attach(Method("QuestRecorder","OnPartAttack",0),"Journey.Carve",true);
         {
             // Capture identity before the recorder merges identical IDs.
-            // Only the final dungeon receipt needs the disambiguated count.
+            // Build separate success reports for dungeon parts and campaign weapons.
             var receive=Method("QuestRecorder","PickupDropItems",1);
             var pickupIL=receive.Body.GetILProcessor();
             At(pickupIL,receive.Body.Instructions.First(),pickupIL.Create(OpCodes.Ldarg_0),
@@ -514,6 +514,11 @@ class Patch
                 ((MethodReference)i.Operand).DeclaringType.Name=="QuestRecorder");
             read.OpCode=OpCodes.Call;
             read.Operand=Link("DungeonLoot.Receipt");
+            var campaignRead=Method("WebController","SuccessQuest",3).Body.Instructions.Single(i=>
+                i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_DropItems" &&
+                ((MethodReference)i.Operand).DeclaringType.Name=="QuestRecorder");
+            campaignRead.OpCode=OpCodes.Call;
+            campaignRead.Operand=Link("DungeonLoot.CampaignReceipt");
         }
         Arg(Method("PlayerController","OnDamage",1),"CombatView.Evaded",0,true);
         foreach(var mode in new[]{"Crack","WorldBoss","Dungeon","Quest","Despair","BloodMemory","Plunder","Salvation"}){

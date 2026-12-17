@@ -1,0 +1,97 @@
+"""Run both packaged services on throwaway profiles at all 20 dungeon grades."""
+from collections import Counter
+import argparse
+import csv
+import json
+from multiprocessing import get_context
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from test_campaign_upgrade import PROFILE, LOGIN, unpack, profile
+
+
+def check(root, edition):
+    os.chdir(root)
+    source = root / str(edition)
+    sys.path.insert(0, str(source))
+    sys.dont_write_bytecode = True
+    save = root / 'save.json'
+    save.unlink(missing_ok=True)
+    for name in list(os.environ):
+        if name.startswith('IRE_'):
+            del os.environ[name]
+    os.environ.update(IRE_DB_PATH=str(save), IRE_DB_DATA_DIR=str(source/'DB_Data'),
+                      IRE_SOLO='1', IRE_EDITION_SOLO='1', IRE_GUILD_RELOAD='1',
+                      IRE_CAMPAIGN_GRACE_SECONDS='3600', IRE_LOCAL_SHOP='0')
+    from bmnet_handler import db, handle
+
+    def call(pid, expected=0, **fields):
+        with db.packet():
+            reply = handle(pid, fields, {'udid': PROFILE})
+            assert reply['error_code'] == expected, (pid, expected, reply['error_code'])
+        return json.loads(json.dumps(reply))
+
+    with (source/'DB_Data/SystemData_Player.csv').open(encoding='utf-8-sig') as file:
+        xp = {int(r['Level']): int(r['Start_Exp']) for r in csv.DictReader(file)}
+    with patch('time.time', return_value=1797343200):
+        if edition == 59:
+            call(80101, character_name='CorridorQA', weapon_item_type=1, device_type=2)
+            call(80001, **LOGIN)
+            initial = save.read_bytes()
+        cases = 0
+        for route in (215000, 215010, 215020):
+            for grade in range(1, 21):
+                record = root / f'{route}-{grade}.json'
+                start = dict(dungeon_index=route, dungeon_lev=grade, buy_type='Gem')
+                if edition == 59:
+                    save.write_bytes(initial)
+                    db._load()
+                    with db.packet():
+                        player = db.get_player(PROFILE)
+                        player['quests']['cleared_map']['20051:1'] = True
+                        player['character_exp'] = xp[grade*6]
+                        db.set_currency(PROFILE, gold=0, gem=100)
+                    call(82812, **start)
+                    record.write_bytes(save.read_bytes())
+                else:
+                    save.write_bytes(record.read_bytes())
+                    db._load()
+                    old = profile(json.loads(save.read_bytes()))
+                    before = old['dungeon_state']['session']['start']['dungeonData']
+                    assert old['currency']['gem'] == 50
+                    call(80001, **LOGIN)
+                    options = call(82810)['dungeon_list']
+                    assert next(o for o in options if o['dungeon_index']==route)['dungeon_try_count'] == 0
+                    retry = call(82812, **start)
+                    assert before == retry['dungeonData']
+                    assert db.get_player(PROFILE)['currency']['gem'] == 50
+                    boss, = before[-1]['boss_data']
+                    expected = Counter({d['item_index']:d['item_count'] for d in boss['drop_items']})
+                    packet = dict(dungeon_index=route, dungeon_level=grade, quest=[True]*3)
+                    result = call(82814, **packet)
+                    won = Counter({s['item_index']:s['get_item_count'] for s in result['get_items_drop']})
+                    assert won == expected, (route, grade, won, expected)
+                    call(82814, 9997, **packet)
+                cases += 1
+        print(f'Edition {edition} verified {cases} paid Lost Corridor sessions.', flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('previous', type=Path)
+    parser.add_argument('candidate', type=Path)
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error('Run without -O so assertions are enabled')
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        for edition, apk in ((59, args.previous), (60, args.candidate)):
+            unpack(apk, root / str(edition), edition)
+            proc = get_context('spawn').Process(target=check, args=(root, edition))
+            proc.start()
+            proc.join()
+            if proc.exitcode:
+                raise SystemExit(f'Edition {edition} dungeon checks failed')
+        print('Verified saved enemies, drops, single entry costs and one-time victory rewards on all three routes.')

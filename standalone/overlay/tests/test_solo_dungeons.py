@@ -64,9 +64,10 @@ class SoloDungeons(EncryptedBMNet):
                 self.assert_rejected(self.c, 82812, 403, dungeon_index=i, dungeon_lev=grade, buy_type=payment)
         # The Expansion tutorial (187405) promises the first entry key.
         self.assertNotIn(97400, [s["item_index"] for s in self.inventory(self.c).values()])
-        with patch("QuestsHandlers.scavenging.randrange", return_value=0):
+        with patch("QuestsHandlers.scavenging._patrol.randrange", side_effect=lambda n: n-1), \
+                patch("QuestsHandlers.scavenging.randrange", return_value=0):
             battle = self.send(self.c, 80407, quest_index=20051, quest_level=1)
-        pickup, = [d for a in battle["monster_data"] for d in a["drop_items"]]
+        pickup, = [d for a in battle["monster_data"] for d in a["drop_items"] if d["item_type"] not in (301, 302)]
         first = self.send(self.c, 80403, quest=[True] * 3)
         key, = first["get_quest_Items"]
         self.assertEqual((key["item_index"], key["item_count"]), (97400, 1))
@@ -126,7 +127,17 @@ class SoloDungeons(EncryptedBMNet):
                         self.assertIn(len(loot), (1, 2, 3))
                         loot.extend(spawn[f"parts{n}_item"] for n in range(1, 4))
                     else:
-                        self.assertEqual(loot, [])
+                        self.assertLessEqual(len(loot), 1)
+                        if points[spawn["uid"]].startswith("[Boss]"):
+                            self.assertEqual(loot, [])
+                        rank = int(grade >= 6) + int(grade >= 12)
+                        for item in loot:
+                            allowed = {97002 + 5 * rank, 97102 + 5 * rank}
+                            if index % 10 != 3:
+                                allowed |= drops.intersection({97200, 97201, 97202})
+                            self.assertIn(item["item_index"], allowed)
+                            self.assertEqual(item["item_count"], 1)
+                        continue
                 for item in loot:
                     self.assertIn(item["item_index"], drops)
                     self.assertEqual(item["item_count"], 1)
@@ -393,7 +404,7 @@ class SoloDungeons(EncryptedBMNet):
         won = self.send(self.c, 82814, **clear, items_drop=[gear, shard])
         self.assertCountEqual([slot["item_index"] for slot in won["get_items_drop"]], [56500, 97002])
 
-    def test_no_kill_loot_then_success_retries_at_new_grade(self):
+    def test_uncollected_materials_not_granted_then_retry_at_new_grade(self):
         self.unlocked()
         self.db.add_item("guest-A", 97400, 2)
         with self.db.packet():
@@ -401,7 +412,9 @@ class SoloDungeons(EncryptedBMNet):
         first = dict(dungeon_index=215001, dungeon_lev=1, buy_type="Item")
         stage, = self.send(self.c, 82812, **first)["dungeonData"]
         self.assertEqual(len(stage["monster_data"]), 22)
-        self.assertFalse(any(m["drop_items"] for m in stage["monster_data"]))
+        offered = [d["item_index"] for m in stage["monster_data"] for d in m["drop_items"]]
+        self.assertTrue(4 <= offered.count(97200) <= 6)
+        self.assertTrue(set(offered) <= {97002, 97102, 97200})
         clear = dict(dungeon_index=215001, dungeon_level=1, quest=[False] * 5)
         for gear in (56500, 50000):
             self.assert_rejected(self.c, 82814, 306, **clear, items_drop=[dict(item_index=gear, item_count=1)])

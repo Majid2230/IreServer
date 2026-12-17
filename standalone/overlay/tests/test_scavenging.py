@@ -96,9 +96,12 @@ class Merchants(EncryptedBMNet):
     def test_one_draw_on_entry_and_only_opened_chests_can_be_collected(self):
         req = dict(quest_index=20001, quest_level=1)
         self.db.add_item("guest-A", 96500, 998)
-        with patch("QuestsHandlers.scavenging.randrange", return_value=99):
+        with patch("QuestsHandlers.scavenging._patrol.randrange", side_effect=lambda n: n-1), \
+                patch("QuestsHandlers.scavenging.randrange", return_value=99):
             start = self.send(self.client, 80407, **req)
-        self.assertFalse(any(m["drop_items"] for m in start["monster_data"]))
+        materials = [d for m in start["monster_data"] for d in m["drop_items"]]
+        self.assertEqual(len(materials), 4)
+        self.assertTrue(all(d["item_index"] in (97002,97102) for d in materials))
         self.db._load()
         with patch("QuestsHandlers.quests_handler._campaign_loot", side_effect=AssertionError):
             self.assertEqual(start, self.send(self.client, 80407, **req))

@@ -1,10 +1,12 @@
-# ire_slop · Edition 58
+# ire_slop · Edition 60
 
-[Download Edition 58](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.58) · [Android build guide](standalone/) · [Campaign and boss rewards](standalone/#edition-58-campaign-and-boss-rewards)
+[Download Edition 60](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.60) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#edition-60-campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
 
-Edition 58 gives seal stages one reward roll per attempt, recovers missed boss pickups on victory and adds 160 Codex milestones. It also updates NG+5 chapter rewards, restores the original Bridge of Despair format and gives one free half-health revive per Challenge fight. The virtual shop allowance is $10 per day.
+Ordinary campaign enemies now carry Forge shards, with separate chances for Lesser Amber and a weapon from the current stage. Morgan, Eastern Advocate and Rector have updated Lost Corridor rewards. If an ordinary enemy and the boss roll the same weapon, the results show both earned copies.
+
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.60/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon. The virtual shop allowance remains $10 per day.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

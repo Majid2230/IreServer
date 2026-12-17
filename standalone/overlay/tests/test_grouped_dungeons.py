@@ -116,6 +116,73 @@ class GroupedDungeons(EncryptedBMNet):
         self.assertEqual({i: value for i, value in self.prices().items() if value != (1, 0)},
                          {i: (grades+1, 3600) for i in GROUPS})
 
+    def test_all_routes_match_amber_and_reinforcement_tiers(self):
+        from QuestsHandlers.otherquests_handler import _build_dungeon_info
+        for group in GROUPS:
+            meta = dict(index=group, quest_indices=[group + n for n in (1, 2, 3)])
+            for grade in range(1, 21):
+                tier = int(grade >= 6) + int(grade >= 12)
+                rooms = _build_dungeon_info(meta, grade)
+                self.assertEqual(len(rooms), 3)
+                for room in rooms:
+                    idx = room["dungeon_index"]
+                    names = {p[2]: p[4] for p in self.rooms[idx] if p[1] == "MonsterSpawner"}
+                    amber = stones = 0
+                    for mob in room["monster_data"]:
+                        if names[mob["uid"]].startswith("[Boss]"):
+                            self.assertFalse(mob["drop_items"])
+                        self.assertLessEqual(len(mob["drop_items"]), 1)
+                        for item in mob["drop_items"]:
+                            k = item["item_index"]
+                            self.assertEqual(item["item_count"], 1)
+                            if k in (97002+5*tier, 97102+5*tier):
+                                self.assertEqual(item["item_type"], 301 if k < 97100 else 302)
+                                stones += 1
+                            else:
+                                self.assertIn(k, range(97200, 97201+tier))
+                                self.assertEqual(item["item_type"], 300)
+                                amber += 1
+                    if idx % 10 != 3:
+                        self.assertTrue(4 <= amber <= 6)
+                        self.assertTrue(1 <= stones <= 4)
+                    else:
+                        self.assertEqual(amber, 0)
+                        self.assertEqual(bool(stones), idx != 215003)
+
+    def test_amber_paid_once_and_composes_in_the_forge(self):
+        from QuestsHandlers import scavenging, quests_bosscrack_handler
+        self.unlock(gems=50)
+        self.db.set_currency("guest-A", gold=5000)
+        # Force a matching boss and guard roll. The linked Unity receipt
+        # test covers both pickup orders and report retries.
+        def amber_first(items):
+            items.sort(key=lambda i: i != 97200)
+        with patch.object(scavenging._materials, "randint", return_value=5), \
+                patch("QuestsHandlers.quests_handler.random.shuffle", side_effect=amber_first), \
+                patch.object(quests_bosscrack_handler, "_boss_pickup_count", return_value=1):
+            start = self.start(215000)
+        self.reload()
+        with patch.object(scavenging, "dungeon_materials", side_effect=AssertionError):
+            self.assertEqual(self.start(215000), start)
+        rooms = start["dungeonData"]
+        self.assertEqual(sum(d["item_index"] == 97200 for room in rooms for m in room["monster_data"]
+                             for d in m["drop_items"]), 10)
+        self.assertEqual(rooms[-1]["boss_data"][0]["drop_items"][0]["item_index"], 97200)
+        packet = dict(dungeon_index=215000, dungeon_level=1)
+        # A further Lesser Amber is reserved for the optional third break.
+        self.assertEqual(rooms[-1]["boss_data"][0]["parts3_item"]["item_index"], 97200)
+        self.assert_rejected(self.c, 82814, 306, **packet, items_drop=[dict(item_index=97200, item_count=13)])
+        result = self.send(self.c, 82814, **packet, items_drop=[dict(item_index=97200, item_count=11)])
+        self.assert_rejected(self.c, 82814, 9997, **packet)
+        slot, = result["get_items_drop"]
+        self.assertEqual((slot["item_index"], slot["get_item_count"]), (97200, 11))
+        self.reload()
+        amber = self.inventory(self.c)[slot["inven_sn"]]
+        made = self.send(self.c, 82325, compose_main=dict(amber, item_count=1),
+                         compose_material=[dict(amber, item_count=9)])
+        self.assertEqual((made["compose_result"]["item_index"], made["compose_result"]["item_count"]), (97201,1))
+        self.assertEqual(self.inventory(self.c)[slot["inven_sn"]]["item_count"], 1)
+
     def test_late_pickups_recover_only_the_saved_boss_roll(self):
         self.db.add_item("guest-A", KEY, 15)
         def counts(slots, field):
@@ -131,6 +198,7 @@ class GroupedDungeons(EncryptedBMNet):
                 def order(pool):
                     pool.sort(key=lambda idx: (idx not in (50200, 51200, 97352), idx))
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count", return_value=3), \
+                     patch("QuestsHandlers.scavenging._dungeon.randrange", return_value=0), \
                      patch("QuestsHandlers.quests_handler.random.shuffle", side_effect=order):
                     start = self.start(group, method="Item")
                 self.reload()
@@ -168,8 +236,10 @@ class GroupedDungeons(EncryptedBMNet):
         self.send(self.c, 80903, update_datas=[])
         self.clock.return_value += 1440
         boss, = three["boss_data"]
-        self.assertFalse(any(m["drop_items"] for room in (one, two, three) for m in room["monster_data"]))
-        loot = [two["item_data"][0]["drop_items"][0], *boss["drop_items"], boss["parts3_item"]]
+        materials = [d for room in (one, two, three) for m in room["monster_data"] for d in m["drop_items"]]
+        self.assertTrue(8 <= sum(d["item_type"] == 300 for d in materials) <= 12)
+        self.assertTrue({d["item_index"] for d in materials} <= {97007,97107,97200,97201})
+        loot = [*materials, two["item_data"][0]["drop_items"][0], *boss["drop_items"], boss["parts3_item"]]
         merged = Counter()
         for item in loot:
             merged[item["item_index"]] += item["item_count"]

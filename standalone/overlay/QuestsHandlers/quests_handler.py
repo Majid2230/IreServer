@@ -825,6 +825,7 @@ def _campaign_loot(row, monster_data, points):
         # Only breaking the seals wins. Leave every guard's pickup list empty.
         if row["index"] in world_rules.SEALS:
             return boxes, scavenging.campaign_drop(row["level"], candidates, _items_index)
+        scavenging.campaign_materials(monster_data, points, row, _items_index, _itemdata_entry)
         # The first actor on 5-11 (Aker, then Lyrius in NG+5) must survive.
         leaders = [sp for sp in points if sp["type"] == "Monster"
                    and sp.get("name", "").startswith("[Boss]")]
@@ -1173,7 +1174,14 @@ def handle_success_quest(udid: str,
         idx = _as_int(rec.get("item_index"), 0)
         cnt = _as_int(rec.get("item_count"), 0)
         if idx > 0 and cnt > 0:
-            get_items_drop.extend(_itemdatas(idx, cnt))
+            # QuestRecorder groups equal IDs. The results UI hides
+            # quantities on weapons, so display each earned copy separately.
+            for item in _itemdatas(idx, cnt):
+                if (0 <= item["item_type"] <= 6 and item["item_count"] == 2
+                        and boss_drop == item["item_index"] and active.get("loot", {}).get(str(boss_drop)) == 2):
+                    get_items_drop.extend([dict(item, item_count=1), dict(item, item_count=1)])
+                else:
+                    get_items_drop.append(item)
 
     # Discovery samples distinct offered IDs, including victory-only rolls.
     # Keep this separate from the client's validated pickup allowance.

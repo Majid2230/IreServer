@@ -1,5 +1,6 @@
 """Ordinary boss pickups share one saved roll, separate from parts and bonuses."""
 from collections import Counter
+import os
 from unittest.mock import patch
 
 from test_server import EncryptedBMNet
@@ -65,7 +66,8 @@ class BossPickupCounts(EncryptedBMNet):
         for index in cracks.by_index:
             self.check_room(timespace_quests.get(index, 1), index, 1)
 
-    def test_only_dungeon_boss_gets_a_roll_across_three_rooms(self):
+    def test_only_dungeon_boss_gets_equipment_roll_across_three_rooms(self):
+        self.enterContext(patch.dict(os.environ, IRE_SOLO="1"))
         from QuestsHandlers import quests_bosscrack_handler as bosses
         from QuestsHandlers.otherquests_handler import _build_dungeon_info
 
@@ -80,7 +82,9 @@ class BossPickupCounts(EncryptedBMNet):
                 self.assertEqual(len(actor["drop_items"]), count)
                 for room in rooms:
                     for spawn in room["monster_data"]:
-                        self.assertEqual(spawn["drop_items"], [])
+                        self.assertLessEqual(len(spawn["drop_items"]), 1)
+                        for drop in spawn["drop_items"]:
+                            self.assertIn(drop["item_index"], (97002,97102,97200))
                     for spawn in room["item_data"]:
                         self.assertEqual(len(spawn["drop_items"]), 1)
 

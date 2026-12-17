@@ -15,9 +15,10 @@ class VerifyRelease
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
   Assert(Calls(Method(game,"WebController","SuccessDungeon",3)).Count(c=>c.Contains("DungeonLoot::Receipt"))==1 &&
+         Calls(Method(game,"WebController","SuccessQuest",3)).Count(c=>c.Contains("DungeonLoot::CampaignReceipt"))==1 &&
          Calls(Method(game,"QuestRecorder","PickupDropItems",1)).First().Contains("DungeonLoot::Record") &&
          Calls(Method(game,"QuestRecorder","Clear",0)).First().Contains("DungeonLoot::Clear"),
-         "Recover overlapping breaks only in the dungeon success receipt");
+         "Separate campaign weapons and dungeon break pickups on successful clears");
   Assert(Calls(Method(game,"CollectBooksMgr","InitItemInfoGrouping",0)).Count(c=>c.Contains("BookView::Browse"))==1,
          "Codex arrows must use the playable variants of the selected family");
   Assert(Calls(Method(game,"comCollectList","Init",2)).Any(c=>c.Contains("BookView::Variants")),

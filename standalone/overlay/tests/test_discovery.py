@@ -58,19 +58,23 @@ class Discovery(EncryptedBMNet):
     def test_campaign_paid_once_in_bonus_list_even_when_all_pickups_collected(self):
         request = dict(quest_index=20001, quest_level=1)
         before = self.totals()
-        with patch("QuestsHandlers.scavenging.randrange", return_value=0):
+        with patch("QuestsHandlers.scavenging._patrol.randrange", side_effect=lambda n: n-1), \
+                patch("QuestsHandlers.scavenging.randrange", return_value=0):
             battle = self.send(self.c, 80407, **request)
         loot = [it for obj in battle["item_data"] + battle["monster_data"] for it in obj["drop_items"]]
         self.assertEqual([it["item_index"] for it in loot].count(96500), 3)
-        self.assertEqual(len(loot), 4)
+        self.assertEqual(len(loot), 8)
+        self.assertEqual(sum(it["item_type"] in (301,302) for it in loot), 4)
         self.assert_rejected(self.c, 80403, 306, items_drop=loot + [loot[0]], add_reward_item=100)
         self.roll.assert_not_called()
         self.db._load()
         self.assertEqual(self.send(self.c, 80407, **request), battle)
         result = self.send(self.c, 80403, items_drop=loot, add_reward_item=100)
         delta = self.check_reload(before, result, 80403)
-        self.assertCountEqual([it["item_index"] for it in result["get_items_drop"]],
-                              [it["item_index"] for it in loot])
+        paid = Counter()
+        for item in result["get_items_drop"]:
+            paid[item["item_index"]] += item["item_count"]
+        self.assertEqual(paid, Counter(it["item_index"] for it in loot))
         bonus = result["get_quest_Items"][-3:]
         self.assertEqual(len(bonus), 3)
         idx = bonus[0]["item_index"]

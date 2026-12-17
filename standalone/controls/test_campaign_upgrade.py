@@ -1,4 +1,4 @@
-"""Exercise 51–56 to 57 and 57 to 58 campaign upgrades with temporary, synthetic player profiles.
+"""Exercise 51–56 to 57, 57 to 58 and later campaign upgrades with temporary, synthetic player profiles.
 
     python3 -B controls/test_campaign_upgrade.py previous.apk candidate.apk
 
@@ -69,13 +69,13 @@ def check_chapter(index, revision, before, after, result):
     pos = FINALES.index(index)
     if index == 20063:
         from expansion.world_rules import RIFT_WEAPONS, RIFT_ARMOR
-        expected = Counter({97203: 15}) if revision == 58 else Counter()
+        expected = Counter({97203: 15}) if revision >= 58 else Counter()
         for pool in (RIFT_WEAPONS, RIFT_ARMOR):
             selected, = set(prize).intersection(pool)
             expected[selected] = 1
     else:
         box = (163020, 163120, 163220, 163320, 163020, 163120)[pos]
-        if revision == 58:
+        if revision >= 58:
             count = (12, 14, 17, 20, 23, 26)[pos]
             expected = Counter({box + 5: (1, 1, 1, 3, 2, 2)[pos], 97027: count, 97127: count})
         else:
@@ -262,7 +262,7 @@ def run(root, revision, previous):
                 assert b['item_type'] in (300, 301, 302) and b['inven_sn'] == 0
                 old['drop_items'] = new['drop_items']
             profile(expected)['quests']['active']['loot'] = {str(k):v for k,v in pickups(cached).items()}
-        if revision == 58:
+        if revision >= 58:
             # Edition 58 changed fresh pickups, but in-flight attempts below
             # must still use every byte of the previous start and its budget.
             from expansion.world_rules import SEALS
@@ -275,7 +275,32 @@ def run(root, revision, previous):
             new_drop = q['active'].get('boss_drop')
             if new_drop:
                 assert new_drop in quests.get_exact(index, level)['drop_items']
-            physical = [item['item_index'] for m in fresh['monster_data'] for item in m['drop_items']]
+            physical = []
+            shards = amber = weapons = 0
+            eligible = 0
+            for mob in fresh['monster_data']:
+                point = points[str(index)][mob['uid']]
+                ordinary = not (point['name'].startswith('[Boss]') or point['parent'].startswith('KeyMother'))
+                if revision >= 59 and ordinary and 20001 <= index <= 20062 and index not in SEALS:
+                    eligible += 1
+                    assert len(mob['drop_items']) <= (2 if revision >= 60 else 1)
+                    for drop in mob['drop_items']:
+                        assert drop['item_count'] == 1
+                        if revision >= 60 and drop['item_index'] == 97200:
+                            assert drop['item_type'] == 300
+                            amber += 1
+                            continue
+                        if revision >= 60 and drop['item_type'] in range(7):
+                            assert drop['item_index'] in quests.get_exact(index, level)['drop_items']
+                            weapons += 1
+                            continue
+                        assert drop['item_type'] in (301, 302)
+                        assert drop['item_index'] in (97002, 97007, 97012, 97017, 97102, 97107, 97112, 97117)
+                        shards += 1
+                else:
+                    physical.extend(item['item_index'] for item in mob['drop_items'])
+            assert amber <= 1 and weapons <= 1
+            assert (1 <= shards <= min(4, eligible)) if eligible else (shards == 0)
             assert physical == ([] if index in SEALS or not new_drop else [new_drop])
         else:
             assert expected == attempt, 'Unexpected change in fresh start or pickup budget'
@@ -319,6 +344,11 @@ def run(root, revision, previous):
         assert result['clear_rank'] == (2 if kind == 'retry' or index == 20000 else 1)
         assert result['is_new_clear'] == (kind != 'replay')
         assert (result['quest_index'], result['quest_level']) == (index, level)
+        # Seal victories award the saved roll once. It is never a client pickup.
+        saved_boss = profile(original)['quests']['active'].get('boss_drop')
+        if saved_boss and saved_boss not in earned:
+            assert previous >= 58 and index in SEALS
+            earned[saved_boss] = 1
         assert {i['item_index']: i['item_count'] for i in result['get_items_drop']} == earned
         final = saved()
         player = profile(final)
@@ -326,7 +356,7 @@ def run(root, revision, previous):
         assert player['quests']['clear_count'][key] == (3 if kind == 'replay' else 1)
         call(80403, error=9997, **req)
         assert saved() == final, 'Duplicate payout changed the save'
-        if previous == 57 and index in FINALES and level == 6 and kind != 'replay':
+        if previous >= 57 and index in FINALES and level == 6 and kind != 'replay':
             state, packet = check_chapter(index, revision, profile(original), player, result)
             outcome = signature([dict(final, players={PROFILE: state}), packet])
         else:
@@ -369,10 +399,13 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57):
-            raise ValueError('Use Edition 51 through 57 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59):
+            raise ValueError('Use Edition 51 through 59 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
-        target = 58 if previous == 57 else 57
+        with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
+            target = int(data.read('patch/Android/251/0/bundle_version.txt'))
+        if target != max(previous + 1, 57) and (previous, target) != (58, 60):
+            raise ValueError(f'Unsupported campaign upgrade test from {previous} to {target}')
         unpack(args.candidate, root / str(target), target)
         for revision in (previous, target):
             worker = multiprocessing.get_context('spawn').Process(target=run, args=(root, revision, previous))

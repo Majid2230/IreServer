@@ -11,6 +11,9 @@ class SoloPickups(EncryptedBMNet):
         super().setUp()
         self.enterContext(patch.dict(os.environ, IRE_SOLO="1"))
         self.client = self.create()
+        # Exercise the original boss and shard-only case without a rare patrol drop.
+        self.enterContext(patch("QuestsHandlers.scavenging._patrol.randrange",
+                                side_effect=lambda n: n - 1))
 
     def collect_all(self, index):
         req = dict(quest_index=index, quest_level=1)
@@ -25,7 +28,9 @@ class SoloPickups(EncryptedBMNet):
         from expansion import world_rules
         seal = index in world_rules.SEALS
         award = self.db.get_player("guest-A")["quests"]["active"]["boss_drop"]
-        self.assertEqual(sum(drops.values()), len(start["item_data"]) + int(not seal))
+        materials = drops[97002] + drops[97102]
+        self.assertEqual(sum(drops.values()) - materials, len(start["item_data"]) + int(not seal))
+        self.assertEqual(materials > 0, not seal)
         pickups = [dict(item_index=k, item_count=v) for k, v in drops.items()]
         inflated = [dict(pickups[0], item_count=pickups[0]["item_count"] + 1)]
         self.assert_rejected(self.client, 80403, 306, items_drop=inflated)
@@ -77,12 +82,28 @@ class SoloPickups(EncryptedBMNet):
                 if index in world_rules.SEALS:
                     self.assertEqual(won, [], (index, level))
                     continue
+                won = [item for mob in mobs if mob["uid"] in bosses for item in mob["drop_items"]]
                 self.assertEqual(len(won), 1, (index, level))
                 self.assertEqual(won[0]["item_index"], roll)
                 self.assertEqual(won[0]["item_count"], 1)
+                guards = {p["guid"] for p in points if p["type"] == "Monster"
+                          and not p["name"].startswith("[Boss]") and not p["parent"].startswith("KeyMother")}
+                count = 0
                 for mob in mobs:
-                    if mob["uid"] not in bosses:
+                    if mob["uid"] in guards:
+                        self.assertLessEqual(len(mob["drop_items"]), 1)
+                        for item in mob["drop_items"]:
+                            count += 1
+                            rank = (level - 1) // 2
+                            ids = {base + 5 * slot for base in (97002,97102)
+                                   for slot in (rank, level // 2)}
+                            self.assertIn(item["item_index"], ids)
+                            self.assertEqual(item["item_type"], 301 if item["item_index"] < 97100 else 302)
+                            self.assertEqual(item["item_count"], 1)
+                    elif mob["uid"] not in bosses:
                         self.assertEqual(mob["drop_items"], [], (index, level, mob["uid"]))
+                self.assertEqual(count > 0, bool(guards))
+                self.assertLessEqual(count, 4)
 
     def test_rank_a_campaign_weapons_disassemble_to_one_matching_shard(self):
         from expansion import vanilla_world, world_rules
@@ -119,7 +140,7 @@ class SoloPickups(EncryptedBMNet):
 
                 with patch.object(scavenging, "choice", select):
                     start = self.send(self.client, 80407, quest_index=index, quest_level=5 if window else 6)
-                drops = [d for mob in start["monster_data"] for d in mob["drop_items"]]
+                drops = [d for mob in start["monster_data"] for d in mob["drop_items"] if d["item_type"] not in (301, 302)]
                 self.assertEqual(len(drops), int(index not in world_rules.SEALS))
                 result = self.send(self.client, 80403, items_drop=drops)
                 drop, = result["get_items_drop"]
@@ -130,6 +151,34 @@ class SoloPickups(EncryptedBMNet):
         inventory = self.inventory(self.client)
         self.assertEqual(sum(v["item_count"] for v in inventory.values() if v["item_index"] == 97017),
                          len(sources))
+
+    def test_picked_shards_stack_reload_and_reinforce_the_correct_slot(self):
+        from QuestsHandlers import scavenging
+        self.db.set_currency("guest-A", gold=10000)
+        req = dict(quest_index=20001, quest_level=1)
+        with patch.object(scavenging, "randrange", return_value=99), \
+                patch.object(scavenging._materials, "choice", side_effect=[97002,97102] * 2):
+            battle = self.send(self.client, 80407, **req)
+        self.assertCountEqual([d["item_index"] for mob in battle["monster_data"] for d in mob["drop_items"]],
+                              [97002,97102] * 2)
+        self.db._load()
+        with patch.object(scavenging, "campaign_materials", side_effect=AssertionError):
+            self.assertEqual(self.send(self.client, 80407, **req), battle)
+        self.assert_rejected(self.client, 80403, 306, items_drop=[dict(item_index=97002, item_count=3)])
+        picked = [dict(item_index=97002, item_count=2), dict(item_index=97102, item_count=1)]
+        self.send(self.client, 80403, items_drop=picked)
+        self.assert_rejected(self.client, 80403, 9997, items_drop=picked)
+        self.db._load()
+        for index, count, target in [(97002,2,45000),(97102,1,55000)]:
+            inv = self.inventory(self.client)
+            stone, = [s for s in inv.values() if s["item_index"] == index]
+            self.assertEqual(stone["item_count"], count)
+            slot = next(s for s in inv.values() if s["item_index"] == target)
+            result = self.send(self.client, 80211, ugr_stone=[dict(stone, item_count=1)],
+                               inven_sn=slot["inven_sn"], item_index=target, level_point=0)
+            piece = result["upgrade_item"]
+            self.assertTrue(piece["item_index"] != target or piece["item_exp"] > 0)
+            self.assertEqual(result["remain_stone"][0]["item_count"], count - 1)
 
     def test_old_active_roll_remains_collectible_after_update(self):
         req = dict(quest_index=20001, quest_level=1)
@@ -151,7 +200,7 @@ class SoloPickups(EncryptedBMNet):
             with patch.object(scavenging, "randrange", return_value=60) as draw:
                 stage = self.send(self.client, 80407, **req)
                 draw.assert_called_once_with(100)
-            item, = [drop for a in stage["monster_data"] for drop in a["drop_items"]]
+            item, = [drop for a in stage["monster_data"] for drop in a["drop_items"] if drop["item_type"] not in (301, 302)]
             self.assertIn(item["item_index"], (30005, 45005))
             self.db._load()
             with patch.object(scavenging, "randrange", side_effect=AssertionError):

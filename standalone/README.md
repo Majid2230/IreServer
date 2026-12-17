@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 58
+# ire_slop · standalone Android edition 60
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,38 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 60 campaign and Lost Corridor drops
+
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.60/Loot-guide.html) to look up an item by stage, cycle or dungeon level.
+
+New attempts use the rates below. Existing attempts keep their saved rolls. These are local balance choices. The client supplies the stage lists, while the original server weights remain unknown.
+
+### Campaign enemies
+
+An eligible stage places 1–4 Weapon or Armour Shards across ordinary enemies. The stage independently rolls a 10% chance of one Lesser Amber and one chance at a weapon using the table below. The percentages apply to the entire stage. Pick up these items during the fight. There can be at most six pickups from ordinary enemies.
+
+| Cycle | D | C | B | A |
+| --- | --- | --- | --- | --- |
+| NG | 5% | — | — | — |
+| NG+ | — | 5% | 0.25% | — |
+| NG+2 and NG+3 | — | 5% | 0.5% | — |
+| NG+4 | — | 5% | 1% | — |
+| NG+5 | — | 5% | 1% | 0.1% |
+
+Each weapon comes from the current stage and cycle, at Normal rarity and the first upgrade step of its rank. A missing rank gives no weapon. Stages with ordinary enemies and no listed weapons can still give shards and Amber. Scripted, boss-only and respawning seal stages have no ordinary enemy loot. The boss roll is separate. If an enemy and the boss both give the same weapon, collecting the ordinary drop and winning the stage earns two separate copies.
+
+### Lost Corridor
+
+The three routes share the same equipment rank rules. Morgan, Eastern Advocate and Rector each keep their own gear pools. A boss still rolls one, two or three items at 60%, 30% and 10%. The table applies only when that roll awards equipment. Each piece uses the player's level at entry.
+
+| Player level | D | C | B | A |
+| --- | --- | --- | --- | --- |
+| 1–30 | 80% | 20% | — | — |
+| 31–66 | 55% | 35% | 10% | — |
+| 67–120 | — | 65% | 30% | 5% |
+
+Only D armour is listed for Rector at levels 1–30. His early armour drops stay 100% D. This change preserves material rolls, part breaks and the equipment category. Ordinary enemies in the first two rooms of each route carry 4–6 Amber pickups per room plus Forge shards. Eligible ordinary enemies in the final room can carry shards. Campaign weapon rolls never apply here.
 
 ## Edition 58 campaign and boss rewards
 
@@ -120,11 +152,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-58-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-60-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked58/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked60/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -135,15 +167,18 @@ Use the matching final file under `android/ire_slop-58-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-58-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-58-arm64-v8a.apk baked58/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-58-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-60-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-60-arm64-v8a.apk baked60/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-60-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check Edition 57 to 58 or an earlier Edition 51–56 to 57 upgrade, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 58 or 59 to 60 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-57-arm64-v8a.apk android/ire_slop-58-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-59-arm64-v8a.apk android/ire_slop-60-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-59-arm64-v8a.apk android/ire_slop-60-arm64-v8a.apk
 ```
+
+The Lost Corridor upgrade test opens 60 paid attempts in Edition 59 and resumes them in Edition 60. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

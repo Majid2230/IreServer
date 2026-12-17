@@ -47,10 +47,75 @@ public static class TestDungeonLoot
                 cases++;
             }
         }
+        // Room backups deserialize earlier pickups as new ItemData objects.
+        // A matching Amber in the recorder is not proof the boss drop arrived.
+        foreach(int room in new int[]{215003,215013,215023}){
+            foreach(int amber in new int[]{97200,97201,97202}){
+                for(int mask=0;mask<8;mask++){
+                    var game=new Res_CreateDungeon();
+                    var dungeon=new DungeonInfoData{dungeon_index=room};
+                    var boss=new SpawnBossData();
+                    boss.drop_items.Add(Fragment(amber));
+                    dungeon.boss_data.Add(boss);
+                    game.dungeonData.Add(dungeon);
+                    GameMgr.response=game;
+                    var recorder=new QuestRecorder(null);
+                    var earlier=Fragment(amber);
+                    earlier.item_count=6;
+                    if((mask&1)!=0)recorder.PickupDropItems(new ItemData[]{earlier});
+                    if((mask&2)!=0)recorder.PickupDropItems(new ItemData[]{boss.drop_items[0]});
+                    if((mask&4)!=0)recorder.PickupDropItems(new ItemData[]{Fragment(amber)});
+                    int mobs=6*(mask&1)+((mask>>2)&1);
+                    for(int retry=0;retry<2;retry++){
+                        var receipt=DungeonLoot.Receipt(recorder);
+                        int total=receipt.Count==0?0:receipt[0].item_count;
+                        Verify(Math.Max(1,total)==mobs+1,"lost or repeated Amber");
+                        int picked=mobs+((mask>>1)&1);
+                        Verify((picked==0 && recorder.DropItems.Count==0) ||
+                               (picked>0 && recorder.DropItems[0].item_count==picked),"mutated Amber");
+                    }
+                    recorder.Clear();
+                    cases++;
+                }
+            }
+        }
+        SystemDataMgr.Instance.MonsterMgr.Initialize(new SDataMonster[]{
+            new SDataMonster{ Index=1,Resource="Normal/guard" },
+            new SDataMonster{ Index=2,Resource="LesserBoss/leader" },
+            new SDataMonster{ Index=3,Resource="Boss/leader" }
+        });
+        foreach(int kind in new int[]{2,3}){
+            for(int mask=0;mask<4;mask++)for(int reverse=0;reverse<2;reverse++){
+                var quest=new Res_CreateQuest();
+                var guard=new SpawnMonsterData{index=1};
+                var boss=new SpawnMonsterData{index=kind};
+                var drops=new ItemData[]{new ItemData{item_type=1,item_index=35000,item_count=1},
+                                         new ItemData{item_type=1,item_index=35000,item_count=1}};
+                guard.drop_items.Add(drops[0]);
+                boss.drop_items.Add(drops[1]);
+                quest.monster_data.Add(guard);
+                quest.monster_data.Add(boss);
+                GameMgr.response=quest;
+                var recorder=new QuestRecorder(null);
+                for(int step=0;step<2;step++){
+                    int idx=reverse==0?step:1-step;
+                    if((mask&(1<<idx))!=0)recorder.PickupDropItems(new ItemData[]{drops[idx]});
+                }
+                for(int retry=0;retry<2;retry++){
+                    var receipt=DungeonLoot.CampaignReceipt(recorder);
+                    int total=receipt.Count==0?0:receipt[0].item_count;
+                    Verify(Math.Max(1,total)==1+(mask&1),"wrong campaign weapon count");
+                    Verify((mask==0?0:recorder.DropItems[0].item_count)==(mask&1)+(mask>>1),"changed recorder");
+                }
+                recorder.Clear();
+                Verify(DungeonLoot.CampaignReceipt(recorder).Count==0,"campaign state leaked");
+                cases++;
+            }
+        }
         GameMgr.response=null;
         var other=new QuestRecorder(null);
         other.PickupDropItems(new ItemData[]{Fragment(97350)});
         Verify(DungeonLoot.Receipt(other)[0].item_count==1,"non-dungeon drops");
-        Console.WriteLine("Dungeon pickup order, repeats and overlap checks passed "+cases);
+        Console.WriteLine("Campaign and dungeon pickup order, repeats and overlap checks passed "+cases);
     }
 }
