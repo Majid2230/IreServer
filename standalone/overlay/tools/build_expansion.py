@@ -251,6 +251,9 @@ def bake(out,revision):
     if revision >= 58:
         from expansion import collection_gaps
         collection_gaps.pages(tt, cc)
+    if revision >= 61:
+        from expansion import combat_bindings
+        combat_bindings.apply(tt, cc)
     # Sort within each quest index as Find(index,level) uses array offsets.
     for t in tt,cc:
         for key,step in [('WorldBoss','BossGrade'),('Quest','QuestLevel')]:

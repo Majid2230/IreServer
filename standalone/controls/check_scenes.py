@@ -1,9 +1,9 @@
 """Cross-check Unity scene references against a built direct or ARM64 APK.
 
 Run with Python 3.11+, UnityPy 1.25.2 and the Map.cs used in the build:
-    python3 -B controls/check_scenes.py android/<file>.apk baked60/expansion/Map.cs
+    python3 -B controls/check_scenes.py android/<file>.apk baked61/expansion/Map.cs
 
-For a pre-build data check only, add --catalog baked60 to use new bundles
+For a pre-build data check only, add --catalog baked61 to use new bundles
 with an existing APK's unchanged Unity scenes. Does not execute the game.
 """
 import argparse
@@ -50,7 +50,7 @@ def scan(apk, read, scene_map):
     def resource(name):
         return read(root + revision + '/' + name)
     data = bundle(resource, 'defaultdata.10birds', 'Quest', 'Monster', 'Item', 'EventFlow', 'PlayerSkill', 'Player')
-    combat = bundle(resource, 'gamedata.10birds', 'NPC', 'PlayerAction', 'PlayerAffect')
+    combat = bundle(resource, 'gamedata.10birds', 'NPC', 'PlayerAction', 'PlayerAffect', 'MonsterAction', 'MonsterAffect')
     npcs = combat['NPC']
     if int(revision) >= 54:
         # This is the pinned build-132 asset with just the broken event name corrected.
@@ -81,6 +81,10 @@ def scan(apk, read, scene_map):
     scenes = [Path(s).stem for s in settings.read_typetree()['scenes']]
     resources, = (o for o in manager.objects if o.type.name == 'ResourceManager')
     paths = {k.casefold(): v for k, v in resources.read_typetree()['m_Container']}
+    if int(revision) >= 61:
+        import check_monster_actions
+        check_monster_actions.scan(lambda filename: unity_file(apk, filename), resources,
+                                   paths, data['Monster'], combat)
     def check_asset(path):
         entry = paths[path.casefold()]
         require(entry['m_PathID'] != 0, ('Null resource', path))

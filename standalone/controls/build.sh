@@ -8,11 +8,11 @@ fi
 common=(--rm --network none --pull never --read-only --tmpfs /tmp:rw,size=50m --cap-drop ALL
         --security-opt no-new-privileges -v "$PWD/.build/refs:/refs:ro")
 # Copy only the isolated managed build inputs into the container.
-chmod 755 .build/refs managed baked60 baked60/{tools,expansion} controls
+chmod 755 .build/refs managed baked61 baked61/{tools,expansion} controls
 chmod 644 controls/TestDungeonLoot.cs
-chmod 644 .build/refs/*.dll managed/Mono.Cecil.dll baked60/expansion/*.{cs,png} baked60/tools/*.cs controls/Check49.cs controls/CheckShop.cs controls/TestCampaignDamage.cs controls/TestBodyWindow.cs controls/TestEncounterHealth.cs controls/TestChallengeLife.cs
-docker run "${common[@]}" -v "$PWD/baked60:/src:ro" -v "$PWD/managed:/out" -w /out "$image" sh /src/tools/build_managed.sh
-docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked60:/src:ro" -v "$PWD/managed:/out:ro" -w /tmp "$image" sh -ec '
+chmod 644 .build/refs/*.dll managed/Mono.Cecil.dll baked61/expansion/*.{cs,png} baked61/tools/*.cs controls/Check49.cs controls/CheckShop.cs controls/TestCampaignDamage.cs controls/TestBodyWindow.cs controls/TestEncounterHealth.cs controls/TestChallengeLife.cs
+docker run "${common[@]}" -v "$PWD/baked61:/src:ro" -v "$PWD/managed:/out" -w /out "$image" sh /src/tools/build_managed.sh
+docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked61:/src:ro" -v "$PWD/managed:/out:ro" -w /tmp "$image" sh -ec '
     cp /out/Mono.Cecil.dll .
     mcs -r:Mono.Cecil.dll -out:Check.exe /tests/Check49.cs
     mono Check.exe

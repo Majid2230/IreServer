@@ -349,7 +349,12 @@ def run(root, revision, previous):
         if saved_boss and saved_boss not in earned:
             assert previous >= 58 and index in SEALS
             earned[saved_boss] = 1
-        assert {i['item_index']: i['item_count'] for i in result['get_items_drop']} == earned
+        # A boss and a guard can roll the same item. Those are separate
+        # equipment instances and must each count exactly once.
+        granted = Counter()
+        for item in result['get_items_drop']:
+            granted[item['item_index']] += item['item_count']
+        assert granted == earned, (granted, earned)
         final = saved()
         player = profile(final)
         assert not player['quests']['active'] and not player.get('battle')
@@ -399,8 +404,8 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59):
-            raise ValueError('Use Edition 51 through 59 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60):
+            raise ValueError('Use Edition 51 through 60 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))

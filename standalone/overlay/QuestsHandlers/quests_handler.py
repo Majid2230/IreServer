@@ -755,6 +755,8 @@ def _scene_monster(row, spawner, slots, position):
     boss = (name.startswith("[Boss]") or role.startswith("KeyMother") or
             (row["quest_type"] == "Despair" and role.startswith("SealStone")))
     species = re.sub(r"(?i)^\[boss\]\s*|[ _]*(?:\(\d+\)|\d+)$", "", name).casefold()
+    if row["quest_type"] == "Despair" and species == "dust":
+        species = "bridgedust"
     matches = [i for i in positive if monsters.by_index[i]["name"].casefold() == species]
     candidates = matches or positive
     if boss:
