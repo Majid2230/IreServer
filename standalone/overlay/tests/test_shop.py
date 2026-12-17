@@ -112,6 +112,30 @@ class LocalGrants(EncryptedBMNet):
             spent += price
             yield index, now, spent
 
+    def test_new_cap_enforces_every_archived_price_without_billing(self):
+        from Shop_Handler.catalog import shop
+        offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay")
+        self.assertEqual(len(offers), 92)
+        c = self.create()
+        affordable = 0
+        for offset, index in enumerate(offers):
+            with self.subTest(index=index), patch("time.time", return_value=1_780_272_000+86400*offset):
+                row = shop.get(index)
+                price = row["virtual_cents"]
+                if price > 1_000:
+                    # An unmet offer prerequisite is checked before pricing.
+                    purchases = self.db.get_shop_purchases("guest-A")
+                    prereq = row["must_buy_index"]
+                    blocked = prereq and not purchases.get(str(prereq), {}).get("count")
+                    self.assert_rejected(c, 80803, 9999 if blocked else 901, index=index, device_type=2)
+                    continue
+                result = self.send(c, 80803, index=index, device_type=2)
+                self.assertEqual(result["get_data"]["index"], index)
+                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["spent_cents"], price)
+                affordable += 1
+        self.assertEqual(affordable, 46)
+
+    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_every_archived_product_grants_the_catalog_reward_without_billing(self):
         from Shop_Handler.logic import shop
         from collections import Counter
@@ -159,6 +183,7 @@ class LocalGrants(EncryptedBMNet):
         self.assert_rejected(c, 80803, 9995, index=125999999)
         self.assert_rejected(c, 80805, 901, SKU="125101")
 
+    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_subscription_deliveries_survive_restarts_without_duplicates(self):
         now = 1_780_000_000
         with patch("time.time", return_value=now):
@@ -202,6 +227,7 @@ class LocalGrants(EncryptedBMNet):
         self.assertEqual(c.post("/local-shop", data={"product":125102,"character":sn}).status_code, 404)
         self.assertEqual(before, self.save.read_bytes())
 
+    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_midnight_calendar_boundaries_and_permanent_grants(self):
         from datetime import datetime, timezone
         # 1 June 2026 is both Monday and the first of a month.
@@ -231,6 +257,7 @@ class LocalGrants(EncryptedBMNet):
             for index in (127500, 125163, 128300):
                 self.assert_rejected(c, 80803, 907, index=index)
 
+    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_monthly_steps_and_member_inbox_survive_reload(self):
         from datetime import datetime, timezone
         midnight = int(datetime(2027, 1, 1, tzinfo=timezone.utc).timestamp())

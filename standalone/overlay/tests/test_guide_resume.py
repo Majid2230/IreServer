@@ -12,6 +12,8 @@ class GuideResume(EncryptedBMNet):
         profile.start()
         self.addCleanup(profile.stop)
         self.client = self.create()
+        # Test the starter kit with no random spare unless a case asks for one.
+        self.enterContext(patch("QuestsHandlers.scavenging.randrange", return_value=99))
 
     def clear(self, *stages):
         for stage in stages:
@@ -200,8 +202,11 @@ class GuideResume(EncryptedBMNet):
                 self.assertEqual(self.send(self.client, 82507)["tutorial_index"], 187120)
 
     def test_disassembly_of_either_identical_spare_advances_once(self):
-        self.clear(20001, 20002, 20003)
-        self.db.add_item("guest-A", 45000, 1)
+        # The first spare came from the boss. The guide must not issue a third.
+        with patch("QuestsHandlers.scavenging.randrange", return_value=0), \
+                patch("QuestsHandlers.scavenging.choice", return_value=45000):
+            self.clear(20001)
+        self.clear(20002, 20003)
         self.db.add_item("guest-A", 45000, 1)
         spares = [i for i in self.inventory(self.client).values() if i["item_index"] == 45000 and not i["item_state"]]
         self.assertEqual(len(spares), 2)

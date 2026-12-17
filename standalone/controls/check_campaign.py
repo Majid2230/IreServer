@@ -111,6 +111,9 @@ class Audit:
                 all(m['spawner_type'] == 1 for m in entities), ('Monster binding mismatch', key))
         seals = [s[2] for s in scene if s[1] == 'SealStoneSpawner']
         require(sorted(seals) == sorted(s['uid'] for s in packet['object_data']), ('Seal mismatch', key))
+        if seals:
+            require(not any(m['drop_items'] for m in entities),
+                    ('Respawning seal guard carries a pickup', key))
         for obj in packet['object_data']:
             seal = self.mobs[obj['index']]
             require(obj['spawner_type'] == 5 and seal['Group'] == 'SealStone' and 0 < seal['MaxHP'] < 99999999,

@@ -97,10 +97,11 @@ class ExpansionEquipment(EncryptedBMNet):
                         self.assertIn(f"{176050+slot*10}_0",item["DropQuestIndex"].split(","))
                         self.assertEqual(item["Localize"], self.expansion[j]["Localize"])
                         reached.add(j + g - 16)
-        # Keelbreaker still supports older grade 11–15 inventory.
-        reached.update(range(3002291,3002296))
+        # Only grade 16+ Keelbreaker drops now. The lower grades still
+        # upgrade on older saves, but should not advertise a boss drop.
         all_gear = {i for i,v in self.expansion.items() if v["Category"] in ("Weapon","Armor")}
         legacy = all_gear - reached
+        self.assertTrue(set(range(3002291,3002296)) <= legacy)
         self.assertEqual(len(all_gear),3015)
         self.assertEqual(legacy,{i for i in all_gear if self.expansion[i]["DropQuestIndex"]=="0_0"})
         for j in legacy:

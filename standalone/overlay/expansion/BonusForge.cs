@@ -49,7 +49,7 @@ namespace Ire {
         }
         void Update(){
             if(!visible)return;
-            if(!Bound()||(!busy&&Input.GetKeyUp(KeyCode.Escape)))Close();
+            if(!Bound()||(!busy&&Gamepad.BackKey()))Close();
         }
         public static int CountLocks(int bits){
             int n=0;

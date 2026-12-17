@@ -28,7 +28,7 @@ for stem in ("Physical", "Fire", "Wind", "Electronic", "Darkness"):
 
 
 def routes(row):
-    for route in row["DropQuestIndex"].split(","):
+    for route in (row.get("RecipeRoutes") or row["DropQuestIndex"]).split(","):
         if route and route != "0_0":
             yield int(route.split("_")[0])
 
@@ -113,15 +113,17 @@ def apply(items, recipes):
 
 
 def bake(tables, csvs):
-    # The original Advocate dungeon accidentally lists Morgan's fragment.
+    # Correct the two Morgan entries on the Advocate's preview and rolls.
+    # Other ranks, other encounters and saved attempts use their own lists.
+    advocate = {97350: 97352, 50200: 51200}
     for data in (tables, csvs):
         for q in data["Quest"]:
             if 215011 <= int(q["Index"]) <= 215013:
                 if data is tables:
-                    q["DropItems"] = [97352 if i == 97350 else i for i in q["DropItems"]]
+                    q["DropItems"] = [advocate.get(i, i) for i in q["DropItems"]]
                 else:
-                    q["DropItems"] = ",".join("97352" if i == "97350" else i
-                                               for i in q["DropItems"].split(","))
+                    q["DropItems"] = ",".join(str(advocate.get(int(i), i))
+                                                for i in q["DropItems"].split(",") if i)
     items = {int(r["Index"]): r for r in csvs["Item"]}
     apply(items, tables["Recipe"])
     for unity in tables["Item"]:

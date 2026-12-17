@@ -3,7 +3,7 @@ from decimal import Decimal
 import time
 
 
-LIMIT_CENTS = 10_000
+LIMIT_CENTS = 1_000
 # Existing saves can include purchases made under the previous daily cap.
 LEGACY_LIMIT_CENTS = 100_000
 LIMIT_ERROR = 901  # BILLING_ERROR is localized in the offline edition.

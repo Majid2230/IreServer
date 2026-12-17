@@ -49,9 +49,15 @@ namespace Ire
             PlayerPrefs.Save();
             return cost==0;
         }
+        public static void ScrollPreview(GetEXPConfirm dialog,bool capped){
+            if(dialog!=null&&dialog.progress!=null&&dialog.exp!=null&&
+               capped){
+                dialog.exp.Text="MAX";dialog.progress.Value=1;
+            }
+        }
         public static bool Blocked(){
             return (current!=null&&current.open)||Time.realtimeSinceStartup<guard||
-                Crossroads.Active()||Gauntlet.Active()||BridgeUI.Active()||BonusForge.Blocked();
+                Gauntlet.Active()||BonusForge.Blocked();
         }
         static Journey Attach(Component owner){
             var ui=owner.GetComponent<Journey>();
@@ -60,7 +66,7 @@ namespace Ire
             current=ui;
             return ui;
         }
-        public static void Camp(CampMgr camp){Attach(camp).camp=camp;DespairSlot.Read(current);}
+        public static void Camp(CampMgr camp){Attach(camp).camp=camp;}
         public static void Show(){
             if(current==null||current.camp==null)return;
             current.open=true;current.tab=0;
@@ -75,7 +81,7 @@ namespace Ire
         void Update(){
             if(current!=this||!open)return;
             if(game!=null&&(results==null||!results.gameObject.activeInHierarchy))Close();
-            if(Input.GetKeyUp(KeyCode.Escape))Close();
+            if(Gamepad.BackKey())Close();
         }
         void Refresh(){
             if(waiting)return;
@@ -97,7 +103,7 @@ namespace Ire
                         int id=int.Parse(fields[0]);
                         wins[id]=int.Parse(fields[1]);badges[id]=int.Parse(fields[2]);
                     }
-                    message="Virtual shop    /    "+state[2]+"    /    $100 daily    /    Resets at 00:00 UTC";
+                    message="Virtual shop    /    "+state[2]+"    /    " + LocalServices.DailyAllowance + " daily    /    Resets at 00:00 UTC";
                 }catch(Exception){message="Could not load the journal. Reopen it to try again.";}
             }
             waiting=false;
@@ -120,7 +126,6 @@ namespace Ire
             if(card>=175000 && Array.IndexOf(Cards(),card)>=0)PlayerPrefs.SetInt(Key("seen."+card),1);
         }
         public static void StartRun(GameMgr gm){
-            DespairSlot.Begin(gm);
             CombatStartup.Begin();
             Relics.Ready(gm);
             var ui=Attach(gm);

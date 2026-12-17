@@ -569,10 +569,11 @@ def _rift_pickups(qh, depth, profile, offers):
     return selected+qh._drop_items_for_row({"drop_items":supplies})[:3-len(selected)]
 
 
-def _boss_pickup_count():
-    """One drop guaranteed, at least two on 40%, all three on 10%."""
+def _boss_pickup_count(*, world_or_rift=False):
+    """One encounter roll. The second threshold includes the third drop."""
+    second, third = (55, 15) if world_or_rift else (40, 10)
     roll = random.randrange(100)
-    return 1 + (roll < 40) + (roll < 10)
+    return 1 + (roll < second) + (roll < third)
 
 
 def _rank_rift_pickups(catalog, actors, offers):
@@ -599,7 +600,7 @@ def _rank_rift_pickups(catalog, actors, offers):
                 used.add(awarded)
 
 
-def _limit_boss_pickups(actors, *, party=False):
+def _limit_boss_pickups(actors, *, party=False, world_or_rift=False):
     """Share one ordinary pickup roll across the encounter before saving it.
 
     Parts and clear bonuses are independent. Preserve the ordered signature
@@ -609,7 +610,7 @@ def _limit_boss_pickups(actors, *, party=False):
     owners = [actor["drop_items"] for actor in actors if actor["drop_items"]]
     if not owners:
         return
-    count = _boss_pickup_count()
+    count = _boss_pickup_count(world_or_rift=world_or_rift)
     if len(owners) == 1:
         del owners[0][count:]
         return
@@ -724,7 +725,7 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
     if quest_index == boss_catalog.THRONE:
         if slots != [boss_catalog.CROWN, boss_catalog.VEIL] or len(result) != 1:
             return []
-        _limit_boss_pickups(result)
+        _limit_boss_pickups(result, world_or_rift=True)
         _rank_rift_pickups(qh._items_index, result, quest_row["drop_items"])
         _bind_throne(result)
         return result
@@ -742,7 +743,7 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         result.append(dict(uid=uid, spawner_type=2, index=actor, drop_items=drops,
                            parts1_item=parts[0],parts2_item=parts[1],parts3_item=parts[2]))
     if quest_row["quest_type"] in ("WorldBoss", "TimeSpaceCrack"):
-        _limit_boss_pickups(result, party=quest_index in rifts.RETURNS)
+        _limit_boss_pickups(result, party=quest_index in rifts.RETURNS, world_or_rift=True)
     if quest_row["quest_type"] == "TimeSpaceCrack":
         _rank_rift_pickups(qh._items_index, result, quest_row["drop_items"])
     return result
@@ -823,6 +824,11 @@ def handle_crack_open(udid, index, *, is_gem=False):
     player = db.get_player(udid)
     if not player.get("character_sn") or not _can_enter(player, row):
         return {"error_code": 403}
+    # Reject stale catalogs instead of accepting the old free/one-shard rates.
+    if index in rifts.PRELUDE_PRICES and (
+            row["offering_index"] != 96200 or
+            (row["offering_amount"], row["summon_gem"]) != rifts.PRELUDE_PRICES[index]):
+        return {"error_code": 953}
     if index in _available(udid):
         return {"error_code": 952}
     item = _empty_itemdata()
@@ -830,7 +836,7 @@ def handle_crack_open(udid, index, *, is_gem=False):
         if player["currency"]["gem"] < row["summon_gem"]:
             return {"error_code": 302}
         db.adjust_currency(udid, gem=-row["summon_gem"])
-    elif row["offering_amount"] or index != 175600:
+    else:
         idx, amount = row["offering_index"], row["offering_amount"]
         slot = next((s for s in player["inventory"] if s["item_index"] == idx and
                      s["item_count"] >= amount and not s.get("is_lock")), None)
@@ -1034,14 +1040,25 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
     if bonuses is None:
         return {"error_code": 9999}
     drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in pickups]
-    bonus_items = discovery.rewards(bonuses.discovery_bp, active.get("loot"))
+    pool = active.get("loot")
+    if active["index"] in rifts.PRELUDE_PRICES:
+        # Discovery draws with replacement. Never multiply the admission
+        # currency, including when resuming a pre-update pickup roll.
+        pool = {k: v for k, v in pool.items() if int(k) != 96200}
+    bonus_items = discovery.rewards(bonuses.discovery_bp, pool)
     from expansion.journey import mastery
     bonus_items += [_itemdata_entry(i) for i in mastery(player, active["index"], request)]
     bonus_items += [_itemdata_entry(item) for item in rifts.clear(player, active["index"])]
     slots = encounters.grant(udid, drops + bonus_items)
 
     encounters.end(db.get_player(udid))
-    rift.setdefault("completed", []).append(player["character_sn"])
+    if encounters.solo() and active["index"] in rifts.PRELUDE_PRICES:
+        # One visible summon per card. Consume it and any shadow copies
+        # from legacy saves together, only after an accepted clear.
+        state = player["cracks"]
+        state["open"] = [r for r in state["open"] if r.get("crack_index") != active["index"]]
+    else:
+        rift.setdefault("completed", []).append(player["character_sn"])
     _summoner_mail(rift, player)
     _guild_fame(player, quest)
 

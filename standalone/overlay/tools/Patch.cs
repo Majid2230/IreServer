@@ -477,30 +477,14 @@ class Patch
             il.InsertAfter(ret,call);il.InsertAfter(call,il.Create(OpCodes.Ret));
         }
     }
-    static void BridgeHooks()
+    static void PreserveScrollPreview()
     {
-        // Five illustrated rank tabs, eight playable leagues. Reuse the
-        // Supreme tab for display only, preserving the actual league on wire.
-        Arg(Method("DespairUIMgr","ShowLeagueRank",1),"BridgeUI.Tab",0,false);
-        Arg(Method("WebController","RequestDespairRankList",2),"BridgeUI.QueryRank",0,false);
-        Attach(Method("DespairUIMgr","InitStateViewLists",0),"BridgeUI.ListReady",true);
-        ReturnWith(Method("DespairUIMgr","GetBackTexBoss",1),"BridgeUI.Portrait",true);
-        var success=Method("DespairSuccess","SetData",1);
-        var il=success.Body.GetILProcessor();
-        var query=success.Body.Instructions.Single(i=>i.Operand is MethodReference&&
-            ((MethodReference)i.Operand).DeclaringType.Name=="SDataPackageMgr"&&
-            ((MethodReference)i.Operand).Name=="Find");
-        At(il,query,il.Create(OpCodes.Ldarg_1),il.Create(OpCodes.Box,success.GenericParameters[0]),
-           il.Create(OpCodes.Call,Link("BridgeUI.PaidReward")));
         var preview=Method("GetEXPConfirm","RefreshPreview",0);
         var end=preview.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ret);
         var exp=preview.Body.GetILProcessor();
         At(exp,end,exp.Create(OpCodes.Ldarg_0),exp.Create(OpCodes.Ldarg_0),
            exp.Create(OpCodes.Ldfld,preview.DeclaringType.Fields.Single(x=>x.Name=="max_level")),
-           exp.Create(OpCodes.Call,Link("BridgeUI.ScrollPreview")));
-        ReturnWith(Method("PlayerController","OnSuccessParry",1),"DespairSlot.Parry",false);
-        ReturnWith(Method("MoveController","GetDefensePower",0),"DespairSlot.Defence",false);
-        Arg(Method("MonsterController","OnDie",1),"DespairSlot.Defeated",0,true);
+           exp.Create(OpCodes.Call,Link("Journey.ScrollPreview")));
     }
     static void AddJourneys()
     {
@@ -517,8 +501,21 @@ class Patch
         Attach(Method("MonsterController","Reset",0),"Gauntlet.Scale",true);
         Attach(Method("QuestHUD","Start",0),"Gauntlet.Title",true);
         Attach(Method("QuestRecorder","OnPartAttack",0),"Journey.Carve",true);
+        {
+            // Capture identity before the recorder merges identical IDs.
+            // Only the final dungeon receipt needs the disambiguated count.
+            var receive=Method("QuestRecorder","PickupDropItems",1);
+            var pickupIL=receive.Body.GetILProcessor();
+            At(pickupIL,receive.Body.Instructions.First(),pickupIL.Create(OpCodes.Ldarg_0),
+               pickupIL.Create(OpCodes.Ldarg_1),pickupIL.Create(OpCodes.Call,Link("DungeonLoot.Record")));
+            Attach(Method("QuestRecorder","Clear",0),"DungeonLoot.Clear",false);
+            var read=Method("WebController","SuccessDungeon",3).Body.Instructions.Single(i=>
+                i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_DropItems" &&
+                ((MethodReference)i.Operand).DeclaringType.Name=="QuestRecorder");
+            read.OpCode=OpCodes.Call;
+            read.Operand=Link("DungeonLoot.Receipt");
+        }
         Arg(Method("PlayerController","OnDamage",1),"CombatView.Evaded",0,true);
-        Arg(Method("WebController","RequestCreateDespair",3),"BridgeUI.League",1,false);
         foreach(var mode in new[]{"Crack","WorldBoss","Dungeon","Quest","Despair","BloodMemory","Plunder","Salvation"}){
             Attach(Method(mode+"Success","FadeIn",0),"Journey.Win",true);
             Attach(Method(mode+"Fail","FadeIn",0),"Journey.Lose",true);
@@ -528,6 +525,16 @@ class Patch
         At(il,hit.Body.Instructions.First(),il.Create(OpCodes.Ldarg_0),
             il.Create(OpCodes.Ldfld,app.GetType("Ire.HP").Fields.Single(f=>f.Name=="owner")),
             il.Create(OpCodes.Ldarg_1),il.Create(OpCodes.Ldarg_2),il.Create(OpCodes.Call,Link("Journey.Strike")));
+        // Supply one Challenge recovery through Unity's lethal-hit branch.
+        // Forced kills (including the timer) call HP.OnDie directly.
+        var extra=hit.DeclaringType.Fields.Single(f=>f.Name=="extraLife");
+        var test=hit.Body.Instructions.First(i=>i.OpCode==OpCodes.Ldfld && i.Operand==extra);
+        if(test.Previous.OpCode!=OpCodes.Ldarg_0)throw new Exception("Unexpected extra life branch");
+        At(il,test.Previous,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldarg_0),
+            il.Create(OpCodes.Ldflda,extra),il.Create(OpCodes.Call,Link("GauntletBattle.Arm")));
+        var use=hit.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).Name=="UseExtraLife");
+        At(il,use.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Call,Link("GauntletBattle.Recovered")));
         var cam=Method("CameraMan","UpdateNormalView",0);
         il=cam.Body.GetILProcessor();
         var offset=cam.Body.Instructions.Single(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="GetOffset");
@@ -562,6 +569,37 @@ class Patch
         }
         if(changes!=4)throw new Exception("Review local outfit sites");
         Console.WriteLine("Linked camp, title, equipment, combat, routes, reports and bridge");
+    }
+    // Keep each menu's own focus, animation, currency and confirmation rules.
+    // Only replace its input queries. The same buttons mean different things in combat.
+    static void WireMenuKeys()
+    {
+        int reads=0;
+        foreach(string type in new[]{"Popup","GuildIntroducePopup","RevivePopup","DungeonRevivePopup",
+            "DespairRevivePopup","UseGoldGem","SalvationSuccess","SalvationFail","BloodMemorySuccess"}){
+            var m=Method(type,type=="BloodMemorySuccess"?"CheckInput":"KeyUpdate",0);
+            int old=reads;
+            var il=m.Body.GetILProcessor();
+            foreach(var ins in m.Body.Instructions.ToArray()){
+                var f=ins.Operand as MethodReference;
+                if(f==null || f.DeclaringType.FullName!="UnityEngine.Input" ||
+                    (f.Name!="GetKeyUp" && f.Name!="GetKeyDown") || f.Parameters.Count!=1 ||
+                    f.Parameters[0].ParameterType.FullName!="UnityEngine.KeyCode")continue;
+                ins.OpCode=OpCodes.Ldarg_0;
+                ins.Operand=null;
+                il.InsertAfter(ins,il.Create(OpCodes.Call,Link(f.Name=="GetKeyUp"?"Gamepad.PopupUp":"Gamepad.PopupDown")));
+                reads++;
+            }
+            if(old==reads)throw new Exception("Missing popup input in "+type);
+        }
+        var camp=Method("CampMgr","Update",0);
+        var body=camp.Body.GetILProcessor();
+        var escape=camp.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Boolean UnityEngine.Input::GetKeyUp(UnityEngine.KeyCode)");
+        var instance=body.Create(OpCodes.Ldarg_0);
+        body.InsertAfter(escape,instance);
+        body.InsertAfter(instance,body.Create(OpCodes.Call,Link("Gamepad.CampBack")));
+        Console.WriteLine("Routed "+reads+" native popup input checks and camp navigation");
     }
     static void BindRiftRequests()
     {
@@ -681,6 +719,23 @@ class Patch
         app=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll",opts);
         extension=ModuleDefinition.ReadModule("/out/IreExpansion.dll",opts);
         BindRiftRequests();
+        WireMenuKeys();
+        foreach(var hintType in new[]{"VirtualAttack","VirtualTrigger","VirtualItem","VirtualTargeting"})
+            Attach(Method(hintType,"Start",0),"Gamepad.Hint",true);
+        Attach(Method("SceneMgr","Awake",0),"Gamepad.Install",true);
+        Attach(Method("UpdateGUI","OnGetInventory",1),"Gamepad.Ready",true);
+        Attach(Method("UpdateGUI","GotoLogin",0),"Gamepad.Ready",true);
+        Attach(Method("PlayerHUD","Update",0),"Gamepad.Menu",false);
+        {
+            var padUpdate=Method("VirtualPadBinding","Update",0);
+            var il=padUpdate.Body.GetILProcessor();
+            var first=padUpdate.Body.Instructions.First();
+            il.InsertBefore(first,il.Create(OpCodes.Ldarg_0));
+            foreach(var field in new[]{"gm","player","touch_command","guard_stance"}){
+                At(il,first,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,padUpdate.DeclaringType.Fields.Single(x=>x.Name==field)));
+            }
+            At(il,first,il.Create(OpCodes.Call,Link("Gamepad.Play")),il.Create(OpCodes.Brfalse,first),il.Create(OpCodes.Ret));
+        }
         Step("SDataQuestMgr","Initialize");
         Step("Altar","NextDifficulty");
         Step("Altar","PreviousDifficulty");
@@ -791,18 +846,13 @@ class Patch
         At(ail,skills47,ail.Create(OpCodes.Stloc,points47),ail.Create(OpCodes.Ldarg_0),
             ail.Create(OpCodes.Ldloc,points47),ail.Create(OpCodes.Call,Link("Attire.Adapt")),ail.Create(OpCodes.Ldloc,points47));
         IsolateEncounters();
-        Attach(Method("CampMgr","Start",0),"Crossroads.Mount",true);
-        Attach(Method("DespairHUD","Start"),"BridgeUI.Title",true);
-        Attach(Method("DespairHUD","SetTitle"),"BridgeUI.Title",true);
-        Arg(Method("DespairUIMgr","OnResponeGetDespairList"),"BridgeUI.Board",0,true);
-        BridgeHooks();
-        Attach(Method("DespairSuccess","SetData"),"BridgeUI.Cleared",true);
+        PreserveScrollPreview();
         foreach(string action in new[]{"ClickArena","OpenArenaServerList","GoToArena"}){
             var method=Method("CampMgr",action,0);
             method.Body=new MethodBody(method);
             var processor=method.Body.GetILProcessor();
             processor.Emit(OpCodes.Ldarg_0);
-            processor.Emit(OpCodes.Call,Link("Crossroads.Open"));
+            processor.Emit(OpCodes.Call,Link("Gauntlet.OpenCamp"));
             processor.Emit(OpCodes.Ret);
         }
         var input=app.GetType("dfInputManager").Methods.Single(m=>m.Name=="Update");
@@ -813,8 +863,8 @@ class Patch
         var ci=campUpdate.Body.GetILProcessor();
         var begin=campUpdate.Body.Instructions.First();
         At(ci,begin,ci.Create(OpCodes.Call,Link("Journey.Blocked")),ci.Create(OpCodes.Brfalse,begin),ci.Create(OpCodes.Ret));
-        // The Codex only reads these lists. Leave the separately sorted,
-        // mutable item detail list and non-Codex inventory calls alone.
+        // Read-only Codex callers may share lists. The item panel needs
+        // its own sortable copy and must retain a selected legacy item.
         int indexedCalls=0;
         foreach(var method in new[]{Method("CollectBooksMgr","ProcessingAlarm",2),
                                   Method("CollectBooksMgr","SortCollectionList",1),
@@ -835,6 +885,18 @@ class Patch
             }
         }
         if(indexedCalls!=6)throw new Exception("Codex lookup count "+indexedCalls);
+        {
+            var grouping=Method("CollectBooksMgr","InitItemInfoGrouping",0);
+            var il=grouping.Body.GetILProcessor();
+            var lookup=grouping.Body.Instructions.Single(x=>x.Operand is MethodReference &&
+                ((MethodReference)x.Operand).DeclaringType.Name=="SDataItemMgr" &&
+                ((MethodReference)x.Operand).Name=="FindByGroup");
+            var selected=grouping.DeclaringType.Fields.Single(f=>f.Name=="curSelectedItem");
+            il.InsertBefore(lookup,il.Create(OpCodes.Ldarg_0));
+            il.InsertBefore(lookup,il.Create(OpCodes.Ldfld,selected));
+            lookup.OpCode=OpCodes.Call;
+            lookup.Operand=Link("BookView.Browse");
+        }
         foreach(var method in new[]{Method("SDataItemMgr","Initialize",1),Method("CollectBooksMgr","OnDestroy",0)}){
             var il=method.Body.GetILProcessor();
             il.InsertBefore(method.Body.Instructions.First(),il.Create(OpCodes.Call,Link("BookView.Invalidate")));

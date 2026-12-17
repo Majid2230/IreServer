@@ -4,21 +4,21 @@ The Android application starts Python inside its own process. It copies the pack
 
 The app uses Android's network permission for in-process communication over the IPv4 loopback address on port 18749. The adapter accepts only the game bootstrap, version, patch and game packet paths. It has no upstream connection. An occupied port prevents startup. No user profile, shop grant form, admin panel or development tools are distributed in the catalog.
 
-The character lives in the app’s private `files/ire-solo/players.json`. Reopening the same installation preserves the character and budget. Updates keep this file separate from the versioned catalog. Uninstalling or clearing app data erases it. A fresh installation starts a new character and leaves any separate Mac save alone. The virtual shop allows up to $100 per UTC day. It processes no real payments.
+The character lives in the app’s private `files/ire-solo/players.json`. Reopening the same installation preserves the character and budget. Updates keep this file separate from the versioned catalog. Uninstalling or clearing app data erases it. A fresh installation starts a new character and leaves any separate Mac save alone. The virtual shop allows up to $10 per UTC day. It processes no real payments.
 
 ## Build and checks
 
 Use Python 3.11 or 3.12 on the build machine, with Flask and PyCryptodome for local checks. The full campaign check also requires UnityPy from `../requirements.txt`. Android uses Flask and the platform cipher provider. The original software's packet format is retained for local compatibility.
 
-From the backend directory, after preparing the source tree in `../src` and baking the revision 57 data, run the following commands. The optional APK check and campaign simulation take an assembled game APK as input.
+From the backend directory, after preparing the source tree in `../src` and baking the revision 58 data, run the following commands. The optional APK check and campaign simulation take an assembled game APK as input.
 
 ```sh
-python3 -B pack.py ../baked57
+python3 -B pack.py ../baked58
 python3 -B test_offline.py
-python3 -B check_package.py ../android/ire_slop-57-x86.apk
-python3 -B ../controls/check_campaign.py ../android/ire_slop-57-x86.apk
+python3 -B check_package.py ../android/ire_slop-58-x86.apk
+python3 -B ../controls/check_campaign.py ../android/ire_slop-58-x86.apk
 ```
 
 The packaging script creates `release/ire-data.zip`. Include that ZIP unchanged and package `ire_offline.py` as the Android Python entry point. Never copy the build directory into the application. The selected archive contains only runtime Python sources, gameplay tables, the active patch revision and the original expedition data needed by this version.
 
-The tests use disposable profiles and exercise startup, a port conflict, localization bundles, stale session rejection, item purchases, the UTC reset, the journal, Crossroads, the Gauntlet, Bridge of Despair, invalid rerolls and process restart. The campaign check compares the local stage start packets with Unity combat data and prefab components before submitting simulated victories. Use `campaign_socket.py` directly for the faster transport and progression checks without UnityPy. They do not measure frame rate or validate combat animations.
+The tests use disposable profiles and exercise startup, a port conflict, localization bundles, stale session rejection, item purchases, the UTC reset, the journal, the four Challenges, Bridge of Despair, invalid rerolls and process restart. The campaign check compares the local stage start packets with Unity combat data and prefab components before submitting simulated victories. Use `campaign_socket.py` directly for the faster transport and progression checks without UnityPy. They do not measure frame rate or validate combat animations.

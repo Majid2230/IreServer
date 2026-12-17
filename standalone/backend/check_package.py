@@ -23,7 +23,8 @@ def verify(read):
         assert len(files) == len(set(files))
         assert all(not name.startswith(('tests/','tools/','frontend/','admin','scripts/')) for name in files)
         assert not any(word in name.lower() for name in files for word in ('players.json','.pem','.jks','.key','secret','admin','debug','.pyc','__pycache__'))
-        assert not any(name.startswith('patch/') and not name.startswith(('patch/Android/251/0/', 'patch/Android/251/57/')) for name in files)
+        assert not any(name.startswith('patch/') and not name.startswith(('patch/Android/251/0/', 'patch/Android/251/58/')) for name in files)
+        assert 'expansion/campaign_batch.py' not in files
         for name in files:
             raw = catalog.read(name)
             if name.endswith('.py'):
@@ -35,7 +36,7 @@ def verify(read):
                     elif isinstance(node, ast.Import):
                         modules = [i.name for i in node.names]
                     assert not (set(modules) & {'requests','socket','urllib.request','http.client','admin_handler','subprocess'}), name
-                assert not any(word in raw for word in (b'IRE_TEST_UNLIMITED', b'PracticeHP', b'/admin/', b'/local-shop'))
+                assert not any(word in raw for word in (b'IRE_TEST_UNLIMITED', b'PracticeHP', b'/admin/', b'/local-shop', b'campaign_batch'))
                 # The exclusion range for ordinary boxes starts at 3150000 to exclude
                 # the entire custom socket stone family. It grants nothing.
                 if b'3150000' in raw:

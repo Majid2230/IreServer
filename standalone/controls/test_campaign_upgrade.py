@@ -1,4 +1,4 @@
-"""Exercise 51, 52, 53, 54, 55 or 56 -> 57 campaign upgrades with temporary, synthetic player profiles.
+"""Exercise 51–56 to 57 and 57 to 58 campaign upgrades with temporary, synthetic player profiles.
 
     python3 -B controls/test_campaign_upgrade.py previous.apk candidate.apk
 
@@ -51,6 +51,56 @@ def profile(save):
 
 def signature(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+# Edition 58 upgrades first-clear packages for all seven NG+5 finales.
+# Saved pickup IDs, character state and ordinary rewards must still match.
+FINALES = (20005, 20014, 20025, 20039, 20050, 20057, 20063)
+
+
+def check_chapter(index, revision, before, after, result):
+    def totals(rows, field="item_count"):
+        amounts = Counter()
+        for row in rows:
+            amounts[row["item_index"]] += row[field]
+        return amounts
+
+    prize = totals(result["get_first_clear_item"])
+    pos = FINALES.index(index)
+    if index == 20063:
+        from expansion.world_rules import RIFT_WEAPONS, RIFT_ARMOR
+        expected = Counter({97203: 15}) if revision == 58 else Counter()
+        for pool in (RIFT_WEAPONS, RIFT_ARMOR):
+            selected, = set(prize).intersection(pool)
+            expected[selected] = 1
+    else:
+        box = (163020, 163120, 163220, 163320, 163020, 163120)[pos]
+        if revision == 58:
+            count = (12, 14, 17, 20, 23, 26)[pos]
+            expected = Counter({box + 5: (1, 1, 1, 3, 2, 2)[pos], 97027: count, 97127: count})
+        else:
+            count = (10, 12, 15, 17, 20, 7)[pos]
+            shard = 97027 if pos == 5 else 97022
+            expected = Counter({box: 3 if pos == 3 else 1, shard: count, shard + 100: count})
+    assert prize == expected, (index, revision, prize, expected)
+    gains = totals(result["get_items_drop"] + result["get_quest_Items"]) + expected
+    assert totals(result["total_remain_items"], "get_item_count") == gains
+    assert totals(after["inventory"]) == totals(before["inventory"]) + gains
+    current = {s["inven_sn"]: s for s in after["inventory"]}
+    assert len(current) == len(after["inventory"])
+    assert after["next_inven_sn"] > max(current)
+    for saved in before["inventory"]:
+        kept = current[saved["inven_sn"]]
+        assert kept["item_count"] >= saved["item_count"]
+        assert dict(kept, item_count=saved["item_count"]) == saved
+    # Compare every other field across the two processes. Both bonus items
+    # and merged stacks can legitimately change the number of used slots.
+    root, packet = deepcopy(after), deepcopy(result)
+    for key in ("inventory", "next_inven_sn"):
+        del root[key]
+    for key in ("get_first_clear_item", "total_remain_items"):
+        del packet[key]
+    return root, packet
 
 
 def setup_case(base, index, level, kind):
@@ -122,7 +172,7 @@ def run(root, revision, previous):
     from QuestsHandlers.quests_handler import monsters
 
     assert Path(db.path) == save_path
-    upgraded = revision == 57
+    upgraded = revision != previous
     if upgraded:
         from QuestsHandlers.campaign_roles import FIRST_CYCLE_VARIANTS
         assert set(FIRST_CYCLE_VARIANTS) == {20029, 20030, 20031, 20038, 20042, 20048, 20051,
@@ -153,7 +203,7 @@ def run(root, revision, previous):
         random.seed(index * 10 + level)
         # 54 added a separate random stream for petrified merchants. Match
         # both streams for fresh starts, then change both for the resume check.
-        if revision >= 54:
+        if 54 <= revision < 58:
             from QuestsHandlers.scavenging import _rng as chest_rng
             chest_rng.seed(1000000 + index * 10 + level)
         if kind == 'retry':
@@ -212,7 +262,23 @@ def run(root, revision, previous):
                 assert b['item_type'] in (300, 301, 302) and b['inven_sn'] == 0
                 old['drop_items'] = new['drop_items']
             profile(expected)['quests']['active']['loot'] = {str(k):v for k,v in pickups(cached).items()}
-        assert expected == attempt, 'Unexpected change in fresh start or pickup budget'
+        if revision == 58:
+            # Edition 58 changed fresh pickups, but in-flight attempts below
+            # must still use every byte of the previous start and its budget.
+            from expansion.world_rules import SEALS
+            from QuestsHandlers.quests_handler import quests
+            assert q['active']['loot'] == {str(k): v for k, v in pickups(fresh).items()}
+            assert len(fresh['item_data']) == len(cached['item_data'])
+            for box in fresh['item_data']:
+                ore, = box['drop_items']
+                assert (ore['item_index'], ore['item_count']) == (96499 + level, 1)
+            new_drop = q['active'].get('boss_drop')
+            if new_drop:
+                assert new_drop in quests.get_exact(index, level)['drop_items']
+            physical = [item['item_index'] for m in fresh['monster_data'] for item in m['drop_items']]
+            assert physical == ([] if index in SEALS or not new_drop else [new_drop])
+        else:
+            assert expected == attempt, 'Unexpected change in fresh start or pickup budget'
 
         # Resume and finish the OLD roll including its exact IDs and budget.
         if upgraded:
@@ -223,7 +289,7 @@ def run(root, revision, previous):
         resume_start = profile(expected)['quests']['active']['start']
         # Use different randomness so a regenerated roll cannot silently pass as a resume.
         random.seed(index + level)
-        if revision >= 54:
+        if 54 <= revision < 58:
             chest_rng.seed(index + level)
         for login in (False, True):
             restore(original)
@@ -260,7 +326,11 @@ def run(root, revision, previous):
         assert player['quests']['clear_count'][key] == (3 if kind == 'replay' else 1)
         call(80403, error=9997, **req)
         assert saved() == final, 'Duplicate payout changed the save'
-        outcome = signature([final, result])
+        if previous == 57 and index in FINALES and level == 6 and kind != 'replay':
+            state, packet = check_chapter(index, revision, profile(original), player, result)
+            outcome = signature([dict(final, players={PROFILE: state}), packet])
+        else:
+            outcome = signature([final, result])
         if not upgraded:
             case.with_suffix('.sha256').write_text(outcome)
         assert outcome == case.with_suffix('.sha256').read_text(), 'Reward or completed save changed'
@@ -299,17 +369,18 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56):
-            raise ValueError('Use Edition 51, 52, 53, 54, 55 or 56 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57):
+            raise ValueError('Use Edition 51 through 57 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
-        unpack(args.candidate, root / '57', 57)
-        for revision in (previous, 57):
+        target = 58 if previous == 57 else 57
+        unpack(args.candidate, root / str(target), target)
+        for revision in (previous, target):
             worker = multiprocessing.get_context('spawn').Process(target=run, args=(root, revision, previous))
             worker.start()
             worker.join()
             if worker.exitcode:
                 raise SystemExit(f'Edition {revision} checks failed')
-    print(f'Verified Edition {previous} saved starts against 57 for the prologue and 63 stages in all six cycles.')
+    print(f'Verified Edition {previous} saved starts against {target} for the prologue and 63 stages in all six cycles.')
 
 
 if __name__ == '__main__':

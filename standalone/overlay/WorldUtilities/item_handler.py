@@ -270,7 +270,8 @@ def _skill_pool_for_info(info: Optional[Dict[str, Any]]) -> tuple[int, ...]:
     if not info:
         return _GENERIC_SKILL_POOL
     category = (info.get("Category") or "").strip().lower()
-    group = (info.get("Group") or "").strip().lower()
+    # A Codex alias must never change a legacy item's reroll pool.
+    group = (info.get("SkillGroup", info.get("Group")) or "").strip().lower()
     random_idx = int(info.get("RandomSkillIndex", 0) or 0)
     prefix = random_idx // 10 if random_idx else 0
 
@@ -503,7 +504,8 @@ def _load_item_master() -> None:
                 cache[idx] = {
                     "Index": idx,
                     "Name": row.get("Name") or "",
-                    "Group": row.get("Group") or "",
+                    "Group": row.get("CodexGroup") or row.get("Group") or "",
+                    "SkillGroup": row.get("Group") or "",
                     "Rarity": row.get("Rarity") or "Normal",
                     "SubGroup": row.get("SubGroup") or "",
                     "Category": category,

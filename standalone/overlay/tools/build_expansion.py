@@ -216,8 +216,10 @@ def bake(out,revision):
             workshop.apply(tt,cc)
             if revision>=31:workshop.complete(tt,cc)
         for row in tt['Localize_EN']:
+            if row['Keyword']=='ARENA':
+                row.update(Name='Challenges', Contents='Choose a solo challenge.')
             if row['Keyword']=='DESPAIRRESET':
-                row['Contents']='Refill your Bridge tickets and restart this league at floor 1? Your weekly score and Beyond the Bridge progress are safe.'
+                row['Contents']='Refill your Bridge tickets and restart this league at floor 1? Your weekly score is safe.'
     if revision >= 33:
         from expansion import rift_forge
         rift_forge.apply(tt,cc)
@@ -228,8 +230,7 @@ def bake(out,revision):
         relics.extend_presets(tt['PresetSlot'])
         relics.mend_ladders(tt['Item'])
     if revision >= 46:
-        from expansion import bridge_floors, bridge_rewards
-        bridge_floors.apply(tt,cc)
+        from expansion import bridge_rewards
         bridge_rewards.apply(tt,cc)
     if revision>=47:
         from expansion import arsenal
@@ -247,6 +248,9 @@ def bake(out,revision):
             products = {int(row["Index"]): row for row in catalog["PremiumShop"]}
             for index in (125000, 125001):
                 products[index]["Sell"] = disabled
+    if revision >= 58:
+        from expansion import collection_gaps
+        collection_gaps.pages(tt, cc)
     # Sort within each quest index as Find(index,level) uses array offsets.
     for t in tt,cc:
         for key,step in [('WorldBoss','BossGrade'),('Quest','QuestLevel')]:
@@ -256,19 +260,8 @@ def bake(out,revision):
         floors = despair(tt['Quest'])
         # The unmodified client finds league N at array offset N-1 per floor.
         assert [(v['QuestIndex'],v['QuestLevel']) for v in floors] == [
-            (270000+f,l) for f in range(1,51) for l in range(1,9)]
-        assert [v for v in floors if v['QuestLevel']<=5] == tt['Despair'], 'Legacy Bridge changed'
-        tt['Despair']=floors
-        for v in floors:
-            if v['QuestLevel']<6:continue
-            key=(v['QuestLevel'],v['Name'])
-            index=v['RewardItemIndex']
-            if key not in bridge_rewards.MILESTONES:
-                assert index==0 and v['RewardItemAmount']==0
-                continue
-            item,count=bridge_rewards.MILESTONES[key]
-            assert [(p['ItemIndex'],p['RewardAmount']) for p in tt['Package'] if p['Index']==index]==[(item,count)]
-            assert [(int(p['ItemIndex']),int(p['RewardAmount'])) for p in cc['Package'] if int(p['Index'])==index]==[(item,count)]
+            (270000+f,l) for f in range(1,51) for l in range(1,6)]
+        assert floors == tt['Despair'], 'Bridge preview differs from restored quest data'
     # Ship the actual text displayed by this release, including the offline
     # store and mileage strings from the base server's local patch.
     # Keep the pre-localization offers solely for transformation and stale-text tests.
@@ -290,6 +283,14 @@ def bake(out,revision):
     if revision >= 56:
         from expansion import composition
         composition.bake(tt, cc)
+    hidden = []
+    if revision >= 58:
+        # Read box pools from this build, never from an older release.
+        import tempfile
+        with tempfile.TemporaryDirectory() as scratch:
+            for key in ('Item','PremiumShop','Localize_EN'):
+                emit(Path(scratch)/f'SystemData_{key}.csv',cc[key])
+            hidden = collection_gaps.link_items(tt, cc, Path(scratch))
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
     if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])
@@ -347,6 +348,8 @@ def bake(out,revision):
         'namespace Ire {public static class EditionMap {public static string Scene(string id) {switch(id){'
         + cases + 'default:return id;}} public static string[] ExtraSpawns(int id){switch(id){'
         + teams + 'default:return null;}} public static int RiftDepth(int id){switch(id){'
-        + layers + 'default:return 0;}}}}')
+        + layers + 'default:return 0;}}'
+        + 'static readonly int[] oldItems = new int[]{' + ','.join(map(str,hidden)) + '};'
+        + 'public static bool RetiredExample(int id){return System.Array.BinarySearch(oldItems,id)>=0;}}}')
     (out/'checks.json').write_text(json.dumps(dict(revision=revision,base=base,now={k:len(v)for k,v in tt.items()},bundles={n:hashlib.sha256((folder/n).read_bytes()).hexdigest()for n in files})))
 if __name__=='__main__':bake(Path(sys.argv[1]).resolve(),int(sys.argv[2]))

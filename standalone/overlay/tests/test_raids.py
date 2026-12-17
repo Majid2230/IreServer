@@ -94,7 +94,7 @@ class MotRaid(EncryptedBMNet):
         for grade in (1, 2, 3):
             with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count", return_value=grade) as draw:
                 stage = self.send(self.master, 84191, boss_index=750000, boss_level=grade, friends=[])
-                draw.assert_called_once_with()
+                draw.assert_called_once_with(world_or_rift=False)
             self.assertEqual([b["index"] for b in stage["boss_data"]], [179899 + grade, 179902 + grade])
             mounted, fallen = stage["boss_data"]
             self.assertEqual(len(mounted["drop_items"]) + len(fallen["drop_items"]), grade)

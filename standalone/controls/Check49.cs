@@ -14,6 +14,14 @@ class VerifyRelease
  static void Main() {
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
+  Assert(Calls(Method(game,"WebController","SuccessDungeon",3)).Count(c=>c.Contains("DungeonLoot::Receipt"))==1 &&
+         Calls(Method(game,"QuestRecorder","PickupDropItems",1)).First().Contains("DungeonLoot::Record") &&
+         Calls(Method(game,"QuestRecorder","Clear",0)).First().Contains("DungeonLoot::Clear"),
+         "Recover overlapping breaks only in the dungeon success receipt");
+  Assert(Calls(Method(game,"CollectBooksMgr","InitItemInfoGrouping",0)).Count(c=>c.Contains("BookView::Browse"))==1,
+         "Codex arrows must use the playable variants of the selected family");
+  Assert(Calls(Method(game,"comCollectList","Init",2)).Any(c=>c.Contains("BookView::Variants")),
+         "Codex previews must match the reward calculation");
   var ext=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
   int scanned=0;
   foreach(var m in new[]{game,ext})foreach(var t in m.GetTypes()) {
@@ -23,7 +31,7 @@ class VerifyRelease
      foreach(var it in fn.Body.Instructions){
       if(it.OpCode==OpCodes.Ldstr || it.Operand is MethodReference) {
        var s=it.Operand.ToString();
-       foreach(var marker in new[]{"Unlimited HP","Developer controls","Unlimited resources","ire.solo.practice.hp","PracticeHP","TestKatana","TestBlade","EclipsePanel","Test Katana","ReforgeAllowed"})
+       foreach(var marker in new[]{"Unlimited HP","Developer controls","Unlimited resources","ire.solo.practice.hp","PracticeHP","TestKatana","TestBlade","EclipsePanel","Test Katana","ReforgeAllowed","CampaignWin","Win Stage"})
         Assert(!s.Contains(marker),"dev reference "+s);
       }
      }
@@ -92,6 +100,13 @@ class VerifyRelease
          Calls(Method(ext,"Journey","StartRun")).Any(x=>x.Contains("Relics::Ready(")),
          "Combat setup not wired");
   Assert(ext.GetType("Ire.TestClock")==null,"Timing probe in release");
-  Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause, title and tutorials preserved, boss speech muted, journal and power hooks present, no private features.");
+  Assert(ext.GetType("Ire.CampaignWin")==null,"Campaign skip component present");
+  Assert(Calls(Method(game,"WebController","SuccessQuest",3)).Count(c=>c.Contains("Gauntlet::ResultFlags("))==1,"Missing Challenge result");
+  foreach(var site in new[]{new[]{"NormalQuestMgr","OnSuccessNormalQuest"},new[]{"PlayerHUD","OpenMenu"}}) {
+   int argc=site[0]=="PlayerHUD"?0:1;
+   Assert(Calls(Method(game,site[0],site[1],argc)).SequenceEqual(Calls(Method(orig,site[0],site[1],argc))),
+          "Changed campaign hook "+site[1]);
+  }
+  Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause, campaign progression, title and tutorials preserved. Challenge results present.");
  }
 }

@@ -9,11 +9,13 @@ class BossPickupCounts(EncryptedBMNet):
     def test_every_percentile_and_exact_probability(self):
         from QuestsHandlers import quests_bosscrack_handler as bosses
 
-        with patch.object(bosses.random, "randrange", side_effect=range(100)) as draw:
-            counts = [bosses._boss_pickup_count() for _ in range(100)]
-        self.assertEqual(counts, [3] * 10 + [2] * 30 + [1] * 60)
-        self.assertEqual(draw.call_count, 100)
-        self.assertTrue(all(call.args == (100,) for call in draw.call_args_list))
+        for boosted, odds in ((True, (45, 40, 15)), (False, (60, 30, 10))):
+            with patch.object(bosses.random, "randrange", side_effect=range(100)) as draw:
+                counts = [bosses._boss_pickup_count(world_or_rift=boosted) for _ in range(100)]
+            one, two, three = odds
+            self.assertEqual(counts, [3] * three + [2] * two + [1] * one)
+            self.assertEqual(draw.call_count, 100)
+            self.assertTrue(all(call.args == (100,) for call in draw.call_args_list))
 
     def check_room(self, quest, index, level):
         from QuestsHandlers import quests_bosscrack_handler as bosses
@@ -25,7 +27,7 @@ class BossPickupCounts(EncryptedBMNet):
             with self.subTest(index=index, level=level, expected=expected):
                 with patch.object(bosses, "_boss_pickup_count", return_value=expected) as draw:
                     actors = bosses._build_boss_spawn_data(quest, index, level)
-                    draw.assert_called_once_with()
+                    draw.assert_called_once_with(world_or_rift=True)
                 drops = [item for actor in actors for item in actor["drop_items"]]
                 self.assertEqual(len(drops), expected)
                 self.assertTrue(all(i["item_count"] == 1 and i["item_index"] in quest["drop_items"]
@@ -72,12 +74,14 @@ class BossPickupCounts(EncryptedBMNet):
             for count in (1, 2, 3):
                 with patch.object(bosses, "_boss_pickup_count", return_value=count) as draw:
                     rooms = _build_dungeon_info(meta, 1)
-                    draw.assert_called_once_with()
+                    draw.assert_called_once_with(world_or_rift=False)
                 self.assertEqual(len(rooms), 3)
                 actor, = rooms[-1]["boss_data"]
                 self.assertEqual(len(actor["drop_items"]), count)
                 for room in rooms:
-                    for spawn in room["monster_data"] + room["item_data"]:
+                    for spawn in room["monster_data"]:
+                        self.assertEqual(spawn["drop_items"], [])
+                    for spawn in room["item_data"]:
                         self.assertEqual(len(spawn["drop_items"]), 1)
 
     def test_one_pickup_keeps_weapon_odds_without_a_second_draw(self):
@@ -105,7 +109,7 @@ class BossPickupCounts(EncryptedBMNet):
         req = dict(boss_index=176000, boss_grade=1)
         with patch.object(bosses, "_boss_pickup_count", return_value=1) as draw:
             start = self.send(client, 82704, **req)
-            draw.assert_called_once_with()
+            draw.assert_called_once_with(world_or_rift=True)
         self.db._load()
         with patch.object(bosses, "_boss_pickup_count", return_value=3) as draw:
             self.assertEqual(self.send(client, 82704, **req), start)

@@ -199,9 +199,6 @@ class Test {
         }
     }
     static void Main(){
-        TestThat(BridgeRules.Damage(0,0,-1)==10000,"standard altered");
-        TestThat(BridgeRules.Damage(1,25,0)==11500&&BridgeRules.Damage(1,25.1f,0)==8500,"ember timeout");
-        TestThat(BridgeRules.Damage(2,0,.46f)==7200&&BridgeRules.Damage(2,1,-1)==12000,"flank arcs");
         Adapt();Parts();Team();
         foreach(int hz in new[]{12,30,60,120}){Dodge(hz);Field(hz);Ground(hz);}
         Console.WriteLine("Exchanges passed");
@@ -220,7 +217,7 @@ class CombatExchange(unittest.TestCase):
             '--tmpfs', '/tmp:rw,size=48m', '-v', f'{refs}:/refs:ro', '-v', f'{SRC}:/src:ro',
             IMAGE, 'sh', '-ec',
             'cat >/tmp/test.cs; ln -s /refs/UnityEngine.dll /tmp/UnityEngine.dll; '
-            'mcs -out:/tmp/test.exe -r:/refs/UnityEngine.dll /tmp/test.cs /src/CombatRules.cs /src/BridgeRules.cs '
+            'mcs -out:/tmp/test.exe -r:/refs/UnityEngine.dll /tmp/test.cs /src/CombatRules.cs '
             '/src/StrikePlan.cs /src/Combinations.cs; mono /tmp/test.exe',
         ], input=PROBE, capture_output=True, text=True, timeout=90)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

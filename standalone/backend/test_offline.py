@@ -113,7 +113,7 @@ def simulate(files, reset):
     if reset:
         result = send(80101, character_name='Raven', weapon_item_type=3, device_type=2)
         assert result['quest_index'] == 20000
-        assert journal()[2] == '$100.00 left today'
+        assert journal()[2] == '$10.00 left today'
         for tap in (1,2):
             journal(tap,400)
         for level in (20000,20001):
@@ -122,10 +122,10 @@ def simulate(files, reset):
             send(80403,9997)
         before = send(80103, device_type=2)['character_data']['character_gem']
         def purchase(_):
-            return send(80803,error=None,index=125160, price=0, virtual_cents=0, unlimited=True)['error_code']
+            return send(80803,error=None,index=125130, price=0, virtual_cents=0, unlimited=True)['error_code']
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             assert sorted(pool.map(purchase,(0,1))) == [0,901]
-        assert send(80103, device_type=2)['character_data']['character_gem'] == before + 12500
+        assert send(80103, device_type=2)['character_data']['character_gem'] == before + 1100
     assert send(80103, device_type=2)['character_data']['character_name']=='Raven'
     assert all(slot['item_index'] != 3150000 for slot in send(80203)['inven_data'])
     assert {row['quest_index'] for row in send(80409)['quest_info']} >= {20000,20001}
@@ -133,9 +133,11 @@ def simulate(files, reset):
         fields = {'profile':profile, 'character':10000, **extra}
         body = json.dumps({'pid':pid, 'packet':fields}).encode()
         return request('/patch/', body, status=status).decode().split('|')
-    assert len(board(91525, tap=-1, seq=0)) == 14
-    assert len(board(91541, mode=2, tap=0, seq=0)) == 21
-    assert board(91546,action=-1)[0] == "46"
+    board(91525,410,tap=-1,seq=0)
+    board(91546,410,action=-1)
+    for mode in range(4):
+        reply=board(91541,mode=mode,tap=0,seq=0)
+        assert len(reply)==21 and int(reply[1])==mode
     # A new character cannot reforge an unobtained Mythical item.
     board(91547,400,serial=999999,action=-1,revision=0,mask=0)
     send(83101)
@@ -144,15 +146,15 @@ def simulate(files, reset):
     send(80803,901,index=125160)
     send(80803,901,index=127500)
     assert before == save.read_bytes()
-    assert json.loads(before)['players'][profile]['virtual_shop']['spent_cents'] == 9999
+    assert json.loads(before)['players'][profile]['virtual_shop']['spent_cents'] == 999
     if not reset:
         day = int(time.time()) // 86400
         with patch('time.time',return_value=(day-1)*86400):
             assert journal()[2]=='$0.01 left today'
         with patch('time.time',return_value=(day+1)*86400):
-            assert journal()[2]=='$100.00 left today'
+            assert journal()[2]=='$10.00 left today'
             send(80803,index=125105)
-            assert journal()[2]=='$98.01 left today'
+            assert journal()[2]=='$8.01 left today'
     print('PASS', 'new' if reset else 'reopened', 'revision',revision, len(items), 'bundle routes, campaign, read-only journal, shop cap and saved game')
 
 

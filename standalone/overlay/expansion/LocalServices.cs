@@ -21,6 +21,7 @@ namespace Ire
             }
         }
         internal static string Region;
+        internal const string DailyAllowance = "$10";
         const string ProfileKey = "ire.local.profile";
 
         // Called only from the original Unity main-thread cleanup sites.
@@ -129,7 +130,14 @@ namespace Ire
             if (prompt != null)
             {
                 prompt.Name = "Local reward";
-                prompt.Contents = "Use your virtual shop allowance? The daily limit is $100. No real money is charged.";
+                prompt.Contents = "Use your virtual shop allowance? The daily limit is " + DailyAllowance + ". No real money is charged.";
+            }
+            // Updates may reuse the previous edition's cached localization bundle.
+            var billing = words.Find("BILLING_ERROR");
+            if (billing != null)
+            {
+                billing.Name = "Virtual shop";
+                billing.Contents = "" + DailyAllowance + " daily limit. Resets at 00:00 UTC.";
             }
             // Use one locally generated profile for this installation.
             var web = WebController.Instance;

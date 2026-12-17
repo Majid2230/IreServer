@@ -1,8 +1,8 @@
 """Encrypted Android 251 dungeon packets on a single disposable save."""
-from collections import Counter
 import csv
 import json
 import os
+from collections import Counter
 from unittest.mock import patch
 
 from replay import ROOT
@@ -64,14 +64,19 @@ class SoloDungeons(EncryptedBMNet):
                 self.assert_rejected(self.c, 82812, 403, dungeon_index=i, dungeon_lev=grade, buy_type=payment)
         # The Expansion tutorial (187405) promises the first entry key.
         self.assertNotIn(97400, [s["item_index"] for s in self.inventory(self.c).values()])
-        self.send(self.c, 80407, quest_index=20051, quest_level=1)
+        with patch("QuestsHandlers.scavenging.randrange", return_value=0):
+            battle = self.send(self.c, 80407, quest_index=20051, quest_level=1)
+        pickup, = [d for a in battle["monster_data"] for d in a["drop_items"]]
         first = self.send(self.c, 80403, quest=[True] * 3)
         key, = first["get_quest_Items"]
         self.assertEqual((key["item_index"], key["item_count"]), (97400, 1))
-        slot, = first["total_remain_items"]
+        self.assertEqual(first["get_items_drop"], [pickup])
+        self.assertCountEqual([v["item_index"] for v in first["total_remain_items"]], [97400, pickup["item_index"]])
+        slot, = [v for v in first["total_remain_items"] if v["item_index"] == 97400]
         self.assertEqual((slot["item_index"], slot["get_item_count"], slot["item_count"]), (97400, 1, 1))
         self.reload()
-        self.send(self.c, 80407, quest_index=20051, quest_level=1)
+        with patch("QuestsHandlers.scavenging.randrange", return_value=99):
+            self.send(self.c, 80407, quest_index=20051, quest_level=1)
         repeat = self.send(self.c, 80403, quest=[True] * 3)
         self.assertEqual((repeat["get_quest_Items"], repeat["total_remain_items"]), ([], []))
         self.assertEqual(self.inventory(self.c)[slot["inven_sn"]]["item_count"], 1)
@@ -105,6 +110,9 @@ class SoloDungeons(EncryptedBMNet):
                 loot = list(spawn["drop_items"])
                 if kind == 0:
                     self.assertEqual(len(loot), 1)
+                    self.assertEqual(loot[0]["item_index"], 96501 + (grade >= 6) + (grade >= 12))
+                    self.assertEqual(loot[0]["item_count"], 1)
+                    continue
                 else:
                     monster = self.monsters[spawn["index"]]
                     name = points[spawn["uid"]].removeprefix("[Boss] ").split(" (")[0]
@@ -118,7 +126,7 @@ class SoloDungeons(EncryptedBMNet):
                         self.assertIn(len(loot), (1, 2, 3))
                         loot.extend(spawn[f"parts{n}_item"] for n in range(1, 4))
                     else:
-                        self.assertEqual(len(loot), int(monster["DropLoopCount"]))
+                        self.assertEqual(loot, [])
                 for item in loot:
                     self.assertIn(item["item_index"], drops)
                     self.assertEqual(item["item_count"], 1)
@@ -162,9 +170,19 @@ class SoloDungeons(EncryptedBMNet):
                 self.assertEqual((result["reward_exp"], result["reward_gold"]),
                                  (int(quest["EXP"]), int(quest["Gold"])))
                 self.assertEqual(result["remain_gold"], gold)
-                self.assertEqual(sum(i["get_item_count"] for i in result["get_items_drop"]), len(pickups))
+                reported, saved = Counter(), Counter()
+                for entry in pickups:
+                    reported[entry["item_index"]] += entry["item_count"]
+                for boss in stage["boss_data"]:
+                    for drop in boss["drop_items"]:
+                        saved[drop["item_index"]] += drop["item_count"]
+                # grant returns changed serials in inventory order. A
+                # recovered stack can precede a manually picked fragment.
+                paid = Counter()
+                for slot in result["get_items_drop"]:
+                    paid[slot["item_index"]] += slot["get_item_count"]
+                self.assertEqual(paid, reported | saved)
                 if pickups:
-                    self.assertEqual(result["get_items_drop"][0]["item_index"], pickups[0]["item_index"])
                     self.assert_rejected(self.c, 82814, 9997, **clear)
         self.assertEqual(wins, 180)
         self.reload()
@@ -351,27 +369,44 @@ class SoloDungeons(EncryptedBMNet):
         self.clock.return_value += 1500
         self.assert_rejected(self.c, 82814, 9997, dungeon_index=215011, dungeon_level=1)
 
-    def test_recorder_combines_loot_then_success_retries_at_new_grade(self):
+    def test_ore_and_legacy_gear_survive_resuming_the_original_room(self):
+        from QuestsHandlers.quests_bosscrack_handler import _itemdata_entry
+        from QuestsHandlers.otherquests_handler import _dungeon_loot
+        self.unlocked(gem=50)
+        start = dict(dungeon_index=215002, dungeon_lev=1, buy_type="Gem")
+        original = self.send(self.c, 82812, **start)
+        room, = original["dungeonData"]
+        self.assertEqual([b["drop_items"][0]["item_index"] for b in room["item_data"]], [96501]*2)
+        gear, shard = _itemdata_entry(56500), _itemdata_entry(97002)
+        with self.db.packet():
+            session = self.db.get_player("guest-A")["dungeon_state"]["session"]
+            for snapshot in (session["start"], original):
+                old = snapshot["dungeonData"][0]
+                old["monster_data"][0]["drop_items"] = [gear]
+                old["item_data"][0]["drop_items"] = [shard]
+            session["loot"] = _dungeon_loot(session["start"]["dungeonData"])
+        self.reload()
+        self.assertEqual(self.send(self.c, 82812, **start), original)
+        self.db._load()
+        clear = dict(dungeon_index=215002, dungeon_level=1)
+        self.assert_rejected(self.c, 82814, 306, **clear, items_drop=[gear, gear])
+        won = self.send(self.c, 82814, **clear, items_drop=[gear, shard])
+        self.assertCountEqual([slot["item_index"] for slot in won["get_items_drop"]], [56500, 97002])
+
+    def test_no_kill_loot_then_success_retries_at_new_grade(self):
         self.unlocked()
         self.db.add_item("guest-A", 97400, 2)
         with self.db.packet():
             self.db.get_player("guest-A")["character_exp"] = self.levels[7] - 1
         first = dict(dungeon_index=215001, dungeon_lev=1, buy_type="Item")
-        # Force duplicate equipment. QuestRecorder.PickupDropItems merges
-        # them into one count, but the server must return 22 distinct slots.
-        with patch("QuestsHandlers.quests_handler.random.shuffle", lambda items: None):
-            stage, = self.send(self.c, 82812, **first)["dungeonData"]
-        loot = Counter(item["item_index"] for m in stage["monster_data"] for item in m["drop_items"])
-        self.assertEqual(loot, {56500: 22})
-        drops = [dict(item_index=i, item_count=n) for i, n in loot.items()]
-        clear = dict(dungeon_index=215001, dungeon_level=1, items_drop=drops, quest=[False] * 5)
-        self.assert_rejected(self.c, 82814, 306, **dict(clear, items_drop=drops + [drops[0]]))
-        reply = self.send(self.c, 82814, **clear)
-        self.assertEqual(len({s["inven_sn"] for s in reply["get_items_drop"]}), 22)
-        credited = Counter()
-        for slot in reply["get_items_drop"]:
-            credited[slot["item_index"]] += slot["get_item_count"]
-        self.assertEqual(credited, loot)
+        stage, = self.send(self.c, 82812, **first)["dungeonData"]
+        self.assertEqual(len(stage["monster_data"]), 22)
+        self.assertFalse(any(m["drop_items"] for m in stage["monster_data"]))
+        clear = dict(dungeon_index=215001, dungeon_level=1, quest=[False] * 5)
+        for gear in (56500, 50000):
+            self.assert_rejected(self.c, 82814, 306, **clear, items_drop=[dict(item_index=gear, item_count=1)])
+        reply = self.send(self.c, 82814, items_drop=[], **clear)
+        self.assertEqual(reply["get_items_drop"], [])
         self.assertEqual(reply["remain_exp"], 139 + 225)
         self.assertEqual(self.profile(self.c)["character_level"], 9)
         # DungeonMgr.ExitQuest(true) spends another key without a list request.
@@ -383,9 +418,6 @@ class SoloDungeons(EncryptedBMNet):
         self.reload()
         self.assertEqual(self.runs()[215001], (3, 3600))
         self.assertEqual(self.profile(self.c)["character_gold"], reply["remain_gold"])
-        inventory = self.inventory(self.c)
-        for slot in reply["get_items_drop"]:
-            self.assertEqual(inventory[slot["inven_sn"]]["item_count"], slot["item_count"])
 
     def test_success_rejects_impossible_ability_points_without_using_attempt(self):
         self.unlocked(gem=50)

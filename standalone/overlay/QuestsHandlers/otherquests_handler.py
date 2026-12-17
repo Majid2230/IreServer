@@ -1,10 +1,11 @@
 from typing import Dict, Any, Optional, List, Tuple
+from collections import Counter
 import os, csv, time
 
 from player_db import db  # JSON DB with RLock and atomic save
 from WorldUtilities.item_handler import build_inventorydata, _build_itemdata, item_type_num_for_index
 from WorldUtilities.item_handler_part3 import collection_buff
-from . import encounters, reward_skills, discovery
+from . import encounters, reward_skills, discovery, scavenging
 from .objectives import quest_rank
 from .quests_handler import (
     quests,
@@ -407,10 +408,10 @@ def _dungeon_enemies(row):
 
 
 def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[str, Any]]:
-    from .quests_bosscrack_handler import _limit_boss_pickups, _monster_part_itemdatas
+    from .quests_bosscrack_handler import _itemdata_entry, _limit_boss_pickups, _monster_part_itemdatas
     from .quests_handler import spawner_index
     info = []
-    for idx, quest_idx in enumerate(meta["quest_indices"], start=1):
+    for room_number, quest_idx in enumerate(meta["quest_indices"], start=1):
         row = quests.get_exact(quest_idx, dungeon_level)
         if not row or row["quest_type"] != "Dungeon":
             return []
@@ -419,14 +420,15 @@ def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[s
         seen = {}
         for point in spawner_index.find_spawners_for_quest(quest_idx, None):
             kind = point["type"]
-            # Only bosses share a room roll. Boxes and regular monsters
-            # retain their single pickup, even in a boss room.
-            drops = _drop_items_for_row(row)
-            if kind != "Boss":
-                drops = drops[:1]
-            if not drops:
-                return []
+            # Only actual BossSpawner and ItemSpawner points own pickups.
+            # Some regular MonsterSpawner names also have a [Boss] prefix.
             if kind == "Item":
+                if encounters.solo():
+                    drops = [_itemdata_entry(scavenging.dungeon_ore(row["drop_items"]))]
+                else:
+                    drops = _drop_items_for_row(row)[:1]
+                if not drops:
+                    return []
                 boxes.append(dict(uid=point["guid"], spawner_type=0, drop_items=drops))
                 continue
             name = point["name"].removeprefix("[Boss] ").split(" (")[0]
@@ -441,13 +443,16 @@ def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[s
             seen[name] = ordinal + 1
             enemy = choices[ordinal % len(choices)]
             if kind == "Boss":
+                drops = _drop_items_for_row(row)
+                if not drops:
+                    return []
                 parts = _monster_part_itemdatas(enemy, row["drop_items"], breakable=True)
                 bosses.append(dict(uid=point["guid"], spawner_type=2, index=enemy, drop_items=drops,
                                    parts1_item=parts[0], parts2_item=parts[1], parts3_item=parts[2]))
             else:
-                monsters.append(dict(uid=point["guid"], spawner_type=1, index=enemy, drop_items=drops))
+                monsters.append(dict(uid=point["guid"], spawner_type=1, index=enemy, drop_items=[]))
         _limit_boss_pickups(bosses)
-        info.append(dict(dungeon_sn=meta["index"] * 100 + idx, dungeon_index=quest_idx,
+        info.append(dict(dungeon_sn=meta["index"] * 100 + room_number, dungeon_index=quest_idx,
                          monster_data=monsters, item_data=boxes, object_data=[], boss_data=bosses))
     return info
 
@@ -549,10 +554,35 @@ def _dungeon_loot(info):
                                     for key in ("boss_data", "monster_data", "item_data")))
 
 
+def _recover_boss_roll(session, pickups):
+    """Cover a late death pickup from the paid run, without rolling again.
+
+    QuestRecorder merges by item ID. A reported fragment may also have been
+    carved, so use the boss quantity as a floor, never add it unconditionally.
+    Only the ordinary BossSpawner drops are guaranteed on a successful clear.
+    """
+    rooms = (session.get("start") or {}).get("dungeonData") or ()
+    missing = Counter()
+    for room in rooms:
+        for boss in room.get("boss_data") or ():
+            for drop in boss.get("drop_items") or ():
+                if drop["item_index"] > 0:
+                    missing[drop["item_index"]] += drop["item_count"]
+    for item in pickups:
+        missing[int(item["item_index"])] -= item["item_count"]
+    recovered = [dict(item_index=idx, item_count=n) for idx, n in missing.items() if n > 0]
+    if recovered and encounters.valid_pickups(session.get("loot", {}), pickups + recovered):
+        return pickups + recovered
+    return pickups
+
+
 def _resume_dungeon(udid, session):
     # WebController overwrites buffs, key stack and gems even on a
     # reconnect. Reuse the paid scene and refresh the live balances.
     start = session["start"]
+    # The scene was paid for and can already have pickups in QuestRecorder.
+    # Its serialized spawns and matching pickup limits must change together.
+    # New fights use _build_dungeon_info. Leave this receipt untouched.
     key = start["item_data"]
     if key["item_index"] == DUNGEON_KEY:
         count = next((slot["item_count"] for slot in db.get_player(udid)["inventory"]
@@ -698,6 +728,7 @@ def handle_dungeon_success(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]
         if bonuses is None:
             return {"error_code": 9999}
         extra_exp, extra_gold, extra_bone = bonuses.exp, bonuses.gold, 0
+        pickups = _recover_boss_roll(session, pickups)
         pickups = pickups + discovery.rewards(bonuses.discovery_bp, session.get("loot"))
         from .quests_bosscrack_handler import _guild_fame
         _guild_fame(player, row)

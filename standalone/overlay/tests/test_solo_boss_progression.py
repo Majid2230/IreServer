@@ -302,7 +302,7 @@ class SoloBossProgression(EncryptedBMNet):
             for i in range(2 if level == 1 else 1):
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count", return_value=level) as draw:
                     stage = self.send(self.c, 84191, friends=[], **req)
-                    draw.assert_called_once_with()
+                    draw.assert_called_once_with(world_or_rift=False)
                 self.assertEqual(stage["comrade_data"], [])
                 actors = self.actors(750000, stage)
                 self.assertEqual([a["index"] for a in actors], [179899 + level, 179902 + level])

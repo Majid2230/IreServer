@@ -141,7 +141,6 @@ namespace Ire
             }
 
             Attire.Resolve(hero,foe,hit,ref damage);
-            if(outgoing)DespairSlot.Strike(target,hit,ref damage);
             int weapon = Equipped(EquipSlot.Weapons);
             bool leech = outgoing && !hit.IsGuarded() && WeaponLine(weapon, LanternFang, "Abyss4_0");
             bool hammer = outgoing && applyingAction != null && WeaponLine(weapon, HollowHammer, "Abyss4_5");
@@ -214,7 +213,6 @@ namespace Ire
         // callbacks. Overkill is limited to the life present before this hit.
         public static void RecordDamage(HP hp, Affect_Damage hit, bool suspended, float before)
         {
-            DespairSlot.Applied(hp,hit,suspended,before);
             if (resolving.Hit == null || resolving.Hit != hit || resolving.Target != hp || suspended || before <= 0f)
                 return;
             resolving.Applied = true;

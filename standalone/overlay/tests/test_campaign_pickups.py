@@ -22,7 +22,10 @@ class SoloPickups(EncryptedBMNet):
         for node in start["item_data"] + start["monster_data"]:
             for item in node["drop_items"]:
                 drops[item["item_index"]] += item["item_count"]
-        self.assertEqual(sum(drops.values()), 4 if index in (20005, 20014) else 3)
+        from expansion import world_rules
+        seal = index in world_rules.SEALS
+        award = self.db.get_player("guest-A")["quests"]["active"]["boss_drop"]
+        self.assertEqual(sum(drops.values()), len(start["item_data"]) + int(not seal))
         pickups = [dict(item_index=k, item_count=v) for k, v in drops.items()]
         inflated = [dict(pickups[0], item_count=pickups[0]["item_count"] + 1)]
         self.assert_rejected(self.client, 80403, 306, items_drop=inflated)
@@ -31,6 +34,8 @@ class SoloPickups(EncryptedBMNet):
         for slot in inventory.values():
             before[slot['item_index']] += slot['item_count']
         result = self.send(self.client, 80403, items_drop=pickups)
+        if seal:
+            drops[award] += 1
         after = Counter()
         for slot in self.inventory(self.client).values():
             after[slot['item_index']] += slot['item_count']
@@ -38,16 +43,93 @@ class SoloPickups(EncryptedBMNet):
         self.assertEqual({x["item_index"]: x["item_count"] for x in result["get_items_drop"]}, drops)
 
     def test_all_collected_pickups_through_act_two_fit_the_first_tier(self):
+        self.enterContext(patch("QuestsHandlers.scavenging.randrange", return_value=0))
         starting = len(self.inventory(self.client))
         for index in range(20001, 20015):
             self.collect_all(index)
             total = len(self.inventory(self.client))
             if index == 20002:
-                # Shards and ore can share a stack. Each pickup must still
+                # Ore can share a stack. Each pickup must still
                 # contribute one item and no more than one inventory slot.
                 self.assertGreater(total, starting)
                 self.assertLessEqual(total, starting + 6)
             self.assertLess(total, self.db.get_player("guest-A")["inven_index"], index)
+
+    def test_one_shared_stage_drop_and_only_ore_in_all_campaign_chests(self):
+        self.enterContext(patch("QuestsHandlers.scavenging.randrange", return_value=0))
+        from expansion import world_rules
+        from QuestsHandlers.quests_handler import (quests, spawner_index, _campaign_loot,
+                                                   _build_spawn_monsters_from_spawner_index)
+        for index in range(20001, 20063):
+            points = spawner_index.find_spawners_for_quest(index, None)
+            bosses = {p["guid"] for p in points if p.get("name", "").startswith("[Boss]")}
+            if index == 20050:
+                bosses = {p["guid"] for p in points if p.get("parent", "").startswith("KeyMother")}
+                self.assertEqual(len(bosses), 1)
+            for level in range(1, 7):
+                row = quests.get_exact(index, level)
+                mobs = _build_spawn_monsters_from_spawner_index(row)
+                boxes, roll = _campaign_loot(row, mobs, points)
+                self.assertIn(roll, row["drop_items"])
+                self.assertTrue(all(len(b["drop_items"]) == 1 for b in boxes))
+                self.assertEqual({b["drop_items"][0]["item_index"] for b in boxes}, {96499 + level})
+                won = [item for mob in mobs for item in mob["drop_items"]]
+                if index in world_rules.SEALS:
+                    self.assertEqual(won, [], (index, level))
+                    continue
+                self.assertEqual(len(won), 1, (index, level))
+                self.assertEqual(won[0]["item_index"], roll)
+                self.assertEqual(won[0]["item_count"], 1)
+                for mob in mobs:
+                    if mob["uid"] not in bosses:
+                        self.assertEqual(mob["drop_items"], [], (index, level, mob["uid"]))
+
+    def test_rank_a_campaign_weapons_disassemble_to_one_matching_shard(self):
+        from expansion import vanilla_world, world_rules
+        from QuestsHandlers import scavenging
+        from QuestsHandlers.quests_handler import _items_index, quests, worldboss
+
+        # NG+5 has every campaign A weapon. Keep the first stage for each,
+        # including the shared Mortal Sword and Lance roll in 1-2.
+        window = vanilla_world.installed(worldboss)
+        self.enterContext(patch.dict(os.environ, IRE_ALTERNATE_CYCLE="1" if window else "0"))
+        stages = range(20001, 20063)
+        with self.db.packet():
+            cleared = self.db.get_player("guest-A")["quests"]["cleared_map"]
+            cleared["20063:5"] = True
+            cleared.update({f"{index}:6": True for index in stages})
+        sources = {}
+        for index in stages:
+            for item in quests.get_exact(index, 6)["drop_items"]:
+                info = _items_index.info(item)
+                if info["category"] == "Weapon" and int(info["grade"]) == 16:
+                    sources.setdefault(item, index)
+        self.assertEqual((sources[35015], sources[40015]), (20002, 20002))
+
+        # Roll the first percentile of the A band, then select each eligible
+        # weapon in turn without injecting any items into the inventory.
+        self.enterContext(patch.object(scavenging, "randrange", return_value=65))
+        for weapon, index in sources.items():
+            with self.subTest(weapon=weapon, stage=index):
+                def select(pool):
+                    self.assertIn(weapon, pool)
+                    if index == 20002:
+                        self.assertCountEqual(pool, [35015, 40015])
+                    return weapon
+
+                with patch.object(scavenging, "choice", select):
+                    start = self.send(self.client, 80407, quest_index=index, quest_level=5 if window else 6)
+                drops = [d for mob in start["monster_data"] for d in mob["drop_items"]]
+                self.assertEqual(len(drops), int(index not in world_rules.SEALS))
+                result = self.send(self.client, 80403, items_drop=drops)
+                drop, = result["get_items_drop"]
+                self.assertEqual((drop["item_index"], drop["item_count"]), (weapon, 1))
+                slot, = [v for v in self.inventory(self.client).values() if v["item_index"] == weapon]
+                shard, = self.send(self.client, 82321, items=[slot])["items_get"]
+                self.assertEqual((shard["item_index"], shard["get_item_count"]), (97017, 1))
+        inventory = self.inventory(self.client)
+        self.assertEqual(sum(v["item_count"] for v in inventory.values() if v["item_index"] == 97017),
+                         len(sources))
 
     def test_old_active_roll_remains_collectible_after_update(self):
         req = dict(quest_index=20001, quest_level=1)
@@ -60,6 +142,106 @@ class SoloPickups(EncryptedBMNet):
         result = self.send(self.client, 80403, items_drop=[dict(item_index=30000, item_count=8)])
         self.assertEqual(len(result["total_remain_items"]), 8)
         self.assert_rejected(self.client, 80403, 9997)
+
+    def test_boss_drop_survives_a_delayed_pickup_once_only_on_wins(self):
+        from QuestsHandlers import scavenging
+
+        req = dict(quest_index=20001, quest_level=1)
+        for outcome in ("missed", "collected", "failed"):
+            with patch.object(scavenging, "randrange", return_value=60) as draw:
+                stage = self.send(self.client, 80407, **req)
+                draw.assert_called_once_with(100)
+            item, = [drop for a in stage["monster_data"] for drop in a["drop_items"]]
+            self.assertIn(item["item_index"], (30005, 45005))
+            self.db._load()
+            with patch.object(scavenging, "randrange", side_effect=AssertionError):
+                self.assertEqual(stage, self.send(self.client, 80407, **req))
+            self.assert_rejected(self.client, 80403, 306, items_drop=[item, item])
+            before = self.inventory(self.client)
+            if outcome == "failed":
+                self.send(self.client, 80405)
+                self.assertEqual(before, self.inventory(self.client))
+            else:
+                picked = [item] if outcome == "collected" else []
+                result = self.send(self.client, 80403, items_drop=picked)
+                self.assertEqual(result["get_items_drop"], [item])
+                gained = [slot for sn, slot in self.inventory(self.client).items() if sn not in before]
+                self.assertEqual(sum(v["item_index"] == item["item_index"] for v in gained), 1)
+                self.assertFalse(any(v["item_index"] == 96500 for v in gained))
+            self.assert_rejected(self.client, 80403, 9997, items_drop=[item])
+
+    def test_respawning_guards_pay_only_on_victory_across_all_nine_seal_stages(self):
+        from expansion import world_rules
+        from QuestsHandlers import scavenging
+        from QuestsHandlers.quests_handler import quests
+
+        with self.db.packet():
+            cleared = self.db.get_player("guest-A")["quests"]["cleared_map"]
+            cleared.update({f"{i}:1": True for i in range(20001, 20063)})
+        self.assertEqual(len(world_rules.SEALS), 9)
+        for index in world_rules.SEALS:
+            req = dict(quest_index=index, quest_level=1)
+            for percentile in (0, 60, 99):
+                with self.subTest(index=index, percentile=percentile):
+                    with patch.object(scavenging, "randrange", return_value=percentile) as draw:
+                        start = self.send(self.client, 80407, **req)
+                        self.assertTrue(start["object_data"])
+                        self.assertFalse(any(m["drop_items"] for m in start["monster_data"]))
+                        self.db._load()
+                        self.assertEqual(self.send(self.client, 80407, **req), start)
+                        draw.assert_called_once_with(100)
+                    active = self.db.get_player("guest-A")["quests"]["active"]
+                    self.assertEqual(active["loot"], {"96500": len(start["item_data"])})
+                    prize = active.get("boss_drop")
+                    if percentile < 70:
+                        self.assertIn(prize, quests.get_exact(index, 1)["drop_items"])
+                        # A guard kill cannot also be reported as a pickup.
+                        for count in (1, 10):
+                            self.assert_rejected(self.client, 80403, 306,
+                                                 items_drop=[dict(item_index=prize, item_count=count)])
+                    else:
+                        self.assertIsNone(prize)
+                    ore = [dict(item_index=96500, item_count=1)] if percentile == 60 else []
+                    with patch.object(scavenging, "randrange", side_effect=AssertionError):
+                        result = self.send(self.client, 80403, items_drop=ore)
+                    expected = ([96500] if ore else []) + ([prize] if prize else [])
+                    self.assertCountEqual([(i["item_index"], i["item_count"]) for i in result["get_items_drop"]],
+                                          [(i, 1) for i in expected])
+                    self.assert_rejected(self.client, 80403, 9997, **req)
+
+    def test_seal_defeat_and_discovery_do_not_duplicate_the_clear_roll(self):
+        from QuestsHandlers import scavenging, discovery
+        with self.db.packet():
+            self.db.get_player("guest-A")["quests"]["cleared_map"]["20011:1"] = True
+        req = dict(quest_index=20012, quest_level=1)
+        with patch.object(scavenging, "randrange", return_value=0):
+            before = self.inventory(self.client)
+            self.send(self.client, 80407, **req)
+            self.send(self.client, 80405, **req)
+            self.assertEqual(self.inventory(self.client), before)
+            self.assert_rejected(self.client, 80403, 9997, **req)
+            self.send(self.client, 80407, **req)
+        with patch.object(discovery, "randrange", return_value=0), \
+                patch.object(discovery, "randint", return_value=1), \
+                patch.object(discovery, "choice", side_effect=lambda pool: pool[pool.index(40494)]):
+            result = self.send(self.client, 80403, add_reward_item=100)
+        self.assertEqual([x["item_index"] for x in result["get_items_drop"]], [40494])
+        self.assertEqual([x["item_index"] for x in result["get_quest_Items"]], [40494])
+        self.assert_rejected(self.client, 80403, 9997, **req)
+
+    def test_skip_packet_is_rejected_and_normal_flags_only_clear_the_current_stage(self):
+        req = dict(quest_index=20001, quest_level=1)
+        start = self.send(self.client, 80407, **req)
+        # Previously valid pause action for the first two stages.
+        bits = (0xB5 << 5) | (1 << 13) | (1 << 19) | (2 << 22) | (2 << 26)
+        self.assert_rejected(self.client, 80403, 403, quest=[bool(bits & 1 << i) for i in range(32)])
+        self.assertEqual(start, self.send(self.client, 80407, **req))
+        self.send(self.client, 80403, quest=[False] * 5)
+        self.db._load()
+        cleared = self.db.get_player("guest-A")["quests"]["cleared_map"]
+        self.assertTrue(cleared["20001:1"])
+        self.assertNotIn("20002:1", cleared)
+        self.assert_rejected(self.client, 80407, 403, quest_index=20003, quest_level=1)
 
     def test_replay_matches_quest_guide_before_adding_objective_bonuses(self):
         # At level 4 Awakening (recommended 1) pays full value. The first

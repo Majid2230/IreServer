@@ -23,7 +23,7 @@ class DailyAllowance(EncryptedBMNet):
     def set_remaining(self, cents):
         with self.db.packet():
             self.db.get_player("guest-A")["virtual_shop"] = {
-                "day": self.clock.return_value // 86400, "spent_cents": 10_000 - cents}
+                "day": self.clock.return_value // 86400, "spent_cents": 1_000 - cents}
 
     def test_all_pay_prices_are_from_the_original_table(self):
         from Shop_Handler.catalog import shop
@@ -42,30 +42,30 @@ class DailyAllowance(EncryptedBMNet):
         c = self.client
         b = self.create("second", "Willow")
         self.assertNotIn("virtual_shop", self.db.get_player("guest-A"))
-        self.send(c, 80803, index=125160, price=0, virtual_cents=1, is_free=True,
+        self.send(c, 80803, index=125130, price=0, virtual_cents=1, is_free=True,
                   player="second", remaining_cents=100_000, device_type=2)
         self.assertEqual(self.remaining(), 1)
         self.db._load()
         c, _ = self.login("guest-A")
         self.assert_rejected(c, 80803, 901, index=127500, price=0)
-        self.assert_rejected(c, 80803, 901, index=125160)
-        self.assert_rejected(c, 80805, 901, SKU="125160")
-        self.assertEqual(self.remaining("second"), 10_000)
-        self.send(b, 80803, index=125160)
+        self.assert_rejected(c, 80803, 901, index=125130)
+        self.assert_rejected(c, 80805, 901, SKU="125130")
+        self.assertEqual(self.remaining("second"), 1_000)
+        self.send(b, 80803, index=125130)
         self.assertEqual(self.remaining("second"), 1)
         self.assertEqual(self.remaining(), 1)
         self.send(c, 80803, index=126300)  # Timer-based free forge draw.
         self.send(c, 80803, index=126300)  # Ordinary gem draw.
         self.assertEqual(self.remaining(), 1)
 
-    def test_charge_accepts_exactly_one_hundred_dollars(self):
+    def test_charge_accepts_exactly_ten_dollars(self):
         from Shop_Handler.budget import balance, charge
         player = {}
-        self.assertFalse(charge(player, 10_001))
+        self.assertFalse(charge(player, 1_001))
         self.assertEqual(player, {})
-        self.assertTrue(charge(player, 10_000))
+        self.assertTrue(charge(player, 1_000))
         self.assertFalse(charge(player, 1))
-        self.assertEqual(player["virtual_shop"]["spent_cents"], 10_000)
+        self.assertEqual(player["virtual_shop"]["spent_cents"], 1_000)
         self.assertEqual(balance(player)["remaining_cents"], 0)
 
     def test_legacy_spend_stays_intact_until_next_utc_day_purchase(self):
@@ -78,11 +78,11 @@ class DailyAllowance(EncryptedBMNet):
         with patch.dict(os.environ, IRE_SOLO="1", IRE_EDITION_SOLO="1"):
             def display():
                 return self.client.get("/local-budget", base_url="http://127.0.0.1:8080").get_json()
-            self.assertEqual(display(), dict(limit_cents=10_000, remaining_cents=0,
+            self.assertEqual(display(), dict(limit_cents=1_000, remaining_cents=0,
                                              reset_at=(day + 1) * 86400))
             self.assert_rejected(self.client, 80803, 901, index=125105)
             self.clock.return_value += 1
-            self.assertEqual(display(), dict(limit_cents=10_000, remaining_cents=10_000,
+            self.assertEqual(display(), dict(limit_cents=1_000, remaining_cents=1_000,
                                              reset_at=(day + 2) * 86400))
         self.assertEqual(self.db.get_player("guest-A")["virtual_shop"], saved)
         self.assertEqual(self.save.read_bytes(), before)
@@ -90,7 +90,23 @@ class DailyAllowance(EncryptedBMNet):
         self.db._load()
         self.assertEqual(self.db.get_player("guest-A")["virtual_shop"],
                          dict(day=day + 1, spent_cents=199))
-        self.assertEqual(self.remaining(), 9801)
+        self.assertEqual(self.remaining(), 801)
+
+    def test_prior_hundred_dollar_edition_keeps_actual_spend(self):
+        day = self.clock.return_value // 86400
+        for spent in (0, 199, 999, 1_000, 1_001, 9_999, 10_000):
+            with self.subTest(spent=spent):
+                with self.db.packet():
+                    self.db.get_player("guest-A")["virtual_shop"] = dict(day=day, spent_cents=spent)
+                self.db._load()
+                before = self.save.read_bytes()
+                self.assertEqual(self.remaining(), max(0, 1_000-spent))
+                self.assert_rejected(self.client, 80803, 901, index=125160, price=0)
+                if spent >= 1_000:
+                    self.assert_rejected(self.client, 80803, 901, index=125105)
+                self.assertEqual(self.save.read_bytes(), before)
+        self.clock.return_value += 1
+        self.assertEqual(self.remaining(), 1_000)
 
     def test_legacy_counter_validation_keeps_the_old_upper_bound(self):
         from Shop_Handler.budget import balance
@@ -112,33 +128,33 @@ class DailyAllowance(EncryptedBMNet):
         self.assertEqual(self.remaining(), 0)
         self.clock.return_value += 86401
         self.db._load()
-        self.assertEqual(self.remaining(), 10_000)
+        self.assertEqual(self.remaining(), 1_000)
         self.send(self.client, 80803, index=128650)
-        self.assertEqual(self.remaining(), 9001)
+        self.assertEqual(self.remaining(), 1)
         self.assert_rejected(self.client, 80803, 907, index=128650)
         self.clock.return_value += 86400 * 3
-        self.assertEqual(self.remaining(), 10_000)
+        self.assertEqual(self.remaining(), 1_000)
 
     def test_failed_grants_and_later_subscription_deliveries_never_charge(self):
         self.assert_rejected(self.client, 80803, 9999, index=127154)
         with patch("Shop_Handler.logic._grant_reward", side_effect=ValueError("invalid grant")):
-            self.assert_rejected(self.client, 80803, 9999, index=125160)
-        self.assertEqual(self.remaining(), 10_000)
-        self.send(self.client, 80803, index=125102)
-        self.assertEqual(self.remaining(), 8001)
+            self.assert_rejected(self.client, 80803, 9999, index=125130)
+        self.assertEqual(self.remaining(), 1_000)
+        self.send(self.client, 80803, index=125100)
+        self.assertEqual(self.remaining(), 501)
         self.clock.return_value += 86400
         c, _ = self.login("guest-A")
         self.send(c, 80703)
-        self.assertEqual(self.remaining(), 10_000)
+        self.assertEqual(self.remaining(), 1_000)
 
     def test_concurrent_final_purchase_is_charged_only_once(self):
         c = self.client
         second, _ = self.login("guest-A")
-        self.set_remaining(9999)
+        self.set_remaining(999)
         gems = self.profile(c)["character_gem"]
         def attempt(client):
             from crypto_utils import aes_decode_urlsafe, aes_encode_urlsafe
-            packet = json.dumps({"pid": 80803, "packet": json.dumps({"index": 125160})})
+            packet = json.dumps({"pid": 80803, "packet": json.dumps({"index": 125130})})
             reply = client.post("/patch/", data={"payload": aes_encode_urlsafe(packet.encode())})
             self.assertEqual(reply.status_code, 200)
             outer = json.loads(aes_decode_urlsafe(reply.get_data(as_text=True)))
@@ -147,13 +163,13 @@ class DailyAllowance(EncryptedBMNet):
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertEqual(sorted(pool.map(attempt, (c, second))), [0, 901])
         self.db._load()
-        self.assertEqual(self.profile(c)["character_gem"], gems + 12500)
+        self.assertEqual(self.profile(c)["character_gem"], gems + 1100)
         self.assertEqual(self.remaining(), 0)
-        self.assertEqual(self.db.get_shop_purchases("guest-A")["125160"]["count"], 1)
+        self.assertEqual(self.db.get_shop_purchases("guest-A")["125130"]["count"], 1)
 
     def test_two_offers_finish_allowance_without_overspending(self):
-        self.set_remaining(1498)
-        self.send(self.client, 80803, index=125130)
+        self.set_remaining(998)
+        self.send(self.client, 80803, index=125120)
         self.assertEqual(self.remaining(), 499)
         self.assert_rejected(self.client, 80803, 901, index=128650)
         self.send(self.client, 80803, index=125120)
@@ -170,10 +186,10 @@ class DailyAllowance(EncryptedBMNet):
             self.assertEqual(view(environ_base={"REMOTE_ADDR":"192.0.2.1"}).status_code, 404)
             self.assertEqual(c.get("/local-budget", base_url="http://example.org").status_code, 404)
             before = self.save.read_bytes()
-            self.assertEqual(view().get_json(), dict(limit_cents=10_000, remaining_cents=9801,
+            self.assertEqual(view().get_json(), dict(limit_cents=1_000, remaining_cents=801,
                                                       reset_at=self.clock.return_value + 1))
             self.assertEqual(before, self.save.read_bytes())
             reinstalled, _ = self.login("reinstall")
             self.send(reinstalled, 80803, index=125105)
-            self.assertEqual(view().get_json()["remaining_cents"], 9602)
+            self.assertEqual(view().get_json()["remaining_cents"], 602)
             self.assertEqual(self.db.list_players(), ["guest-A"])

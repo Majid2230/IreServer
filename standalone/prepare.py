@@ -32,10 +32,20 @@ def prepare(base):
                 target = stage/source.relative_to(HERE/'overlay')
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
+        # Keep old save fields, never ship their discontinued menu or combat hooks.
+        for pattern in ('expansion/Bridge*.cs','expansion/DespairSlot.cs',
+                        'expansion/bridge_slot.py','expansion/bridge_floors.py',
+                        'expansion/Crossroads.cs','expansion/Frontier*.cs',
+                        'expansion/crossroads.py','expansion/frontier.py','expansion/duel.py',
+                        'expansion/honors.py','tests/test_crossing.py','tests/test_crossroads_duels.py',
+                        'tests/test_exp_duel.py','tests/test_exp_honors.py','tests/test_frontier.py'):
+            for path in stage.glob(pattern):
+                path.unlink()
         path = stage/'patch/Android/251/0/bundle_version.txt'
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('8')
         for absent in ('admin_handler.py', 'Shop_Handler/templates/grants.html',
+                       'expansion/CampaignWin.cs', 'expansion/campaign_batch.py',
                        'expansion/PracticeHP.cs', 'expansion/EclipsePanel.cs',
                        'expansion/Map.cs', 'DB_Data/Gear46.json', 'ire_players.json', 'checks.json'):
             if (stage/absent).exists():
@@ -46,7 +56,7 @@ def prepare(base):
         stage.rename(dest)
     # The bake command also writes a .solo-build marker. Clear obsolete generated
     # code here so changing the set of inputs cannot leave an old class behind.
-    baked = HERE/'baked57'
+    baked = HERE/'baked58'
     generated(baked)
     if baked.exists():
         shutil.rmtree(baked)

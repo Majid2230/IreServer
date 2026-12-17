@@ -58,8 +58,8 @@ class LocalOffers(unittest.TestCase):
     def test_daily_budget_label_and_original_offer_prices(self):
         self.assertEqual(self.by_key["BILLING_ERROR"]["Name"], "Virtual shop")
         error = self.text("BILLING_ERROR")
-        self.assertIn("virtual balance", error)
-        self.assertIn("$100 daily", error)
+        self.assertLessEqual(len(error), 40)
+        self.assertIn("$10 daily", error)
         self.assertIn("00:00 UTC", error)
         for _, text in self.labels.values():
             self.assertNotIn("within the daily limit", text)

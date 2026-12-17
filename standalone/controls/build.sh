@@ -8,10 +8,11 @@ fi
 common=(--rm --network none --pull never --read-only --tmpfs /tmp:rw,size=50m --cap-drop ALL
         --security-opt no-new-privileges -v "$PWD/.build/refs:/refs:ro")
 # Copy only the isolated managed build inputs into the container.
-chmod 755 .build/refs managed baked57 baked57/{tools,expansion} controls
-chmod 644 .build/refs/*.dll managed/Mono.Cecil.dll baked57/expansion/*.{cs,png} baked57/tools/*.cs controls/Check49.cs controls/CheckShop.cs controls/TestCampaignDamage.cs controls/TestBodyWindow.cs controls/TestEncounterHealth.cs
-docker run "${common[@]}" -v "$PWD/baked57:/src:ro" -v "$PWD/managed:/out" -w /out "$image" sh /src/tools/build_managed.sh
-docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked57:/src:ro" -v "$PWD/managed:/out:ro" -w /tmp "$image" sh -ec '
+chmod 755 .build/refs managed baked58 baked58/{tools,expansion} controls
+chmod 644 controls/TestDungeonLoot.cs
+chmod 644 .build/refs/*.dll managed/Mono.Cecil.dll baked58/expansion/*.{cs,png} baked58/tools/*.cs controls/Check49.cs controls/CheckShop.cs controls/TestCampaignDamage.cs controls/TestBodyWindow.cs controls/TestEncounterHealth.cs controls/TestChallengeLife.cs
+docker run "${common[@]}" -v "$PWD/baked58:/src:ro" -v "$PWD/managed:/out" -w /out "$image" sh /src/tools/build_managed.sh
+docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked58:/src:ro" -v "$PWD/managed:/out:ro" -w /tmp "$image" sh -ec '
     cp /out/Mono.Cecil.dll .
     mcs -r:Mono.Cecil.dll -out:Check.exe /tests/Check49.cs
     mono Check.exe
@@ -23,4 +24,10 @@ docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked57:/src:ro"
     mono TestBodyWindow.exe
     mcs -r:Mono.Cecil.dll -out:TestEncounterHealth.exe /tests/TestEncounterHealth.cs /src/expansion/EncounterHealth.cs /src/expansion/Map.cs
     mono TestEncounterHealth.exe
+    mcs -r:Mono.Cecil.dll -out:TestChallengeLife.exe /tests/TestChallengeLife.cs /src/expansion/GauntletBattle.cs
+    mono TestChallengeLife.exe
+    cp /refs/Assembly-CSharp-firstpass.dll /refs/UnityEngine.dll /refs/BMNet.dll /refs/BehaviorDesignerRuntime.dll /refs/Photon3Unity3D.dll /refs/usequencerRuntime.dll /out/Assembly-CSharp.dll /out/IreExpansion.dll .
+    mcs -nostdlib -noconfig -r:/refs/mscorlib.dll -r:/refs/System.dll -r:/refs/System.Core.dll -out:TestDungeonLoot.exe -r:Assembly-CSharp.dll -r:IreExpansion.dll -r:Assembly-CSharp-firstpass.dll -r:BMNet.dll -r:UnityEngine.dll /tests/TestDungeonLoot.cs
+    cp /refs/System.Core.dll .
+    mono --runtime=v4.0 TestDungeonLoot.exe
 '

@@ -76,7 +76,7 @@ class Workshop(EncryptedBMNet):
         # D-starting pages advance by 10, including D MAX on seven-step pages.
         for r in book:
             first=next(a['InfoGrade'] for a in book if a['Index']==r['Index'])
-            expected={1:10,5:10,16:40,30:60}[first]+10*(r['Grade']-1)
+            expected={1:10,5:10,10:20,15:30,16:40,20:40,25:50,30:60}[first]+10*(r['Grade']-1)
             self.assertEqual(r['GemAmount'],expected,(r['Index'],r['Grade']))
             for k,start in zip(('Normal','OtherWorldly','Hero','Legendary','Mythical','Chaos'),(10,20,30,40,50,50)):
                 self.assertEqual(r['GemAmount']+w.PREMIUM[k],expected-10+start)

@@ -102,7 +102,6 @@ namespace Ire
             if(game==null||game.IsSuspend||game.LocalPlayer!=target)return;
             Sample();
             if(!evade.Contact())return;
-            DespairSlot.Dodge(hero);
             if(ring==null){
                 shine=Glow();
                 if(shine!=null)ring=Ribbon(transform,shine,31,.083f,new Color(.25f,1,.89f,1));
@@ -110,10 +109,9 @@ namespace Ire
         }
         internal static bool Return(int id){return id>=183505&&id<=183548||id>=183590&&id<=183593;}
         public static Affect_Damage Evaded(PlayerController player,Affect_Damage hit){
-            BridgeUI.Incoming(player,hit);
             if(hit==null||!hit.IsEvaded()||hit.IsDot)return hit;
             var enemy=hit.Creator as MonsterController;
-            if(enemy==null||(!Return(enemy.MonsterIndex)&&!DespairSlot.Phantom(player)))return hit;
+            if(enemy==null||!Return(enemy.MonsterIndex))return hit;
             var v=Enter(Attire.CurrentGame);
             if(v!=null)v.Dodge(player);
             return hit;

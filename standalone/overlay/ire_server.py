@@ -233,19 +233,17 @@ def patch_handshake():
 
     device = packet.get("device_uid") if pid == 10001 else packet.get("android_uid") if pid == 80001 else None
     udid = device or request.cookies.get("IREUD") or request.headers.get("X-Device-UID")
-    if pid in (91525, 91541, 91542, 91546, 91547) and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
+    if pid in (91525, 91546):
+        return _text_resp("Retired activity", 410)
+    if pid in (91541, 91542, 91547) and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
         # Existing private Wi-Fi relay only forwards the game handshake.
         # The board uses the same local profile and atomic save transaction.
         if pid == 91541:
             from expansion.gauntlet import request_board
         elif pid == 91547:
             from expansion.forge_slot import request_board
-        elif pid == 91546:
-            from expansion.bridge_slot import request_board
-        elif pid == 91542:
-            from expansion.journey import request_board
         else:
-            from expansion.crossroads import request_board
+            from expansion.journey import request_board
         try:
             with playerdb.packet():
                 _rift_reply = None
@@ -256,10 +254,7 @@ def patch_handshake():
                 player = playerdb.data["players"].get(uid)
                 if not player or not player.get("character_sn"):
                     return _text_resp("Choose a character first", 409)
-                from WorldUtilities.postfriend_handler import _seed_posts_if_empty
                 playerdb.normalize_progression(player)
-                if pid == 91525:
-                    _seed_posts_if_empty(uid)
                 return _text_resp(request_board(player, packet, _unix_time()))
         except (TypeError, KeyError, ValueError, AmbiguousSoloSave):
             return _text_resp("Invalid board action", 400)
@@ -298,21 +293,30 @@ def patch_handshake():
         return _send_envelope(pid, {"error_code": 9998, "success": False})
 
 
+def _run_action(account, pid, packet):
+    """Run one normal BMNet action inside the caller's save transaction."""
+    before = playerdb.data["players"].get(account, {})
+    previous_run = before.get("battle")
+    if before:
+        playerdb.normalize_progression(before)
+    previous_exp = before.get("character_exp", 0)
+    result = bmnet_handle(pid, packet, {"udid": account})
+    if not isinstance(result, dict) or "error_code" not in result:
+        raise RuntimeError("No BMNet response")
+    if result["error_code"] == 0 and "remain_exp" in result and solo():
+        limit_reward(playerdb.data["players"][account], previous_exp, result)
+    if result["error_code"] == 0:
+        from WorldUtilities.postfriend_handler import apply_progress
+        apply_progress(account, pid, packet, result, previous_run)
+    return result
+
+
 def _commit_packet(pid, packet, udid):
     with playerdb.packet():
         account = owner(udid)
         before = playerdb.data["players"].get(account, {})
         previous_run = before.get("battle")
-        if before: playerdb.normalize_progression(before)
-        previous_exp = before.get("character_exp", 0)
-        result = bmnet_handle(pid, packet, {"udid": account})
-        if not isinstance(result, dict) or "error_code" not in result:
-            raise RuntimeError("No BMNet response")
-        if result["error_code"] == 0 and "remain_exp" in result and solo():
-            limit_reward(playerdb.data["players"][account], previous_exp, result)
-        if result["error_code"] == 0:
-            from WorldUtilities.postfriend_handler import apply_progress
-            apply_progress(account, pid, packet, result, previous_run)
+        result = _run_action(account, pid, packet)
         # Android 251 touches SendBird before setting the guild on creation
         # and before re-enabling the close button on disband. Offline the
         # guild chat URL is null. Reload the saved membership via login,

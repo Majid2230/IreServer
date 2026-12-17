@@ -158,8 +158,6 @@ namespace Ire
             tactics.Reset();
             int id=actor.MonsterIndex;
             difficulty=StrikePlan.Difficulty(design,id);
-            if(id>=350306&&id<=370506)
-                difficulty=2+5*((id-350000)/10000)+(id%10000)/100-3;
             prelude=actor.MonsterIndex>=182000 && actor.MonsterIndex<182003;
             OpenExchange();
             OpenWarning();
@@ -284,11 +282,10 @@ namespace Ire
             }
             else if(beat>0&&!plan.ReaimNext()){t=plan.prey;p=plan.origin;hand=turn%2==chapter%2?1:-1;}
             else {p=Util.GetGroundContact(p);t=Util.GetGroundContact(t);t.y=p.y;}
-            bool keeper=!trial.active&&!extended&&BridgePatterns.Cast(actor.MonsterIndex,turn,chapter,beat,p,t,plan);
-            if(!trial.active&&!keeper)plan.SetFor(design,queen,move,beat,chapter,p,t,2.15f+heights[design]*.336f,hand);
-            if(!trial.active&&!keeper)fracture.Adapt(design,plan);
+            if(!trial.active)plan.SetFor(design,queen,move,beat,chapter,p,t,2.15f+heights[design]*.336f,hand);
+            if(!trial.active)fracture.Adapt(design,plan);
             if(!trial.active)plan.Tune(difficulty,chapter,prelude);
-            if(!keeper)ModifyBeat();
+            ModifyBeat();
             if(design==12)SeparateCourtHits();
             casting=true;landed=deliver=false;timer=0;beatClock=new BeatClock();struck=false;
             WarnCue();

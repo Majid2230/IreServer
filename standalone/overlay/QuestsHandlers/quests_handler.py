@@ -587,7 +587,7 @@ quests = QuestCatalog()
 # --------------------------------------------------------------------------------------
 def _drop_items_for_row(row: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-    Build per-monster drop preview. Includes correct 'item_type'.
+    Build a boss or chest roll. Includes correct 'item_type'.
     """
     items: List[Dict[str, Any]] = []
     if not row: return items
@@ -778,9 +778,8 @@ def _build_spawn_monsters_from_spawner_index(row):
         if not chosen:
             continue
         chosen = variants.get(chosen, chosen)
-        # Campaign drops are assigned once across monsters and boxes together.
-        drops = [] if _is_main_quest(row["quest_type"]) else _drop_items_for_row(row)
-        result.append(dict(uid=sp["guid"], spawner_type=SPAWNER_MONSTER, index=chosen, drop_items=drops))
+        # A quest's DropItems is a pool, never a per-kill entitlement.
+        result.append(dict(uid=sp["guid"], spawner_type=SPAWNER_MONSTER, index=chosen, drop_items=[]))
     return result
 
 
@@ -807,42 +806,44 @@ def _scene_objects(row, points):
 
 
 def _campaign_loot(row, monster_data, points):
+    """Return chest spawns and the single saved victory roll, if any."""
     candidates = list(dict.fromkeys(i for i in row["drop_items"] if _items_index.exists_in_items(i)))
     if not candidates:
-        return []
+        return [], None
     boxes = [dict(uid=sp["guid"], spawner_type=0, drop_items=[])
              for sp in points if sp["type"] == "Item"]
     nodes = boxes + monster_data
     if not nodes:
-        return []
-    random.shuffle(candidates)
-    solo = encounters.solo()
-    if solo:
-        # The missing box tables never specify the original drop rates.
-        # Give each chest a pickup. Fill short scenes to three from enemies
-        # and give the act boss one extra roll on chapter reward stages.
-        # The saved start remains authoritative on every retry.
-        budget = max(3, len(boxes)) + int(bool(row["first_clear_reward"]))
-        boss_ids = {sp["guid"] for sp in points if sp.get("name", "").lower().startswith("[boss]")}
-        actors = random.sample(monster_data, len(monster_data))
-        actors.sort(key=lambda actor: actor["uid"] not in boss_ids)
-        selected = boxes + actors[:budget - len(boxes)]
+        return [], None
+    from .quests_bosscrack_handler import _itemdata_entry
+    if encounters.solo():
+        if row["quest_type"] != "Normal":
+            return boxes, None
+        for box in boxes:
+            box["drop_items"].append(_itemdata_entry(scavenging.ore(row["level"])))
+        # Seal guardians can respawn indefinitely and can be bypassed.
+        # Only breaking the seals wins. Leave every guard's pickup list empty.
+        if row["index"] in world_rules.SEALS:
+            return boxes, scavenging.campaign_drop(row["level"], candidates, _items_index)
+        # The first actor on 5-11 (Aker, then Lyrius in NG+5) must survive.
+        leaders = [sp for sp in points if sp["type"] == "Monster"
+                   and sp.get("name", "").startswith("[Boss]")]
+        boss_ids = {sp["guid"] for sp in leaders if sp.get("parent", "").startswith("KeyMother")}
+        if not boss_ids:
+            boss_ids = {sp["guid"] for sp in leaders}
+        bosses = [actor for actor in monster_data if actor["uid"] in boss_ids]
+        if bosses:
+            drop = scavenging.campaign_drop(row["level"], candidates, _items_index)
+            if drop is not None:
+                random.choice(bosses)["drop_items"].append(_itemdata_entry(drop))
+            return boxes, drop
     else:
-        # The old local captures include 6–8 copies of each starter. Keep
-        # their historical allocation only for archived session replays.
+        # Archived session replays keep their original distribution.
+        random.shuffle(candidates)
         count = len(candidates)
-        selected = [nodes[i % len(nodes)] for i in range(((len(nodes) + count - 1) // count) * count)]
-    for i, node in enumerate(selected):
-        idx = candidates[i % len(candidates)]
-        # Only replace a merchant's equipment roll. Leave summon materials,
-        # enemy drops, opening rewards and archived profiles exactly as assigned.
-        if (solo and i < len(boxes) and row["quest_type"] == "Normal"
-                and 20001 <= row["index"] <= 20062
-                and _items_index.info(idx)["category"] in ("Weapon", "Armor")):
-            idx = scavenging.pickup(row["level"], idx)
-        node["drop_items"].append(dict(inven_sn=0, item_index=idx,
-                                        item_type=util_item_type_num_for_index(idx), item_count=1))
-    return boxes
+        for i in range(((len(nodes) + count - 1) // count) * count):
+            nodes[i % len(nodes)]["drop_items"].append(_itemdata_entry(candidates[i % count]))
+    return boxes, None
 
 
 # --------------------------------------------------------------------------------------
@@ -1010,7 +1011,7 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
         monster_data = _build_spawn_monsters_from_spawner_index(row)
         if not monster_data:
             return {"error_code": 9995}
-        boxes = _campaign_loot(row, monster_data, points)
+        boxes, boss_drop = _campaign_loot(row, monster_data, points)
         allies = encounters.allies(udid, points)
         atone = 0
         if row["quest_type"] == "Normal":
@@ -1033,6 +1034,10 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
         # separate so it cannot share attempts, ranks, loot or clears.
         q["active"] = dict(quest_index=quest_index, quest_level=visible, start_ts=_now(),
                            attempt=attempts[key], start=out, loot=encounters.loot_budget(monster_data, boxes))
+        if boss_drop is not None:
+            # Also covers finite bosses when QuestRecorder misses the last
+            # pickup. Never add a victory-only item to the pickup budget.
+            q["active"]["boss_drop"] = boss_drop
         if visible != quest_level:
             q["active"]["campaign_level"] = quest_level
         if atone:
@@ -1071,11 +1076,18 @@ def handle_success_quest(udid: str,
     reward_bone = 0
 
     ex = extra or {}
+    # Native campaign reports have at most five objective flags. Challenge
+    # results have their own dispatcher. Reject stale multi-stage requests.
+    if isinstance(ex.get("quest"), list) and len(ex["quest"]) > 5:
+        return {"error_code": 403}
     if not encounters.valid_summons(active, ex):
         return {"error_code": 1010}
     items_drop_in = ex.get("items_drop") or []
     if not encounters.valid_pickups(active.get("loot", {}), items_drop_in):
         return {"error_code": 306}
+    boss_drop = active.get("boss_drop")
+    if boss_drop and not any(int(item["item_index"]) == boss_drop for item in items_drop_in):
+        items_drop_in = [*items_drop_in, dict(item_index=boss_drop, item_count=1)]
     if encounters.solo():
         # 80407 omits the temporary preset. Respect lower reported points
         # and cap new replay rolls at the equipment stored on entry.
@@ -1135,14 +1147,18 @@ def handle_success_quest(udid: str,
     get_first_clear_item: List[Dict[str, Any]] = []
     get_quest_Items: List[Dict[str, Any]] = []
     if first_clear_before and row:
-        if (qi, ql) == (20063, 6):
-            # Part of this first-clear transaction. StoryQuestMgr receives
-            # the granted entries in total_remain_items, including on NG+5.
-            for pool in (world_rules.RIFT_WEAPONS, world_rules.RIFT_ARMOR):
-                get_first_clear_item.extend(_itemdatas(random.choice(pool)))
         fcr = int(row.get("first_clear_reward", 0))
         if fcr > 0:
             get_first_clear_item.extend(_itemdatas(fcr, 1))
+        if (qi, ql) == (20063, 6):
+            # Only this package uses the Rift boxes as preview icons. Roll
+            # each once and grant the actual equipment in the same transaction.
+            previews = {163075: world_rules.RIFT_WEAPONS, 163175: world_rules.RIFT_ARMOR}
+            for item in get_first_clear_item:
+                pool = previews.get(item["item_index"])
+                if pool:
+                    item["item_index"] = random.choice(pool)
+                    item["item_type"] = util_item_type_num_for_index(item["item_index"])
     if row:
         ridx = _as_int(row.get("reward_item_index"), 0)
         rcnt = _as_int(row.get("reward_item_count"), 0)
@@ -1159,8 +1175,12 @@ def handle_success_quest(udid: str,
         if idx > 0 and cnt > 0:
             get_items_drop.extend(_itemdatas(idx, cnt))
 
-    # QuestSuccess shows get_quest_Items with the bonus badge.
-    get_quest_Items.extend(discovery.rewards(bonuses.discovery_bp, active.get("loot")))
+    # Discovery samples distinct offered IDs, including victory-only rolls.
+    # Keep this separate from the client's validated pickup allowance.
+    offered = dict(active.get("loot") or {})
+    if boss_drop:
+        offered.setdefault(str(boss_drop), 1)
+    get_quest_Items.extend(discovery.rewards(bonuses.discovery_bp, offered))
     # Reuse the exact validated roll supplied to the results screen.
     total_remain_items = encounters.grant(udid, get_items_drop + get_first_clear_item + get_quest_Items)
 

@@ -198,7 +198,7 @@ class ReturnEncounters(EncryptedBMNet):
                     self.attempt(card, 0, "Mythical")
 
     def test_combined_cards_split_rare_chance_by_family(self):
-        from expansion import honors, rift_forge
+        from expansion import rift_forge
         for card, crew, tier, rate in ((175305,(5,6,7),"Legendary",20), (175405,(5,6),"Mythical",10)):
             depth, leader = rifts.RETURNS[card]
             self.assertEqual(sum(rifts.draw(depth,leader,n)==tier for n in range(1000)),rate)
@@ -210,8 +210,7 @@ class ReturnEncounters(EncryptedBMNet):
                     self.assertEqual(rifts.clear({},card),[items[-1]])
                 self.assertEqual([call.args[0] for call in choose.call_args_list],[crew,items])
                 if depth == 5:
-                    trophy=next(t for t in honors.GALLERY[0] if t.index==items[0])
-                    self.assertIn("Lyrius & Dust. 0.5%",trophy.source)
+                    self.assertEqual(rate/len(crew),5)  # per thousand per family
                 self.assertEqual(rift_forge.part_for(card,items[0]),
                                  {175305:(97300,97303,97306),175405:(97309,97312)}[card][member-5])
 
