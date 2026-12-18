@@ -21,7 +21,7 @@ namespace Ire
             }
         }
         internal static string Region;
-        internal const string DailyAllowance = "$10";
+        internal const string Allowance = "$100 every 72 hours";
         const string ProfileKey = "ire.local.profile";
 
         // Called only from the original Unity main-thread cleanup sites.
@@ -130,14 +130,14 @@ namespace Ire
             if (prompt != null)
             {
                 prompt.Name = "Local reward";
-                prompt.Contents = "Use your virtual shop allowance? The daily limit is " + DailyAllowance + ". No real money is charged.";
+                prompt.Contents = "Use your virtual shop allowance? " + Allowance + ". No real money is charged.";
             }
             // Updates may reuse the previous edition's cached localization bundle.
             var billing = words.Find("BILLING_ERROR");
             if (billing != null)
             {
                 billing.Name = "Virtual shop";
-                billing.Contents = "" + DailyAllowance + " daily limit. Resets at 00:00 UTC.";
+                billing.Contents = Allowance + ". Check the shop for the reset time.";
             }
             // Use one locally generated profile for this installation.
             var web = WebController.Instance;
@@ -166,6 +166,44 @@ namespace Ire
         {
             shop.paymentButton.IsVisible = false;
             shop.paymentPanel.IsVisible = false;
+            int id = ++shopRevision;
+            shop.StartCoroutine(AllowanceLoop(shop, id));
+        }
+
+        static int shopRevision, refreshed;
+        static string balance = Allowance;
+        public static void Bought(Shop shop) { refreshed++; }
+        public static string ConfirmPrice(string description, SDataPremiumShop offer)
+        {
+            return ShopPrice("", offer).Length == 0 ? description : balance + "\n" + description;
+        }
+
+        // Reuse the authenticated, read-only journal. The service alone
+        // decides what can be bought, including at the exact reset boundary.
+        static IEnumerator AllowanceLoop(Shop shop, int id)
+        {
+            string packet = "{\"pid\":91542,\"packet\":{\"profile\":\"" + Profile() + "\"}}";
+            while (id == shopRevision && shop != null && CampMgr.Instance.CurSection == shop)
+            {
+                int seen = refreshed;
+                using (var w = new WWW(Region, System.Text.Encoding.UTF8.GetBytes(packet)))
+                {
+                    float end = Time.realtimeSinceStartup + 8f;
+                    while (!w.isDone && Time.realtimeSinceStartup < end) yield return null;
+                    if (id != shopRevision || shop == null || CampMgr.Instance.CurSection != shop) yield break;
+                    string[] fields = w.isDone && String.IsNullOrEmpty(w.error) ? w.text.Split('|') : null;
+                    balance = fields != null && fields.Length == 5 && fields[0] == "41" ? fields[2] : Allowance;
+                    if (shop.mileageTimer != null) shop.mileageTimer.Text = balance;
+                    var words = SystemDataMgr.Instance.LocalizeMgr;
+                    var err = words.Find("BILLING_ERROR");
+                    if (err != null) err.Contents = "Virtual limit " + Allowance + ". " + balance;
+                    var prompt = words.Find("GOOGLEGUESTPAYINGWARNING");
+                    if (prompt != null) prompt.Contents = balance + ". No real money is charged.";
+                }
+                float again = Time.realtimeSinceStartup + 15f;
+                while (seen == refreshed && Time.realtimeSinceStartup < again && id == shopRevision &&
+                       shop != null && CampMgr.Instance.CurSection == shop) yield return null;
+            }
         }
 
         // Former Pay offers retain their zero-gem transport rows. Only replace

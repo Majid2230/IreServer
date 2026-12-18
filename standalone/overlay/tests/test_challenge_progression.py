@@ -204,12 +204,13 @@ class SoloChallenges(EncryptedBMNet):
                 rank = 1 + (floor-1) % 6
                 args = dict(despair_index=index, despair_level=league, clear_rank=rank)
                 result = self.send(c, 83105, **args)
-                gold += int(row["Gold"])
+                paid = int(row["Gold"]) * (2 if floor in (5,10,15,20,25,30,35,38,40,45,50) else 1)
+                gold += paid
                 exp += int(row["EXP"])
                 # DespairSuccess displays floor(base * bonus) in addition to base.
                 souls += league + int(league * (0.3, 0.2, 0.15, 0.1, 0.05, 0)[rank-1])
                 self.assertEqual((result["remain_gold"], result["remain_exp"]), (gold, exp))
-                self.assertEqual((result["reward_gold"], result["reward_exp"]), (int(row["Gold"]), int(row["EXP"])))
+                self.assertEqual((result["reward_gold"], result["reward_exp"]), (paid, int(row["EXP"])))
                 if floor == 50:
                     self.assert_rejected(c, 83105, 9997, **args)
                     self.assert_rejected(c, 83103, 1018, **req)

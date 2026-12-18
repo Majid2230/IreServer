@@ -25,7 +25,7 @@ class Shop(EncryptedBMNet):
         with (ROOT / "DB_Data/SystemData_PremiumShop.csv").open(encoding="utf-8-sig", newline="") as f:
             pool = {int(r["Index"]) for r in csv.DictReader(f) if r["Category"] == "BlackMarket"}
         offers = self.send(c, 82301, is_refresh_market_list=False)["data"]
-        self.assertEqual(len({o["Index"] for o in offers}), 6)
+        self.assertEqual(len({o["Index"] for o in offers}), 12)
         self.assertTrue(all(o["Index"] in pool for o in offers))
         self.assertEqual(self.send(c, 82301)["data"], offers)
         gems = self.profile(c)["character_gem"]
@@ -107,7 +107,7 @@ class LocalGrants(EncryptedBMNet):
             price = shop.get(int(index))["virtual_cents"]
             self.assertTrue(0 < price <= 10_000, index)
             if spent + price > 10_000:
-                now += 86400
+                now += 3 * 86400
                 spent = 0
             spent += price
             yield index, now, spent
@@ -119,21 +119,15 @@ class LocalGrants(EncryptedBMNet):
         c = self.create()
         affordable = 0
         for offset, index in enumerate(offers):
-            with self.subTest(index=index), patch("time.time", return_value=1_780_272_000+86400*offset):
+            with self.subTest(index=index), patch("time.time", return_value=1_780_272_000+259200*offset):
                 row = shop.get(index)
                 price = row["virtual_cents"]
-                if price > 1_000:
-                    # An unmet offer prerequisite is checked before pricing.
-                    purchases = self.db.get_shop_purchases("guest-A")
-                    prereq = row["must_buy_index"]
-                    blocked = prereq and not purchases.get(str(prereq), {}).get("count")
-                    self.assert_rejected(c, 80803, 9999 if blocked else 901, index=index, device_type=2)
-                    continue
+                self.assertLessEqual(price, 10_000)
                 result = self.send(c, 80803, index=index, device_type=2)
                 self.assertEqual(result["get_data"]["index"], index)
                 self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["spent_cents"], price)
                 affordable += 1
-        self.assertEqual(affordable, 46)
+        self.assertEqual(affordable, 92)
 
     @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_every_archived_product_grants_the_catalog_reward_without_billing(self):
@@ -227,7 +221,8 @@ class LocalGrants(EncryptedBMNet):
         self.assertEqual(c.post("/local-shop", data={"product":125102,"character":sn}).status_code, 404)
         self.assertEqual(before, self.save.read_bytes())
 
-    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
+    # Isolate the product calendar from the independent 72-hour budget.
+    @patch("Shop_Handler.budget.LIMIT_CENTS", 100_000)
     def test_midnight_calendar_boundaries_and_permanent_grants(self):
         from datetime import datetime, timezone
         # 1 June 2026 is both Monday and the first of a month.

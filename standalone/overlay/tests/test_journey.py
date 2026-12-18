@@ -25,7 +25,7 @@ class Journey(EncryptedBMNet):
 
     def test_journal_is_read_only(self):
         before = self.save.read_bytes()
-        self.assertEqual(self.board(), ["41", "0", "$10.00 left today", "", "0"])
+        self.assertEqual(self.board(), ["41", "0", "$100.00 left / 72h on first purchase", "", "0"])
         self.assertEqual(self.board(revision=5), self.board())
         self.assertEqual(self.save.read_bytes(), before)
         self.assertNotIn("journey", self.player())
@@ -40,10 +40,10 @@ class Journey(EncryptedBMNet):
         self.assertNotIn("journey", self.player())
 
     def test_balance_survives_reconnect_and_reinstall(self):
-        self.send(self.c, 80803, index=125130)
-        self.assertEqual(self.board()[2],"$0.01 left today")
+        self.send(self.c, 80803, index=125160)
+        self.assertEqual(self.board()[2],"$0.01 left / resets in 72h 00m")
         self.db._load()
-        self.assertEqual(self.board(profile="reinstalled")[2],"$0.01 left today")
+        self.assertEqual(self.board(profile="reinstalled")[2],"$0.01 left / resets in 72h 00m")
         self.assert_rejected(self.c, 80803, 901, index=125105)
 
     def test_no_restock_or_currency_refund_on_crafting(self):

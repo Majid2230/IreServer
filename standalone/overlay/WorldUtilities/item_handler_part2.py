@@ -126,9 +126,10 @@ def handle_item_upgrade(udid, inven_sn, item_index, level_point, ugr_stone):
                 return {"error_code": 301}
         remain = _consume_materials(udid, materials)
         player["currency"]["gold"] -= gold
-        if forge_slot.eligible(_item_master(target["item_index"])) and target["item_index"] != item_index:
+        if target["item_index"] != item_index:
             _apply_item_template(target)
-            forge_slot.bumped(target)
+            if forge_slot.eligible(_item_master(target["item_index"])):
+                forge_slot.bumped(target)
         target.update(item_index=item_index, item_exp=xp if _upgrade_next(item_index) else 0)
         _apply_item_template(target)
         db._save()
@@ -458,32 +459,28 @@ def handle_add_preset_slot(udid: str, current_count: int) -> Dict[str, Any]:
 
 
 def handle_bonus_reset(udid, bonusreset_item, materials):
-    import random
+    from expansion import honing
     with db.lock:
         player = db.get_player(udid)
         sn = _entry_inven_sn(bonusreset_item)
         target = _find_slot(player["inventory"], sn)
-        if not target or target["item_index"] != bonusreset_item.get("item_index"):
+        if not target or target.get("forge_offer") or target["item_index"] != bonusreset_item.get("item_index"):
             return {"error_code": 306}
         info = _item_master(target["item_index"])
         recipe = _recipe_table().get(info["BonusReset"]) if info else None
-        if not recipe:
+        if not recipe or info["Category"] != "Weapon" or info["SkillGroup"].startswith("MemoryOf"):
+            return {"error_code": 332}
+        _apply_item_template(target, info=info)
+        costs = honing.cost_options(target, info, recipe)
+        if not costs:
             return {"error_code": 332}
         owned = _owned_materials(player["inventory"], materials, exclude_sn=sn)
-        needed = sorted((r["Index"], r["Value"]) for r in recipe["Materials"])
-        if not owned or sorted((slot["item_index"], count) for slot, count in owned) != needed:
+        if not honing.accepts(costs, owned):
             return {"error_code": 839}
         if player["currency"]["gold"] < recipe["Price"]:
             return {"error_code": 303}
-        # Local polishing uses the supplied item bonus values as upper bounds.
-        limits = {"bonusattack": info["BonusAttackPower"], "bonuselement": info["BonusElementPower"],
-                  "bonusabnormal": info["BonusAbnormalPower"]}
-        if not any(limits.values()):
-            return {"error_code": 332}
-        target["bonus_roll"] = {key: random.randint(0, max(0, bound)) for key, bound in limits.items()}
-        if forge_slot.eligible(info):
-            target["hone_caps"] = forge_slot.caps(info)
-            _apply_item_template(target, info=info)
+        honing.improve(target, info)
+        _apply_item_template(target, info=info)
         remain = _consume_materials(udid, owned)
         player["currency"]["gold"] -= recipe["Price"]
         db._save()

@@ -420,6 +420,8 @@ class PlayerDB:
                 counters["ad_count"] = 0
 
             p["last_login"] = now
+            from Shop_Handler import budget
+            budget.migrate(p)
             # Existing saves may have been read with template-only stats.
             # Persist compatible bonus lines and polish once for each item.
             from WorldUtilities.item_handler import initialize_endgame
@@ -763,6 +765,8 @@ class PlayerDB:
                 "item_count": 1,
                 "item_state": 1,  # EQUIPPED
             })
+            from WorldUtilities.item_handler import initialize_weapon
+            initialize_weapon(inv[-1])
             added += 1
 
         flags["starter_granted"] = True
@@ -904,7 +908,8 @@ class PlayerDB:
                     "item_state": 1 if equipped else 0,
                 }
                 if unique_equipment:
-                    from WorldUtilities.item_handler import initialize_endgame
+                    from WorldUtilities.item_handler import initialize_endgame, initialize_weapon
+                    initialize_weapon(item)
                     initialize_endgame(item)
                 inventory.append(item)
                 updated_slot = item

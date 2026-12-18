@@ -1,4 +1,4 @@
-"""Joint Unity / offline promotion rules for Edition 56.
+"""Joint Unity / offline promotion rules.
 
 The 251 guide (187110), item groups, Compose counts, part descriptions and
 98760..63 rank transitions survive. The source server's quantities do not.
@@ -65,6 +65,12 @@ def part_for(idx, row, by_key, by_group):
     return by_group.get(group) or NAMED.get(group) or ARMOR_PARTS.get(group.split("_")[0])
 
 
+# Primary ingredient only. The Wound is a separate, single catalyst.
+# S+ MAX converts rarity instead of raising rank. The original table points
+# at missing recipes, so its price in materials is an offline reconstruction.
+UNITS = {10: 1, 15: 3, 20: 6, 25: 9, 30: 2}
+
+
 def requirements(idx, row, families_by_key):
     """Return the extra ingredients only. Compose includes the main item."""
     category = row["Category"]
@@ -78,12 +84,17 @@ def requirements(idx, row, families_by_key):
     if rank == 5 or int(row["Compose"]) == 4:
         return []  # 4 inputs already fill the original ComposeConfirm panel.
     tier = min(3, rank // 5 - 2)
-    count = 2 if rank == 30 else 1
+    count = UNITS[rank]
     amber = 97200 + tier
     if category in ("Accessory", "Shard"):
         return [dict(Index=amber, Value=count)]
     part = part_for(idx, row, *families_by_key)
-    return [dict(Index=part or amber, Value=count), dict(Index=98760 + tier, Value=1)]
+    materials = [dict(Index=part or amber, Value=count)]
+    if rank == 30 and part:
+        # Boss equipment keeps its two parts alongside the Refined Amber.
+        materials.append(dict(Index=amber, Value=count))
+    materials.append(dict(Index=98760 + tier, Value=1))
+    return materials
 
 
 def apply(items, recipes):

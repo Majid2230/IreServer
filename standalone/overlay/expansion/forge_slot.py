@@ -45,7 +45,7 @@ def sync_hone(slot, info):
         return
     limits = caps(info)
     previous = slot.get("hone_caps")
-    if previous == limits:
+    if previous == limits and all(0 <= int(roll.get(k, cap)) <= cap for k,cap in zip(_HONES,limits)):
         return
     a, e, s = previous or arsenal.legacy(info["Index"]) or limits
     atk, elem, status = (int(roll.get(k, v)) for k, v in zip(_HONES, (a, e, s)))

@@ -84,7 +84,12 @@ PREMIUM = {"Normal":0,"OtherWorldly":10,"Hero":20,"Legendary":30,"Mythical":40,"
 def price(point):
     units=min(5,51-point)
     assert 1<=units<=5
-    return 10*point*units, (3*point*units+4)//5
+    step = (point-1)//5
+    # Steady progression across four farmable tiers. Partial legacy
+    # upgrades to the cap require only one Wound.
+    ingredient = 98760 + (step >= 3) + (step >= 6) + (step >= 8)
+    qty = 2 if step in (2,5,7,9) and units == 5 else 1
+    return 10*point*units, ingredient, qty
 
 def complete(tables,csvs):
     rows={r['Keyword']:r for r in tables['Localize_EN']}
@@ -94,7 +99,8 @@ def complete(tables,csvs):
     for n in range(1,9):
         rows['Collect%d_Description'%n]['Contents']=f'{n*50} points to activate.'
     for r in tables['BonusPassiveUpgrade']:
-        r['Gem'],r['Materials'][0]['Amount']=price(r['SkillPoint'])
+        r['Gem'],ingredient,amount=price(r['SkillPoint'])
+        r['Materials']=[dict(Index=ingredient,Amount=amount)]
     skills=tables['PlayerSkill']
     assert not any(r['Type']==308 for r in skills)
     previous=next(r for r in skills if r['Type']==307)

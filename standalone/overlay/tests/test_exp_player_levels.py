@@ -226,8 +226,23 @@ class LevelMigration(EncryptedBMNet):
                           and o.peek_name() == "SystemData_PremiumShop").read_typetree()["data"]
             return {r["Index"]: r for r in native}
         old, new = shop("8"), shop(active)
-        self.assertEqual(old.keys(), new.keys())
+        # The original level gates remain intact. Only these Black Market
+        # additions are allowed, with no new character requirements.
+        extra = set()
+        if int(active) >= 62:
+            from expansion import rift_forge
+            extra = {203000, 203001, 203100, 203101}
+            extra.update(203010 + part - 3160000 for part, _, _ in rift_forge.PARTS.values())
+        self.assertEqual(set(old) | extra, set(new))
+        self.assertEqual(rows.keys(), new.keys())
         for i, row in rows.items():
+            if i in extra:
+                current = new[i]
+                self.assertEqual((current["Category"], current["Sell"], current["StartBuyExp"],
+                                  current["EndBuyExp"], current["MustBuyIndex"]), (6, 1, -1, 900000000, 0))
+                for field in ("BuyIndex", "BuyPrice", "RewardAmount", "RewardIndex", "StartBuyExp", "EndBuyExp"):
+                    self.assertEqual(current[field], int(row[field]), (i, field))
+                continue
             thresholds = {k: int(row[k]) for k in ("StartBuyExp", "EndBuyExp")}
             expected = dict(old[i], **thresholds)
             if int(active) >= 53 and i in (125000, 125001):

@@ -555,13 +555,18 @@ namespace Ire
         // Timing is a property of the encounter, never of the animation
         // speed. The rendered pose and the damage pulse share BeatClock.
         public void Tune(int difficulty,int phase,bool prelude){
-            if(prelude)return;
             float pressure=difficulty/14f;
-            float speed=1f-.166f*pressure-.048f*phase;
+            float speed=prelude?1f:1f-.166f*pressure-.048f*phase;
             float minimum=melee?.61f:.70f;
             if(beat==0)minimum+=.055f;
-            if(kind<Move.PearlDive)speed+=phase*.032f; // already phased
-            warning=Mathf.Max(minimum,warning*speed);
+            if(!prelude && kind<Move.PearlDive)speed+=phase*.032f; // already phased
+            // Keep the windup and contact on one clock. Quicker openers and
+            // alternating releases discourage rolling on a fixed metronome.
+            // The rhythm depends only on the move, never on current input.
+            float pace=prelude?.045f:.073f+.062f*pressure+.009f*phase;
+            if(beat>0 && beats>2)pace*=beat%2==1?1.22f:.68f;
+            warning=Mathf.Max(minimum,warning*speed*(1f-pace));
+            if(prelude)return;
             bool last=beat+1==beats;
             recovery=last?Mathf.Max(.54f,recovery*(1-.105f*pressure)):
                 Mathf.Max(.266f,recovery*(1-.19f*pressure-.05f*phase));

@@ -122,6 +122,7 @@ class Rerolls47(EncryptedBMNet):
         sn, stock = [self.grant(idx)["inven_sn"] for idx in (3026230, 45015)]
         with self.db.packet():
             item = self.saved(sn)
+            item.pop("hone_caps",None)  # emulate a pre-47 roll
             item.update(items_skill=[dict(skill_index=k, skill_point=p) for k,p in [(4,51),(6,21),(6,49),(99,30)]],
                         bonus_roll=dict(bonusattack=364, bonuselement=594, bonusabnormal=313),
                         transcendence_level=60, transcendence_exp=11, is_lock=True)
@@ -212,7 +213,7 @@ class Rerolls47(EncryptedBMNet):
         self.forge(sn, 1, 1)
         item = self.inventory(self.c)[sn]
         kind, points = offer[4][4]
-        stone = self.grant(97200, 3*points)
+        stone = self.grant(98760)
         target = self.send(self.c, 80413, type=kind, item_main=item, item_material=[stone])["item_result"]
         self.assertEqual(pairs(target["items_skill"])[4], (kind, points + 5))
         self.assertEqual(self.forge(sn, 0, 2)[0], 3)
@@ -234,14 +235,14 @@ class Rerolls47(EncryptedBMNet):
         from WorldUtilities import item_handler as h
         sn = self.grant(3048025)["inven_sn"]
         old = self.inventory(self.c)[sn]
-        with patch("random.randint", side_effect=lambda lo,hi: hi//2):
-            result = self.send(self.c,80243,bonusreset_item=old,bonusreset_material=[self.grant(97200,5)])
+        with patch("random.randint", side_effect=lambda lo,hi: (lo+hi)//2):
+            result = self.send(self.c,80243,bonusreset_item=old,bonusreset_material=[self.grant(i,2) for i in (98200,98204,98208)])
         polished = result["bonusreset_item_result"]
         self.db._load()
         self.assertEqual(self.inventory(self.c)[sn],polished)
         self.assertEqual([polished[k] for k in forge_slot._HONES],
-                         [v//2 for v in forge_slot.caps(h._item_master(3048025))])
-        extra, mat = self.grant(3048025), self.grant(3160020)
+                         [(old[k]+1+v)//2 for k,v in zip(forge_slot._HONES,forge_slot.caps(h._item_master(3048025)))])
+        extra, mat = self.grant(3048025), self.grant(3160020, 9)
         made = self.send(self.c,82325,compose_main=polished,compose_sub=[extra],compose_material=[mat,self.grant(98763)])["compose_result"]
         self.assertEqual((made["inven_sn"],made["item_index"]),(sn,3048026))
         self.assertEqual(made["items_skill"][:2],polished["items_skill"])
@@ -253,6 +254,6 @@ class Rerolls47(EncryptedBMNet):
         for item in (made, result):
             limits = forge_slot.caps(h._item_master(item["item_index"]))
             for key, limit in zip(forge_slot._HONES,limits):
-                self.assertAlmostEqual(item[key]/limit,.5,delta=.01)
+                self.assertAlmostEqual(item[key]/limit,polished[key]/forge_slot.caps(h._item_master(3048025))[forge_slot._HONES.index(key)],delta=.01)
         self.db._load()
         self.assertEqual(self.inventory(self.c)[sn],result)

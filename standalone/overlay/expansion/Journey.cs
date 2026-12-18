@@ -103,7 +103,7 @@ namespace Ire
                         int id=int.Parse(fields[0]);
                         wins[id]=int.Parse(fields[1]);badges[id]=int.Parse(fields[2]);
                     }
-                    message="Virtual shop    /    "+state[2]+"    /    " + LocalServices.DailyAllowance + " daily    /    Resets at 00:00 UTC";
+                    message="Virtual shop    /    "+state[2];
                 }catch(Exception){message="Could not load the journal. Reopen it to try again.";}
             }
             waiting=false;

@@ -27,37 +27,37 @@ class NativeComposition(EncryptedBMNet):
         for root in (35000, 55000):  # Mortal Sword and Ranger's Helm
             self.check_recipe(root + 4, root + 5)
             self.check_recipe(root + 9, root + 10, (97200, 1), (98760, 1))
-            self.check_recipe(root + 14, root + 15, (97201, 1), (98761, 1))
-            self.check_recipe(root + 19, root + 20, (97202, 1), (98762, 1))
-            self.check_recipe(root + 24, root + 25, (97203, 1), (98763, 1))
+            self.check_recipe(root + 14, root + 15, (97201, 3), (98761, 1))
+            self.check_recipe(root + 19, root + 20, (97202, 6), (98762, 1))
+            self.check_recipe(root + 24, root + 25, (97203, 9), (98763, 1))
             self.check_recipe(root + 29, root + 30, (97203, 2), (98763, 1))
             self.assertEqual(self.items[root + 30]["Rarity"], "OtherWorldly")
 
     def test_each_native_rift_uses_its_own_part(self):
         self.check_recipe(37154, 37155)
         self.check_recipe(37159, 37160, (97300, 1), (98760, 1))  # Rifthound
-        self.check_recipe(42264, 42265, (97303, 1), (98761, 1))  # Soldier
-        self.check_recipe(56128, 56132, (97306, 1), (98762, 1))  # Faint
-        self.check_recipe(39034, 39036, (97309, 1), (98763, 1))  # Lyrius
-        self.check_recipe(36619, 36620, (97312, 1), (98762, 1))  # Dust
-        self.check_recipe(44012, 44015, (97315, 1), (98761, 1))  # Aker
-        self.check_recipe(50269, 50270, (97318, 1), (98762, 1))  # Vidar
-        self.check_recipe(34019, 34020, (97321, 1), (98762, 1))  # Destroyer
-        self.check_recipe(57019, 57020, (97324, 1), (98762, 1))  # Advocate's Shadow
-        self.check_recipe(47519, 47520, (97327, 1), (98762, 1))  # Munin's Shadow
-        self.check_recipe(755269, 755270, (97330, 1), (98762, 1))  # Rector's Shadow
+        self.check_recipe(42264, 42265, (97303, 3), (98761, 1))  # Soldier
+        self.check_recipe(56128, 56132, (97306, 6), (98762, 1))  # Faint
+        self.check_recipe(39034, 39036, (97309, 9), (98763, 1))  # Lyrius
+        self.check_recipe(36619, 36620, (97312, 6), (98762, 1))  # Dust
+        self.check_recipe(44012, 44015, (97315, 3), (98761, 1))  # Aker
+        self.check_recipe(50269, 50270, (97318, 6), (98762, 1))  # Vidar
+        self.check_recipe(34019, 34020, (97321, 6), (98762, 1))  # Destroyer
+        self.check_recipe(57019, 57020, (97324, 6), (98762, 1))  # Advocate's Shadow
+        self.check_recipe(47519, 47520, (97327, 6), (98762, 1))  # Munin's Shadow
+        self.check_recipe(755269, 755270, (97330, 6), (98762, 1))  # Rector's Shadow
 
     def test_blank_group_legendary_items_keep_their_family(self):
         for source, part in ((937169, 97300), (956107, 97306), (950019, 97350)):
             self.assertEqual(self.items[source]["Group"], "")
             self.assertEqual(self.items[source]["Rarity"], "Legendary")
-            self.check_recipe(source, source + 1, (part, 1), (98762, 1))
+            self.check_recipe(source, source + 1, (part, 6), (98762, 1))
 
     def test_dungeon_equipment_is_distinct_from_shadow_equipment(self):
-        self.check_recipe(50029, 50030, (97350, 2), (98763, 1))
+        self.check_recipe(50029, 50030, (97350, 2), (97203, 2), (98763, 1))
         for source, part in ((56519, 97351), (51019, 97352), (56669, 97352),
                              (755019, 97353), (56919, 97353)):
-            self.check_recipe(source, source + 1, (part, 1), (98762, 1))
+            self.check_recipe(source, source + 1, (part, 6), (98762, 1))
 
     def test_mot_recipes_follow_the_three_fragment_reward_pools(self):
         for part, sources in (
@@ -66,7 +66,7 @@ class NativeComposition(EncryptedBMNet):
             (97372, (32419, 47419, 61819)),  # Gauntlet, dual, cuirass
         ):
             for source in sources:
-                self.check_recipe(source, source + 1, (part, 1), (98762, 1))
+                self.check_recipe(source, source + 1, (part, 6), (98762, 1))
 
     def test_rift_composition_rejects_stale_or_mismatched_materials_atomically(self):
         client = self.create()

@@ -176,10 +176,10 @@ class SoloDungeons(EncryptedBMNet):
                 result = self.send(self.c, 82814, **clear)
                 wins += 1
                 fame += int(quest["Earn_GuildFame"])
-                gold += int(quest["Gold"])
+                gold += 2 * int(quest["Gold"])
                 self.assertEqual(result["clear_rank"], 2)
                 self.assertEqual((result["reward_exp"], result["reward_gold"]),
-                                 (int(quest["EXP"]), int(quest["Gold"])))
+                                 (int(quest["EXP"]), 2 * int(quest["Gold"])))
                 self.assertEqual(result["remain_gold"], gold)
                 reported, saved = Counter(), Counter()
                 for entry in pickups:
@@ -289,11 +289,11 @@ class SoloDungeons(EncryptedBMNet):
             self.db.get_player("guest-A")["character_exp"] = self.levels[6]
         self.send(self.c, 82812, dungeon_index=215001, dungeon_lev=1, buy_type="Gem")
         result = self.send(self.c, 82814, dungeon_index=215001, dungeon_level=1, add_reward_exp=1, add_reward_gold=2)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (225, 594))
-        self.assertEqual((result["get_exp"], result["get_gold"]), (0, 3))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (225, 1188))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (0, 6))
         self.reload()
         profile = self.profile(self.c)
-        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.levels[6] + 225, 597))
+        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.levels[6] + 225, 1194))
 
     def test_retry_refreshes_consumed_key_and_expiring_buff(self):
         self.unlocked(gem=100)
@@ -372,7 +372,7 @@ class SoloDungeons(EncryptedBMNet):
         self.clock.return_value += 1499
         self.reload()
         result = self.send(self.c, 82814, dungeon_index=215003, dungeon_level=1)
-        self.assertEqual(result["reward_gold"], int(self.quests[215003, 1]["Gold"]))
+        self.assertEqual(result["reward_gold"], 2 * int(self.quests[215003, 1]["Gold"]))
         self.unlocked(gem=110)
         self.send(self.c, 82812, dungeon_index=215011, dungeon_lev=1, buy_type="Gem")
         self.clock.return_value += 10

@@ -113,7 +113,7 @@ def simulate(files, reset):
     if reset:
         result = send(80101, character_name='Raven', weapon_item_type=3, device_type=2)
         assert result['quest_index'] == 20000
-        assert journal()[2] == '$10.00 left today'
+        assert journal()[2] == '$100.00 left / 72h on first purchase'
         for tap in (1,2):
             journal(tap,400)
         for level in (20000,20001):
@@ -122,10 +122,10 @@ def simulate(files, reset):
             send(80403,9997)
         before = send(80103, device_type=2)['character_data']['character_gem']
         def purchase(_):
-            return send(80803,error=None,index=125130, price=0, virtual_cents=0, unlimited=True)['error_code']
+            return send(80803,error=None,index=125160, price=0, virtual_cents=0, unlimited=True)['error_code']
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             assert sorted(pool.map(purchase,(0,1))) == [0,901]
-        assert send(80103, device_type=2)['character_data']['character_gem'] == before + 1100
+        assert send(80103, device_type=2)['character_data']['character_gem'] == before + 12500
     assert send(80103, device_type=2)['character_data']['character_name']=='Raven'
     assert all(slot['item_index'] != 3150000 for slot in send(80203)['inven_data'])
     assert {row['quest_index'] for row in send(80409)['quest_info']} >= {20000,20001}
@@ -141,20 +141,20 @@ def simulate(files, reset):
     # A new character cannot reforge an unobtained Mythical item.
     board(91547,400,serial=999999,action=-1,revision=0,mask=0)
     send(83101)
-    assert journal()[2]=='$0.01 left today'
+    assert journal()[2].startswith('$0.01 left / resets in ')
     before = save.read_bytes()
     send(80803,901,index=125160)
     send(80803,901,index=127500)
     assert before == save.read_bytes()
-    assert json.loads(before)['players'][profile]['virtual_shop']['spent_cents'] == 999
+    assert json.loads(before)['players'][profile]['virtual_shop']['spent_cents'] == 9999
     if not reset:
         day = int(time.time()) // 86400
         with patch('time.time',return_value=(day-1)*86400):
-            assert journal()[2]=='$0.01 left today'
-        with patch('time.time',return_value=(day+1)*86400):
-            assert journal()[2]=='$10.00 left today'
+            assert journal()[2].startswith('$0.01 left / resets in ')
+        with patch('time.time',return_value=(day+4)*86400):
+            assert journal()[2]=='$100.00 left / 72h on first purchase'
             send(80803,index=125105)
-            assert journal()[2]=='$8.01 left today'
+            assert journal()[2]=='$98.01 left / resets in 72h 00m'
     print('PASS', 'new' if reset else 'reopened', 'revision',revision, len(items), 'bundle routes, campaign, read-only journal, shop cap and saved game')
 
 

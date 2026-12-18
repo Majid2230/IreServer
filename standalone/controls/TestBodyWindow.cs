@@ -61,16 +61,17 @@ namespace Ire
         public bool isActiveAndEnabled=true,remote,IsBackAttacking,IsPartAttacking;
         public HP HP=new HP();
         public bool IsNetPlayer(){return remote;}
-    }
-    public class PlayerController:MoveController {
         public SDataAffect effect=new SDataAffect();
         public SDataAffect GetAffect(string s){return effect;}
-        public int GetHostileLayers(){return 15<<26;}
+        public int GetHostileLayers(){return this is MonsterController?1<<9:15<<26;}
+        public Animation CharacterAnimation=new Animation();
+        public CharacterController CharacterController=new CharacterController();
+    }
+    public class PlayerController:MoveController {
+        public PlayerController(){CharacterController.gameObject.layer=9;}
     }
     public class MonsterController:MoveController {
-        public Animation CharacterAnimation=new Animation();
         public bool phase;
-        public CharacterController CharacterController=new CharacterController();
         public MonsterController(){CharacterController.actor=this;CharacterController.gameObject.layer=26;}
     }
     public static class BossArt {public static bool PhaseGuard(MonsterController m){return m.phase;}}
@@ -78,7 +79,7 @@ namespace Ire
     public enum Target{ToEnemy,ToMe}
     public enum ActionType{Body,Shot}
     public enum AffectType{Damage,Healing}
-    public class SDataAction {public string AffectName="Attack";public Target Target;public ActionType Type;}
+    public class SDataAction {public string Name,AffectName="Attack";public Target Target;public ActionType Type;}
     public class SDataAffect {public AffectType Type;public int NumDot=1;}
     public class GameMgr {
         public enum GameProcess{Play,Pause}
@@ -186,6 +187,20 @@ namespace Ire
         }
         public static void Main(){
             Hooks();Routing();Geometry();
+            foreach (string key in new[]{"Faint_EliteBoss_001_Chain","Faint_EliteBoss_001_Handle"}){
+                p=new PlayerController();m=new MonsterController();b=new BoxCollider{isTrigger=true};
+                Attire.CurrentGame=new GameMgr{LocalPlayer=p};data=new SDataAction{Name=key};
+                int hits=0;
+                Action sample=()=>BodyWindow.Sample(m,data,b,1<<9,c=>{Require(c==p.CharacterController,"hero");hits++;});
+                sample();Require(hits==1,"contact");
+                p.HP.IsInvincible=true;sample();p.HP.IsInvincible=false;
+                p.CharacterAnimation.hidden=true;sample();p.CharacterAnimation.hidden=false;
+                m.phase=true;sample();m.phase=false;
+                p.CharacterController.transform.position=new Vector3(1.1f,0,0);sample();
+                p.CharacterController.transform.position=new Vector3();
+                data.Name=key+"Other";sample();
+                Require(hits==1,"iframe/phase/shape/key");
+            }
             Console.WriteLine("Body window checks passed "+checks);
         }
     }

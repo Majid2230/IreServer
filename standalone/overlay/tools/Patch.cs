@@ -288,8 +288,55 @@ class Patch
         load.OpCode=OpCodes.Ldloc; load.Operand=label;
         text.OpCode=OpCodes.Nop; text.Operand=null;
     }
+    static void ForgeAndGold()
+    {
+        var tc=Method("TranscendenceConfirm","SetUpgradeData");
+        var threshold=tc.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldc_I4_S && (sbyte)i.Operand==16);
+        threshold.Operand=(sbyte)11;
+
+        var hone=Method("BonusResetConfirm","SetBonusResetConfirm");
+        var store=hone.Body.Instructions.Single(i=>i.OpCode==OpCodes.Stfld && ((FieldReference)i.Operand).Name=="mains");
+        var panel=hone.Body.GetILProcessor();
+        At(panel,store,panel.Create(OpCodes.Ldarg_1),panel.Create(OpCodes.Call,Link("ForgePreview.Needed")));
+
+        // Never run the stock item.Grade dereference on empty Hone slots.
+        // On a later selection, reactivate every occupied control.
+        var material=Method("BonusResetConfirm","SetMaterialData",5);
+        var slots=material.Body.GetILProcessor();
+        var original=material.Body.Instructions.First();
+        At(slots,original,slots.Create(OpCodes.Ldarg_1),slots.Create(OpCodes.Ldarg_2),
+           slots.Create(OpCodes.Call,Link("ForgePreview.ShowIngredient")),
+           slots.Create(OpCodes.Brtrue,original),slots.Create(OpCodes.Ret));
+
+        // Scale the already floored number, preserving Unity float rounding
+        // and the choice between normal and event gold in every preview.
+        foreach(string type in new[]{"QuestGuide","DungeonGuide","WorldBossSection","CrackSection","CrackReward"}){
+            var view=app.GetType("Ire."+type).Methods.Single(m=>m.HasBody &&
+                m.Body.Instructions.Any(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="Gold"));
+            var il=view.Body.GetILProcessor();
+            var gold=view.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="Gold");
+            var rounded=view.Body.Instructions.SkipWhile(i=>i!=gold).First(i=>i.Operand is MethodReference &&
+                ((MethodReference)i.Operand).Name=="Floor");
+            At(il,rounded.Next,il.Create(OpCodes.Ldc_R4,2f),il.Create(OpCodes.Mul));
+        }
+        var bridge=Method("DespairGuide","Init");
+        var read=bridge.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="RewardGold");
+        read.OpCode=OpCodes.Call;
+        read.Operand=Link("ForgePreview.BridgeGold");
+    }
+
     static void Workshop()
     {
+        ForgeAndGold();
+        Attach(Method("Shop","OnBuyItem"), "LocalServices.Bought", false);
+        var purchase = Method("PremiumShopPopup","SetData");
+        var title = purchase.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldfld &&
+            ((FieldReference)i.Operand).Name=="contents" && ((FieldReference)i.Operand).DeclaringType.Name=="PremiumShopPopup");
+        var set = purchase.Body.Instructions.SkipWhile(i=>i!=title).First(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).Name=="set_Text");
+        var panel = purchase.Body.GetILProcessor();
+        At(panel,set,panel.Create(OpCodes.Ldarg_0),panel.Create(OpCodes.Ldfld,
+            purchase.DeclaringType.Fields.Single(f=>f.Name=="premium")),panel.Create(OpCodes.Call,Link("LocalServices.ConfirmPrice")));
         // Keep point arithmetic inside combat. Only the player-facing number
         // and the projected upgrade are changed. The starting roll survives.
         foreach (var type in app.Types.Where(t=>t.Namespace=="Ire"))

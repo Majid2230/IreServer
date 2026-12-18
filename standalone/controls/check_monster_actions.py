@@ -1,6 +1,9 @@
 """Validate animation events against the combat tables carried by a signed APK."""
 from collections import defaultdict
-import re
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"android"))
+from animation_events import clips, RIGHT, WRONG, BAD_SOUND
 import struct
 
 import UnityPy
@@ -12,15 +15,34 @@ def check(ok, *context):
 
 
 def starts(raw):
-    # Build 132 serializes MecanimEventData with aligned Unity strings.
-    for token in (b'PlayAction', b'StartBodyAction', b'EndBodyAction'):
-        pattern = struct.pack('<I', len(token)) + token
-        for match in re.finditer(re.escape(pattern), raw):
-            offset = (match.end() + 3) & ~3
-            _, kind, _, _, size = struct.unpack_from('<fiiii', raw, offset)
-            check(kind == 3 and 0 < size < 160, 'Event layout', token, offset)
-            name = raw[offset + 20:offset + 20 + size].decode('utf8')
-            yield token.decode('ascii'), name
+    # Pair events by clip. A matching action name elsewhere in the table
+    # does not mean the currently active collider actually closes.
+    for state, row in clips(raw):
+        opened = {}
+        enclosing = set()
+        windows = defaultdict(int)
+        for t, event, name, enabled, *_ in sorted(row, key=lambda x: x[0]):
+            if enabled and event == BAD_SOUND:
+                raise ValueError("Invalid Witchdoll sound message")
+            if event not in ("PlayAction", "StartBodyAction", "EndBodyAction"):
+                continue
+            if enabled:
+                if event == "StartBodyAction":
+                    check(name not in opened, state, "Overlap", name)
+                    opened[name] = t
+                elif event == "PlayAction":
+                    enclosing.add(name)
+                elif name in opened:
+                    check(t > opened.pop(name), state, "Nonpositive window", name)
+                    windows[name] += 1
+                else:
+                    # Dust closes the three Skill 5 Enclose actions together.
+                    check(name in enclosing and name=="Dust_EliteBoss_001_Skill_05",
+                          state, "No matching start", name)
+            yield event, name, enabled
+        check(not opened, state, "Unclosed attack", opened)
+        if state == -797586429 and (RIGHT in windows or WRONG in windows):
+            check((windows[RIGHT],windows[WRONG]) in ((5,0),(0,4)), "Falich tentacles", windows)
 
 
 def scan(load, resources, paths, monsters, combat):
@@ -86,14 +108,15 @@ def scan(load, resources, paths, monsters, combat):
             table = actions[key]
             profiles += 1
             pending = []
-            for event, name in calls:
+            for event, name, enabled in calls:
                 check(name in table, resource, key, 'Missing event', event, name)
                 if event.startswith('End'):
                     continue
                 if event == 'StartBodyAction':
                     # MoveController also starts one-shot Enclose actions here.
                     check(table[name]['Type'] in (0, 12), resource, 'Wrong body type', name)
-                pending.append(name)
+                if enabled:
+                    pending.append(name)
                 events += 1
             seen, hits = set(), []
             while pending:

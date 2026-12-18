@@ -29,7 +29,7 @@ SHOP_STRINGS = {
     "PostMonthlyPremiumReward": ("Daily Premium Pack", "Day {0} of 29"),
     "MonthlyGem": ("Daily Gems", "Sign in for daily gems. {0} day(s) left."),
     "ALREADY_EXIST_MOTHLY_ITEM": ("Daily rewards", "Claim again when the 30 days end."),
-    "BILLING_ERROR": ("Virtual shop", "$10 daily limit. Resets at 00:00 UTC."),
+    "BILLING_ERROR": ("Virtual shop", "$100 every 72 hours. Check the shop."),
     "PostGuildGemReward": ("Gem Bonus", "{0} sent gems."),
     "MILEAGE": ("Mileage", '[sprite "Icon_Mileage"] Mileage +{0}'),
     # 80801 has no expiration timer. String.Format ignores the unused time.

@@ -396,9 +396,9 @@ def budget_text(line):
             or not all(type(value) is int for value in values)):
         return ""
     cents, limit, reset = values
-    if not 0 <= cents <= limit or limit <= 0 or reset <= 0:
+    if not 0 <= cents <= limit or limit <= 0 or reset < 0:
         return ""
-    return f"Virtual shop    ${cents // 100:,}.{cents % 100:02d} left today"
+    return f"Virtual shop    ${cents // 100:,}.{cents % 100:02d} left / 72h allowance"
 
 
 class BudgetFeed:

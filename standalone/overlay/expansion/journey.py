@@ -33,8 +33,7 @@ def request_board(p, packet, now):
     stats = {k:(v,0) for k,v in p.get("exp_cards",{}).items()}
     for k,v in p.get(RECORDS,{}).items():
         stats[k]=(v["wins"],v["badges"])
-    from Shop_Handler.budget import balance
-    status = "$%d.%02d left today" % divmod(balance(p)["remaining_cents"],100)
-    return "|".join(["41", "0", status,
+    from Shop_Handler.budget import status
+    return "|".join(["41", "0", status(p),
                      ",".join(f"{k}:{a}:{b}" for k,(a,b) in sorted(stats.items()) if k.isdecimal()),
                      "0"])

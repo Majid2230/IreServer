@@ -1,6 +1,7 @@
 """Build a single personal APK including the game data, private save engine and release client."""
 import hashlib,sys,json,copy,io,re
 from sign import *
+import animation_events
 
 def digest(f):
     with f.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
@@ -31,7 +32,7 @@ def make(abi):
     managed=here/'managed'
     inputs=json.loads((game/'sha256.json').read_text())
     dest=here/'android'
-    path=dest/('ire_slop-61-'+abi+'.apk')
+    path=dest/('ire_slop-62-'+abi+'.apk')
     tool=player/'aapt2'
     libs=player/'libs'/abi
     assert all(digest(game/n)==inputs[n] for n in ('client.apk','client.obb'))
@@ -65,12 +66,18 @@ def make(abi):
                 if p.is_file():add(p.relative_to(release).as_posix(),p.read_bytes(),p.suffix in ('.imy','.zip','.dex'))
             assert len(data.namelist())==11191
             assert DUAL_EVENTS in data.NameToInfo
+            repaired=set()
             for f in data.infolist():
                 assert f.filename.startswith('assets/bin/Data/') and '..' not in f.filename
                 if f.filename == DUAL_EVENTS:
                     add(f.filename, dual_events(data.read(f)), f.compress_type == zipfile.ZIP_STORED)
+                elif Path(f.filename).name in animation_events.SOURCE:
+                    key=Path(f.filename).name
+                    add(f.filename, animation_events.repair(key, data.read(f)), f.compress_type==zipfile.ZIP_STORED)
+                    repaired.add(key)
                 else:
                     rawcopy(data,f)
+            assert repaired == set(animation_events.SOURCE)
             expected={i.filename:(i.file_size,i.CRC) for i in z.infolist()}
         print(abi,'assembled',raw.stat().st_size,flush=True)
         signed_apk(raw,final)

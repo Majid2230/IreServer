@@ -458,9 +458,11 @@ def despair(pid, req, udid):
         extra_gold = int(req.get("add_reward_gold", 0))
         if not (0 <= extra_exp <= 200 and 0 <= extra_gold <= 100):
             return {"error_code": 9999}
-    cur = db.adjust_currency(udid, gold=row["gold"]+extra_gold)
+    clear, extra_gold = reward_skills.clear_gold(row["gold"], extra_gold,
+        encounters.solo() and reward_skills.bridge_boss(index))
+    cur = db.adjust_currency(udid, gold=clear+extra_gold)
     exp = _add_character_exp(udid, row["exp"]+extra_exp)
-    return ok(reward_exp=row["exp"], get_exp=extra_exp, remain_exp=exp, reward_gold=row["gold"],
+    return ok(reward_exp=row["exp"], get_exp=extra_exp, remain_exp=exp, reward_gold=clear,
               get_gold=extra_gold, remain_gold=cur["gold"], total_remain_items=slots, achieve_update_datas=[], shop_index=0)
 
 

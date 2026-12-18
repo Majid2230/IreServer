@@ -297,7 +297,7 @@ class SoloPickups(EncryptedBMNet):
         # overlevel reduction applies on the next run, after reaching level 5.
         from player_db import _level_starts
         for earned, level, xp, gold, bonus_xp, bonus_gold in (
-                (39, 4, 5, 41, 1, 3), (44, 5, 4, 38, 1, 2), (_level_starts()[62], 63, 1, 8, 0, 0)):
+                (39, 4, 5, 82, 1, 6), (44, 5, 4, 76, 1, 4), (_level_starts()[62], 63, 1, 16, 0, 0)):
             with self.subTest(level=level):
                 with self.db.packet():
                     self.db.get_player("guest-A")["character_exp"] = earned

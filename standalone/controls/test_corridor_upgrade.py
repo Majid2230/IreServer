@@ -36,7 +36,7 @@ def check(root, edition):
     with (source/'DB_Data/SystemData_Player.csv').open(encoding='utf-8-sig') as file:
         xp = {int(r['Level']): int(r['Start_Exp']) for r in csv.DictReader(file)}
     with patch('time.time', return_value=1797343200):
-        if edition == 60:
+        if edition == 61:
             call(80101, character_name='CorridorQA', weapon_item_type=1, device_type=2)
             call(80001, **LOGIN)
             initial = save.read_bytes()
@@ -45,7 +45,7 @@ def check(root, edition):
             for grade in range(1, 21):
                 record = root / f'{route}-{grade}.json'
                 start = dict(dungeon_index=route, dungeon_lev=grade, buy_type='Gem')
-                if edition == 60:
+                if edition == 61:
                     save.write_bytes(initial)
                     db._load()
                     with db.packet():
@@ -87,7 +87,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((60, args.previous), (61, args.candidate)):
+        for edition, apk in ((61, args.previous), (62, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

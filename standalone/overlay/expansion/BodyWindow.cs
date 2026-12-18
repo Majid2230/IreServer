@@ -35,27 +35,46 @@ namespace Ire
                                   int layers, Action<Collider> onHit)
         {
             var hero = creator as PlayerController;
+            var monster = creator as MonsterController;
             var box = volume as BoxCollider;
-            if (hero == null || !hero.isActiveAndEnabled || hero.IsNetPlayer() ||
-                hero.HP == null || !hero.HP.IsAlive || hero.IsBackAttacking || hero.IsPartAttacking ||
+            if (creator == null || !creator.isActiveAndEnabled || creator.IsNetPlayer() ||
+                creator.HP == null || !creator.HP.IsAlive || creator.IsBackAttacking || creator.IsPartAttacking ||
                 data == null || data.Type != ActionType.Body || data.Target != Target.ToEnemy ||
                 String.IsNullOrEmpty(data.AffectName) || box == null || !box.enabled || !box.isTrigger ||
                 !box.gameObject.activeInHierarchy || box.gameObject.layer != LayerMask.NameToLayer("projectile"))
                 return;
             var game = Attire.CurrentGame;
             if (game == null || game is NetMatchMgr || game is PrologueMgr || game.IsSuspend ||
-                game.CurProcess != GameMgr.GameProcess.Play || game.LocalPlayer != hero) return;
-            var effect = hero.GetAffect(data.AffectName);
+                game.CurProcess != GameMgr.GameProcess.Play) return;
+            if (monster != null)
+            {
+                // Two Faint strikes can open and close between physics steps.
+                // Only their real closing pose against the local hero qualifies.
+                if ((data.Name != "Faint_EliteBoss_001_Handle" && data.Name != "Faint_EliteBoss_001_Chain") ||
+                    BossArt.PhaseGuard(monster)) return;
+                hero = game.LocalPlayer;
+                if (hero == null || !hero.isActiveAndEnabled || hero.IsNetPlayer() || hero.HP == null ||
+                    !hero.HP.IsAlive || hero.HP.IsInvincible || hero.IsPartAttacking || hero.IsBackAttacking ||
+                    hero.CharacterAnimation == null || hero.CharacterAnimation.IsUntouchable()) return;
+            }
+            else if (hero == null || game.LocalPlayer != hero) return;
+            var effect = creator.GetAffect(data.AffectName);
             if (effect == null || effect.Type != AffectType.Damage || effect.NumDot != 1) return;
-            // Player.GetHostileLayers restricts this to the four hostile layers
-            // enabled for projectiles in the 251 collision matrix. No breakables.
-            layers &= hero.GetHostileLayers();
+            layers &= creator.GetHostileLayers();
             if (layers == 0) return;
             Transform t = box.transform;
             Vector3 center = t.TransformPoint(box.center);
             Vector3 size = Vector3.Scale(t.lossyScale, box.size);
             Vector3 half = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)) * .5f;
             Quaternion inv = Quaternion.Inverse(t.rotation);
+            if (monster != null)
+            {
+                var target = hero.CharacterController;
+                if (target != null && target.enabled && !target.isTrigger && target.gameObject.activeInHierarchy &&
+                    (layers & (1 << target.gameObject.layer)) != 0 && Intersects(target, inv, center, half))
+                    onHit(target);
+                return;
+            }
             // 251 lacks OverlapBox. Its sphere query is only a broad phase.
             foreach (var other in Physics.OverlapSphere(center, half.magnitude, layers))
             {
@@ -69,14 +88,18 @@ namespace Ire
                     enemy.IsNetPlayer() || enemy.HP == null || !enemy.HP.IsAlive || enemy.HP.IsInvincible ||
                     enemy.IsPartAttacking || enemy.IsBackAttacking || enemy.CharacterAnimation == null ||
                     enemy.CharacterAnimation.IsUntouchable() || BossArt.PhaseGuard(enemy)) continue;
-                var tr = cc.transform;
-                Vector3 scale = tr.lossyScale;
-                float radius = cc.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
-                float stem = Mathf.Max(0f, cc.height * Mathf.Abs(scale.y) * .5f - radius);
-                Vector3 local = inv * (tr.TransformPoint(cc.center) - center);
-                if (Touches(local, inv * (Vector3.up * stem), half, radius))
-                    onHit(BodyContact.Resolve(cc));
+                if (Intersects(cc, inv, center, half)) onHit(BodyContact.Resolve(cc));
             }
+        }
+
+        static bool Intersects(CharacterController cc, Quaternion inv, Vector3 center, Vector3 half)
+        {
+            var tr = cc.transform;
+            Vector3 scale = tr.lossyScale;
+            float radius = cc.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+            float stem = Mathf.Max(0f, cc.height * Mathf.Abs(scale.y) * .5f - radius);
+            Vector3 local = inv * (tr.TransformPoint(cc.center) - center);
+            return Touches(local, inv * (Vector3.up * stem), half, radius);
         }
     }
 }

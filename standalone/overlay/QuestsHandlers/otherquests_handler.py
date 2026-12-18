@@ -742,6 +742,7 @@ def handle_dungeon_success(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]
         extra_bone = _as_int(payload.get("add_reward_bone"), 0)
         if min(extra_exp, extra_gold, extra_bone) < 0:
             return {"error_code": 9999}
+    reward_gold, extra_gold = reward_skills.clear_gold(reward_gold, extra_gold, encounters.solo())
     _finish_dungeon_session(udid, meta, success=True)
     drops = encounters.grant(udid, pickups)
 

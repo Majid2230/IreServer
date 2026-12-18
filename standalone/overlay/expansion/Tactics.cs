@@ -16,6 +16,8 @@ namespace Ire
         int deferred=-1;
         int family=-1,streak;
         Move actual;
+        Intent lastRead,observed;
+        int repeats;
         static int Family(Move m){return StrikePlan.CloseMove(m)?0:StrikePlan.FarMove(m)?1:2;}
         // Evaluate the authored opener against the last observed bearing.
         // Score a possible flank from the previous turn only. Once a beat
@@ -56,6 +58,18 @@ namespace Ire
                 Vector3 lateral=new Vector3(bearing.z,0,-bearing.x).normalized*sign;
                 if(probe.Hits(bearing+lateral*1.72f))weight+=4;
             }
+            // Recognise a repeated exit only after two completed turns.
+            // Prefer a counter that leaves a different lane open. Do not
+            // change the selected card's geometry, target lock or parry.
+            if(context==lastRead && repeats>0){
+                Vector3 back=bearing.normalized*2.48f;
+                Vector3 right=new Vector3(back.z,0,-back.x);
+                Vector3 exit=context==Intent.FlankLeft?right*(-1f):
+                    context==Intent.FlankRight?right:context==Intent.Retreat?back:Vector3.zero;
+                if(exit.sqrMagnitude>.1f && probe.Hits(bearing+exit) &&
+                   (!probe.Hits(bearing+right)||!probe.Hits(bearing-right)||!probe.Hits(bearing+back)))
+                    weight+=level>=7?6:4;
+            }
             // Returning to the same spot invites an aimed delayed finish.
             if(context==Intent.Camp && probe.ReaimNext())weight+=2;
             if(context==Intent.Pressure && probe.melee && pace<0)weight++;
@@ -74,7 +88,7 @@ namespace Ire
         public static int Count(int id,int stage){
             return StrikePlan.Deck(id,stage);
         }
-        public void Reset(){design=phase=deferred=-1;previous=Vector3.zero;family=lastShape=-1;lastTempo=lastLength=streak=0;}
+        public void Reset(){design=phase=deferred=-1;previous=Vector3.zero;family=lastShape=-1;lastTempo=lastLength=streak=repeats=0;lastRead=Intent.Neutral;}
         public static Intent Read(Vector3 now,Vector3 last,float standing){
             now.y=last.y=0;
             float distance=now.magnitude;
@@ -133,21 +147,23 @@ namespace Ire
             if(design!=id || phase!=chapter || first!=start || level!=difficulty){
                 level=difficulty;
                 deferred=-1;
-                if(design!=id){previous=Vector3.zero;family=lastShape=-1;lastTempo=lastLength=streak=0;}
+                if(design!=id){previous=Vector3.zero;family=lastShape=-1;lastTempo=lastLength=streak=repeats=0;lastRead=Intent.Neutral;}
                 first=start;design=id;phase=chapter;size=n;stride=id==12?2:1;
                 for(int i=0;i<n;i++)cards[i]=StrikePlan.Select(id,chapter,i,difficulty);
             }
             bearing=delta;bearing.y=0;
             hand=(turn+chapter)%2==0?1:-1;
+            observed=Read(delta,previous,standing);
             int local=turn-first;
             pick=position=id==12?(local/2)*2+(veil?1:0):local;
             // On a fresh stage, show the newly unlocked sequences before
             // older range counters can compete with them. In later loops
             // read the player immediately after the opener.
             if(position<stride || (start==0&&chapter>0&&position<2*stride))return actual=cards[position];
-            var intent=Read(delta,previous,standing);
+            var intent=observed;
             int best=Score(cards[position],intent);
             int scan=3+difficulty/4+chapter;
+            if(intent!=Intent.Neutral && intent==lastRead && repeats>0)scan+=2;
             if(intent==Intent.Retreat || intent==Intent.Pressure)scan+=2;
             for(int j=position+stride;j<size && j<=position+scan*stride;j+=stride){
                 if((int)cards[j]==deferred)continue;
@@ -190,6 +206,8 @@ namespace Ire
         }
         public void Complete(){
             Preview(actual);lastShape=Shape(probe);lastTempo=Tempo(probe);lastLength=probe.beats;
+            repeats=observed==lastRead?repeats+1:1;
+            lastRead=observed;
             previous=bearing;deferred=-1;
             int next=Family(actual);
             streak=next==family?streak+1:1;

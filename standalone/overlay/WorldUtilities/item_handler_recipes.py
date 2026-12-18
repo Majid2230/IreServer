@@ -63,6 +63,8 @@ def upgrade(source, variants):
 def generate():
     with (DB / "SystemData_Item.csv").open(encoding="utf-8-sig", newline="") as f:
         items = {int(r["Index"]): r for r in csv.DictReader(f)}
+    with (DB / "SystemData_Hone.csv").open(encoding="utf-8-sig", newline="") as f:
+        polish = {int(r["Index"]): r for r in csv.DictReader(f)}
     families = defaultdict(list)
     for item in items.values():
         families[family(item)].append(item)
@@ -76,8 +78,12 @@ def generate():
             mats = []
             price = max(1, int(item["SellPrice"])) * 4
             if field == "BonusReset":
-                output = idx  # The reset action edits the owned item in place.
-                mats.append(dict(Index=97200, Value=max(1, (grade + 4) // 5)))
+                # The structured element and effect fields live in Unity.
+                # Rebuild from the bake's typed ingredient projections.
+                source = polish[recipe]
+                output, price = int(source["ResultIndex"]), int(source["Price"])
+                mats = [dict(Index=int(i), Value=int(n)) for i,n in
+                        (part.split(":") for part in source["Materials"].split("|"))]
             elif item["Category"] == "Shard" and 3750000 <= recipe < 3750100:
                 output = 3150100 + recipe - 3750000
                 assert item["Rarity"] == "OtherWorldly" and items[output]["Rarity"] == "Hero"

@@ -86,7 +86,7 @@ class Carving(EncryptedBMNet):
                 for j in required:
                     final = j//40*40+25
                     rec = self.recipes[int(self.items[final]["ComposeIndex"])]
-                    self.assertEqual(rec["Materials"], [dict(Index=required[j], Value=1), dict(Index=98763, Value=1)])
+                    self.assertEqual(rec["Materials"], [dict(Index=required[j], Value=9), dict(Index=98763, Value=1)])
                     self.assertEqual(rec["ResultIndex"], final+1)
                 final = loot[-1]//40*40+25
                 main_item = self.db.add_item("guest-A", final)
@@ -95,6 +95,9 @@ class Carving(EncryptedBMNet):
                 wrong = self.db.add_item("guest-A", 97200)
                 self.assert_rejected(self.c, 82325, 839, **args, compose_material=[dict(wrong, item_count=1)])
                 wound = dict(self.db.add_item("guest-A", 98763), item_count=1)
+                self.assert_rejected(self.c, 82325, 839, **args, compose_material=[material, wound])
+                material = self.db.add_item("guest-A", part, 8)
+                self.assertEqual(material["item_count"], 9)
                 result = self.send(self.c, 82325, **args, compose_material=[material, wound])["compose_result"]
                 self.assertEqual(result["item_index"], final+1)
                 self.assertEqual(result["inven_sn"], main_item["inven_sn"])

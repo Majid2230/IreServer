@@ -265,6 +265,10 @@ def bake(out,revision):
         assert [(v['QuestIndex'],v['QuestLevel']) for v in floors] == [
             (270000+f,l) for f in range(1,51) for l in range(1,6)]
         assert floors == tt['Despair'], 'Bridge preview differs from restored quest data'
+    if revision >= 62:
+        from expansion import black_market, honing
+        honing.bake(tt,cc)
+        black_market.bake(tt,cc)
     # Ship the actual text displayed by this release, including the offline
     # store and mileage strings from the base server's local patch.
     # Keep the pre-localization offers solely for transformation and stale-text tests.
@@ -308,6 +312,15 @@ def bake(out,revision):
     emit(out/'inventorydata/SystemData_ItemBonus.csv',[dict(Index=x['Index'],**{k:x['Lookup'][k]for k in fields[1:]})for x in tt['Item']])
     if revision >= 29:
         emit(out/'inventorydata/SystemData_Transcendence.txt', plus_levels.server_rows(tt['Transcendence']))
+    if revision >= 62:
+        polishing = {r["BonusReset"] for r in tt["Item"] if r["BonusReset"]}
+        emit(out/"DB_Data/SystemData_Hone.csv",
+             [dict(Index=r["Index"], Price=r["Price"], ResultIndex=r["ResultIndex"],
+                   Materials="|".join(str(m["Index"])+":"+str(m["Value"]) for m in r["Materials"]))
+              for r in tt["Recipe"] if r["Index"] in polishing])
+        emit(out/'inventorydata/SystemData_BonusPassiveUpgrade.txt',
+             [dict(r, Materials="|".join(str(m["Index"])+":"+str(m["Amount"]) for m in r["Materials"]))
+              for r in tt['BonusPassiveUpgrade']])
     if revision >= 41:
         emit(out/'inventorydata/SystemData_PresetSlot.txt',tt['PresetSlot'])
     folder=out/'patch/Android/251'/str(revision)

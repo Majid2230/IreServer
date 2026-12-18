@@ -103,12 +103,13 @@ def handle_item_transcendence(udid, inven_sn, item_index, materials):
         index = info["TranscendenceIndex"]
         level = slot.get("transcendence_level", 0)
         step = _transcendence_entry(index, level)
-        if not step or not step["Exp"]:
+        if info["Grade"] < 16 or not step or not step["Exp"]:
             return {"error_code": 306}
         cost = tenths = 0
         for source, count in owned:
             mat = _item_master(source["item_index"])
-            if (not mat or mat["Category"] != info["Category"] or mat["Grade"] < 16
+            if (not mat or mat["Category"] != info["Category"] or mat["Grade"] < 11
+                    or mat["SkillGroup"].startswith("MemoryOf")
                     or not mat["TranscendenceExp"] or count != 1):
                 return {"error_code": 306}
             cost += mat["TranscendenceGold"]
@@ -359,11 +360,9 @@ def handle_compose_item(udid, compose_main, compose_sub, compose_material):
         if equipment:
             old_index = main["item_index"]
             remaining[sn] = _build_itemdata(sn, old_index, item_type_num_for_index(old_index), 0)
+            _apply_item_template(main, info=info)
             if forge_slot.eligible(info):
-                _apply_item_template(main, info=info)
                 forge_slot.bumped(main)
-            else:
-                main.pop("bonus_roll", None)
             main.update(item_index=result_index, item_exp=0)
             _apply_item_template(main)
             result = _build_inventorydata(main)

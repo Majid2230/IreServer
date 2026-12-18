@@ -109,7 +109,8 @@ class ForgottenItems(unittest.TestCase):
                     self.assertEqual(recipe["ResultIndex"], uid + 1)
                     part = 3160000 if start == f.FANG else 3160001 if start == f.HAMMER else 3160002
                     expected = [] if item["Grade"] == 5 else [
-                        dict(Index=part, Value=1), dict(Index=98758+item["Grade"]//5, Value=1)]
+                        dict(Index=part, Value={10:1, 15:3, 20:6, 25:9}[item["Grade"]]),
+                        dict(Index=98758+item["Grade"]//5, Value=1)]
                     self.assertEqual(recipe["Materials"], expected)
                 uid += 1
             cap = 40 if start in (f.FANG, f.HAMMER) else 60 if start == f.BREAKWATER else 50

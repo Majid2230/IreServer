@@ -665,12 +665,10 @@ def _load_bonus_upgrade_table() -> None:
                     need_level = int(float(row.get("MakeNeedLevel", "0") or 0))
                 except Exception:
                     need_level = 0
-                # The Android confirmation uses only Materials[0]. Match the
-                # local patch's stackable amber instead of the archived revive
-                # tokens (max stack 1, impossible quantities of 3 to 150).
+                # Use the same single stack as the Android confirmation.
                 from expansion.workshop import price
-                gem, amber = price(point)
-                mats = [(97200, amber)]
+                gem, ingredient, amount = price(point)
+                mats = [(ingredient, amount)]
                 cache[int(point)] = {
                     "SkillPoint": int(point),
                     "Gem": max(0, gem),
@@ -902,6 +900,11 @@ def grant_box_item(udid, item_idx, count, *, forge=False):
         return dict(slot)
 
 
+def initialize_weapon(slot):
+    from expansion import honing
+    honing.seed(slot, _item_master(slot["item_index"]))
+
+
 def initialize_endgame(slot):
     """Materialize high-tier equipment in the save, without touching stock gear."""
     info = _item_master(slot["item_index"])
@@ -921,8 +924,8 @@ def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]]
     slot["item_index"] = int(info.get("Index", slot.get("item_index", 0)))
     slot["item_type"] = item_type_num_for_index(slot.get("item_index", 0))
     targeted = forge_slot.eligible(info)
+    forge_slot.sync_hone(slot, info)
     if targeted:
-        forge_slot.sync_hone(slot, info)
         # The second element changed between editions. Remap only weapon
         # bonus lines, including locked lines in an already paid preview.
         # Socketed shards are independent items and remain untouched.

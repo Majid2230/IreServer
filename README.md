@@ -1,12 +1,14 @@
-# ire_slop · Edition 61
+# ire_slop · Edition 62
 
-[Download Edition 61](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.61) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#edition-60-campaign-and-lost-corridor-drops)
+[Download Edition 62](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.62) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#edition-60-campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
 
+Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doubles clear gold for scenarios and bosses, and gives new bosses faster, more varied attacks. See [combat and progression](standalone/#edition-62-combat-and-progression).
+
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.61/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon. The virtual shop allowance remains $10 per day.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.62/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon. The virtual shop allowance is $100 per 72 hours.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

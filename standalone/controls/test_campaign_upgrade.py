@@ -361,6 +361,42 @@ def run(root, revision, previous):
         assert player['quests']['clear_count'][key] == (3 if kind == 'replay' else 1)
         call(80403, error=9997, **req)
         assert saved() == final, 'Duplicate payout changed the save'
+        if revision >= 62 and previous < 62:
+            # Compare the old savings and all unchanged rewards byte-for-byte
+            # after verifying and undoing only the two intentional differences.
+            gold = 0
+            for field in ("reward_gold","get_gold"):
+                assert result[field] % 2 == 0
+                result[field] //= 2
+                gold += result[field]
+            assert result["remain_gold"] == player["currency"]["gold"]
+            result["remain_gold"] -= gold
+            player["currency"]["gold"] -= gold
+            from WorldUtilities import item_handler
+            from expansion import forge_slot
+            old = {s["inven_sn"] for s in profile(original)["inventory"]}
+            fields = forge_slot._HONES
+            fresh = {}
+            for slot in player["inventory"]:
+                if slot["inven_sn"] in old:
+                    continue
+                info = item_handler._item_master(slot["item_index"])
+                if info["Category"] != "Weapon" or not info["BonusReset"]:
+                    continue
+                limits = slot.pop("hone_caps")
+                assert limits == list(forge_slot.caps(info))
+                roll = slot.pop("bonus_roll")
+                assert set(roll) == set(fields)
+                for key, limit in zip(fields, limits):
+                    assert roll[key] in {min(max(0,limit-1),(n*limit+50)//100) for n in range(60,81)}
+                fresh[slot["inven_sn"]] = (roll, limits)
+            for slot in result["total_remain_items"]:
+                if slot["inven_sn"] in fresh:
+                    roll, limits = fresh[slot["inven_sn"]]
+                    for key, limit in zip(fields, limits):
+                        assert slot[key] == roll[key]
+                        slot[key] = limit
+            assert set(fresh) <= {s["inven_sn"] for s in result["total_remain_items"]}
         if previous >= 57 and index in FINALES and level == 6 and kind != 'replay':
             state, packet = check_chapter(index, revision, profile(original), player, result)
             outcome = signature([dict(final, players={PROFILE: state}), packet])
@@ -404,8 +440,8 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60):
-            raise ValueError('Use Edition 51 through 60 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61):
+            raise ValueError('Use Edition 51 through 61 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))

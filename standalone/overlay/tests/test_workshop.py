@@ -129,7 +129,9 @@ class Workshop(EncryptedBMNet):
             data=_bonus_upgrade_entry(point)
             steps=min(5,51-point)
             self.assertEqual(data['Gem'],10*point*steps)
-            self.assertEqual(data['Materials'],[(97200,(3*point*steps+4)//5)])
+            tier = 0 if point<=15 else 1 if point<=30 else 2 if point<=40 else 3
+            cost = 2 if (point-1)//5 in (2,5,7,9) and steps==5 else 1
+            self.assertEqual(data['Materials'],[(98760+tier,cost)])
         self.assertIsNone(_bonus_upgrade_entry(51))
 
     def test_codex_nine_is_permanent_and_stops_at_nine(self):

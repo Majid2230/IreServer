@@ -352,7 +352,7 @@ namespace Ire
                 move=fracture.Available(design,move,turn);
                 float limit=StrikePlan.ContactRange(design);
                 if(StrikePlan.CloseMove(move) && (tgt-src).sqrMagnitude>limit*limit){
-                    if(rest>-.84f){Pursue(dt,src,tgt,true);return;}
+                    if(rest>-(prelude?.76f:.65f-.014f*difficulty)){Pursue(dt,src,tgt,true);return;}
                     // The hero is kiting a committed melee choice. Keep that
                     // attack in reserve if possible and use a telegraphed ranged
                     // option without stealing the other warden's turn.

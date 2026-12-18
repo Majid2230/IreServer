@@ -79,7 +79,7 @@ class SoloBossProgression(EncryptedBMNet):
             amount = int(quest[field])
             return int(c_float(amount + c_float(amount * revise).value).value)
 
-        return label("EXP"), label("Gold")
+        return label("EXP"), 2 * label("Gold")
 
     def test_prowler_level_63_matches_guide_before_skill_bonuses(self):
         with self.db.packet():
@@ -90,12 +90,12 @@ class SoloBossProgression(EncryptedBMNet):
         self.assertEqual(self.profile(self.c)["character_level"], 63)
         self.send(self.c, 82704, boss_index=176000, boss_grade=1)
         result = self.send(self.c, 82710, add_reward_item=50, add_reward_gold=11)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (30, 60))
-        self.assertEqual((result["get_exp"], result["get_gold"]), (4, 1))
-        self.assertEqual((result["remain_exp"], result["remain_gold"]), (self.start_exp[62] + 34, 61))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (30, 120))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (4, 2))
+        self.assertEqual((result["remain_exp"], result["remain_gold"]), (self.start_exp[62] + 34, 122))
         self.reload()
         profile = self.profile(self.c)
-        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[62] + 34, 61))
+        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[62] + 34, 122))
         self.assert_rejected(self.c, 82710, 9997)
 
     def test_rift_uses_unity_single_precision_floor(self):
@@ -107,11 +107,11 @@ class SoloBossProgression(EncryptedBMNet):
         self.send(self.c, 82005, crack_index=175000, is_gem=True)
         self.send(self.c, 82009, crack_index=175000, crack_level=1)
         result = self.send(self.c, 82015, add_reward_exp=3, add_reward_gold=4)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (265, 311))
-        self.assertEqual((result["get_exp"], result["get_gold"]), (2, 3))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (265, 622))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (2, 6))
         self.reload()
         profile = self.profile(self.c)
-        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[44] + 267, 314))
+        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[44] + 267, 628))
         self.assert_rejected(self.c, 82015, 9997)
 
     def test_level_adjustment_threshold_and_legacy_profile(self):
@@ -158,7 +158,17 @@ class SoloBossProgression(EncryptedBMNet):
                 drops = [boss["parts3_item"]] if n == 1 else []
                 result = self.send(self.c, 82710, items_drop=drops, quest=[True] * 3)
                 self.assertEqual(result["get_items_drop"], drops)
-                self.assertEqual(sum(i["get_item_count"] for i in result["total_remain_items"]), len(drops))
+                from expansion.honing import TIMED
+                import time
+                weekday = ("Mon","Tue","Wed","Thu","Fri","Sat","Sun")[time.gmtime(self.clock.return_value).tm_wday]
+                timed = weekday in row["BonusDays"].split(",")
+                if timed:
+                    mat, = result["get_quest_Items"]
+                    self.assertIn(mat["item_index"], TIMED[index])
+                    self.assertEqual(mat["item_count"], 1)
+                else:
+                    self.assertEqual(result["get_quest_Items"], [])
+                self.assertEqual(sum(i["get_item_count"] for i in result["total_remain_items"]), len(drops)+timed)
                 self.assertEqual((result["boss_level"], result["is_new_clear"]), (grade, n == 1))
                 advance = n == required and not last
                 self.assertEqual((result["ClearCount"], result["level_up_type"]),

@@ -246,8 +246,13 @@ def handle_create_worldboss(udid, boss_index=0, grade=0):
         return st["start"]
     if (index, level + 1) not in worldboss.by_grade and st["clear_count"] >= 3:
         return {"error_code": 403}
-    if bonus_left(row, int(time.time())):
-        quest = dict(quest, drop_items=row["bonus_drop_items"])
+    from expansion.honing import TIMED
+    timed = bonus_left(row, int(time.time()))
+    hone = TIMED.get(index) if timed else None
+    if timed:
+        # Keep ordinary pickups, carves and Discovery on their original
+        # pool. The additional timed material is saved at paid entry.
+        quest = dict(quest, drop_items=[v for v in row["bonus_drop_items"] if not 98205 <= v <= 98208])
     bosses = _build_boss_spawn_data(quest, index, level)
     if not bosses:
         return {"error_code": 9995}
@@ -264,6 +269,7 @@ def handle_create_worldboss(udid, boss_index=0, grade=0):
     result = dict(_ok_base(), remain_bone=cur["bone"], boss_index=index, boss_grade=level,
                   boss_data=bosses, comrade_data=encounters.allies(udid, points),
                   is_first_try=st["tries"] == 0, character_buff=get_character_buffs(udid))
+    st["timed_hone"] = random.choice(hone) if hone else 0
     st.update(last_open=int(time.time()), active=True, tries=st["tries"] + 1, start=result,
               quest_index=index, quest_level=level,
               loot=encounters.loot_budget(bosses))
@@ -305,6 +311,10 @@ def handle_success_worldboss(udid, packet):
         return {"error_code": 9999}
     # encounters.end clears this boss's offered loot.
     bonus_items = discovery.rewards(bonuses.discovery_bp, st.get("loot"))
+    from expansion.honing import TIMED
+    timed = st.pop("timed_hone", 0)
+    if timed in TIMED.get(index, ()):
+        bonus_items.append(_itemdata_entry(timed))
     if rifts.index(4,5) in cracks.by_index:
         shard = rifts.rematch_shard(player,index,grade)
         if shard:
@@ -334,7 +344,7 @@ def handle_success_worldboss(udid, packet):
     slots = encounters.grant(udid, drops + bonus_items)
     _guild_fame(player, quest)
     extra_exp = bonuses.exp + subquest_exp(quest, packet, reward_exp)
-    extra_gold = bonuses.gold
+    reward_gold, extra_gold = reward_skills.clear_gold(reward_gold, bonuses.gold, encounters.solo())
     cur = db.adjust_currency(udid, gold=reward_gold + extra_gold)
     exp = _add_character_exp(udid, reward_exp + extra_exp)
     db._save()
@@ -1063,7 +1073,7 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
     _guild_fame(player, quest)
 
     extra_exp = bonuses.exp + subquest_exp(quest, request, reward_exp)
-    extra_gold = bonuses.gold
+    reward_gold, extra_gold = reward_skills.clear_gold(reward_gold, bonuses.gold, encounters.solo())
     balance = db.adjust_currency(udid, gold=reward_gold + extra_gold)
     experience = _add_character_exp(udid, reward_exp + extra_exp)
     rank = max(2, 5 - sum(bool(v) for v in request.get("quest") or []))
