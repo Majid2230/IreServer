@@ -82,7 +82,7 @@ class RiftLoot(EncryptedBMNet):
             # real quest list, keeping the bonus draw independent.
             main = gear.main_gear(depth, p)
             material = gear.mats(depth)[p % 2]
-            target = main[0] if main else 96200
+            target = main[0] if main else 98952
             def prioritize(entries):
                 entries.sort(key=lambda i: i not in (material, target))
 
@@ -94,7 +94,7 @@ class RiftLoot(EncryptedBMNet):
                         req = self.summon(depth, p)
                         before = self.quantities()
                         with patch("QuestsHandlers.quests_handler.random.shuffle",side_effect=prioritize), \
-                                patch("random.randrange",side_effect=[0,99,99]), \
+                                patch("random.randrange",side_effect=[0,99,99]* (2 if (depth,p)==(6,2) else 1)), \
                                 patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count", return_value=3), \
                                 patch("random.choice",side_effect=lambda pool:pool[0]):
                             start = self.send(self.c, 82009, **req)
@@ -105,9 +105,17 @@ class RiftLoot(EncryptedBMNet):
                         draw.assert_not_called()
                         win = self.send(self.c, 82015, items_drop=drops)
                         self.assertEqual(win["crack_index"], req["crack_index"])
-                        self.assertEqual(win["get_items_drop"], drops)
-                        bonus = win["get_quest_Items"]
                         expected = Counter([material, target])
+                        if (depth,p)==(6,2):
+                            expected = Counter(drop["item_index"] for actor in start["boss_data"]
+                                               for drop in actor["drop_items"])
+                        paid = Counter()
+                        for drop in win["get_items_drop"]:
+                            paid[drop["item_index"]] += drop["item_count"]
+                        self.assertEqual(paid,expected)
+                        *bonus, shards = win["get_quest_Items"]
+                        expected[96200] = {4:14,5:17,6:25}[depth]
+                        self.assertEqual((shards["item_index"],shards["item_count"]),(96200,expected[96200]))
                         if tier:
                             reward, = bonus
                             index = reward["item_index"]
@@ -125,8 +133,10 @@ class RiftLoot(EncryptedBMNet):
                         else:
                             self.assertEqual(bonus, [])
                         changed = win["total_remain_items"]
-                        self.assertCountEqual([i["item_index"] for i in changed], expected.elements())
-                        self.assertTrue(all(i["get_item_count"] == 1 for i in changed))
+                        granted = Counter()
+                        for slot in changed:
+                            granted[slot["item_index"]] += slot["get_item_count"]
+                        self.assertEqual(granted,expected)
                         self.assert_rejected(self.c, 82015, 9997, items_drop=drops)
                         self.reconnect()
                         self.assert_rejected(self.c, 82015, 9997, items_drop=drops)
@@ -198,7 +208,7 @@ class RiftLoot(EncryptedBMNet):
         self.assertEqual([crown["index"], veil["index"]], [181012, 181018])
         self.assertEqual(crown["uid"], "fd612554-5934-40d3-af2b-124fdb0d9cc9")
         self.assertNotEqual(crown["uid"], veil["uid"])
-        self.assertEqual([len(a["drop_items"]) for a in (crown, veil)], [2,1])
+        self.assertEqual([len(a["drop_items"]) for a in (crown, veil)], [3,3])
         part = rift_forge.BREAKS[175502]
         for a in (crown,veil):
             self.assertEqual(a["spawner_type"], 2)
@@ -209,12 +219,18 @@ class RiftLoot(EncryptedBMNet):
             serial = active["sn"]
             timer = self.player()["battle"]["expires"]
             old = active["start"]["boss_data"]
-            supply = old.pop()["drop_items"]
-            old[0]["drop_items"].extend(supply)
+            old.pop()
+            # The historical one-actor build generated just three drops.
+            old[0]["drop_items"][-1] = dict(old[0]["parts1_item"],item_index=3090060)
+            old[0]["drop_items"][-2] = dict(old[0]["parts1_item"],item_index=98952,item_type=312)
             active["loot"] = encounters.loot_budget(old)
+            from copy import deepcopy
+            legacy = deepcopy(initial["boss_data"])
+            legacy[0]["drop_items"] = deepcopy(old[0]["drop_items"][:2])
+            legacy[1]["drop_items"] = deepcopy(old[0]["drop_items"][2:])
         for attempt in range(2):
             self.reconnect()
-            self.assertEqual(self.send(self.c, 82009, **req)["boss_data"], initial["boss_data"])
+            self.assertEqual(self.send(self.c, 82009, **req)["boss_data"], legacy)
             self.assertEqual(self.player()["cracks"]["active"]["sn"], serial)
             self.assertEqual(self.player()["battle"]["expires"], timer)
         # The two new carving sources share a single clear reward.
@@ -222,8 +238,9 @@ class RiftLoot(EncryptedBMNet):
             collected = dict(veil["parts1_item"], item_count=6)
             win = self.send(self.c, 82015, items_drop=[collected])
             draw.assert_called_once_with(1000)
-            self.assertEqual(win["get_items_drop"], [collected])
-            self.assertEqual(len(win["get_quest_Items"]), 1)
+            self.assertCountEqual(win["get_items_drop"], [collected]+legacy[0]["drop_items"]+legacy[1]["drop_items"])
+            self.assertEqual(len(win["get_quest_Items"]), 2)
+            self.assertEqual(win["get_quest_Items"][-1]["item_count"],25)
         self.assertEqual(self.player()["exp_cards"]["175502"],1)
         self.assert_rejected(self.c, 82015, 9997, items_drop=[])
 
@@ -277,7 +294,7 @@ class RiftLoot(EncryptedBMNet):
         for card, (depth, profile) in rifts.CARDS.items():
             self.unlock(depth)
             pickups = timespace_quests.get(card, 1)["drop_items"]
-            self.assertEqual(len(pickups), 9+MAIN_COUNT[depth][profile])
+            self.assertEqual(len(pickups), 8+MAIN_COUNT[depth][profile])
             from expansion.rift_forge import BREAKS
             self.assertEqual(pickups[-1], BREAKS[card])
             for roll, _, tier in BANDS[depth]:
@@ -300,9 +317,15 @@ class RiftLoot(EncryptedBMNet):
                                 patch.object(rifts, "choice", return_value=chosen) as draw:
                             res = self.send(self.c, 82015, items_drop=[])
                         draw.assert_called_once_with(pool)
-                        self.assertEqual(res["get_items_drop"], [])
-                        bonus, = res["get_quest_Items"]
-                        slot, = res["total_remain_items"]
+                        floor = Counter()
+                        for item in res["get_items_drop"]:
+                            floor[item["item_index"]] += item["item_count"]
+                        expected = Counter(drop["item_index"] for actor in start["boss_data"]
+                                           for drop in actor["drop_items"]) if card==175502 else Counter()
+                        self.assertEqual(floor,expected)
+                        bonus, shards = res["get_quest_Items"]
+                        self.assertEqual((shards["item_index"],shards["item_count"]),(96200,{4:14,5:17,6:25}[depth]))
+                        slot, = [i for i in res["total_remain_items"] if i["item_index"]==chosen]
                         self.assertEqual((bonus["item_index"], bonus["item_count"]), (chosen, 1))
                         self.assertEqual((slot["item_index"], slot["get_item_count"]), (chosen, 1))
                         self.assertEqual(bonus["item_type"], slot["item_type"])
@@ -372,7 +395,8 @@ class RiftLoot(EncryptedBMNet):
             self.send(self.c,82009,**self.summon(6,4))
             with patch.object(rifts,"randrange",return_value=(17 if n==1 else 99)):
                 win=self.send(self.c,82015,items_drop=[])
-            slot,=win["total_remain_items"]
+            slot,=[x for x in win["total_remain_items"] if x["item_index"]!=96200]
+            self.assertEqual(sum(x["get_item_count"] for x in win["total_remain_items"] if x["item_index"]==96200),25)
             j=slot["item_index"]
             self.assertIn(j,chaos-found)
             self.assertEqual(len(slot["items_socket"]),8)
@@ -411,7 +435,7 @@ class RiftLoot(EncryptedBMNet):
             picks = timespace_quests.get(card, 1)["drop_items"]
             tiers = list(reversed(gear.BONUS_TIERS[depth]))
             clears = [j for rarity in tiers for j in gear.bonus_gear(depth, profile, rarity)]
-            self.assertCountEqual(shown, picks + clears + (list(gear.SUN_CHAOS) if card==175504 else []))
+            self.assertCountEqual(shown, picks + [96200] + clears + (list(gear.SUN_CHAOS) if card==175504 else []))
             self.assertEqual(len(shown), len(set(shown)))
             self.assertEqual([items[j]["Rarity"] for j in shown[:len(tiers)]], tiers)
             for j in shown:

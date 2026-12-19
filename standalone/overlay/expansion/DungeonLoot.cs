@@ -15,7 +15,7 @@ namespace Ire
         public static void Record(QuestRecorder recorder, ItemData[] drops)
         {
             if (drops == null || (!(GameMgr.response is Res_CreateDungeon) &&
-                !(GameMgr.response is Res_CreateQuest))) return;
+                !(GameMgr.response is Res_CreateQuest) && !(GameMgr.response is Res_CreateCrack))) return;
             if (owner == null || !Object.ReferenceEquals(owner.Target, recorder)) {
                 owner = new WeakReference(recorder);
                 collected.Clear();
@@ -66,6 +66,19 @@ namespace Ire
             return report;
         }
 
+        // Two death drops and a carved part can all have the same ID.
+        // The service restores the minimum from the saved roll. If a carve
+        // is already recorded, only this client knows which objects arrived.
+        public static List<ItemData> RiftReceipt(QuestRecorder recorder)
+        {
+            var report = recorder.DropItems;
+            var run = GameMgr.response as Res_CreateCrack;
+            if (run == null || run.boss_data == null || run.boss_data.Count < 2 ||
+                owner == null || !Object.ReferenceEquals(owner.Target, recorder)) return report;
+            RestoreOverlaps(run.boss_data, report);
+            return report;
+        }
+
         public static List<ItemData> Receipt(QuestRecorder recorder)
         {
             var report = recorder.DropItems;
@@ -76,26 +89,31 @@ namespace Ire
                 if (room == null || room.boss_data == null ||
                     (room.dungeon_index != 215003 && room.dungeon_index != 215013 &&
                      room.dungeon_index != 215023)) continue;
-                foreach (var boss in room.boss_data) {
-                    if (boss == null || boss.drop_items == null) continue;
-                    foreach (var roll in boss.drop_items) {
-                        if (roll == null || roll.item_index <= 0 || collected.Contains(roll)) continue;
-                        // The server recovers a fully absent ID. If a mob
-                        // or carve already put that ID in the recorder, add
-                        // only the missed boss object to the outgoing copy.
-                        for (int n = 0; n < report.Count; n++) {
-                            var old = report[n];
-                            if (old.item_index != roll.item_index) continue;
-                            // Copy on write. A retry must not mutate the
-                            // recorder or the paid response a second time.
-                            report[n] = new ItemData { item_index = old.item_index, item_type = old.item_type,
-                                inven_sn = old.inven_sn, item_count = old.item_count + roll.item_count };
-                            break;
-                        }
+                RestoreOverlaps(room.boss_data, report);
+            }
+            return report;
+        }
+
+        static void RestoreOverlaps(IEnumerable<SpawnBossData> actors, List<ItemData> report)
+        {
+            foreach (var boss in actors) {
+                if (boss == null || boss.drop_items == null) continue;
+                foreach (var roll in boss.drop_items) {
+                    if (roll == null || roll.item_index <= 0 || collected.Contains(roll)) continue;
+                    // The server recovers a fully absent ID. If a mob
+                    // or carve already put that ID in the recorder, add
+                    // only the missed boss object to the outgoing copy.
+                    for (int n = 0; n < report.Count; n++) {
+                        var old = report[n];
+                        if (old.item_index != roll.item_index) continue;
+                        // Copy on write. A retry must not mutate the
+                        // recorder or the paid response a second time.
+                        report[n] = new ItemData { item_index = old.item_index, item_type = old.item_type,
+                            inven_sn = old.inven_sn, item_count = old.item_count + roll.item_count };
+                        break;
                     }
                 }
             }
-            return report;
         }
     }
 }

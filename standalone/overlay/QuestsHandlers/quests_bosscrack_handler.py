@@ -564,11 +564,13 @@ def _monster_part_itemdatas(
     return _empty_itemdata(), _empty_itemdata(), _empty_itemdata()
 
 
-def _rift_pickups(qh, depth, profile, offers):
+def _rift_pickups(qh, depth, profile, offers, *, allowed=None):
     """Roll once at entry. Never let the generic shuffle re-add a failed weapon."""
     gear=rifts.gear
     candidates=gear.common_slots(depth,profile,*(random.randrange(100) for _ in range(3)))
-    fixed=[random.choice(pool) for pool in candidates]
+    if allowed is not None:
+        candidates = ([i for i in pool if i in allowed] for pool in candidates)
+    fixed=[random.choice(pool) for pool in candidates if pool]
     equipment=set(gear.main_gear(depth,profile))
     supplies=[j for j in offers if j not in equipment]
     # Kerr's only ordinary award is a stackable seal. Additional slots
@@ -580,7 +582,7 @@ def _rift_pickups(qh, depth, profile, offers):
 
 
 def _boss_pickup_count(*, world_or_rift=False):
-    """One roll per room. The second threshold includes all three-item wins."""
+    """One count per Rift boss or non-Rift room, including three-item wins."""
     # Rifts and World Bosses: 40/45/15 percent for exactly 1/2/3 pickups.
     second, third = (60, 15) if world_or_rift else (40, 10)
     roll = random.randrange(100)
@@ -611,13 +613,8 @@ def _rank_rift_pickups(catalog, actors, offers):
                 used.add(awarded)
 
 
-def _limit_boss_pickups(actors, *, party=False, world_or_rift=False):
-    """Share one ordinary pickup roll across the encounter before saving it.
-
-    Parts and clear bonuses are independent. Preserve the ordered signature
-    or gear slots of a solo boss. With multiple owners, keep each winning
-    item on its own actor, leaving non-dropping guards empty.
-    """
+def _limit_boss_pickups(actors, *, world_or_rift=False):
+    """Retain a single roll across shared World Boss and dungeon rooms."""
     owners = [actor["drop_items"] for actor in actors if actor["drop_items"]]
     if not owners:
         return
@@ -625,16 +622,70 @@ def _limit_boss_pickups(actors, *, party=False, world_or_rift=False):
     if len(owners) == 1:
         del owners[0][count:]
         return
-    candidates = [(drops, slot, item) for drops in owners for slot, item in enumerate(drops)]
+    candidates = [(drops, item) for drops in owners for item in drops]
     random.shuffle(candidates)
-    if party:
-        # Give each member a first pick before taking a second. Prioritize
-        # successfully rolled weapons (BMNet types 0–6) within each round.
-        candidates.sort(key=lambda c: (c[1], c[2]["item_type"] not in range(7)))
     for drops in owners:
         drops.clear()
-    for drops, _, item in candidates[:count]:
+    for drops, item in candidates[:count]:
         drops.append(item)
+
+
+def _support_pickups(qh, tiers, supplies, *, sword=False):
+    """Use V's normal weapon and rarity odds for the native Pale and Sunken sets."""
+    gear = rifts.gear
+    def choose(pool):
+        return pool[int(random.randrange(100) < gear.UPPER_PERCENT)]
+    fixed = []
+    if sword and random.randrange(100) < gear.WEAPON_PERCENT[5]:
+        fixed.append(choose(tiers)[0])
+    fixed.append(random.choice(choose(tiers)[int(sword):]))
+    return ([_itemdata_entry(i) for i in fixed] +
+            qh._drop_items_for_row({"drop_items": supplies})[:3-len(fixed)])
+
+
+def _actor_pickups(qh, card, actor, offers):
+    """Make an actor's ordinary roll from its own part of the preview."""
+    returns = rifts.returns
+    gear = rifts.gear
+    if card == rifts.LYRIUS:
+        # Keep neutral accessories on both tables. Only the king carries
+        # his sword fragment. Never identify an actor by its spawn order.
+        eligible = [i for i in offers if 98950 <= i <= 98971 or
+                    ((i in rifts.PALE_II) == (actor == rifts.PALE))]
+        return qh._drop_items_for_row({"drop_items": eligible})
+    if card not in rifts.ALL_CARDS:
+        return qh._drop_items_for_row({"drop_items": offers})
+    d, lead = rifts.ALL_CARDS[card]
+    if card in (returns.KING, returns.MORGAN):
+        extra = rifts.EXTRA_LOOT[card]
+        offers = [i for i in offers if i not in extra]
+        if actor == returns.SON or actor in {guard for _,guard,_ in returns.GUARDS}:
+            supplies = [i for i in offers if 98950 <= i <= 98973 or i in gear.mats(d)]
+            if actor == returns.SON:
+                return _support_pickups(qh, rifts.PALE_V, supplies, sword=True)
+            return _support_pickups(qh, rifts.SUNKEN_V, supplies + [rifts.SUNKEN_PART])
+    profile = lead
+    if (d,lead) in returns.PARTIES:
+        members = returns.members(d,lead)
+        profile = next(k for k in members if returns.actor(d,k) == actor)
+        other = set()
+        for k in members:
+            if k != profile:
+                other.update(gear.main_gear(d,k))
+                other.add(rift_forge.BREAKS[card] if k == lead else rift_forge.WING_PARTS[d,k])
+        offers = [i for i in offers if i not in other]
+    # The two wardens and Mot's two bodies share their respective sets.
+    # Assign separate pieces without creating additional rare clear rolls.
+    if card in (boss_catalog.THRONE, returns.MOT):
+        if card == boss_catalog.THRONE:
+            types = {"Head","Upper","Lower"} if actor == boss_catalog.CROWN else {"Gloves","Boots"}
+        elif actor == returns.RIDER:
+            types = {"Gauntlet","Lance","Gloves","Boots"}
+        else:
+            types = {"Blade","Dual","Head","Upper","Lower"}
+        own = {j for j in gear.main_gear(d,profile) if qh._items_index.info(j)["type"] in types}
+        return _rift_pickups(qh,d,profile,offers,allowed=own)
+    return _rift_pickups(qh,d,profile,offers)
 
 
 def _bind_throne(actors):
@@ -642,8 +693,7 @@ def _bind_throne(actors):
     if len(actors) != 1 or actors[0]["index"] != boss_catalog.CROWN:
         return
     (uid, actor, _), = rifts.returns.SPAWNS[boss_catalog.THRONE]
-    # One equipment roll per room. The second warden carries the final
-    # supply pickup. Both can be carved for the existing Throne Seal.
+    # Only pre-pair saves use this path. Never generate an extra roll on resume.
     offerings = actors[0]["drop_items"]
     drops = [offerings.pop()] if len(offerings) > 1 else []
     parts = _monster_part_itemdatas(actor, [rift_forge.BREAKS[boss_catalog.THRONE]], breakable=True)
@@ -713,50 +763,40 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
         if quest_index in composition.WORLD_PARTS and not shadow:
             p3 = _itemdata_entry(composition.WORLD_PARTS[quest_index])
         offers = quest_row
-        if quest_index in rifts.ALL_CARDS:
-            d,p = rifts.ALL_CARDS[quest_index]
-            offers = dict(quest_row)
-            # The quest gallery is the union. Keep each actor's pickups
-            # and material on that actor, even if the leader falls first.
-            if (d,p) in rifts.returns.PARTIES:
-                other = {j for k in rifts.returns.members(d,p)[1:]
-                         for j in [*rifts.gear.main_gear(d,k),rift_forge.WING_PARTS[d,k]]}
-                offers["drop_items"] = [j for j in quest_row["drop_items"] if j not in other]
-        elif quest_index in (176050,176060,176070):
+        if quest_index in (176050,176060,176070):
             # The statue's first displayed shard occupies the guaranteed
             # pickup, including on timed clears.
             first = next((v for v in materials if 3100000 <= v < 3100300), None)
             if first is not None:
                 offers = dict(quest_row, featured_ids={first})
+        # Generate Rift loot after all spawners have their final actor ID.
         result.append(dict(uid=sp["guid"], spawner_type=2, index=idx,
-                           drop_items=[] if shadow and quest_index in rifts.RETURNS else
-                           _rift_pickups(qh,d,p,offers["drop_items"]) if quest_index in rifts.ALL_CARDS
+                           drop_items=[] if quest_row["quest_type"] == "TimeSpaceCrack"
                            else qh._drop_items_for_row(offers),
                            parts1_item=p1, parts2_item=p2, parts3_item=p3))
-    if quest_index == boss_catalog.THRONE:
-        if slots != [boss_catalog.CROWN, boss_catalog.VEIL] or len(result) != 1:
-            return []
-        _limit_boss_pickups(result, world_or_rift=True)
-        _rank_rift_pickups(qh._items_index, result, quest_row["drop_items"])
-        _bind_throne(result)
-        return result
+    if quest_index == boss_catalog.THRONE and (
+            slots != [boss_catalog.CROWN, boss_catalog.VEIL] or len(result) != 1):
+        return []
     for uid, actor, _ in rifts.returns.SPAWNS.get(quest_index, ()):
-        drops = []
         parts = [_empty_itemdata() for _ in range(3)]
         if quest_index != rifts.returns.MORGAN:
-            d, lead = rifts.RETURNS[quest_index]
-            member = next(p for p in rifts.returns.members(d,lead) if rifts.returns.actor(d,p)==actor)
-            material = rift_forge.WING_PARTS[d,member]
-            picks = rifts.gear.main_gear(d,member)
-            rolls = _rift_pickups(qh,d,member,picks+[material,96200])
-            drops = [rolls[0]] + [x for x in rolls[1:] if x["item_index"] == material]
+            if quest_index == boss_catalog.THRONE:
+                material = rift_forge.BREAKS[quest_index]
+            else:
+                d, lead = rifts.RETURNS[quest_index]
+                member = next(p for p in rifts.returns.members(d,lead) if rifts.returns.actor(d,p)==actor)
+                material = rift_forge.WING_PARTS[d,member]
             parts = _monster_part_itemdatas(actor,[material],breakable=True)
-        result.append(dict(uid=uid, spawner_type=2, index=actor, drop_items=drops,
+        result.append(dict(uid=uid, spawner_type=2, index=actor, drop_items=[],
                            parts1_item=parts[0],parts2_item=parts[1],parts3_item=parts[2]))
-    if quest_row["quest_type"] in ("WorldBoss", "TimeSpaceCrack"):
-        _limit_boss_pickups(result, party=quest_index in rifts.RETURNS, world_or_rift=True)
-    if quest_row["quest_type"] == "TimeSpaceCrack":
-        _rank_rift_pickups(qh._items_index, result, quest_row["drop_items"])
+    if quest_row["quest_type"] == "WorldBoss":
+        _limit_boss_pickups(result, world_or_rift=True)
+    elif quest_row["quest_type"] == "TimeSpaceCrack":
+        offers = [i for i in quest_row["drop_items"] if i != rifts.SHARD]
+        for spawn in result:
+            rolls = _actor_pickups(qh, quest_index, spawn["index"], offers)
+            spawn["drop_items"] = rolls[:_boss_pickup_count(world_or_rift=True)]
+        _rank_rift_pickups(qh._items_index, result, offers)
     return result
 
 
@@ -1050,16 +1090,23 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
     bonuses = _clear_bonuses(request, reward_exp, reward_gold)
     if bonuses is None:
         return {"error_code": 9999}
-    drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in pickups]
-    pool = active.get("loot")
-    if active["index"] in rifts.PRELUDE_PRICES:
-        # Discovery draws with replacement. Never multiply the admission
-        # currency, including when resuming a pre-update pickup roll.
-        pool = {k: v for k, v in pool.items() if int(k) != 96200}
+    # Victory may precede a second boss's pickup animation. Cover only the
+    # saved ordinary rolls. Unbroken parts stay out of the success report.
+    actors = active["start"]["boss_data"]
+    if len(actors) > 1:
+        from .otherquests_handler import recover_boss_drops
+        pickups = recover_boss_drops(active, pickups, actors)
+    # A pre-update attempt can still contain a loose shard. Count it toward
+    # the single guaranteed payout and keep every other saved item intact.
+    drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in pickups
+             if int(item["item_index"]) != rifts.SHARD]
+    pool = {k: v for k, v in active["loot"].items() if int(k) != rifts.SHARD}
     bonus_items = discovery.rewards(bonuses.discovery_bp, pool)
     from expansion.journey import mastery
     bonus_items += [_itemdata_entry(i) for i in mastery(player, active["index"], request)]
     bonus_items += [_itemdata_entry(item) for item in rifts.clear(player, active["index"])]
+    depth = cracks.get(active["index"])["difficulty"]
+    bonus_items.append(_itemdata_entry(rifts.SHARD, rifts.SHARDS_PER_WIN[depth]))
     slots = encounters.grant(udid, drops + bonus_items)
 
     encounters.end(db.get_player(udid))

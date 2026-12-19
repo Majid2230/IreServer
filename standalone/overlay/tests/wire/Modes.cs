@@ -310,7 +310,9 @@ partial class Modes {
         var request = new Req_SuccessCrack {quest=objectives, items_drop={item}};
         var end = Send<Res_SuccessCrack>(request);
         Check(end.reward_exp == 665 && end.reward_gold == 780 && end.clear_rank == 2 &&
-              end.total_remain_items.Single().item_index == item.item_index, "rift reward");
+              end.total_remain_items.Single(i=>i.item_index==item.item_index).get_item_count == 1 &&
+              end.total_remain_items.Single(i=>i.item_index==96200).get_item_count == 3 &&
+              end.get_quest_Items.Single(i=>i.item_index==96200).item_count == 3, "rift reward");
         Send<Res_SuccessCrack>(request, 9997);
         Check(Send<Res_CrackList>(new Req_CrackList()).cracks_data.Count == 0, "completed rift");
     }
@@ -413,7 +415,8 @@ partial class Modes {
             var rift = Send<Res_CreateCrack>(new Req_CreateCrack {crack_index=175000, crack_level=1, friends={allies[0].character_sn}});
             Check(rift.comrade_data.Single().comrade_data.character_sn == allies[0].character_sn, "solo rift helper");
             var clear = Send<Res_SuccessCrack>(new Req_SuccessCrack {quest=objectives});
-            Check(clear.reward_exp == 665 && clear.reward_gold == 780, "solo rift rewards");
+            Check(clear.reward_exp == 665 && clear.reward_gold == 780 &&
+                  clear.total_remain_items.Single(i=>i.item_index==96200).get_item_count == 3, "solo rift rewards");
         }
         Check(Send<Res_GuildMemberList>(new Req_GuildMemberList()).member.Single().character_sn == sn, "private guild");
         if (resume) {

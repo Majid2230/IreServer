@@ -276,21 +276,31 @@ class SoloBossProgression(EncryptedBMNet):
             self.assertEqual((win["reward_exp"], win["reward_gold"]), expected)
             self.assertEqual(win["remain_exp"], before["character_exp"] + expected[0])
             self.assertEqual(win["remain_gold"], before["character_gold"] + expected[1])
-            self.assertEqual(win["get_items_drop"], [pickup])
+            reported = win["get_items_drop"]
+            expected_drops = [d for b in bosses for d in b["drop_items"]] if len(bosses)>1 else [pickup]
+            def totals(rows):
+                result = Counter()
+                for item in rows:
+                    result[item["item_index"]] += item["item_count"]
+                return result
+            self.assertEqual(totals(reported), totals(expected_drops))
+            shards = [i["item_count"] for i in win["get_quest_Items"] if i["item_index"]==96200]
+            self.assertEqual(shards, [(3,5,8,14,17,25)[int(rule["Difficulty"])-1]])
+            self.assertNotIn(96200, totals(reported))
             # The pickup and a first-clear reward may be the same stack.
             # Reconcile each item across all slots, including split stacks.
             expected_items = Counter()
             actual_items = Counter()
-            for grant in [pickup, *win["get_quest_Items"]]:
+            for grant in [*reported, *win["get_quest_Items"]]:
                 expected_items[grant["item_index"]] += grant["item_count"]
             for slot in win["total_remain_items"]:
                 actual_items[slot["item_index"]] += slot["get_item_count"]
             self.assertEqual(actual_items, expected_items, index)
             if 175600 <= index <= 175602:
                 self.assertEqual([g["item_index"] for g in win["get_quest_Items"]],
-                                 (([96200,97600], [96200,97601], [25009,97602])[index-175600]))
+                                 (([97600,96200], [97601,96200], [25009,97602,96200])[index-175600]))
             if index < 175300:
-                self.assertFalse(win["get_quest_Items"])
+                self.assertEqual([x["item_index"] for x in win["get_quest_Items"]], [96200])
             self.assert_rejected(self.c, 82015, 9997, items_drop=[pickup])
             self.assertEqual(self.send(self.c, 82003)["cracks_data"], [])
             awarded += int(q["Earn_GuildFame"])

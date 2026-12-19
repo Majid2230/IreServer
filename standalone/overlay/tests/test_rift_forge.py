@@ -58,12 +58,15 @@ class Carving(EncryptedBMNet):
                 self.assert_rejected(self.c, 82015, 306, items_drop=[dict(item, item_count=budget)])
                 with patch.object(rifts, "randrange", return_value=99):
                     win = self.send(self.c, 82015, items_drop=[item])
-                self.assertEqual(win["get_items_drop"], [item])
-                self.assertEqual(win["get_quest_Items"], [])
+                offered = [i for a in start for i in a["drop_items"]]
+                self.assertIn(item,win["get_items_drop"])
+                count = sum(i["item_count"] for i in offered if i["item_index"]==part)
+                self.assertEqual([(x["item_index"],x["item_count"]) for x in win["get_quest_Items"]],
+                                 [(96200,{4:14,5:17,6:25}[d])])
                 self.assert_rejected(self.c, 82015, 9997, items_drop=[item])
                 self.reload()
                 material, = [x for x in self.inventory(self.c).values() if x["item_index"] == part]
-                self.assertEqual(material["item_count"], 1)
+                self.assertEqual(material["item_count"], max(1,count) if len(start)>1 else 1)
                 # Every routable primary and reward track, including all
                 # five armour pieces and both banks of Mot's collection.
                 loot = gear.main_gear(d, p) + [j for tier in gear.bonus_tiers(d,p) for j in gear.bonus_gear(d,p,tier)]

@@ -269,6 +269,8 @@ def bake(out,revision):
         from expansion import black_market, honing
         honing.bake(tt,cc)
         black_market.bake(tt,cc)
+    if revision >= 65:
+        rifts.reward_tables(tt, cc)
     # Ship the actual text displayed by this release, including the offline
     # store and mileage strings from the base server's local patch.
     # Keep the pre-localization offers solely for transformation and stale-text tests.

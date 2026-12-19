@@ -15,6 +15,7 @@ class VerifyRelease
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
   Assert(Calls(Method(game,"WebController","SuccessDungeon",3)).Count(c=>c.Contains("DungeonLoot::Receipt"))==1 &&
+         Calls(Method(game,"WebController","SuccessCrack",3)).Count(c=>c.Contains("DungeonLoot::RiftReceipt"))==1 &&
          Calls(Method(game,"WebController","SuccessQuest",3)).Count(c=>c.Contains("DungeonLoot::CampaignReceipt"))==1 &&
          Calls(Method(game,"QuestRecorder","PickupDropItems",1)).First().Contains("DungeonLoot::Record") &&
          Calls(Method(game,"QuestRecorder","Clear",0)).First().Contains("DungeonLoot::Clear"),

@@ -137,7 +137,7 @@ class ReturnEncounters(EncryptedBMNet):
             for uid,who,native in returns.GUARDS:
                 self.assertEqual(actors[who]["uid"],uid)
                 self.assertEqual(self.monsters[who]["Resource"],self.monsters[native]["Resource"])
-                self.assertEqual(actors[who]["drop_items"],[])
+                self.assertEqual(len(actors[who]["drop_items"]),3)
                 self.assertEqual(2*int(self.monsters[who]["MaxHP"]),int(self.monsters[primary["index"]]["MaxHP"]))
                 self.assertEqual(self.monsters[who]["Level"],self.monsters[primary["index"]]["Level"])
         for member,material in {175305:((6,97303),(7,97306)),175405:((6,97312),)}.get(card,()):
@@ -151,14 +151,14 @@ class ReturnEncounters(EncryptedBMNet):
         if secondary:
             ident, model = secondary
             self.assertEqual(self.monsters[ident]["Resource"], self.monsters[model]["Resource"])
-            self.assertEqual(actors[ident]["drop_items"], [])
+            self.assertEqual(len(actors[ident]["drop_items"]),3)
             self.assertFalse(any(actors[ident][f"parts{k}_item"]["item_index"] for k in (1, 2, 3)))
         self.assertTrue(all(primary[f"parts{k}_item"]["item_index"] for k in (1, 2, 3)))
         drops = primary["drop_items"]
         if gear.main_gear(d, p):
             self.assertIn(drops[0]["item_index"], gear.main_gear(d, p))
-        drops = drops + [i for b in entries if b["uid"] in extras for i in b["drop_items"]]
-        self.assertEqual(len(drops), 3)
+        drops = [i for b in entries for i in b["drop_items"]]
+        self.assertEqual(len(drops), 3*len(entries))
         if card == returns.KERR:
             self.assertEqual([i["item_index"] for i in drops], [gear.SEAL] * 3)
             # QuestRecorder merges identical seals into a single pickup.
@@ -170,13 +170,14 @@ class ReturnEncounters(EncryptedBMNet):
             draw.assert_called_once_with(1000)
         self.assertEqual(win["crack_index"], card)
         self.assertEqual(win["get_items_drop"], drops)
-        bonus, = win["get_quest_Items"]
+        bonus, shards = win["get_quest_Items"]
+        self.assertEqual((shards["item_index"],shards["item_count"]),(96200,{4:14,5:17,6:25}[d]))
         self.assertIn(bonus["item_index"], pool)
         self.assertEqual(self.items[bonus["item_index"]]["Rarity"], tier)
         self.assertEqual(bonus["item_count"], 1)
         expected = Counter()
         actual = Counter()
-        for i in drops + [bonus]:
+        for i in drops + [bonus,shards]:
             expected[i["item_index"]] += i["item_count"]
         for i in win["total_remain_items"]:
             actual[i["item_index"]] += i["get_item_count"]

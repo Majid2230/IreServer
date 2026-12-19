@@ -112,6 +112,38 @@ public static class TestDungeonLoot
                 cases++;
             }
         }
+        int riftCases=0;
+        // Every ordering of two death drops and a matching broken part.
+        foreach(var order in new[]{"012","021","102","120","201","210"}){
+            for(int mask=0;mask<8;mask++){
+                var run=new Res_CreateCrack();
+                var a=new SpawnBossData{parts1_item=Fragment(3160022)};
+                var b=new SpawnBossData();
+                a.drop_items.Add(Fragment(3160022));
+                b.drop_items.Add(Fragment(3160022));
+                run.boss_data.Add(a);
+                run.boss_data.Add(b);
+                GameMgr.response=run;
+                var recorder=new QuestRecorder(null);
+                var drops=new[]{a.drop_items[0],b.drop_items[0],a.parts1_item};
+                foreach(char pos in order){
+                    int i=pos-'0';
+                    if((mask&(1<<i))!=0)recorder.PickupDropItems(new[]{drops[i]});
+                }
+                for(int retry=0;retry<2;retry++){
+                    var report=DungeonLoot.RiftReceipt(recorder);
+                    int amount=report.Count==0?0:report[0].item_count;
+                    Verify(Math.Max(2,amount)==2+((mask>>2)&1),"Rift overlap or repeat");
+                    int recorded=(mask&1)+((mask>>1)&1)+((mask>>2)&1);
+                    Verify((recorded==0 && recorder.DropItems.Count==0) ||
+                           (recorded>0 && recorder.DropItems[0].item_count==recorded),"mutated Rift receipt");
+                }
+                recorder.Clear();
+                Verify(DungeonLoot.RiftReceipt(recorder).Count==0,"stale Rift receipt");
+                riftCases++;
+            }
+        }
+        Console.WriteLine("Rift pickup order, repeats and part overlaps passed "+riftCases);
         GameMgr.response=null;
         var other=new QuestRecorder(null);
         other.PickupDropItems(new ItemData[]{Fragment(97350)});

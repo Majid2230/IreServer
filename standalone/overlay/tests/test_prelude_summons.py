@@ -57,31 +57,37 @@ class PreludeSummons(EncryptedBMNet):
             self.assert_rejected(self.c, 82015, 9997)
             self.assert_rejected(self.c, 82009, 957, **req)
             self.assert_rejected(self.c, 82007, 953, crack_index=card)
-            self.assert_rejected(self.c, 82005, 954, crack_index=card, is_gem=False)
+            self.assertEqual(sum(slot["item_count"] for slot in self.player()["inventory"]
+                                 if slot["item_index"] == 96200),3)
+            if cost > 3:
+                self.assert_rejected(self.c, 82005, 954, crack_index=card, is_gem=False)
             # Keep the next card's starting balance independent of first-clear prizes.
             with self.db.packet():
                 inv = self.player()["inventory"]
                 inv[:] = [s for s in inv if s["item_index"] != 96200]
 
-    def test_repeat_pickup_bonus_and_max_discovery_cannot_fund_next_summon(self):
+    def test_only_lantern_is_fully_refunded_even_with_max_discovery(self):
         for card, (cost, _) in PRICES.items():
             with self.db.packet():
                 self.player().setdefault("exp_cards", {})[str(card)] = 1
                 self.player().setdefault("boss_marks", {})[str(card)] = dict(wins=1, badges=3)
             self.db.add_item("guest-A", 96200, cost)
             self.send(self.c, 82005, crack_index=card, is_gem=False)
-            with patch("random.shuffle", side_effect=lambda items: items.sort(key=lambda i: i != 96200)):
-                stage = self.send(self.c, 82009, crack_index=card, crack_level=1)
-            shard = stage["boss_data"][0]["drop_items"][0]
-            self.assertEqual(shard["item_index"], 96200)
+            stage = self.send(self.c, 82009, crack_index=card, crack_level=1)
+            pickups = stage["boss_data"][0]["drop_items"]
+            self.assertNotIn(96200, [i["item_index"] for i in pickups])
             with patch("expansion.forgotten_rewards.randrange", return_value=0), \
                     patch("QuestsHandlers.discovery.randrange", return_value=0), \
                     patch("QuestsHandlers.discovery.randint", return_value=3), \
                     patch("QuestsHandlers.discovery.choice", side_effect=lambda pool: 96200 if 96200 in pool else pool[0]):
-                win = self.send(self.c, 82015, items_drop=[shard], add_reward_item=100)
+                win = self.send(self.c, 82015, items_drop=pickups, add_reward_item=100)
             self.assertEqual(sum(i["item_count"] for i in win["get_quest_Items"]
-                                 if i["item_index"] == 96200), 1)
-            self.assert_rejected(self.c, 82005, 954, crack_index=card, is_gem=False)
+                                 if i["item_index"] == 96200), 3)
+            if cost == 3:
+                new = self.send(self.c, 82005, crack_index=card, is_gem=False)
+                self.assertEqual(new["item_data"]["item_count"],0)
+            else:
+                self.assert_rejected(self.c, 82005, 954, crack_index=card, is_gem=False)
             with self.db.packet():
                 inv = self.player()["inventory"]
                 inv[:] = [s for s in inv if s["item_index"] != 96200]

@@ -38,8 +38,10 @@ EARLY = (
     ('Three Knocks', 'The bell answers from below the tide. Stand inside the quiet heart of the ring when it sounds.', 22, 20035, 12300, 815, 323, 398),
     ('The Unbarred Gate', 'A ferryman has paid your fare with a dead king’s tooth. Cross the gap before the gates close.', 40, 20063, 25200, 1500, 705, 937),
 )
-# Repeat wins can give one pickup and one independent bonus shard. Keep
-# entry above both combined, with the gem route leading up to Rifthound.
+# Paid once per victory, regardless of party size, Mastery or Discovery.
+SHARD = 96200
+SHARDS_PER_WIN = {1: 3, 2: 5, 3: 8, 4: 14, 5: 17, 6: 25}
+# A Lantern at Sea deliberately returns its entire shard entry cost on a win.
 PRELUDE_PRICES = {175600: (3, 20), 175601: (4, 40), 175602: (5, 60)}
 EARLY_LOOT = (
     [30005,35005,40005,45005,55005,60005,65005,70005,75005,98950,98960,98970,97200,96200],
@@ -127,7 +129,7 @@ def clear(player, card):
     wins[key]=wins.get(key,0)+1
     if card not in ALL_CARDS:
         from . import forgotten_rewards
-        first = [[96200,97600],[96200,97601],[25009,97602]][card-175600] if wins[key]==1 else []
+        first = [[97600],[97601],[25009,97602]][card-175600] if wins[key]==1 else []
         return first + forgotten_rewards.roll(card)
     depth,profile=ALL_CARDS[card]
     totals=player.setdefault('exp_depths',{})
@@ -146,6 +148,48 @@ def clear(player, card):
     if card==returns.SUN and (start<=roll<start+SUN_RELIC or wins[key]%gear.SUN_INTERVAL==0):
         prizes.append(choice(gear.prefer_missing(gear.SUN_CHAOS, player.get("inventory", ()))))
     return prizes
+
+# The original Deeper encounter lists both families in one gallery. The
+# first Lyrius room has no Shadow spawner. In V her own sword and armour
+# use the existing Heroic and Legendary S-rank tracks, as do the Knights.
+LYRIUS = 175103
+PALE = 179034
+PALE_II = frozenset(base + grade for base in (39150,56300,61300,66300,71300,76300)
+                    for grade in (5,10))
+PALE_V = ((839165,856315,861315,866315,871315,876315),
+          (939165,956315,961315,966315,971315,976315))
+SUNKEN_V = ((856515,861515,866515,871515,876515),
+            (956515,961515,966515,971515,976515))
+SUNKEN_PART = 97351
+EXTRA_LOOT = {
+    returns.KING: PALE_V[0] + PALE_V[1],
+    returns.MORGAN: SUNKEN_V[0] + SUNKEN_V[1] + (SUNKEN_PART,),
+}
+
+
+def reward_tables(tables, csvs):
+    """The gallery shows the clear stack. The service only rolls floor items."""
+    depths = {r["Index"]: r["Difficulty"] for r in tables["Crack"]}
+    for catalog in (tables, csvs):
+        for row in catalog["Quest"]:
+            card = int(row["Index"])
+            if card not in depths:
+                continue
+            server = catalog is csvs
+            ids = list(map(int, row["DropItems"].split(","))) if server else row["DropItems"]
+            ids = [j for j in ids if j != SHARD]
+            ids.extend(EXTRA_LOOT.get(card, ()))
+            if server:
+                row["DropItems"] = ",".join(map(str, ids))
+            else:
+                row["DropItems"] = ids + [SHARD]
+    for row in tables["Localize_EN"]:
+        key = row["Keyword"]
+        if key.isdigit() and int(key) in depths:
+            amount = SHARDS_PER_WIN[depths[int(key)]]
+            for field in ("Contents", "Tooltip"):
+                row[field] = ((row[field] or "").rstrip() + f"\r\nVictory · {amount} Rift Shards").lstrip()
+
 
 def apply(tables,csvs):
     from . import forgotten, forgotten_rewards

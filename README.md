@@ -1,8 +1,10 @@
-# ire_slop · Edition 64
+# ire_slop · Edition 65
 
-[Download Edition 64](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.64) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#edition-60-campaign-and-lost-corridor-drops)
+[Download Edition 65](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.65) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#edition-60-campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+Edition 65 guarantees **3, 5, 8, 14, 17 or 25 Rift Shards** per victory in Depths I through VI. Each boss rolls its own loot. See the [Rift rewards and boss equipment](standalone/#edition-65-rift-rewards).
 
 Edition 64 limits each Black Market offer to one purchase per rotation. S → S+ equipment recipes that use Amber now require three Refined Ambers. See the [Black Market and Forge notes](standalone/#edition-64-black-market-and-forge).
 
@@ -12,7 +14,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.64/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon. The virtual shop allowance is $100 per 72 hours.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.65/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon. The virtual shop allowance is $100 per 72 hours.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

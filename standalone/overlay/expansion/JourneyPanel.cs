@@ -77,7 +77,7 @@ namespace Ire
                 }
             }
             Text(42,508,875,34,waiting?"Loading...":row[1]=="World"?
-                "G = grade. Regular and Bonus are day-specific. Cycle lists the possible rotating drops.":"Mastery awards a Rift Shard, a part or Amber, then Greater Amber. Each reward pays once.",17,muted);
+                "G = grade. Regular and Bonus are day-specific. Cycle lists the possible rotating drops.":"One shard stack per victory. No potion and five wins each grant a one-time reward.",17,muted);
         }
         void Report(){
             string[] report=PlayerPrefs.GetString(Key("last"),"").Split('|');

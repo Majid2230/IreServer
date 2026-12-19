@@ -32,7 +32,7 @@ def make(abi):
     managed=here/'managed'
     inputs=json.loads((game/'sha256.json').read_text())
     dest=here/'android'
-    path=dest/('ire_slop-64-'+abi+'.apk')
+    path=dest/('ire_slop-65-'+abi+'.apk')
     tool=player/'aapt2'
     libs=player/'libs'/abi
     assert all(digest(game/n)==inputs[n] for n in ('client.apk','client.obb'))

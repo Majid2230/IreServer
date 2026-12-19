@@ -92,7 +92,7 @@ class Journey(EncryptedBMNet):
 
     def test_fifth_clear_and_flaskless_each_paid_once(self):
         p = {"exp_cards":{"175300":3}}
-        self.assertEqual(self.rules.mastery(p,175300,{"recovery_use_count":1}),[96200])
+        self.assertEqual(self.rules.mastery(p,175300,{"recovery_use_count":1}),[])
         self.assertEqual(self.rules.mastery(p,175300,{"recovery_use_count":0}),[3160000,97202])
         self.assertEqual(self.rules.mastery(p,175300,{"recovery_use_count":0}),[])
         self.assertEqual(p["boss_marks"]["175300"],dict(wins=6,badges=7))

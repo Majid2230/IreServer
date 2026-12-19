@@ -550,22 +550,20 @@ class Patch
         Attach(Method("QuestRecorder","OnPartAttack",0),"Journey.Carve",true);
         {
             // Capture identity before the recorder merges identical IDs.
-            // Build separate success reports for dungeon parts and campaign weapons.
+            // Build separate success reports for dungeons, campaign and Rifts.
             var receive=Method("QuestRecorder","PickupDropItems",1);
             var pickupIL=receive.Body.GetILProcessor();
             At(pickupIL,receive.Body.Instructions.First(),pickupIL.Create(OpCodes.Ldarg_0),
                pickupIL.Create(OpCodes.Ldarg_1),pickupIL.Create(OpCodes.Call,Link("DungeonLoot.Record")));
             Attach(Method("QuestRecorder","Clear",0),"DungeonLoot.Clear",false);
-            var read=Method("WebController","SuccessDungeon",3).Body.Instructions.Single(i=>
-                i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_DropItems" &&
-                ((MethodReference)i.Operand).DeclaringType.Name=="QuestRecorder");
-            read.OpCode=OpCodes.Call;
-            read.Operand=Link("DungeonLoot.Receipt");
-            var campaignRead=Method("WebController","SuccessQuest",3).Body.Instructions.Single(i=>
-                i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_DropItems" &&
-                ((MethodReference)i.Operand).DeclaringType.Name=="QuestRecorder");
-            campaignRead.OpCode=OpCodes.Call;
-            campaignRead.Operand=Link("DungeonLoot.CampaignReceipt");
+            foreach (var route in new[]{new[]{"SuccessDungeon","Receipt"},
+                       new[]{"SuccessQuest","CampaignReceipt"},new[]{"SuccessCrack","RiftReceipt"}}) {
+                var read=Method("WebController",route[0],3).Body.Instructions.Single(i=>
+                    i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_DropItems" &&
+                    ((MethodReference)i.Operand).DeclaringType.Name=="QuestRecorder");
+                read.OpCode=OpCodes.Call;
+                read.Operand=Link("DungeonLoot."+route[1]);
+            }
         }
         Arg(Method("PlayerController","OnDamage",1),"CombatView.Evaded",0,true);
         foreach(var mode in new[]{"Crack","WorldBoss","Dungeon","Quest","Despair","BloodMemory","Plunder","Salvation"}){

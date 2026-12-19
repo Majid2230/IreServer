@@ -566,12 +566,17 @@ def _recover_boss_roll(session, pickups):
     Only the ordinary BossSpawner drops are guaranteed on a successful clear.
     """
     rooms = (session.get("start") or {}).get("dungeonData") or ()
+    actors = (boss for room in rooms for boss in room.get("boss_data") or ())
+    return recover_boss_drops(session, pickups, actors)
+
+
+def recover_boss_drops(session, pickups, actors):
+    """Reconcile saved death drops against the merged client receipt once."""
     missing = Counter()
-    for room in rooms:
-        for boss in room.get("boss_data") or ():
-            for drop in boss.get("drop_items") or ():
-                if drop["item_index"] > 0:
-                    missing[drop["item_index"]] += drop["item_count"]
+    for boss in actors:
+        for drop in boss.get("drop_items") or ():
+            if drop["item_index"] > 0:
+                missing[drop["item_index"]] += drop["item_count"]
     for item in pickups:
         missing[int(item["item_index"])] -= item["item_count"]
     recovered = [dict(item_index=idx, item_count=n) for idx, n in missing.items() if n > 0]

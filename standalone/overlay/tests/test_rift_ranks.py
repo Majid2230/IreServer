@@ -100,7 +100,7 @@ class RiftRanks(EncryptedBMNet):
                 actors = bosses._build_boss_spawn_data(quest, card, 1)
             self.assertEqual(rank.call_count, 1, card)
             selected = [drop["item_index"] for actor in actors for drop in actor["drop_items"]]
-            self.assertEqual(len(selected), 3)
+            self.assertEqual(len(selected), 3 * len(actors))
             self.assertTrue(set(selected).issubset(quest["drop_items"]))
             if lines:
                 ranked = [i for i in selected if i in last]

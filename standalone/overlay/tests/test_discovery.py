@@ -106,13 +106,16 @@ class Discovery(EncryptedBMNet):
                 from QuestsHandlers.encounters import loot_budget
                 pool = loot_budget(battle["boss_data"])
                 items = result["get_quest_Items"]
-                self.assertEqual(len(items), 3 + timed)
+                self.assertEqual(len(items), 3 + timed + int(not boss))
+                if not boss:
+                    self.assertEqual((items[3]["item_index"],items[3]["item_count"]),(96200,3))
+                    self.assertNotIn("96200",pool)
                 self.assertTrue(all(str(it["item_index"]) in pool for it in items[:3]))
                 if timed:
                     from expansion.honing import TIMED
                     self.assertIn(items[3]["item_index"], TIMED[176000])
                     self.assertEqual(items[3]["item_count"], 1)
-                self.assertEqual(sum(self.check_reload(before, result, pid).values()), 3 + timed)
+                self.assertEqual(sum(self.check_reload(before, result, pid).values()), 3 + timed + 3*int(not boss))
 
     def test_expansion_reports_one_merged_delta_and_no_unearned_atone(self):
         self.unlock(20051)

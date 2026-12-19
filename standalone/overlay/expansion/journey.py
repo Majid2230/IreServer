@@ -22,6 +22,10 @@ def mastery(player, index, request):
     # Do not issue another reward for an already earned mark on later victories.
     fresh = mask & ~entry["badges"]
     entry["badges"] |= mask
+    # The Rift victory stack includes first-clear shards. World Bosses keep
+    # their original one-time shard. Preserve the badges in either mode.
+    if 175000 <= index < 176000:
+        fresh &= ~1
     return [v for bit,v in ((1,96200),(2,rift_forge.BREAKS.get(index,97200)),(4,97202)) if bit & fresh]
 
 
