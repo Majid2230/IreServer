@@ -19,6 +19,7 @@ import random
 import sys
 import tempfile
 from unittest.mock import patch
+from types import SimpleNamespace
 from zipfile import ZipFile
 
 
@@ -339,8 +340,19 @@ def run(root, revision, previous):
             call(80403, error=306, items_drop=inflated)
             assert saved() == target, 'Rejected pickup consumed the attempt'
         random.seed(index + level)
-        result = call(80403, items_drop=items, quest=[True] * 3, isdamage=False,
+        # Edition 62 introduced independent quality rolls for newly awarded
+        # weapons. Replay the same quality stream in the two isolated services
+        # so we can compare the entire receipt and save, including these rolls.
+        def finish():
+            return call(80403, items_drop=items, quest=[True] * 3, isdamage=False,
                       recovery_use_count=0, revive_use_count=0)
+        if revision >= 62 and previous >= 62:
+            from expansion import honing
+            quality = random.Random(index * 10 + level)
+            with patch.object(honing, 'random', SimpleNamespace(SystemRandom=lambda: quality)):
+                result = finish()
+        else:
+            result = finish()
         assert result['clear_rank'] == (2 if kind == 'retry' or index == 20000 else 1)
         assert result['is_new_clear'] == (kind != 'replay')
         assert (result['quest_index'], result['quest_level']) == (index, level)
@@ -440,8 +452,8 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61):
-            raise ValueError('Use Edition 51 through 61 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62):
+            raise ValueError('Use Edition 51 through 62 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))

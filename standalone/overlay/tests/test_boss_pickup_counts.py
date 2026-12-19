@@ -10,7 +10,7 @@ class BossPickupCounts(EncryptedBMNet):
     def test_every_percentile_and_exact_probability(self):
         from QuestsHandlers import quests_bosscrack_handler as bosses
 
-        for boosted, odds in ((True, (45, 40, 15)), (False, (60, 30, 10))):
+        for boosted, odds in ((True, (40, 45, 15)), (False, (60, 30, 10))):
             with patch.object(bosses.random, "randrange", side_effect=range(100)) as draw:
                 counts = [bosses._boss_pickup_count(world_or_rift=boosted) for _ in range(100)]
             one, two, three = odds

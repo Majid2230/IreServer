@@ -108,6 +108,62 @@ class VerifyRelease
    Assert(Calls(Method(game,site[0],site[1],argc)).SequenceEqual(Calls(Method(orig,site[0],site[1],argc))),
           "Changed campaign hook "+site[1]);
   }
+  Func<MethodDefinition,OpCode[]> countdown=m=>m.Body.Instructions.Where(i=>i.OpCode==OpCodes.Stfld &&
+       ((FieldReference)i.Operand).FullName=="System.Int32 Ire.GameMgr::wait_endtime")
+       .Select(i=>i.Previous.OpCode).ToArray();
+  Assert(countdown(Method(game,"GameMgr",".ctor",0)).SequenceEqual(new[]{OpCodes.Ldc_I4_1}) &&
+         countdown(Method(game,"PrologueMgr","EndPrologue")).Single()==OpCodes.Ldc_I4_0 &&
+         countdown(Method(game,"EndingMgr","EndEndingQuest")).Single()==OpCodes.Ldc_I4_0,"Victory countdown or story override");
+  foreach(var mgr in new[]{"BloodMemoryMgr","DungeonMgr","GuildRaidMgr","WorldBossMgr","TimeCrackMgr","NormalQuestMgr"}){
+   var win=game.GetType("Ire."+mgr).NestedTypes.Single(t=>t.Name.StartsWith("<SuccessQuest>")).Methods.Single(m=>m.Name=="MoveNext");
+   var expected=mgr=="DungeonMgr" ? new[]{OpCodes.Ldc_I4_3,OpCodes.Sub,OpCodes.Ldc_I4_1,OpCodes.Sub} : new[]{OpCodes.Sub};
+   Assert(countdown(win).SequenceEqual(expected),mgr+" final wait");
+   // The existing Mot adapter also handles regular guild victories.
+   var originalWin=Calls(orig.GetType(win.DeclaringType.FullName).Methods.Single(m=>m.Name=="MoveNext"));
+   if(mgr=="GuildRaidMgr") originalWin=originalWin.Select(c=>c.Replace(
+       "Ire.WebController::FinishRaid(","Ire.MotRift::Victory(Ire.WebController,")).ToArray();
+   Assert(Calls(win).SequenceEqual(originalWin),
+       "Victory or pickup callbacks changed "+mgr);
+  }
+  var tick=Method(game,"DropItem","Update",0);
+  var close=tick.Body.Instructions.Where(i=>i.Operand is MethodReference &&
+       ((MethodReference)i.Operand).FullName.Contains("Ire.ResultTiming::Closing(")).ToArray();
+  var pickup=tick.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+       ((MethodReference)i.Operand).FullName.Contains("Ire.DropItem::PickUp("));
+  Assert(close.Length==3 && close.All(i=>i.Next.OpCode==OpCodes.Brtrue) &&
+        ((FieldReference)((Instruction)close[0].Next.Operand).Next.Operand).Name=="localPlayer" &&
+        close[1].Previous.Previous.Previous.OpCode==OpCodes.Bge_Un &&
+        ((Instruction[])tick.Body.Instructions.Single(i=>i.OpCode==OpCodes.Switch).Operand)[1]==close[2].Previous.Previous &&
+        close.Skip(1).All(i=>i.Next.Operand==pickup.Previous) &&
+        Calls(tick).Where(c=>!c.Contains("Ire.ResultTiming::Closing(")).SequenceEqual(Calls(Method(orig,"DropItem","Update",0))) &&
+        Calls(Method(game,"DropItem","PickUp")).SequenceEqual(Calls(Method(orig,"DropItem","PickUp"))),
+        "WaitEnd must keep the distance test and native pickup callbacks");
+  Console.WriteLine("Verified six countdowns, immediate story endings, dungeon room transfer and both pickup states.");
+  var finishTypes=new[]{"Crack","WorldBoss","Dungeon","Quest","Despair","BloodMemory","Plunder","Salvation"}
+    .SelectMany(t=>new[]{t+"Success",t+"Fail"}).Concat(new[]{"GuildRaidEnd"}).ToArray();
+  int revealLoops=0;
+  foreach(var name in finishTypes){
+   var fade=Method(game,name,"FadeIn",0);
+   var calls=Calls(fade);
+   int prepare=Array.FindIndex(calls,c=>c.Contains("Ire.ResultTiming::Prepare("));
+   Assert(prepare>0 && calls[0].Contains("Ire.Popup::UseResultFade(") &&
+       Array.FindIndex(calls,c=>c.Contains("dfTweenGroup::Play("))>prepare &&
+       calls.Count(c=>c.Contains("Ire.ResultTiming::EndBurst("))==1,"Result presentation order "+name);
+   var loop=fade.DeclaringType.NestedTypes.SingleOrDefault(t=>t.Name.StartsWith("<ViewReward>"));
+   if(loop==null) continue;
+   var show=loop.Methods.Single(m=>m.Name=="MoveNext");
+   var original=Method(orig,name,"FadeIn",0).DeclaringType.NestedTypes.Single(t=>t.Name.StartsWith("<ViewReward>"))
+                  .Methods.Single(m=>m.Name=="MoveNext");
+   var kept=Calls(original).Where(c=>!c.Contains("UnityEngine.WaitForSeconds::.ctor(")).ToArray();
+   Assert(Calls(show).SequenceEqual(kept) && kept.Length==Calls(original).Length-1 &&
+       kept.Any(c=>c.Contains("::SendMessage(")) && kept.Any(c=>c.Contains("::set_IsInteractive(")),
+       "Lost reward list or interaction "+name);
+   Assert(show.Body.Instructions.Any(i=>i.OpCode==OpCodes.Blt && i.Next.OpCode==OpCodes.Ldstr &&
+          (string)i.Next.Operand=="Particle/UI/UI_Mission_Reward_01"),"Unexpected per-item delay "+name);
+   revealLoops++;
+  }
+  Assert(revealLoops==6,"Reward list coverage");
+  Console.WriteLine("Verified 17 result controllers and all 6 reward lists. Card callbacks and input restoration preserved.");
   Console.WriteLine("Checked "+scanned+" methods. Native HP, finishers, pause, campaign progression, title and tutorials preserved. Challenge results present.");
  }
 }

@@ -762,6 +762,141 @@ class Patch
                 il.Create(OpCodes.Call,Link(after?"PowerView.Polish":"PowerView.Forge")));
         }
     }
+    static MethodDefinition ResultIterator(string type,string name)
+    {
+        return app.GetType("Ire."+type).NestedTypes.Single(t=>t.Name.StartsWith("<"+name+">"))
+            .Methods.Single(m=>m.Name=="MoveNext");
+    }
+
+    static void ResultBurst(MethodDefinition m)
+    {
+        var pop=m.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="UnityEngine.GameObject Ire.Util::PlayParticle(System.String,UnityEngine.Transform)").Next;
+        if(pop.OpCode!=OpCodes.Pop)throw new Exception("Review result particle "+m.FullName);
+        pop.OpCode=OpCodes.Call;
+        pop.Operand=Link("ResultTiming.EndBurst");
+    }
+
+    static void RevealTogether(string type)
+    {
+        // Still show and animate every card. Only the last card needs the
+        // shared particle and a frame to settle before input is restored.
+        var move=ResultIterator(type,"ViewReward");
+        var code=move.Body.Instructions;
+        var il=move.Body.GetILProcessor();
+        var particle=code.Single(i=>i.OpCode==OpCodes.Ldstr &&
+            (string)i.Operand=="Particle/UI/UI_Mission_Reward_01");
+        var wait=code.Single(i=>i.OpCode==OpCodes.Newobj && i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).DeclaringType.FullName=="UnityEngine.WaitForSeconds");
+        var cases=(Instruction[])code.Single(i=>i.OpCode==OpCodes.Switch).Operand;
+        var index=move.DeclaringType.Fields.Single(f=>f.Name=="<i>__1");
+        var count=move.DeclaringType.Fields.Single(f=>f.Name=="<count>__0");
+        if(cases.Length!=2 || cases[1].Next.Next.Operand!=index ||
+           ((MethodReference)particle.Previous.Operand).Name!="SendMessage" ||
+           wait.Previous.OpCode!=OpCodes.Ldc_R4 || (float)wait.Previous.Operand!=.2f ||
+           wait.Next.OpCode!=OpCodes.Stfld || ((FieldReference)wait.Next.Operand).Name!="$current")
+            throw new Exception("Review reward loop "+type);
+        At(il,particle,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,index),
+            il.Create(OpCodes.Ldc_I4_1),il.Create(OpCodes.Add),il.Create(OpCodes.Ldarg_0),
+            il.Create(OpCodes.Ldfld,count),il.Create(OpCodes.Blt,cases[1]));
+        wait.Previous.OpCode=OpCodes.Ldnull;
+        wait.Previous.Operand=null;
+        il.Remove(wait);
+    }
+
+    static void VictoryCountdown()
+    {
+        // Only change the post-victory countdown. Prologue/ending explicitly
+        // use zero and the intermediate dungeon transfer uses a separate 3.
+        foreach(var m in new[]{Method("GameMgr",".ctor",0),ResultIterator("DungeonMgr","SuccessQuest")}){
+            var time=m.Body.Instructions.Single(i=>i.OpCode==OpCodes.Stfld &&
+                ((FieldReference)i.Operand).FullName=="System.Int32 Ire.GameMgr::wait_endtime" &&
+                i.Previous.OpCode==OpCodes.Ldc_I4_5);
+            time.Previous.OpCode=OpCodes.Ldc_I4_1;
+        }
+
+        // DropItem normally waits a full second before it even checks range.
+        // During WaitEnd skip that delay and finish items already in flight.
+        // Keep the native distance/skill check, PickUp, audio and pool return.
+        var update=Method("DropItem","Update",0);
+        var code=update.Body.Instructions;
+        var il=update.Body.GetILProcessor();
+        var state=(Instruction[])code.Single(i=>i.OpCode==OpCodes.Switch).Operand;
+        var gm=update.DeclaringType.Fields.Single(f=>f.Name=="gm");
+        var closing=Link("ResultTiming.Closing");
+        var delay=code.Single(i=>i.OpCode==OpCodes.Bgt_Un);
+        var range=code.Single(i=>i.OpCode==OpCodes.Bge_Un);
+        var collect=code.Single(i=>i.OpCode==OpCodes.Call && i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Void Ire.DropItem::PickUp()").Previous;
+        if(state.Length!=3 || delay.Previous.Previous.OpCode!=OpCodes.Ldfld ||
+            ((FieldReference)delay.Previous.Previous.Operand).Name!="delayPickup" ||
+            ((FieldReference)delay.Next.Next.Operand).Name!="localPlayer" ||
+            ((FieldReference)range.Next.Next.Next.Operand).Name!="speed" ||
+            ((FieldReference)state[1].Next.Operand).Name!="localPlayer" ||
+            collect.OpCode!=OpCodes.Ldarg_0 || collect.Previous.OpCode!=OpCodes.Br)
+            throw new Exception("Review drop delay, pull and pickup states");
+        At(il,delay.Previous.Previous.Previous,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,gm),
+            il.Create(OpCodes.Call,closing),il.Create(OpCodes.Brtrue,delay.Next));
+        At(il,range.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,gm),
+            il.Create(OpCodes.Call,closing),il.Create(OpCodes.Brtrue,collect));
+        var pull=il.Create(OpCodes.Ldarg_0);
+        At(il,state[1],pull,il.Create(OpCodes.Ldfld,gm),il.Create(OpCodes.Call,closing),
+            il.Create(OpCodes.Brtrue,collect));
+        state[1]=pull;
+    }
+
+    static void ResultScreens()
+    {
+        // The fade rate belongs to each Popup instance. Leave the shared
+        // SDataPopup, revive offers, retry clocks and other dialogs alone.
+        var popup=app.GetType("Ire.Popup");
+        var speed=popup.Fields.Single(f=>f.Name=="deltaOpacity" && f.FieldType.MetadataType==MetadataType.Single);
+        var fast=new MethodDefinition("UseResultFade",MethodAttributes.Family|MethodAttributes.HideBySig,app.TypeSystem.Void);
+        popup.Methods.Add(fast);
+        var emit=fast.Body.GetILProcessor();
+        emit.Emit(OpCodes.Ldarg_0);
+        emit.Emit(OpCodes.Ldc_R4,10f);
+        emit.Emit(OpCodes.Stfld,speed);
+        emit.Emit(OpCodes.Ret);
+        var modes=new[]{"Crack","WorldBoss","Dungeon","Quest","Despair","BloodMemory","Plunder","Salvation"};
+        foreach(string name in modes.SelectMany(s=>new[]{s+"Success",s+"Fail"}).Concat(new[]{"GuildRaidEnd"})){
+            var fade=Method(name,"FadeIn",0);
+            var fields=fade.DeclaringType.Fields;
+            var il=fade.Body.GetILProcessor();
+            var begin=fade.Body.Instructions.First();
+            At(il,begin,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Call,fast));
+            var banner=fields.Single(f=>f.Name=="clearTween"||f.Name=="failTween");
+            At(il,begin,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,banner));
+            foreach(var field in new[]{"rewardTween","listTween","levelTween","is_levelup"}){
+                var def=fields.SingleOrDefault(f=>f.Name==field);
+                if(def==null) il.InsertBefore(begin,il.Create(field=="is_levelup"?OpCodes.Ldc_I4_0:OpCodes.Ldnull));
+                else At(il,begin,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,def));
+            }
+            il.InsertBefore(begin,il.Create(OpCodes.Call,Link("ResultTiming.Prepare")));
+            ResultBurst(fade);
+            if(fade.DeclaringType.Methods.Any(m=>m.Name=="ViewReward"))RevealTogether(name);
+            if(fields.Any(f=>f.Name=="expTween")){
+                var level=Method(name,"LevelUp",0);
+                ResultBurst(level);
+                var duration=level.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldstr && (string)i.Operand=="HideLevel").Next;
+                if(duration.OpCode!=OpCodes.Ldc_R4 || (float)duration.Operand!=2f ||
+                    ((MethodReference)duration.Next.Operand).Name!="Invoke")throw new Exception("Review "+name+" level banner");
+                duration.Operand=.22f;
+                var text=Method(name,"PlayTweenExpValue",0).Body.Instructions.Single(i=>
+                    i.OpCode==OpCodes.Ldc_R4 && (float)i.Operand==.5f && ((MethodReference)i.Next.Operand).Name=="IncreaseNumber");
+                text.Operand=.055f;
+            }
+        }
+        var gold=ResultIterator("PlunderSuccess","IncreaseNumber").Body.Instructions;
+        gold.Single(i=>i.OpCode==OpCodes.Ldc_R4 && (float)i.Operand==1f && i.Next.OpCode==OpCodes.Div).Operand=.16f;
+        foreach(var name in new[]{"SalvationSuccess","SalvationFail"}){
+            var delay=Method(name,"EndTween",0).Body.Instructions.Single(i=>
+                i.OpCode==OpCodes.Ldc_R4 && (float)i.Operand==2f && i.Previous.OpCode==OpCodes.Ldstr &&
+                (string)i.Previous.Operand=="EndReward");
+            delay.Operand=.08f;
+        }
+    }
+
     static void Main(string[] args)
     {
         var resolver=new DefaultAssemblyResolver();
@@ -770,6 +905,8 @@ class Patch
         var opts=new ReaderParameters{AssemblyResolver=resolver,InMemory=true};
         app=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll",opts);
         extension=ModuleDefinition.ReadModule("/out/IreExpansion.dll",opts);
+        VictoryCountdown();
+        ResultScreens();
         BindRiftRequests();
         WireMenuKeys();
         foreach(var hintType in new[]{"VirtualAttack","VirtualTrigger","VirtualItem","VirtualTargeting"})

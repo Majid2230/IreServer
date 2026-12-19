@@ -580,8 +580,9 @@ def _rift_pickups(qh, depth, profile, offers):
 
 
 def _boss_pickup_count(*, world_or_rift=False):
-    """One encounter roll. The second threshold includes the third drop."""
-    second, third = (55, 15) if world_or_rift else (40, 10)
+    """One roll per room. The second threshold includes all three-item wins."""
+    # Rifts and World Bosses: 40/45/15 percent for exactly 1/2/3 pickups.
+    second, third = (60, 15) if world_or_rift else (40, 10)
     roll = random.randrange(100)
     return 1 + (roll < second) + (roll < third)
 

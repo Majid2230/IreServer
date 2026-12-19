@@ -82,8 +82,12 @@ class Discovery(EncryptedBMNet):
         self.assertGreaterEqual(delta[idx], 4)
 
     def test_world_boss_swapped_android_field_and_rift_use_their_own_rolls(self):
-        for boss in (True, False):
-            with self.subTest(boss=boss):
+        # A separate material is paid on timed World Boss clears, even
+        # when Discovery is rolled. Exercise both paths on every weekday.
+        for boss, timed in ((True, False), (True, True), (False, False)):
+            with self.subTest(boss=boss, timed=timed), patch(
+                    "QuestsHandlers.quests_bosscrack_handler.bonus_left",
+                    return_value=3600 if timed else 0):
                 for mock in (self.count, self.roll, self.pick):
                     mock.reset_mock()
                 self.unlock(20014 if boss else 20001)
@@ -102,9 +106,13 @@ class Discovery(EncryptedBMNet):
                 from QuestsHandlers.encounters import loot_budget
                 pool = loot_budget(battle["boss_data"])
                 items = result["get_quest_Items"]
-                self.assertEqual(len(items), 3)
-                self.assertTrue(all(str(it["item_index"]) in pool for it in items))
-                self.assertEqual(sum(self.check_reload(before, result, pid).values()), 3)
+                self.assertEqual(len(items), 3 + timed)
+                self.assertTrue(all(str(it["item_index"]) in pool for it in items[:3]))
+                if timed:
+                    from expansion.honing import TIMED
+                    self.assertIn(items[3]["item_index"], TIMED[176000])
+                    self.assertEqual(items[3]["item_count"], 1)
+                self.assertEqual(sum(self.check_reload(before, result, pid).values()), 3 + timed)
 
     def test_expansion_reports_one_merged_delta_and_no_unearned_atone(self):
         self.unlock(20051)
