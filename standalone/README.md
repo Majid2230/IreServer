@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 63
+# ire_slop · standalone Android edition 64
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,12 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 64 Black Market and Forge
+
+Each of the 12 Black Market offers can be bought once per character per rotation. A purchase removes that offer and leaves the other offers in order. Reopening the market or restarting the game keeps the remaining stock. The usual one-hour rotation or a 50-gem refresh restocks the market, even if all offers have sold. Upgrading an existing save carries over recorded purchases from the current rotation.
+
+The S → S+ recipe for equipment that uses Amber now costs **3 S-rank Refined Ambers**. This applies to weapons, armour, rings, necklaces, bracelets and capes. Recipes using boss parts keep their existing part cost. Skill shards, Wound catalysts, gold, donor items and S+ → Otherworldly costs are unchanged.
 
 ## Edition 63 rewards and finish screens
 
@@ -43,11 +49,11 @@ Campaign victories across six cycles, World Bosses, Rifts, Lost Corridor runs, B
 | C → B | 1 Lesser | 1 | 1 Fragment |
 | B → A | 3 Amber | 3 | 1 Crystal |
 | A → S | 6 Greater | 6 | 1 Blood |
-| S → S+ | 9 Refined | 9 | 1 Tear |
+| S → S+ | 3 Refined | 9 | 1 Tear |
 
 D → C still takes two MAX pieces. Converting eligible normal S+ MAX gear to Otherworldly takes one main item, two Refined Ambers and one Tear. Gear tied to a boss also needs two of its parts. The source client identifies the conversion, but its matching recipe rows are missing. These material quantities are reconstructed.
 
-Accessories and skill shards use four pieces at D and C. Starting at B, they use three pieces with 3, 6 or 9 Amber of the corresponding tier. At S+ they take two pieces and two Refined Ambers. Three identical Otherworldly skill shards still make one Heroic shard.
+Accessories and skill shards use four pieces at D and C. B and A upgrades use three pieces and 3 or 6 Amber respectively. S → S+ uses three pieces plus 3 Refined Ambers for accessories or 9 for skill shards. At S+ they take two pieces and two Refined Ambers. Three identical Otherworldly skill shards still make one Heroic shard.
 
 **Hone and other upgrades**
 
@@ -72,7 +78,7 @@ The Black Market displays 12 distinct offers per rotation. Upgrading a current s
 
 The 168 trades include bundles of three S+ Weapon Shards or three S+ Armour Shards for 350,000 gold. Each of the 18 new crafting parts is sold in bundles of three for 60, 90 or 120 Rift Shards at Depths IV, V and VI. Three of Mot’s Death Sigils cost 150 Rift Shards.
 
-Each new rotation has a 0.5% chance to include one Heroic weapon or armour box. Both types are equally likely. Each costs 500 Rift Shards and yields a rank S item from the ordinary Heroic pool. Buying a box replaces that slot with a regular offer and keeps the current timer. The market excludes Heroic skill shards, higher-tier boxes, Hone Orbs and Refined Amber.
+Each new rotation has a 0.5% chance to include one Heroic weapon or armour box. Both types are equally likely. Each costs 500 Rift Shards and yields a rank S item from the ordinary Heroic pool. Buying a box uses up its slot until the next refresh. The market excludes Heroic skill shards, higher-tier boxes, Hone Orbs and Refined Amber.
 
 ### Virtual purchases
 
@@ -95,7 +101,7 @@ The [APK check](controls/check_monster_actions.py) runs through the scene checke
 
 ## Edition 60 campaign and Lost Corridor drops
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.63/Loot-guide.html) to look up an item by stage, cycle or dungeon level.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.64/Loot-guide.html) to look up an item by stage, cycle or dungeon level.
 
 New attempts use the rates below. Existing attempts keep their saved rolls. These are local balance choices. The client supplies the stage lists, while the original server weights remain unknown.
 
@@ -231,11 +237,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-63-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-64-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked63/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked64/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -246,18 +252,18 @@ Use the matching final file under `android/ire_slop-63-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-63-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-63-arm64-v8a.apk baked63/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-63-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-64-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-64-arm64-v8a.apk baked64/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-64-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 62 to 63 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 63 to 64 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-62-arm64-v8a.apk android/ire_slop-63-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-62-arm64-v8a.apk android/ire_slop-63-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-63-arm64-v8a.apk android/ire_slop-64-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-63-arm64-v8a.apk android/ire_slop-64-arm64-v8a.apk
 ```
 
-The Lost Corridor upgrade test opens 60 paid attempts in Edition 62 and resumes them in Edition 63. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 60 paid attempts in Edition 63 and resumes them in Edition 64. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

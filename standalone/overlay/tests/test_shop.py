@@ -35,16 +35,23 @@ class Shop(EncryptedBMNet):
 
     def test_item_for_bone_trade_deducts_exact_quantity(self):
         c = self.create()
-        self.assert_rejected(c, 80803, 836, index=201000)
-        bones = self.profile(c)["character_bone"]
-        slot = self.db.add_item("guest-A", 96200, 10)
-        for i, remaining in enumerate((5, 0), 1):
-            trade = self.send(c, 80803, index=201000)
-            self.assertEqual(trade["del_item"], dict(inven_sn=slot["inven_sn"], item_index=96200,
-                                                      item_type=300, item_count=remaining))
-            self.assertEqual(trade["remain_bone"], bones + 15*i)
+        self.assert_rejected(c, 80803, 820, index=201000)
+        with patch("expansion.black_market.draw", return_value=[
+                201000, 201035, 201075, 202000, 202040, 202100, 201002,
+                201005, 201007, 201010, 201012, 202120]):
+            self.send(c, 82301)
+            self.assert_rejected(c, 80803, 836, index=201000)
+            bones = self.profile(c)["character_bone"]
+            slot = self.db.add_item("guest-A", 96200, 10)
+            for i, remaining in enumerate((5, 0), 1):
+                if i == 2:
+                    self.send(c, 82303)
+                trade = self.send(c, 80803, index=201000)
+                self.assertEqual(trade["del_item"], dict(inven_sn=slot["inven_sn"], item_index=96200,
+                                                          item_type=300, item_count=remaining))
+                self.assertEqual(trade["remain_bone"], bones + 15*i)
+                self.assert_rejected(c, 80803, 822, index=201000)
         self.assertNotIn(slot["inven_sn"], self.inventory(c))
-        self.assert_rejected(c, 80803, 836, index=201000)
 
     def test_split_reward_reports_every_changed_stack(self):
         c = self.create()

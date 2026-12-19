@@ -254,16 +254,17 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     row = shop.get(index)
     if not row or not shop.is_active_and_sold(row):
         return {"error_code": 9995}
+    market = None
     if row["category"] == "BlackMarket":
-        from QuestsHandlers.encounters import solo
-        if solo() or index in black_market.HERO_OFFERS:  # Old trade captures have no rotation.
-            market = db.get_player(udid).get("blackmarket")
-            if not isinstance(market, dict) or not isinstance(market.get("indices"), list):
-                return {"error_code": 820}  # BMNet.SERVER_ERROR.BLACKMARKET_NOT_FOUND
-            if _market_expiry(market) <= int(time.time()):
-                return {"error_code": 821}  # BLACKMARKET_CLOSED
-            if index not in market["indices"]:
-                return {"error_code": 822}  # BLACKMARKET_NOT_HAVE_THAT_ITEM
+        market = db.get_player(udid).get("blackmarket")
+        if not isinstance(market, dict) or not isinstance(market.get("indices"), list):
+            return {"error_code": 820}  # BLACKMARKET_NOT_FOUND
+        now = int(time.time())
+        if _market_expiry(market) <= now:
+            return {"error_code": 821}  # BLACKMARKET_CLOSED
+        sold = _market_sold(udid, market, now)
+        if index not in market["indices"] or index in sold:
+            return {"error_code": 822}  # BLACKMARKET_NOT_HAVE_THAT_ITEM
     currency = row.get("currency")
     price = int(row["final_price"])
     if currency not in ("gem", "gold", "mileage", "free", "item", "pay") or price < 0:
@@ -313,13 +314,10 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     # 3) grant reward (currency and/or items)
     cur_after_reward, reward_items = _grant_reward(udid, row)
 
-    if index in black_market.HERO_OFFERS:
-        # The client fetches the list again on success. Keep the countdown
-        # and the other eleven offers. A repeated buy must fail before debit.
-        ids = market["indices"]
-        choices = [i for i in _market_pool() if i not in ids and i not in black_market.HERO_OFFERS]
-        ids[ids.index(index)] = random.Random(market.get("salt", 0)).choice(choices)
-        db._save()
+    if market is not None:
+        # The packet transaction commits payment, reward and stock together.
+        # Keep the full draw so an empty shop never triggers an early reroll.
+        market["sold"] = sold + [index]
 
     # 4) record purchase count with proper scope
     scope = row.get("scope") or "none"
@@ -368,6 +366,19 @@ def _market_expiry(market):
         return 0
 
 
+def _market_sold(udid, market, now):
+    if isinstance(market.get("sold"), list):
+        return market["sold"]
+    # Pre-64 saves only recorded the last purchase time of each product.
+    # Import sales inside this hour once. Fresh rotations always store their
+    # own list, even when a paid refresh occurs in the same second as a buy.
+    start = _market_expiry(market) - BLACKMARKET_SECONDS
+    history = db.get_shop_purchases(udid)
+    return [i for i in market["indices"]
+            if (purchase := history.get(str(i))) and purchase["count"] > 0
+            and start <= purchase["last_buy"] <= now]
+
+
 def _market_offers(udid, now, *, paid=False):
     """Read a saved rotation or replace it on expiry or confirmed payment."""
     player = db.get_player(udid)
@@ -388,6 +399,9 @@ def _market_offers(udid, now, *, paid=False):
     valid = (len(previous) in (6, count) and len(previous) == len(seen)
              and seen.issubset(pool) and len(seen.intersection(black_market.HERO_OFFERS)) <= 1)
     if not paid and valid and now < expires:
+        migrate = not isinstance(market.get("sold"), list)
+        if migrate:
+            market["sold"] = _market_sold(udid, market, now)
         expanded = len(previous) < count
         if expanded:
             rng = random.Random(f"{udid}:expand:{expires}:{market.get('salt', 0)}")
@@ -395,7 +409,7 @@ def _market_offers(udid, now, *, paid=False):
             extra = rng.sample(regular, count - len(previous))
             market["indices"] = previous + extra
         # Older markets expired at UTC midnight. Clamp those to one hour.
-        if expanded or expires > now + BLACKMARKET_SECONDS:
+        if expanded or migrate or expires > now + BLACKMARKET_SECONDS:
             market["expire_at"] = min(expires, now + BLACKMARKET_SECONDS)
             db._save()
         return market
@@ -404,7 +418,7 @@ def _market_offers(udid, now, *, paid=False):
     rng = random.Random(f"{udid}:{now}:{market.get('salt', 0)}")
     indices = black_market.draw(pool, count, previous, rng)
     player["blackmarket"] = {
-        "indices": indices, "expire_at": now + BLACKMARKET_SECONDS,
+        "indices": indices, "sold": [], "expire_at": now + BLACKMARKET_SECONDS,
         "salt": rng.getrandbits(32),
     }
     db._save()
@@ -420,7 +434,7 @@ def blackmarket_list_response(udid: str, refresh: bool = False) -> Dict[str, Any
         if not market:
             return {"error_code": 820}
         return {"error_code": 0, "result": 0, "success": True, "status": 0,
-                "data": [{"Index": idx} for idx in market["indices"]],
+                "data": [{"Index": idx} for idx in market["indices"] if idx not in market["sold"]],
                 "remaind_sec": _market_expiry(market) - now}
 
 

@@ -18,9 +18,12 @@ PROMOTION = {
     10: (4, None, 0),
     15: (3, 97201, 3),
     20: (3, 97202, 6),
-    25: (3, 97203, 9),
+    25: (3, 97203, 3),
     30: (2, 97203, 2),
 }
+
+
+SHARD_PROMOTION = {**PROMOTION, 25: (3, 97203, 9)}
 
 
 class TrinketCatalog(unittest.TestCase):
@@ -40,7 +43,8 @@ class TrinketCatalog(unittest.TestCase):
                 self.assertEqual((row["Category"], grade, recipe["Price"]), ("Shard", 30, 30000))
                 pieces, materials, rarity = 1, [dict(Index=index, Value=2)], "Hero"
             else:
-                pieces, amber, units = PROMOTION[grade]
+                costs = SHARD_PROMOTION if row["Category"] == "Shard" else PROMOTION
+                pieces, amber, units = costs[grade]
                 materials = [dict(Index=amber, Value=units)] if amber else []
                 rarity = "OtherWorldly" if grade == 30 else "Normal"
                 self.assertEqual(output["Name"], row["Name"], index)
@@ -104,8 +108,8 @@ class TrinketPromotions(EncryptedBMNet):
     def test_offensive_defensive_and_assisted_shards_from_one_stack(self):
         for start, heroic in ((99000, 3150104), (99300, 3150105), (99600, 3150100)):
             main = self.grant(start)
-            for grade, offset in zip(PROMOTION, (2, 4, 6, 8, 10, 11), strict=True):
-                pieces, amber, units = PROMOTION[grade]
+            for grade, offset in zip(SHARD_PROMOTION, (2, 4, 6, 8, 10, 11), strict=True):
+                pieces, amber, units = SHARD_PROMOTION[grade]
                 stack = self.grant(main["item_index"], pieces - 1)
                 self.assertEqual(stack["inven_sn"], main["inven_sn"])
                 result = self.send(self.client, 82325, compose_main=main,

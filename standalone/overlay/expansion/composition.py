@@ -86,10 +86,14 @@ def requirements(idx, row, families_by_key):
     tier = min(3, rank // 5 - 2)
     count = UNITS[rank]
     amber = 97200 + tier
-    if category in ("Accessory", "Shard"):
-        return [dict(Index=amber, Value=count)]
-    part = part_for(idx, row, *families_by_key)
+    part = part_for(idx, row, *families_by_key) if category in ("Weapon", "Armor") else None
+    # S MAX equipment uses three Refined Ambers. Boss parts and socket
+    # shards retain the original nine-unit cost at this rank.
+    if rank == 25 and not part and category != "Shard":
+        count = 3
     materials = [dict(Index=part or amber, Value=count)]
+    if category in ("Accessory", "Shard"):
+        return materials
     if rank == 30 and part:
         # Boss equipment keeps its two parts alongside the Refined Amber.
         materials.append(dict(Index=amber, Value=count))

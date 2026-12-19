@@ -81,7 +81,7 @@ class Forge62(fixtures.EncryptedBMNet):
 
     def test_composition_debits_and_otherworldly_conversion(self):
         # Main, primary, number of units, Wound, additional Refined Amber.
-        cases = [(base+offset, part or 97200+n, qty, 98760+n, 0)
+        cases = [(base+offset, part or 97200+n, 3 if offset == 24 and not part else qty, 98760+n, 0)
                  for base,part in ((35000,None), (55000,None), (37150,97300), (50000,97350))
                  for n,(offset,qty) in enumerate(((9,1),(14,3),(19,6),(24,9)))]
         cases.extend(((3000015,3160000,3,98761,0), (35029,97203,2,98763,0),

@@ -21,12 +21,12 @@ class SoloMarket(EncryptedBMNet):
         self.addCleanup(clock.stop)
         self.now.return_value = 20500 * 86400 - 10  # Ten seconds before UTC midnight.
 
-    def offers(self, seconds, **fields):
+    def offers(self, seconds, count=12, **fields):
         packet = self.send(self.client, 82301, **fields)
         self.assertEqual(packet["remaind_sec"], seconds)
         indices = [row["Index"] for row in packet["data"]]
-        self.assertEqual(len(indices), 12)
-        self.assertEqual(len(set(indices)), 12)
+        self.assertEqual(len(indices), count)
+        self.assertEqual(len(set(indices)), count)
         return indices
 
     def reload(self):
@@ -135,9 +135,9 @@ class SoloMarket(EncryptedBMNet):
         amber, = trade["reward_items"]
         self.assertEqual((amber["item_index"], amber["get_item_count"]), (97201, 6))
         self.assertEqual(trade["del_item"]["item_count"], 0)
-        self.assert_rejected(c, 80803, 836, index=202120)
+        self.assert_rejected(c, 80803, 822, index=202120)
         self.reload()
-        self.assertEqual(self.offers(180), ids)
+        self.assertEqual(self.offers(180, 6), ids[5:11])
         inventory = self.inventory(self.client)
         self.assertNotIn(shards, inventory)
         self.assertNotIn(coins, inventory)
@@ -174,7 +174,7 @@ class SoloMarket(EncryptedBMNet):
                 ids = [i for i in rows if i != index][:11] + [index]
                 with self.db.packet():
                     self.db.get_player("guest-A")["blackmarket"] = dict(
-                        indices=ids, expire_at=self.now.return_value + 120)
+                        indices=ids, sold=[], expire_at=self.now.return_value + 120)
                 self.assertEqual(self.offers(120), ids)
                 coin, cost, amount, reward = (int(row[k]) for k in
                     ("BuyIndex", "BuyPrice", "RewardAmount", "RewardIndex"))
@@ -194,14 +194,13 @@ class SoloMarket(EncryptedBMNet):
                 self.assertEqual(inventory_totals(), expected)
                 self.assertEqual(sum(s["get_item_count"] for s in trade["reward_items"]), amount if reward else 0)
                 self.assertTrue(all(s["item_index"] == reward for s in trade["reward_items"]))
+                self.assert_rejected(self.client, 80803, 822, index=index)
+                self.assertEqual(self.offers(120, 11), ids[:11])
                 if index not in black_market.HERO_OFFERS:
-                    self.assertEqual(self.offers(120), ids)
                     continue
                 self.assertEqual((coin, cost, amount), (96200, 500, 1))
                 self.reload()
-                updated = self.offers(120)
-                self.assertEqual(updated[:11], ids[:11])
-                self.assertNotIn(updated[-1], black_market.HERO_OFFERS)
+                self.assertEqual(self.offers(120, 11), ids[:11])
                 self.assert_rejected(self.client, 80803, 822, index=index)
                 box, = trade["reward_items"]
                 opened = self.send(self.client, 80239, item_index=reward, inven_sn=box["inven_sn"])
@@ -239,3 +238,68 @@ class SoloMarket(EncryptedBMNet):
         self.assert_rejected(self.client, 80803, 836, index=203100)
         self.reload()
         self.assertEqual(self.offers(120), ids)
+
+    GOLD = [202000, 202005, 202010, 202015, 202040, 202045,
+            202050, 202055, 202060, 202065, 203000, 203001]
+
+    def test_buy_every_slot_and_wait_for_real_expiry(self):
+        self.db.set_currency("guest-A", gold=5000000)
+        with patch.object(black_market, "draw", return_value=self.GOLD):
+            self.assertEqual(self.offers(3600), self.GOLD)
+        for k, index in enumerate(self.GOLD):
+            self.send(self.client, 80803, index=index)
+            self.assertEqual(self.offers(3600, 11-k, refresh=True), self.GOLD[k+1:])
+        self.now.return_value += 3599
+        self.reload()
+        self.assertEqual(self.offers(1, 0, is_refresh_market_list=True), [])
+        for i in self.GOLD:
+            self.assert_rejected(self.client, 80803, 822, index=i)
+        self.now.return_value += 1
+        self.assert_rejected(self.client, 80803, 821, index=202000)
+        with patch.object(black_market, "draw", return_value=self.GOLD):
+            self.assertEqual(self.offers(3600), self.GOLD)
+        self.send(self.client, 80803, index=202000)
+
+    def test_upgrade_imports_only_this_rotation_sales_even_before_open(self):
+        now = self.now.return_value
+        self.db.set_currency("guest-A", gold=500000, gem=50)
+        with self.db.packet():
+            p = self.db.get_player("guest-A")
+            p["blackmarket"] = dict(indices=self.GOLD[:], expire_at=now+3500, salt=12)
+            for i, age in ((202000, 100), (202005, 101)):
+                p["shop_purchases"][str(i)] = dict(count=2, last_buy=now-age, scope="none")
+        self.reload()
+        self.assert_rejected(self.client, 80803, 822, index=202000)
+        self.assertEqual(self.offers(3500, 11), self.GOLD[1:])
+        self.send(self.client, 80803, index=202005)
+        self.reload()
+        self.assertEqual(self.offers(3500, 10), self.GOLD[2:])
+        with patch.object(black_market, "draw", return_value=self.GOLD):
+            self.send(self.client, 82303)
+        self.assertEqual(self.offers(3600), self.GOLD)
+        self.send(self.client, 80803, index=202005)
+        self.assert_rejected(self.client, 82303, 302)
+        self.assert_rejected(self.client, 80803, 822, index=202005)
+
+    def test_simultaneous_requests_only_pay_and_grant_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        self.db.set_currency("guest-A", gold=100000, bone=0)
+        clients = [self.login("guest-A")[0] for _ in range(2)]
+        with patch.object(black_market, "draw", return_value=self.GOLD):
+            self.offers(3600)
+        gate = Barrier(2)
+        def buy(client):
+            gate.wait(timeout=5)
+            from crypto_utils import aes_decode_urlsafe, aes_encode_urlsafe
+            import json
+            payload = json.dumps(dict(pid=80803, packet=json.dumps(dict(index=202000)))).encode()
+            res = client.post("/patch/", data={"payload": aes_encode_urlsafe(payload)})
+            reply = json.loads(aes_decode_urlsafe(res.get_data(as_text=True)))
+            return json.loads(reply["packet"])["error_code"]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(sorted(pool.map(buy, clients)), [0, 822])
+        self.reload()
+        self.assertEqual(self.offers(3600, 11), self.GOLD[1:])
+        cur = self.db.get_currency("guest-A")
+        self.assertEqual((cur["gold"], cur["bone"]), (91000, 30))
