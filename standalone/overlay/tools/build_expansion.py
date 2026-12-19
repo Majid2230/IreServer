@@ -275,6 +275,8 @@ def bake(out,revision):
     # store and mileage strings from the base server's local patch.
     # Keep the pre-localization offers solely for transformation and stale-text tests.
     active={r['Keyword']:r for r in tt['Localize_EN']}
+    if revision >= 66:
+        rifts.klaus_labels(active)
     if revision >= 16:
         # Both localization bundles and the server export share these rows.
         local_offers.update_descriptions(active)

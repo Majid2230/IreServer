@@ -1,4 +1,4 @@
-"""Resume all paid Rift fights across the Edition 64 to 65 Android update."""
+"""Resume paid Rifts across the 65 to 66 update and check all World Boss grades."""
 from collections import Counter
 import argparse
 import csv
@@ -59,27 +59,33 @@ def check(root, edition):
             db.set_currency(PROFILE,gem=20000)
             db.add_item(PROFILE,96200,998)
         initial = save.read_bytes()
-        resumed = fresh = missed = loose = multi = 0
+        resumed = fresh = missed = multi = 0
         for card,depth in cards.items():
             req = dict(crack_index=card,crack_level=1)
             path = root / f'{card}.json'
             expected = (3,5,8,14,17,25)[depth-1]
-            if edition == 64:
+            if edition == 65:
                 reload(initial)
                 call(82005,crack_index=card,is_gem=True)
-                # Prefer legacy loose shards so the transition cannot double-pay.
-                def favor_shard(entries):
-                    entries.sort(key=lambda i: i!=96200)
-                with patch("random.shuffle",side_effect=favor_shard), \
-                        patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
+                with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
                     call(82009,**req)
                 path.write_bytes(save.read_bytes())
                 continue
 
-            def finish(picks):
+            def finish(picks, force_bonus):
                 before = totals(account()['inventory'])
-                result = call(82015,items_drop=picks,recovery_use_count=0,add_reward_item=100)
+                # Exercise the last successful and first unsuccessful 5% roll on each card.
+                # Leave ordinary rewards and independent equipment rolls intact.
+                from expansion import rifts
+                def draw(scale):
+                    return (4 if force_bonus else 5) if scale==100 else scale-1
+                with patch.object(rifts, 'randrange', side_effect=draw) as rolls:
+                    result = call(82015,items_drop=picks,recovery_use_count=0,add_reward_item=100)
+                    assert sum(c.args==(100,) for c in rolls.call_args_list)==1
                 gained = totals(result['get_items_drop'])+totals(result['get_quest_Items'])
+                offerings = sum(gained[i] for i in (97600,97601,97602))
+                assert offerings == int(force_bonus) + int(175600 <= card <= 175602)
+                assert not {97600,97601,97602}.intersection(totals(result['get_items_drop']))
                 assert [i['item_count'] for i in result['get_quest_Items'] if i['item_index']==96200]==[expected]
                 assert gained[96200]==expected
                 assert gained==totals(result['total_remain_items'],'get_item_count')
@@ -100,8 +106,8 @@ def check(root, edition):
             assert account()['battle']['expires']==old['battle']['expires']
             saved=[i for b in start['boss_data'] for i in b['drop_items']]
             loot=totals(saved)
-            if loot.pop(96200,0):loose+=1
-            assert finish(saved)==loot
+            assert 96200 not in loot
+            assert finish(saved, True)==loot
             resumed+=1
             reload(initial)
             call(82005,crack_index=card,is_gem=True)
@@ -113,18 +119,51 @@ def check(root, edition):
             call(82015,306,items_drop=[dict(item_index=96200,item_count=expected)])
             if len(actors)>1:
                 multi+=1
-                assert finish([])==totals(items)
+                assert finish([], False)==totals(items)
                 missed+=len(items)
             else:
-                assert finish(items)==totals(items)
+                assert finish(items, False)==totals(items)
             fresh+=1
-        if edition==64:
-            print('Edition 64 prepared 50 paid Rift saves.')
+        if edition==65:
+            print('Edition 65 prepared 50 paid Rift saves.')
         else:
-            assert multi==6 and resumed==fresh==50 and loose>0
-            print(f'PASS {resumed} paid Rift resumes, {loose} with old loose shards, {fresh} new wins, '
+            assert multi==6 and resumed==fresh==50
+            print(f'PASS {resumed} paid Rift resumes with Klaus offerings, {fresh} new wins without bonus rolls landing, '
                   f'{multi} multi-actor rooms and {missed} missed pickups recovered. '
                   'No duplicate grants, lost charges or save resets.')
+
+            from QuestsHandlers.quests_bosscrack_handler import _ensure_worldboss_state
+            from expansion import rifts
+            with (source/'DB_Data/SystemData_WorldBoss.csv').open(encoding='utf-8-sig') as f:
+                grades = [(int(r['Index']), int(r['BossGrade'])) for r in csv.DictReader(f)]
+            assert len(set(grades)) == len(grades) == 197
+            tokens = [token for _,token in rifts.KLAUS]
+            for ix,(boss,grade) in enumerate(grades):
+                reload(initial)
+                with db.packet():
+                    state = _ensure_worldboss_state(PROFILE,boss)
+                    state.update(grade=grade,top=grade)
+                    db.set_currency(PROFILE,bone=20000)
+                start = call(82704,boss_index=boss,boss_grade=grade)
+                picks = [i for actor in start['boss_data'] for i in actor['drop_items']]
+                assert not set(totals(picks)).intersection(tokens)
+                pending = save.read_bytes()
+                for n in (4,5):
+                    reload(pending)
+                    before = totals(account()['inventory'])
+                    with patch.object(rifts,'randrange',return_value=n) as roll, \
+                            patch.object(rifts,'choice',side_effect=lambda pool:pool[ix%3]):
+                        win = call(82710,items_drop=picks)
+                        roll.assert_called_once_with(100)
+                    bonus = totals(win['get_quest_Items'])
+                    assert [bonus[i] for i in tokens] == [int(n==4 and j==ix%3) for j in range(3)]
+                    assert totals(win['get_items_drop']) == totals(picks)
+                    assert totals(win['total_remain_items'],'get_item_count') == totals(picks)+bonus
+                    call(82710,9997,items_drop=picks)
+                    db._load()
+                    assert totals(account()['inventory']) == before+totals(picks)+bonus
+            print(f'PASS {len(grades)} grades across {len(set(b for b,_ in grades))} World Bosses. '
+                  'Confirmed both bonus outcomes, unchanged pickups and one payment per victory.')
 
 
 if __name__ == '__main__':
@@ -136,7 +175,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((64, args.previous), (65, args.candidate)):
+        for edition, apk in ((65, args.previous), (66, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

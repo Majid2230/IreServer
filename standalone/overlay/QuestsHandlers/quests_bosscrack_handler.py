@@ -338,8 +338,7 @@ def handle_success_worldboss(udid, packet):
                 _boss_mail(udid, row)
             from expansion.vanilla_world import promotion
             promotion(udid, st, row, worldboss)
-    from expansion.journey import mastery
-    bonus_items += [_itemdata_entry(i) for i in mastery(player, index, packet)]
+    bonus_items += _boss_bonuses(player, index, packet)
     drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in packet.get("items_drop") or []]
     slots = encounters.grant(udid, drops + bonus_items)
     _guild_fame(player, quest)
@@ -817,6 +816,20 @@ def _can_enter(player, row):
     return any(cleared.get(f"{row['quest_index']}:{level}") for level in range(row["quest_level"], 7))
 
 
+def _boss_bonuses(player, index, request):
+    """Award once inside the accepted victory transaction, outside pickup and Discovery pools."""
+    from expansion import journey
+    rewards = journey.mastery(player, index, request)
+    if journey.local():
+        def unlocked(card):
+            row = cracks.get(card)
+            return row is not None and _can_enter(player, row)
+        offering = rifts.klaus_bonus(unlocked)
+        if offering is not None:
+            rewards.append(offering)
+    return [_itemdata_entry(item) for item in rewards]
+
+
 def _available(udid):
     """One visible row per index, as required by CrackTabControl.SetList."""
     now = int(time.time())
@@ -1102,8 +1115,7 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
              if int(item["item_index"]) != rifts.SHARD]
     pool = {k: v for k, v in active["loot"].items() if int(k) != rifts.SHARD}
     bonus_items = discovery.rewards(bonuses.discovery_bp, pool)
-    from expansion.journey import mastery
-    bonus_items += [_itemdata_entry(i) for i in mastery(player, active["index"], request)]
+    bonus_items += _boss_bonuses(player, active["index"], request)
     bonus_items += [_itemdata_entry(item) for item in rifts.clear(player, active["index"])]
     depth = cracks.get(active["index"])["difficulty"]
     bonus_items.append(_itemdata_entry(rifts.SHARD, rifts.SHARDS_PER_WIN[depth]))

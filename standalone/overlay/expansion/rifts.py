@@ -43,6 +43,19 @@ SHARD = 96200
 SHARDS_PER_WIN = {1: 3, 2: 5, 3: 8, 4: 14, 5: 17, 6: 25}
 # A Lantern at Sea deliberately returns its entire shard entry cost on a win.
 PRELUDE_PRICES = {175600: (3, 20), 175601: (4, 40), 175602: (5, 60)}
+# The three original Klaus offerings are separate from the IV/V summon shards.
+KLAUS = ((175050, 97600), (175150, 97601), (175250, 97602))
+KLAUS_PERCENT = 5
+
+
+def klaus_bonus(can_summon):
+    """One independent draw per win. Deep can be saved before its gate opens."""
+    if randrange(100) >= KLAUS_PERCENT:
+        return None
+    available = [item for card, item in KLAUS if can_summon(card)]
+    return choice(available) if available else KLAUS[0][1]
+
+
 EARLY_LOOT = (
     [30005,35005,40005,45005,55005,60005,65005,70005,75005,98950,98960,98970,97200,96200],
     [30010,35010,40010,45010,55010,98951,98961,98971,97200,96200,97300],
@@ -129,7 +142,11 @@ def clear(player, card):
     wins[key]=wins.get(key,0)+1
     if card not in ALL_CARDS:
         from . import forgotten_rewards
-        first = [[97600],[97601],[25009,97602]][card-175600] if wins[key]==1 else []
+        first = []
+        if wins[key] == 1:
+            if card == 175602:
+                first.append(25009)
+            first.append(KLAUS[card-175600][1])
         return first + forgotten_rewards.roll(card)
     depth,profile=ALL_CARDS[card]
     totals=player.setdefault('exp_depths',{})
@@ -189,6 +206,20 @@ def reward_tables(tables, csvs):
             amount = SHARDS_PER_WIN[depths[int(key)]]
             for field in ("Contents", "Tooltip"):
                 row[field] = ((row[field] or "").rstrip() + f"\r\nVictory · {amount} Rift Shards").lstrip()
+
+
+def klaus_labels(labels):
+    """Match inventory tooltips to the first clears and repeatable bonus."""
+    for k, (_, item) in enumerate(KLAUS):
+        row = labels[str(item)]
+        source = EARLY[k][0]
+        gate = ("NG", "NG+2", "NG+4")[k]
+        # Android's Harvest detail panel has room for four short lines.
+        text = (f"{KLAUS_PERCENT}% for a random Klaus offering\r\n"
+                "on World Boss and Rift wins.\r\n"
+                f"First win in {source}.\r\n"
+                f"Summon after {gate} 7-6.")
+        row.update(Contents=text, Tooltip=row["Name"] + "\r\n" + text)
 
 
 def apply(tables,csvs):
@@ -271,8 +302,8 @@ def apply(tables,csvs):
             hint += "\r\n" + forgotten_rewards.description(k)
         quest(i,title,ident,level,hint,EARLY_LOOT[k],xp,gold,gate,1)
 
-    for k in range(3):
-        summon(175050+k*100,k+1,'Adjudicator Klaus',20063,1+2*k,97600+k,1,90+k*70)
+    for k, (card, item) in enumerate(KLAUS):
+        summon(card,k+1,'Adjudicator Klaus',20063,1+2*k,item,1,90+k*70)
     returns.apply(tables,csvs)
     for d,k in ((d,k) for d,order in returns.ORDER.items() for k in order):
         order=returns.ORDER[d]

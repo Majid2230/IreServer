@@ -10,13 +10,13 @@ The character lives in the app’s private `files/ire-solo/players.json`. Reopen
 
 Use Python 3.11 or 3.12 on the build machine, with Flask and PyCryptodome for local checks. The full campaign check also requires UnityPy from `../requirements.txt`. Android uses Flask and the platform cipher provider. The original software's packet format is retained for local compatibility.
 
-From the backend directory, after preparing the source tree in `../src` and baking the revision 65 data, run the following commands. The optional APK check and campaign simulation take an assembled game APK as input.
+From the backend directory, after preparing the source tree in `../src` and baking the revision 66 data, run the following commands. The optional APK check and campaign simulation take an assembled game APK as input.
 
 ```sh
-python3 -B pack.py ../baked65
+python3 -B pack.py ../baked66
 python3 -B test_offline.py
-python3 -B check_package.py ../android/ire_slop-65-x86.apk
-python3 -B ../controls/check_campaign.py ../android/ire_slop-65-x86.apk
+python3 -B check_package.py ../android/ire_slop-66-x86.apk
+python3 -B ../controls/check_campaign.py ../android/ire_slop-66-x86.apk
 ```
 
 The packaging script creates `release/ire-data.zip`. Include that ZIP unchanged and package `ire_offline.py` as the Android Python entry point. Never copy the build directory into the application. The selected archive contains only runtime Python sources, gameplay tables, the active patch revision and the original expedition data needed by this version.

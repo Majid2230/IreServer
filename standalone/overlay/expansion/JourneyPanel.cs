@@ -58,7 +58,8 @@ namespace Ire
             Box(373,180,545,285,Ink(0x211e27));
             string[] lines=row[10].Split('\n');
             int pages=(lines.Length+5)/6;
-            Text(391,188,350,43,"Drops     "+(drop+1)+" / "+pages,21,gold);
+            Text(391,188,156,43,"Drops     "+(drop+1)+" / "+pages,21,gold);
+            Text(547,188,202,43,"5% Klaus offering",18,teal,true);
             if(pages>1){
                 if(Button(760,186,66,45,"<"))drop=(drop+pages-1)%pages;
                 if(Button(837,186,65,45,">"))drop=(drop+1)%pages;

@@ -212,10 +212,13 @@ class BossPickupCounts(EncryptedBMNet):
             self.assertEqual(self.send(c,82009,**req)["boss_data"],start["boss_data"])
             self.assert_rejected(c,82015,306,items_drop=[dict(item_index=96200,item_count=1)])
             self.assert_rejected(c,82015,306,items_drop=drops+[drops[0]])
-            win=self.send(c,82015,items_drop=[drops[n] for n in order])
+            # Exercise the independent Klaus roll alongside the fifth-win Amber.
+            with patch("expansion.rifts.randrange", return_value=4 if win_number==5 else 5), \
+                    patch("expansion.rifts.choice", side_effect=lambda pool:pool[-1]):
+                win=self.send(c,82015,items_drop=[drops[n] for n in order])
             self.assertCountEqual(win["get_items_drop"],drops)
             self.assertEqual([(x["item_index"],x["item_count"]) for x in win["get_quest_Items"]],
-                             ([(97202,1)] if win_number==5 else [])+[(96200,5)])
+                             ([(97202,1),(97601,1)] if win_number==5 else [])+[(96200,5)])
             self.assertEqual(shards(),before+5)
             self.assertEqual(sum(i["get_item_count"] for i in win["total_remain_items"]
                                  if i["item_index"]==96200),5)
