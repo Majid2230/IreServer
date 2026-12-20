@@ -53,6 +53,20 @@ def campaign_drop(cycle, offers, catalog):
         roll -= weight
 
 
+def campaign_prize(cycle, offers, catalog):
+    if cycle != 6:
+        return campaign_drop(cycle, offers, catalog)
+    # One joint draw. All 62 regular NG+5 stages have C, B, A and supplies.
+    # Pair weights yield 70/60/30/40% inclusion, no duplicate grade.
+    pools = campaign_pools(cycle, offers, catalog)
+    if [w for w, _ in pools] != [35,30,15,20] or not all(pool for _,pool in pools):
+        raise ValueError("Incomplete NG+5 stage rewards")
+    roll = randrange(100)
+    for stop,i,j in ((35,0,1),(50,0,2),(60,1,2),(80,0,3),(95,1,3),(100,2,3)):
+        if roll < stop:
+            return [choice(pools[i][1]), choice(pools[j][1])]
+
+
 def ore(cycle):
     """Six ore ranks, D through S+. Quantity and rank mapping are local choices."""
     if not 1 <= cycle <= 6:
@@ -99,7 +113,7 @@ PATROL_WEIGHTS = {
     3: (  0, 500,  50,  0),
     4: (  0, 500,  50,  0),
     5: (  0, 500, 100,  0),
-    6: (  0, 500, 100, 10),
+    6: (  0,1000, 200, 20),
 }
 _patrol = Random()
 _dungeon = Random()
@@ -130,7 +144,7 @@ def campaign_materials(actors, points, row, catalog, entry):
     cycle = row["level"]
     # D, D/C, C, C/B, B, B/A across NG through NG+5.
     _shards(guards, lambda: (cycle - 1 + _materials.randrange(2)) // 2, entry)
-    amber = 97200 if _patrol.randrange(100) < 10 else None
+    amber = 97200 if _patrol.randrange(100) < (20 if cycle == 6 else 10) else None
     weapon = patrol_weapon(row, catalog)
     for idx in (amber, weapon):
         if idx is not None:
@@ -190,22 +204,52 @@ def rank_dungeon_equipment(row, bosses, catalog, entry):
                 roll -= weight
 
 
+def expedition_ambers(row):
+    amber = [i for i in (97200,97201,97202) if i in row["drop_items"]]
+    if not amber:
+        raise ValueError("Dungeon missing Amber tier")
+    return amber
+
+
 def dungeon_materials(actors, points, row, entry):
-    """Roll Forge materials once per room, before the paid start is saved."""
+    """Two patrol rooms per route. Budget units, then merge each carrier's stacks."""
+    room = row["index"] % 10
+    if room not in (1, 2):
+        return
     eligible = ordinary_ids(points)
     guards = [mob for mob in actors if mob["uid"] in eligible]
     if not guards:
-        return
-    # The 2.5.1 room preview adds Amber at grade 6 and Greater at grade 12.
-    # Never introduce a tier absent from the actual room, including Refined.
-    amber = [i for i in (97200, 97201, 97202) if i in row["drop_items"]]
-    if not amber:
-        raise ValueError("Dungeon missing Amber tier")
-    if row["index"] % 10 in (1, 2):
-        weights = {1: (100,), 2: (75, 25), 3: (60, 35, 5)}[len(amber)]
-        _materials.shuffle(guards)
-        for item in _materials.choices(amber, weights, k=min(len(guards), _materials.randint(4, 6))):
-            guards.pop()["drop_items"].append(entry(item))
-    # Leave named miniboss and boss spawners alone. Ordinary adds in the
-    # final room can still drop a shard, even on a one-room legacy card.
-    _shards(guards, lambda: len(amber) - 1, entry)
+        raise ValueError("Missing expedition patrol")
+    amber = expedition_ambers(row)
+    weights = {1:(100,), 2:(75,25), 3:(60,35,5)}[len(amber)]
+    _materials.shuffle(guards)
+    # Stacks on one carrier always have the same ID, including in small maps.
+    count = 12 if room == 1 else 13
+    carriers = min(len(guards), count, _materials.randint(7,10))
+    for j,item in enumerate(_materials.choices(amber, weights, k=carriers)):
+        guards[j]["drop_items"].append(entry(item, count//carriers + int(j<count%carriers)))
+    shard_count = _materials.randint(4,6)
+    for j in range(shard_count):
+        family = _materials.choice((97002,97102))
+        guards[(carriers+j)%len(guards)]["drop_items"].append(entry(family + 5*(len(amber)-1)))
+
+
+def personal_drops(actors, points, row, catalog, entry):
+    """Each named knight has one personal pickup. Chaplains carry Rector materials."""
+    labels = {p["guid"]:p.get("name","") for p in points}
+    amber = expedition_ambers(row)[-1]
+    for mob in actors:
+        role = labels[mob["uid"]].removeprefix("[Boss] ").split(" (")[0]
+        if role not in ("LostKnight", "GiantNocturn"):
+            continue
+        roll = _dungeon.randrange(100)
+        if role=="GiantNocturn":
+            mob["drop_items"]=[entry(97353 if roll < 65 else amber, 2)]
+        elif roll >= 40:
+            mob["drop_items"]=[entry(97351 if roll < 90 else amber, 2)]
+        else:
+            items=[i for i in row["drop_items"] if 56500 <= i <= 76515 and (i-56500)%5000 in (0,5,10,15)]
+            if not items:
+                raise ValueError("Sunken Knight without armour table")
+            mob["drop_items"]=[entry(_dungeon.choice(items))]
+            rank_dungeon_equipment(dict(row,drop_items=items),[mob],catalog,entry)

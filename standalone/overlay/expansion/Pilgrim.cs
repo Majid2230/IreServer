@@ -4,14 +4,13 @@ namespace Ire
 {
     public static class Pilgrim
     {
-        const int PilgrimCard=175412, PilgrimActor=183532;
-        const float Pace=1.30f;
         // Register the whole formation before the native victory group
         // caches its children. The King's shadow has its own spawner.
         public static void Formation(Mother room)
         {
             if(GameMgr.game_data==null || room.InAttackDistance==null || !room.is_key)return;
             int card=GameMgr.game_data.Index;
+            LastCampaign.Form(room);
             var guards=EditionMap.ExtraSpawns(card);
             if(guards==null)return;
             var bindings=room.InAttackDistance;
@@ -44,40 +43,25 @@ namespace Ire
             }
             room.InAttackDistance=extended;
         }
-        static bool Active(MonsterController actor){
-            return actor!=null && actor.MonsterIndex==PilgrimActor &&
-                   GameMgr.game_data!=null && GameMgr.game_data.Index==PilgrimCard;
-        }
         public static float Travel(MonsterController actor,float value){
-            return Active(actor)?value*Pace:value;
+            return RematchTiming.Scale(actor)*value;
         }
-        public static Vector3 Motion(MoveController mover,Vector3 velocity){
-            if(Active(mover as MonsterController)){
-                velocity.x*=Pace;
-                velocity.z*=Pace;
-            }
+        // Scale each frame, not just the initial Move event. A tell ending
+        // during a lunge cannot leave the next part of it at the wrong pace.
+        public static Vector3 Motion(Vector3 velocity, MonsterController actor){
+            if(velocity.x==0f&&velocity.z==0f)return velocity;
+            float pace=RematchTiming.Scale(actor);
+            velocity.x*=pace;
+            velocity.z*=pace;
             return velocity;
         }
-        // Morgan's animation events already drive the native weapon
-        // collider, particles and AI transitions. Advance that one clock.
-        // Keep freezes, critical executions and stagger recovery intact.
         public static void Tick(MonsterController actor)
         {
-            if(actor!=null && actor.MonsterIndex>=183505 && actor.MonsterIndex<=183507 &&
-               GameMgr.game_data!=null && GameMgr.game_data.Index==175305){
-                if(actor.GetComponent<DrownedPack>()==null)actor.gameObject.AddComponent<DrownedPack>();
-                return;
-            }
-            if(!Active(actor)||actor.CharacterAnimation==null)return;
-            var anim=actor.CharacterAnimation.GetComponent<Animator>();
-            if(anim==null||anim.speed<=0f)return;
-            if(anim.speed!=1f && anim.speed!=Pace)return;
-            bool free=actor.HP!=null && actor.HP.IsAlive &&
-                !actor.IsPartAttacking && !actor.IsBackAttacking &&
-                actor.Status!=null && !actor.Status.IsGroggy &&
-                !actor.Status.IsAbnormalActivate(AbnormalType.Stun);
-            float rate=free?Pace:1f;
-            if(anim.speed!=rate)anim.speed=rate;
+            if(actor==null)return;
+            if(actor.MonsterIndex>=183505 && actor.MonsterIndex<=183507 &&
+               GameMgr.game_data!=null && GameMgr.game_data.Index==175305 &&
+               actor.GetComponent<DrownedPack>()==null)actor.gameObject.AddComponent<DrownedPack>();
+            RematchTiming.Step(actor);
         }
     }
 

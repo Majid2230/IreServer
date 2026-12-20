@@ -218,14 +218,17 @@ namespace Ire
         public float SunAge {get{return sunAge;}}
         public float time;
         // Each scar is left by a finished move. No tracking after the impact.
-        // One mutable zone drives rendering, warning and contact on every beat.
-        // A new zone always gets its own uninterrupted visible warning.
+        // The field travels for the last 680 ms of the existing charge.
+        // Only a visible field can arm the hit. No preview or invisible credit.
         Vector3 anchor,forward,right;
         float hold,warning;
         int steps,damage;
         bool touched;
         public bool Scar {get{return Active&&steps>0;}}
         public bool Burning {get{return Scar&&time>=warning;}}
+        public const float Flight=.68f;
+        public bool Formed {get{return Active && time>=Warmup-Flight;}}
+        public float Travel {get{return Mathf.Clamp01((time-(Warmup-Flight))/Flight);}}
         public static bool LeavesScar(int id){
             switch(id){
                 case 3:case 4:case 5:case 6:case 7:case 9:case 10:case 11:case 13:case 16:case 17:
@@ -326,6 +329,7 @@ namespace Ire
         public float Warmup {get{return Scar?warning:kind==1?(beat==0?1.21f:1.03f):kind==8?1.24f:1.84f;}}
         public int Advance(float dt,bool visible,Vector3 player){
             if(dt<=0||!Active)return 0;
+            visible=visible&&Formed;
             if(Scar)return ScarStep(dt,visible,player);
             time+=dt;cool-=dt;
             if(visible){exposure+=dt;frames++;}else{exposure=inside=0;frames=0;}

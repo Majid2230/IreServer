@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 66
+# ire_slop · standalone Android edition 68
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,30 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 68
+
+Install over the matching Edition 67 APK. Keep app storage intact to preserve the character and paid attempts.
+
+* Read the boss’s motion. The expansion no longer marks incoming attacks with advance outlines, a separate sound, or closing sparks. The moving effect for a delayed ground attack appears in the last 680 ms. Live spells, damage effects, phase changes and trial objectives still appear.
+* In Rift VI, six boss forms can use a quick return stroke on 12 selected attacks. The first windup takes 675–700 ms. The second hit follows the first by 500–540 ms before frame rounding. Both blows take the same aim and allow a parry. The first has no forced stagger or knockback. Roll sideways to leave the line of attack. These pairs stay out of joint attacks and scripted trials.
+* Western Shadow in Rift VI moves faster between the two cuts of the jumping attack. The original damage events keep their normal playback speed. The modeled gap is 533–567 ms at 30, 45 and 60 FPS. This change leaves the original Depth III and NG+5 timings intact.
+* A stationary double dodge can be tight with slow weapons. At low frame rates and high input delay, even an upgraded dodge can miss the second hit. Shards lengthen invulnerability but do not shorten recovery. A directional dodge remains the better option when there is space. Device lag and obstacles matter.
+
+Run `bash controls/test_pairs.sh` on a prepared build to check the move selection, the side exits in open space, interrupted visibility and the timing at 24–120 FPS. Run `python3 controls/measure_timing.py` with and without `--stress` to check the returning bosses against the original player animations.
+
+## Edition 67
+
+Install the APK over the matching Edition 66 build and keep app storage intact. The update keeps paid fights and their loot. Start a fresh NG+5 mission to see the new roster.
+
+* Chapters 1–7 feature new patrols and returning bosses. 5-11 still protects Aker and the finale still uses Kerr. Chapter 7 pairs Lyrius with Pale Shadow, gives Mot mounted and unmounted forms and features a Night and Lightning duo.
+* Edition 67 introduced faster and delayed windups for returning bosses in Rift IV–VI. Edition 68 removes the closing sparks and changes the paired cut in Rift VI.
+* NG+5 doubles chapter first-clear quantities. The final chapter gives two different Otherworldly Rift weapons, two different armour pieces and 30 Refined Amber. Finite and seal missions share two distinct prize categories. A seal mission pays its pair once on success.
+* Penitence rotates every eight hours. The first victory pays 150,000 Gold and the rank-one prize is 20 Lesser Ambers by mail at rotation end. Repeat clears can improve your time and give no additional loot. Bridge of Despair resets every three days. Hunt seasons last seven days with daily opponents.
+
+Run `python3 controls/measure_timing.py` and `python3 controls/measure_timing.py --stress` after preparing the build to check neutral dodge timing. These tests use the C# attack speeds and native animation events. They model contact onset and do not simulate overlapping bodies, camera occlusion or device-specific stalls.
+
+The odds below are offline balance choices. The original client has no complete server drop tables. The APK includes no test saves or testing controls.
 
 ## Edition 66 Klaus offerings
 
@@ -76,7 +100,7 @@ The victory countdown now starts at one second. During that second nearby drops 
 
 ## Edition 62 combat and progression
 
-New bosses start their next approach sooner and vary the rhythm of longer combos. They can choose a counter to a repeated sidestep or retreat before the next attack begins. A committed strike keeps its collision shape, aim and parry rules. Melee warnings have a 610 ms floor and ranged warnings a 700 ms floor. Openers get at least 55 ms more. Practice the timing by watching the windup and using the recovery after a long chain.
+New bosses start their next approach sooner and vary the rhythm of longer combos. They can choose a counter to a repeated sidestep or retreat before the next attack begins. A committed strike keeps its collision shape, aim and parry rules. The original standard moves have minimum windups of 610 ms for melee and 700 ms for ranged attacks. The quick pairs in Edition 68 have separate timings above. Practice the timing by watching the windup and using the recovery after a long chain.
 
 The Greater Falich tentacle attack now closes the first of five hits under the correct name. Normal Falich keeps four active windows. A redundant Witchdoll sound message is disabled and the working sound is retained. When a Faint chain or handle attack opens and closes between physics ticks, the client checks the actual closing pose against the hero and respects invulnerability.
 
@@ -141,15 +165,14 @@ The [binding rules](overlay/expansion/combat_bindings.py) rebuild the Unity and 
 
 The [APK check](controls/check_monster_actions.py) runs through the scene checker. It resolves 2,752 start and play events across 118 native combat profiles, checks follow-ups, contact volumes and effects, and requires a reachable direct hit with positive power before mitigation for every covered variant. Scripted allies, objectives and Bridge player doubles use other controllers or action tables. This check cannot prove that each attack connects during play. The ARM64 compatibility build was also tested in an Android 14 emulator with a temporary character.
 
-## Edition 60 campaign and Lost Corridor drops
+## Campaign and Lost Corridor drops
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.66/Loot-guide.html) to look up an item by stage, cycle or dungeon level.
 
 New attempts use the rates below. Existing attempts keep their saved rolls. These are local balance choices. The client supplies the stage lists, while the original server weights remain unknown.
 
 ### Campaign enemies
 
-An eligible stage places 1–4 Weapon or Armour Shards across ordinary enemies. The stage independently rolls a 10% chance of one Lesser Amber and one chance at a weapon using the table below. The percentages apply to the entire stage. Pick up these items during the fight. There can be at most six pickups from ordinary enemies.
+An eligible stage places 1–4 Weapon or Armour Shards across ordinary enemies. The stage independently rolls a 10% chance of one Lesser Amber (20% in NG+5) and one chance at a weapon using the table below. The percentages apply to the entire stage. Pick up these items during the fight. There can be at most six pickups from ordinary enemies.
 
 | Cycle | D | C | B | A |
 | --- | --- | --- | --- | --- |
@@ -157,7 +180,7 @@ An eligible stage places 1–4 Weapon or Armour Shards across ordinary enemies. 
 | NG+ | — | 5% | 0.25% | — |
 | NG+2 and NG+3 | — | 5% | 0.5% | — |
 | NG+4 | — | 5% | 1% | — |
-| NG+5 | — | 5% | 1% | 0.1% |
+| NG+5 | — | 10% | 2% | 0.2% |
 
 Each weapon comes from the current stage and cycle, at Normal rarity and the first upgrade step of its rank. A missing rank gives no weapon. Stages with ordinary enemies and no listed weapons can still give shards and Amber. Scripted, boss-only and respawning seal stages have no ordinary enemy loot. The boss roll is separate. If an enemy and the boss both give the same weapon, collecting the ordinary drop and winning the stage earns two separate copies.
 
@@ -171,11 +194,11 @@ The three routes share the same equipment rank rules. Morgan, Eastern Advocate a
 | 31–66 | 55% | 35% | 10% | — |
 | 67–120 | — | 65% | 30% | 5% |
 
-Only D armour is listed for Rector at levels 1–30. His early armour drops stay 100% D. This change preserves material rolls, part breaks and the equipment category. Ordinary enemies in the first two rooms of each route carry 4–6 Amber pickups per room plus Forge shards. Eligible ordinary enemies in the final room can carry shards. Campaign weapon rolls never apply here.
+Only D armour is listed for Rector at levels 1–30. His early armour drops stay 100% D. This change preserves material rolls, part breaks and the equipment category. Ordinary enemies carry 12 Amber units in the first room and 13 in the second, plus 4–6 Forge shards per room. Multiple units can share one pickup. Collect the drops to keep them. Each Sunken Knight separately rolls 40% armour, 50% two fragments or 10% two of the highest available Amber tier. Each Chaplain rolls 65% two Rector fragments or 35% two of the highest available Amber tier. Campaign weapon rolls never apply here.
 
-## Edition 58 campaign and boss rewards
+## Campaign and boss rewards
 
-The campaign pause menu has no instant win or stage skip. New solo attempts share one boss roll across the stage. The prologue and 7-6 follow their own scripts. On the nine seal stages, the saved item roll is paid once on victory. Respawning guards carry no loot. Destroying the seals without killing a guard gives the same odds. In other stages only the designated boss can carry the stage roll. Each eligible item of the rolled rank has equal odds. The original server weights are unavailable, so the following rates are local choices.
+The campaign pause menu has no instant win or stage skip. New solo attempts share one boss roll per stage through NG+4, then draw two categories in NG+5. The prologue and 7-6 follow their own scripts. On the nine seal stages, the saved item roll is paid once on victory. Respawning guards carry no loot. Destroying the seals without killing a guard gives the same odds. In other stages only the designated boss can carry the stage roll. Each eligible item of the rolled rank has equal odds. The original server weights are unavailable, so the following rates are local choices.
 
 | Cycle | D | C | B | A | Other |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -184,7 +207,9 @@ The campaign pause menu has no instant win or stage skip. New solo attempts shar
 | NG+2 | 40% | 25% | 15% | 0% | 20% |
 | NG+3 | 30% | 30% | 15% | 5% | 20% |
 | NG+4 | 0% | 40% | 30% | 10% | 20% |
-| NG+5 | 0% | 35% | 30% | 15% | 20% |
+| NG+5 | 0% | 70% | 60% | 30% | 40% |
+
+The NG+5 row shows the chance that each category appears in a pair. The six possible pairs are C+B (35%), C+A (15%), B+A (10%), C+Other (20%), B+Other (15%) and A+Other (5%). Each category draws only from that stage’s list.
 
 The other outcome selects one listed material or offering, or gives no item on stages with only equipment. If the top rank is missing, its share goes to the next available lower rank. In 5-11 the rescue target never holds the drop. A successful clear credits a missed boss pickup once. Map chests still require opening and award Gold Ore. Saved rolls, chapter rewards and Discovery remain separate.
 
@@ -210,7 +235,7 @@ The Warrior's Cloak page accepts the starter grant recorded in the save, includi
 * Regular attacks use full power again in every campaign cycle. Enemies and bosses have 60% more HP in campaign stages, including NG+ through NG+5. The prologue, scripted invulnerable actors, allies and objectives are excluded. The same equipment can still defeat low-level opponents in a single hit.
 * At spawn, Rift bosses gain 50% HP in Deep, 30% in Deeper and 20% in Deepest and Depths IV–VI. The increase applies once per actor and leaves the underlying monster record intact. It also covers grouped bosses and both Mot bodies.
 * Rift weapon and armor ranks now favor lower grades among the available versions of the same item and rarity. On the first draw the three-rank split is 60% / 30% / 10% and the two-rank split is 70% / 30%, low to high. These are local odds. Fixed-rank rewards, the chance of drawing gear, rarity rolls and existing saved attempts are preserved.
-* Added 62 attacks across 31 custom boss forms. The longest new final-phase combos span four strikes in IV, five in V and six in VI. Crown and Veil each stay at four strikes to leave time for the handoff. Eleven bosses gain additional delayed terrain effects. The same geometry defines their warning and damage. A break or phase change clears the active hazard.
+* Added 62 attacks across 31 custom boss forms. The longest new final-phase combos span four strikes in IV, five in V and six in VI. Crown and Veil each stay at four strikes to leave time for the handoff. Eleven bosses gain additional delayed terrain effects. The original warning shapes were removed in Edition 68. A break or phase change clears the active hazard.
 
 ## Previous rules in Edition 56
 
@@ -279,11 +304,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-66-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-68-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked66/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked68/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -294,21 +319,21 @@ Use the matching final file under `android/ire_slop-66-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-66-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-66-arm64-v8a.apk baked66/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-66-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-68-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-68-arm64-v8a.apk baked68/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-68-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 65 to 66 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 67 to 68 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-65-arm64-v8a.apk android/ire_slop-66-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-65-arm64-v8a.apk android/ire_slop-66-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-65-arm64-v8a.apk android/ire_slop-66-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-67-arm64-v8a.apk android/ire_slop-68-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-67-arm64-v8a.apk android/ire_slop-68-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-67-arm64-v8a.apk android/ire_slop-68-arm64-v8a.apk
 ```
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades.
 
-The Lost Corridor upgrade test opens 60 paid attempts in Edition 65 and resumes them in Edition 66. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 60 paid attempts in Edition 67 and resumes them in Edition 68. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

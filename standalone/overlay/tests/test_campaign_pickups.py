@@ -75,7 +75,9 @@ class SoloPickups(EncryptedBMNet):
                 row = quests.get_exact(index, level)
                 mobs = _build_spawn_monsters_from_spawner_index(row)
                 boxes, roll = _campaign_loot(row, mobs, points)
-                self.assertIn(roll, row["drop_items"])
+                rolled=roll if level==6 else [roll]
+                self.assertEqual(len(set(rolled)),2 if level==6 else 1)
+                for code in rolled:self.assertIn(code, row["drop_items"])
                 self.assertTrue(all(len(b["drop_items"]) == 1 for b in boxes))
                 self.assertEqual({b["drop_items"][0]["item_index"] for b in boxes}, {96499 + level})
                 won = [item for mob in mobs for item in mob["drop_items"]]
@@ -83,8 +85,7 @@ class SoloPickups(EncryptedBMNet):
                     self.assertEqual(won, [], (index, level))
                     continue
                 won = [item for mob in mobs if mob["uid"] in bosses for item in mob["drop_items"]]
-                self.assertEqual(len(won), 1, (index, level))
-                self.assertEqual(won[0]["item_index"], roll)
+                self.assertCountEqual([d["item_index"] for d in won],rolled)
                 self.assertEqual(won[0]["item_count"], 1)
                 guards = {p["guid"] for p in points if p["type"] == "Monster"
                           and not p["name"].startswith("[Boss]") and not p["parent"].startswith("KeyMother")}
@@ -129,10 +130,13 @@ class SoloPickups(EncryptedBMNet):
 
         # Roll the first percentile of the A band, then select each eligible
         # weapon in turn without injecting any items into the inventory.
-        self.enterContext(patch.object(scavenging, "randrange", return_value=65))
+        self.enterContext(patch.object(scavenging, "randrange", return_value=65 if window else 95))
         for weapon, index in sources.items():
             with self.subTest(weapon=weapon, stage=index):
                 def select(pool):
+                    if weapon not in pool and not window:
+                        self.assertTrue(all(_items_index.info(i)["category"]!="Weapon" for i in pool))
+                        return pool[0]
                     self.assertIn(weapon, pool)
                     if index == 20002:
                         self.assertCountEqual(pool, [35015, 40015])
@@ -141,9 +145,10 @@ class SoloPickups(EncryptedBMNet):
                 with patch.object(scavenging, "choice", select):
                     start = self.send(self.client, 80407, quest_index=index, quest_level=5 if window else 6)
                 drops = [d for mob in start["monster_data"] for d in mob["drop_items"] if d["item_type"] not in (301, 302)]
-                self.assertEqual(len(drops), int(index not in world_rules.SEALS))
+                self.assertEqual(len(drops), (1 if window else 2)*int(index not in world_rules.SEALS))
                 result = self.send(self.client, 80403, items_drop=drops)
-                drop, = result["get_items_drop"]
+                self.assertEqual(len(result["get_items_drop"]),1 if window else 2)
+                drop, = [d for d in result["get_items_drop"] if d["item_index"]==weapon]
                 self.assertEqual((drop["item_index"], drop["item_count"]), (weapon, 1))
                 slot, = [v for v in self.inventory(self.client).values() if v["item_index"] == weapon]
                 shard, = self.send(self.client, 82321, items=[slot])["items_get"]

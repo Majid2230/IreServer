@@ -808,7 +808,7 @@ def _scene_objects(row, points):
 
 
 def _campaign_loot(row, monster_data, points):
-    """Return chest spawns and the single saved victory roll, if any."""
+    """Return chest spawns and the saved victory roll, if any."""
     candidates = list(dict.fromkeys(i for i in row["drop_items"] if _items_index.exists_in_items(i)))
     if not candidates:
         return [], None
@@ -826,9 +826,9 @@ def _campaign_loot(row, monster_data, points):
         # Seal guardians can respawn indefinitely and can be bypassed.
         # Only breaking the seals wins. Leave every guard's pickup list empty.
         if row["index"] in world_rules.SEALS:
-            return boxes, scavenging.campaign_drop(row["level"], candidates, _items_index)
+            return boxes, scavenging.campaign_prize(row["level"], candidates, _items_index)
         scavenging.campaign_materials(monster_data, points, row, _items_index, _itemdata_entry)
-        # The first actor on 5-11 (Aker, then Lyrius in NG+5) must survive.
+        # The first actor on 5-11 (Aker) must survive.
         leaders = [sp for sp in points if sp["type"] == "Monster"
                    and sp.get("name", "").startswith("[Boss]")]
         boss_ids = {sp["guid"] for sp in leaders if sp.get("parent", "").startswith("KeyMother")}
@@ -836,9 +836,10 @@ def _campaign_loot(row, monster_data, points):
             boss_ids = {sp["guid"] for sp in leaders}
         bosses = [actor for actor in monster_data if actor["uid"] in boss_ids]
         if bosses:
-            drop = scavenging.campaign_drop(row["level"], candidates, _items_index)
+            drop = scavenging.campaign_prize(row["level"], candidates, _items_index)
             if drop is not None:
-                random.choice(bosses)["drop_items"].append(_itemdata_entry(drop))
+                for item in (drop if isinstance(drop, list) else [drop]):
+                    random.choice(bosses)["drop_items"].append(_itemdata_entry(item))
             return boxes, drop
     else:
         # Archived session replays keep their original distribution.
@@ -986,6 +987,10 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
                 for actor in active["start"]["monster_data"]:
                     if actor["uid"] in _PROLOGUE_BOSSES:
                         actor["index"] = _PROLOGUE_BOSSES[actor["uid"]]
+            elif (quest_index,quest_level)==(20050,6) and any(
+                    a["index"]==182594 for a in active["start"]["monster_data"]):
+                # Never mix the new Aker with an existing Lyrius rescue in progress.
+                pass
             elif campaign_roles.affected(quest_index, quest_level):
                 # A resumed scene can still hold the old boss IDs. Only update
                 # changed bindings in place. Do not regenerate pickups or rolls.
@@ -1089,8 +1094,12 @@ def handle_success_quest(udid: str,
     if not encounters.valid_pickups(active.get("loot", {}), items_drop_in):
         return {"error_code": 306}
     boss_drop = active.get("boss_drop")
-    if boss_drop and not any(int(item["item_index"]) == boss_drop for item in items_drop_in):
-        items_drop_in = [*items_drop_in, dict(item_index=boss_drop, item_count=1)]
+    # Legacy in-flight campaigns store a scalar. A new NG+5 pair contains
+    # two distinct IDs and is paid once even on a seal clear with no pickups.
+    boss_drops = boss_drop if isinstance(boss_drop,list) else ([boss_drop] if boss_drop else [])
+    for won in boss_drops:
+        if not any(int(item["item_index"]) == won for item in items_drop_in):
+            items_drop_in = [*items_drop_in, dict(item_index=won, item_count=1)]
     if encounters.solo():
         # 80407 omits the temporary preset. Respect lower reported points
         # and cap new replay rolls at the equipment stored on entry.
@@ -1155,14 +1164,17 @@ def handle_success_quest(udid: str,
         if fcr > 0:
             get_first_clear_item.extend(_itemdatas(fcr, 1))
         if (qi, ql) == (20063, 6):
-            # Only this package uses the Rift boxes as preview icons. Roll
-            # each once and grant the actual equipment in the same transaction.
+            # Each icon represents a pair of distinct, individually equipped items.
             previews = {163075: world_rules.RIFT_WEAPONS, 163175: world_rules.RIFT_ARMOR}
+            actual = []
             for item in get_first_clear_item:
                 pool = previews.get(item["item_index"])
                 if pool:
-                    item["item_index"] = random.choice(pool)
-                    item["item_type"] = util_item_type_num_for_index(item["item_index"])
+                    for code in random.sample(pool, item["item_count"]):
+                        actual.append(dict(item,item_index=code,item_type=util_item_type_num_for_index(code),item_count=1))
+                else:
+                    actual.append(item)
+            get_first_clear_item = actual
     if row:
         ridx = _as_int(row.get("reward_item_index"), 0)
         rcnt = _as_int(row.get("reward_item_count"), 0)
@@ -1181,7 +1193,7 @@ def handle_success_quest(udid: str,
             # quantities on weapons, so display each earned copy separately.
             for item in _itemdatas(idx, cnt):
                 if (0 <= item["item_type"] <= 6 and item["item_count"] == 2
-                        and boss_drop == item["item_index"] and active.get("loot", {}).get(str(boss_drop)) == 2):
+                        and item["item_index"] in boss_drops and active.get("loot", {}).get(str(item["item_index"])) == 2):
                     get_items_drop.extend([dict(item, item_count=1), dict(item, item_count=1)])
                 else:
                     get_items_drop.append(item)
@@ -1189,8 +1201,8 @@ def handle_success_quest(udid: str,
     # Discovery samples distinct offered IDs, including victory-only rolls.
     # Keep this separate from the client's validated pickup allowance.
     offered = dict(active.get("loot") or {})
-    if boss_drop:
-        offered.setdefault(str(boss_drop), 1)
+    for won in boss_drops:
+        offered.setdefault(str(won), 1)
     get_quest_Items.extend(discovery.rewards(bonuses.discovery_bp, offered))
     # Reuse the exact validated roll supplied to the results screen.
     total_remain_items = encounters.grant(udid, get_items_drop + get_first_clear_item + get_quest_Items)

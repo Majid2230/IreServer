@@ -55,7 +55,8 @@ namespace Ire
                         if (data == null || String.IsNullOrEmpty(data.Resource)) continue;
                         if (data.Resource.StartsWith("Normal/") && collected.Contains(drop))
                             ordinary = true;
-                        if ((data.Resource.StartsWith("Boss/") || data.Resource.StartsWith("LesserBoss/"))
+                        if ((data.Resource.StartsWith("Boss/") || data.Resource.StartsWith("LesserBoss/") ||
+                             data.Resource.StartsWith("EliteBoss/") || data.Resource.StartsWith("GuildRaid/"))
                             && !collected.Contains(drop)) missingBoss = true;
                     }
                 }

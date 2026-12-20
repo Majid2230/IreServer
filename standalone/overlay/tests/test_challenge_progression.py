@@ -41,7 +41,7 @@ class SoloChallenges(EncryptedBMNet):
         timer.start()
         self.addCleanup(timer.stop)
         self.clock = calendar.time
-        self.clock.return_value = 20500 * DAY + 36000
+        self.clock.return_value = 20500 * DAY + 7200
         self.c = self.create()
 
     def seed(self, level):
@@ -160,7 +160,7 @@ class SoloChallenges(EncryptedBMNet):
         for league in range(1, 6):
             self.seed(1 + (league - 1) * 20)
             if league > 1:
-                self.clock.return_value += 7 * DAY
+                self.clock.return_value += 3 * DAY
             self.assertEqual(self.send(c, 83101)["league_type"], league)
             profile = self.profile(c)
             exp, gold, souls = profile["character_exp"], profile["character_gold"], 0
@@ -225,7 +225,7 @@ class SoloChallenges(EncryptedBMNet):
         self.assertEqual(self.db.list_players(), ["guest-A"])
         self.clock.return_value += self.send(c, 83101)["remaind_sec"]
         reset = self.send(c, 83101)
-        self.assertEqual((reset["floor_status"], reset["soul_point"], reset["remaind_sec"]), (0, 0, 7*DAY))
+        self.assertEqual((reset["floor_status"], reset["soul_point"], reset["remaind_sec"]), (0, 0, 3*DAY))
 
     def test_despair_failure_reset_and_paid_consumables(self):
         self.seed(61)
@@ -271,7 +271,7 @@ class SoloChallenges(EncryptedBMNet):
             self.assertEqual(state["league_type"], league)
             self.assertEqual(state["my_rank"]["total_point"], 0)
             if n:
-                self.assertEqual(state["remain_season_end_sec"], 14*DAY)
+                self.assertEqual(state["remain_season_end_sec"], 7*DAY)
             sn = state["salvation_data"][0]["character_sn"]
             req = dict(quest_index=index, quest_level=1, target_character_sn=sn, use_bone=5)
             self.assert_rejected(c, 80555, 401, **dict(req, quest_level=2))
@@ -319,7 +319,7 @@ class SoloChallenges(EncryptedBMNet):
             self.assert_rejected(c, 82107, 306, play_time_sec=15.0, items_drop=[dict(item_index=97200, item_count=1)])
             win = self.send(c, 82107, play_time_sec=40.5)
             gold += int(row["Gold"])
-            self.assertEqual((win["get_gold"], win["remain_gold"], win["total_remain_items"]), (300000, gold, []))
+            self.assertEqual((win["get_gold"], win["remain_gold"], win["total_remain_items"]), (150000, gold, []))
             self.assert_rejected(c, 82107, 9997, play_time_sec=40.5)
             second = self.send(c, 82101, bm_index=index)
             self.assertEqual(second["remain_bone"], 50-(n+1)*5)
@@ -333,11 +333,11 @@ class SoloChallenges(EncryptedBMNet):
             self.db._load()
             letter, = self.blood_mail()
             self.assertEqual((letter["quest_index"], letter["attach_item_index"], letter["attach_item_count"]),
-                             (index, 97200, 1))
+                             (index, 97200, 20))
             self.assertEqual(self.blood_mail(), [letter])
             claim = dict(sn_list=[letter["post_sn"]])
             item, = self.send(c, 80703, **claim)["item_list"]
-            self.assertEqual((item["item_index"], item["get_item_count"]), (97200, 1))
+            self.assertEqual((item["item_index"], item["get_item_count"]), (97200, 20))
             self.db._load()
             self.assertEqual(self.send(c, 80703, **claim)["item_list"], [])
             self.assertEqual(self.blood_mail(), [])
@@ -367,7 +367,7 @@ class SoloChallenges(EncryptedBMNet):
             retry = self.send(c, 82101, bm_index=177000)
             self.assertEqual(retry, dict(paid, character_buff=[], remain_gold=4000, remain_bone=21))
             self.assertEqual(self.db.get_player("guest-A")["battle"]["expires"], expires)
-            self.assertEqual(self.send(c, 82107, play_time_sec=2.0)["remain_gold"], 304000)
+            self.assertEqual(self.send(c, 82107, play_time_sec=2.0)["remain_gold"], 154000)
             self.assertEqual(self.send(c, 82111, bm_index=177000)["myrank"]["try_count"], 2)
             self.assertEqual(self.profile(c)["character_bone"], 21)
 
@@ -380,7 +380,7 @@ class SoloChallenges(EncryptedBMNet):
         self.assertEqual(first["remain_bone"], 15)
         self.assertEqual(self.send(c, 82111, **args)["myrank"]["try_count"], 0)
         self.assertEqual(self.send(c, 82101, **args), first)
-        self.assertEqual(self.send(c, 82107, play_time_sec=60.0)["get_gold"], 300000)
+        self.assertEqual(self.send(c, 82107, play_time_sec=60.0)["get_gold"], 150000)
         self.assertEqual(self.send(c, 82111, **args)["myrank"]["try_count"], 1)
         paid = self.send(c, 82101, **args)
         self.assertEqual(paid["remain_bone"], 10)
@@ -416,7 +416,7 @@ class SoloChallenges(EncryptedBMNet):
         self.clock.return_value += self.send(c, 82501)["bloodmemory"]["remain_sec"]
         self.assert_rejected(c, 82101, 513, bm_index=177000)
         self.assertEqual(self.send(c, 82101, bm_index=177001)["remain_bone"], 0)
-        self.clock.return_value += 9 * DAY
+        self.clock.return_value += 9 * (DAY//3)
         self.assertEqual(self.send(c, 82101, bm_index=177000)["remain_bone"], 0)
 
     def test_blood_memory_entry_before_deadline_and_midnight_finish(self):
@@ -429,17 +429,40 @@ class SoloChallenges(EncryptedBMNet):
         self.assert_rejected(c, 82107, 9997, play_time_sec=5.0)
         self.clock.return_value += self.send(c, 82501)["bloodmemory"]["remain_sec"]
         self.assertEqual(self.blood_mail(), [])
-        self.clock.return_value += DAY - 5
+        self.clock.return_value += DAY//3 - 5
         self.send(c, 82101, bm_index=177001)
         self.clock.return_value += 60
         self.db._load()
         self.assertEqual(self.send(c, 82501)["bloodmemory"]["bm_index"], 177002)
         self.assertEqual(self.send(c, 82111, bm_index=177001)["myrank"]["try_count"], 0)
         win = self.send(c, 82107, play_time_sec=57.5)
-        self.assertEqual((win["rank"], win["quest_index"], win["get_gold"]), (1, 177001, 300000))
+        self.assertEqual((win["rank"], win["quest_index"], win["get_gold"]), (1, 177001, 150000))
         self.assert_rejected(c, 82107, 9997, play_time_sec=57.5)
         c, _ = self.login("guest-A")
         self.assertEqual([m["quest_index"] for m in self.blood_mail()], [177001])
         self.send(c, 82101, bm_index=177002)
         self.clock.return_value += 601
         self.assert_rejected(c, 82107, 9997, play_time_sec=58.0)
+
+    def test_preserve_unclaimed_daily_prize_and_one_live_ticket(self):
+        self.seed(64)
+        self.db.set_currency("guest-A",bone=30)
+        index=177000
+        self.send(self.c,82101,bm_index=index)
+        self.send(self.c,82107,play_time_sec=60.)
+        paid=self.send(self.c,82101,bm_index=index)
+        with self.db.packet():
+            player=self.db.get_player("guest-A")
+            rec=player["blood_records"][str(index)]
+            rec["day"]//=3
+            rec.pop("rotation_sec")
+            rec.pop("winner_count")
+        self.db._load()
+        self.assertFalse(self.blood_mail())
+        self.assertEqual(self.send(self.c,82101,bm_index=index),paid)
+        self.assertEqual(self.send(self.c,82107,play_time_sec=54.)["get_gold"],0)
+        self.clock.return_value+=28800
+        letter,=self.blood_mail()
+        self.assertEqual((letter["attach_item_index"],letter["attach_item_count"]),(97200,1))
+        self.db._load()
+        self.assertEqual(self.blood_mail(),[letter])

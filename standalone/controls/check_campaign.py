@@ -158,9 +158,10 @@ class Audit:
             require(protected['Tribe'] != target['Tribe'] and
                     target['Index'] == self.quests[key]['Boss'], ('Rescue target at risk', key))
             if cycle == 6:
-                require(protected['Index'] == 182594 and
+                require(protected['Index'] == 184502 and target['Index'] == 184503 and
+                        protected['Resource']=='Boss/Aker_Boss_001' and
                         self.mobs[182592]['Tribe'] != protected['Tribe'] and
-                        self.mobs[182592]['Ability'] == protected['Ability'],
+                        self.mobs[182592]['Ability'] == self.mobs[182594]['Ability'],
                         'Gauntlet and rescue variants must stay separate')
         leaders = 0
         for uid, mob in monsters.items():

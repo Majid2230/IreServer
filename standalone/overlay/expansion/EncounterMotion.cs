@@ -274,6 +274,7 @@ namespace Ire
             pursuingMark=false;
             ResetContacts();
             StopRoute();
+            bool returning=beat==1 && plan.Link && plan.kind==move;
             hand=((beat+turn+chapter)%2==0?1:-1);
             if(trial.active){
                 trial.Plan(plan,beat,gm.LocalPlayer.CachedTransform.position);
@@ -286,11 +287,15 @@ namespace Ire
             if(!trial.active)fracture.Adapt(design,plan);
             if(!trial.active)plan.Tune(difficulty,chapter,prelude);
             ModifyBeat();
+            bool depthSix=design>=10&&design<=14&&GameMgr.game_data!=null&&
+                EditionMap.RiftDepth(GameMgr.game_data.Index)==6;
+            bool solo=depthSix&&!trial.active&&!pairedStrike&&!extended&&!prelude&&!JointWindow();
+            plan.PairTiming(actor.MonsterIndex,solo&&(beat==0||returning));
             if(design==12)SeparateCourtHits();
             casting=true;landed=deliver=false;timer=0;beatClock=new BeatClock();struck=false;
-            WarnCue();
+            newStroke=true;
             Hold(true);
-            if(plan.power>0)PaintWarning(false);else warningRenderer.enabled=false;
+            warningRenderer.enabled=false;
             variant=plan.motion==Motion.Left?0:plan.motion==Motion.Right?1:
                     plan.motion==Motion.Snap||plan.motion==Motion.Rush?(hand>0?0:1):2;
         }
@@ -370,7 +375,7 @@ namespace Ire
             }else{
                 if((plan.origin-src).sqrMagnitude>2.25f){Leave(false);return;}
                 Hold(true);
-                bool visible=Camera.main!=null&&(plan.power==0||warningRenderer.isVisible);
+                bool visible=plan.power==0?Camera.main!=null:OnScreen();
                 var cue=beatClock.Advance(dt,plan.warning,visible);
                 timer=beatClock.Time;
                 if(cue==BeatClock.Event.Cancel){Leave(false);return;}
@@ -391,9 +396,7 @@ namespace Ire
                         if(trial.won){Expose();return;}
                     }
                     landed=true;deliver=plan.power>0;timer=plan.warning;
-                    if(deliver)PaintWarning(true);
                 }
-                if(timer>=plan.warning+Mathf.Min(.36f,plan.recovery))warningRenderer.enabled=false;
                 if(timer>=plan.warning+plan.recovery){
                     if(chapterClock.Pending && !trial.active){
                         Leave(true);return;
@@ -402,7 +405,7 @@ namespace Ire
                         // A stationary dodge of a short string can draw a
                         // delayed follow-up. Never chain into an earned
                         // opening, through a handoff, or from a landed hit.
-                        if(!trial.active && !extended && !connected &&
+                        if(!trial.active && !extended && !connected && !plan.Twin &&
                            StrikePlan.Pressure(design,chapter,turn,plan.beats,anchored)){
                             extended=true;anchored=0;
                             StartBeat(fracture.Available(design,StrikePlan.Counter(design),turn),0,src,tgt);
@@ -418,11 +421,14 @@ namespace Ire
             float contact=Ease((t+.22f)/.22f);
             wind=draw*(1-contact);
             strike=contact*(1-Ease((t-.058f)/.24f));
-            follow=Ease(t/.18f)*(1-Ease((t-.18f)/(plan.recovery-.17f)));
+            if(plan.Link){
+                float back=Mathf.Clamp01(t/plan.recovery);
+                strike=contact*(1-Ease(back));
+                follow=Ease(back*2)*(1-Ease(back*2-1));
+            }else follow=Ease(t/.18f)*(1-Ease((t-.18f)/(plan.recovery-.17f)));
             if(plan.motion==Motion.Coil||plan.motion==Motion.Cry||plan.motion==Motion.Rise||plan.motion==Motion.Fold){
                 ritual=wind;burst=strike+follow*.31f;
             }
-            if(plan.power>0)WarningColor(contact,draw,t);
         }
         void PoseEncounter(){
             ApplyPose();
@@ -453,7 +459,8 @@ namespace Ire
             var data=new SDataAffect{
                 Name=trial.active?"Rite"+trial.kind:"Rift"+plan.kind,Type=AffectType.Damage,NumDot=1,
                 AttackRate=rate,ElementRate=counter?0:rate,AbnormalRate=counter?0:1600,
-                Force=counter?240:0,Hitanistep=counter?1:0,
+                // A first hit must not lock the player into its return.
+                Force=counter&&!plan.Link?240:0,Hitanistep=counter&&!plan.Link?1:0,
                 Defensible=true,GuardAttackLevel=counter?3:1,Parryable=counter,Fatal=false,HoldTime=0,
                 EffectName=string.Empty,EffectDummyName=string.Empty
             };
@@ -465,7 +472,7 @@ namespace Ire
                    target.IsNetPlayer() || target.IsBackAttacking || target.IsPartAttacking ||
                    target.IsFalling || !target.IsTargetable())continue;
                 Vector3 feet=target.CachedTransform.position;
-                // Warning geometry is a hard outer bound. A physical hit
+                // Strike geometry is a hard outer bound. A physical hit
                 // additionally needs an overlap with the animated weapon.
                 if(!plan.Hits(feet))continue;
                 Vector3 left=O,right=O;

@@ -9,7 +9,7 @@ manifest=(root/'src/tools/AndroidManifest.xml').read_text().replace('local.ire.s
 manifest='\n'.join(line for line in manifest.splitlines() if 'READ_EXTERNAL_STORAGE' not in line)
 (here/'AndroidManifest.xml').write_text(manifest)
 sign.run(sign.player/'aapt2','link','-I',sign.player/'sdk28/android-9/android.jar','--manifest',here/'AndroidManifest.xml','-o',here/'linked.apk')
-with zipfile.ZipFile(here/'linked.apk') as res,zipfile.ZipFile(root/'android/ire_slop-66-armeabi-v7a.apk') as src,zipfile.ZipFile(here/'game-unsigned.apk','w',allowZip64=False) as output:
+with zipfile.ZipFile(here/'linked.apk') as res,zipfile.ZipFile(root/'android/ire_slop-68-armeabi-v7a.apk') as src,zipfile.ZipFile(here/'game-unsigned.apk','w',allowZip64=False) as output:
  for f in res.infolist():
   entry=copy.copy(f)
   sign.align(entry,output)

@@ -26,7 +26,6 @@ namespace Ire
                (design>=15&&difficulty<5&&chapter==0))return;
             hazard.Mark(design,plan.origin,plan.prey,plan.forward,hand);
             nextScar=age+Mathf.Max(8.6f,13.4f-.245f*difficulty-.74f*chapter);
-            Cue(0,.43f,.79f);
         }
         void HazardStep(float dt,bool alive,bool pinned){
             if(prelude||!fill||(!hazard.Active&&design!=14))return;
@@ -49,22 +48,23 @@ namespace Ire
             if(!hazard.Active)return;
             if(hazardDraw==null)BuildHazard();
             Vector3 feet=player.CachedTransform.position;
-            int old=hazard.beat;
-            bool visible=Camera.main!=null&&hazardDraw.enabled&&hazardDraw.isVisible;
+            bool visible=hazard.Formed&&Camera.main!=null&&hazardDraw.enabled&&hazardDraw.isVisible;
             bool burning=hazard.Burning,scar=hazard.Scar;
             int rate=hazard.Advance(dt,visible,feet);
             if(!burning&&hazard.Burning)Cue(1,.58f,.83f+.1f*hazard.beat);
             // If an attack lands at nearly the same time, the scar is
             // cosmetic for that contact. Never deliver an overlapping hit.
-            if(scar&&casting&&Mathf.Abs(timer-plan.warning)<.46f)rate=0;
+            if(casting&&((scar&&Mathf.Abs(timer-plan.warning)<.46f)||
+               (plan.Twin&&(plan.Link||timer<plan.warning+.38f))))rate=0;
             if(design==14)solarAge=hazard.SunAge;
-            if(hazard.beat!=old&&hazard.Active)Cue(1,.68f,.72f+old*.23f);
+            // A new field stays silent until the wave itself arrives.
             if(rate>0&&repulse<=0){
                 FloorHit(actor,player,feet-hazard.zone.center,rate,lens);
                 repulse=.62f;
             }
             repulse=Mathf.Max(0,repulse-dt);
             if(!hazard.Active){StopHazard();return;}
+            if(!hazard.Formed){hazardDraw.enabled=false;return;}
             if(lens!=null&&design!=14)lens.Wide(.19f);
             PaintHazard();
         }
@@ -116,9 +116,12 @@ namespace Ire
             var t=hazardDraw.transform;
             t.position=z.center+Y*.098f;t.rotation=Quaternion.identity;
             int n=bands.Length/6-1;
-            float heat=Mathf.Clamp01(hazard.time/hazard.Warmup);
+            float heat=hazard.Travel;
+            // A moving crest occupies only its present position. Never
+            // draw the future damage silhouette on the ground.
+            float front=heat*heat*(3-2*heat);
             float edge=.073f/(z.Lane?z.width*2:z.radius-z.inner);
-            bool scar=hazard.Scar,active=hazard.Burning;
+            bool scar=hazard.Scar,active=hazard.time>=hazard.Warmup;
             // Pale gold arcs are lightning. Midnight violet is the shadow
             // wedge. Copper flame tongues rise only after ignition.
             bool arc=design==6||design==11;
@@ -133,6 +136,22 @@ namespace Ire
                 float u=i/(float)n;
                 Vector3 a=(z.Lane?z.Point(0,u):z.Point(u,0))-z.center;
                 Vector3 b=(z.Lane?z.Point(1,u):z.Point(u,1))-z.center;
+                if(!active){
+                    // Launch from one end of a line or the inner radius
+                    // of a ring. The Sun closes inward from the outer edge.
+                    float climb=4*front*(1-front);
+                    if(z.Lane){
+                        float step=Mathf.Lerp(Mathf.Max(0,front-.12f),front,u);
+                        a=z.Point(0,step)-z.center;b=z.Point(1,step)-z.center;
+                    }else{
+                        float r=design==14?1-front:front;
+                        float back=design==14?Mathf.Min(1,r+.1f):Mathf.Max(0,r-.1f);
+                        a=z.Point(u,Mathf.Min(back,r))-z.center;
+                        b=z.Point(u,Mathf.Max(back,r))-z.center;
+                    }
+                    Vector3 rise=Y*(climb*(.26f+.13f*Mathf.Sin(age*16+u*Tau*6)));
+                    a+=rise;b+=rise;
+                }
                 float glow=.54f+.46f*Mathf.Sin(age*11+u*Tau*9);
                 float pulse=design==1?Mathf.Lerp(.12f,.88f,heat):design==14?.042f:.5f;
                 float height=heat*glow*.16f;
@@ -141,6 +160,10 @@ namespace Ire
                     if(arc)pulse+=.21f*Mathf.Sin(age*21+u*Tau*19);
                     if(blaze)pulse+=.105f*Mathf.Sin(age*9+u*Tau*7);
                     height=active?(blaze?.18f+.67f*glow*flicker:arc?.12f+.38f*flicker:.08f+.36f*glow):.05f*heat;
+                }
+                if(!active){
+                    edge=.2f;pulse=.5f;
+                    height=.13f+.24f*glow;
                 }
                 int k=i*6;
                 bands[k]=a;bands[k+1]=Vector3.Lerp(a,b,edge);

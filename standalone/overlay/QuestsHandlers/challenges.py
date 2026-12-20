@@ -68,14 +68,15 @@ def _season_left(day, days):
 
 # Guides 187290 and 187318. The client displays Hunt prizes as gems and
 # Feronia's Splinters, and Despair prizes as bones and Feronia's Shreds.
-_HUNT_DAYS = 14
-_DESPAIR_DAYS = 7
+_HUNT_DAYS = 7
+_DESPAIR_DAYS = 3
 _SEASON_PRIZES = {row["League"]: row for row in leagues()}
 
 
 def _record_solo_score(state, today, days):
     """Only positive solo results qualify. Keep the final leaderboard league."""
     season = _season(today, days)
+    state["period_days"] = days
     if encounters.solo() and season > state.get("settled_season", -1):
         state["solo_prize"] = dict(season=season, league=state["league"])
 
@@ -91,6 +92,19 @@ def deliver_season_rewards(udid):
         ("despair", _DESPAIR_DAYS, 170, "bone", 97251),
     ):
         state = player.get(mode, {})
+        # A pre-67 season number uses a different epoch. Map it by the
+        # last active day so an upgrade alone never pays or erases a climb.
+        if state and state.get("period_days") != days:
+            old = state.get("period_days", 14 if mode == "salvation" else 7)
+            last = state.get("day", now // 86400)
+            prize = state.get("solo_prize")
+            if prize:
+                stamp = min(last, (prize["season"]+1)*old-4)
+                prize["season"] = _season(stamp, days)
+            if "settled_season" in state:
+                state["settled_season"] = min(_season(last, days)-1,
+                    _season((state["settled_season"]+1)*old-4,days))
+            state["period_days"] = days
         prize = state.get("solo_prize")
         if not prize or prize["season"] >= _season(now // 86400, days):
             continue
@@ -111,8 +125,26 @@ def deliver_season_rewards(udid):
         state["settled_season"] = state.pop("solo_prize")["season"]
 
 
+BLOOD_PERIOD = 8*3600
+
+
+def _blood_slot():
+    return int(time.time()) // (BLOOD_PERIOD if encounters.solo() else 86400)
+
+
+def _convert_records(player):
+    # An old win belongs to its original timestamp. Preserve the outstanding
+    # single-Amber entitlement and the existing loadout of an unfinished fight.
+    now = int(time.time())
+    for rec in player.get("blood_records",{}).values():
+        if "day" not in rec or rec.get("rotation_sec") == BLOOD_PERIOD:
+            continue
+        when = rec.get("record_date") or min(now, (rec["day"]+1)*86400-1)
+        rec.update(day=when//BLOOD_PERIOD, rotation_sec=BLOOD_PERIOD)
+
+
 def deliver_blood_rewards(udid):
-    """Settle one solo first-place award per completed daily rotation.
+    """Settle one solo first-place award per completed eight-hour rotation.
 
     BLOODMEMORYREWARD sends rank rewards to the inbox after the event.
     Only new solo wins set this marker. Legacy shared results carry no
@@ -121,7 +153,8 @@ def deliver_blood_rewards(udid):
     if not encounters.solo():
         return
     player = db.get_player(udid)
-    today = int(time.time()) // 86400
+    _convert_records(player)
+    today = _blood_slot()
     for key, record in player.get("blood_records", {}).items():
         if record.get("day", today) >= today or not record.get("winner_item"):
             continue
@@ -130,7 +163,7 @@ def deliver_blood_rewards(udid):
         posts.append(dict(post_sn=max(m["post_sn"] for m in posts)+1,
                           post_type=8, quest_index=int(key), title="1",
                           created_at=int(time.time()), expire_at=0, is_attach_received=False,
-                          items=[dict(item_index=record.pop("winner_item"), item_count=1)]))
+                          items=[dict(item_index=record.pop("winner_item"), item_count=record.pop("winner_count", 1))]))
 
 
 def blood_event():
@@ -138,8 +171,10 @@ def blood_event():
                      if row["quest_type"] == "BloodMemory" and level == 1)
     if not indices:
         return {"status": 0, "bm_index": 0, "remain_sec": 0}
-    index = indices[(int(time.time()) // 86400) % len(indices)]
-    return {"status": 1, "bm_index": index, "remain_sec": day_left()}
+    period = BLOOD_PERIOD if encounters.solo() else 86400
+    slot,elapsed = divmod(int(time.time()),period)
+    index = indices[slot % len(indices)]
+    return {"status": 1, "bm_index": index, "remain_sec": period-elapsed}
 
 
 def blood_ranks(index, me, day):
@@ -147,7 +182,10 @@ def blood_ranks(index, me, day):
     own = None
     for p in players(me):
         data = p.get("blood_records", {}).get(str(index), {})
-        if data.get("day", 0) != day:
+        record_day=data.get("day",0)
+        if not encounters.solo() and data.get("rotation_sec")==BLOOD_PERIOD:
+            record_day//=3
+        if record_day != day:
             data = {}
         row = dict(identity(p), rank_no=0, try_count=data.get("tries", 0),
                    clear_time=data.get("time", 0.0), try_count_new_record=data.get("record_try", 0),
@@ -173,7 +211,9 @@ def blood_memory(pid, req, udid):
     row = quests.get_exact(index, 1)
     if not row or row["quest_type"] != "BloodMemory":
         return {"error_code": 401}
-    today = int(time.time()) // 86400
+    if encounters.solo():
+        _convert_records(p)
+    today = _blood_slot()
     records = p.setdefault("blood_records", {})
     record = records.get(str(index), {})
     if pid == 82101:
@@ -200,7 +240,7 @@ def blood_memory(pid, req, udid):
             # before the player next opens the inbox.
             deliver_blood_rewards(udid)
         if record.get("day") != today:
-            record = records[str(index)] = dict(day=today, tries=0)
+            record = records[str(index)] = dict(day=today, tries=0, rotation_sec=BLOOD_PERIOD if encounters.solo() else 86400)
         bosses = _build_boss_spawn_data(row, index, 1)
         if not bosses:
             return {"error_code": 9995}
@@ -212,6 +252,13 @@ def blood_memory(pid, req, udid):
         # BLOODMEMORY counts runs begun before closure, even when the
         # result reaches us afterwards. Keep the normal scene time limit.
         encounters.begin(p, "blood", row)
+        if encounters.solo():
+            # The rotation pays one clear and one mailed prize. No repeat loot.
+            for boss in bosses:
+                boss["drop_items"] = []
+                for field in ("parts1_item","parts2_item","parts3_item"):
+                    if field in boss:
+                        boss[field] = dict(item_index=0,item_count=0,item_type=0,inven_sn=0)
         p["blood_active"] = index
         ranks, _ = blood_ranks(index, p, today)
         p["blood_start"] = ok(bm_index=index, revive_count=row["revive_limit"], remain_gold=cur["gold"],
@@ -237,7 +284,7 @@ def blood_memory(pid, req, udid):
         first = "time" not in record
         if first and encounters.solo():
             # WinnerReward in scripts/local_tables.py, delivered after close.
-            record["winner_item"] = 97200
+            record.update(winner_item=97200, winner_count=20)
         if seconds < record.get("time", math.inf):
             record.update(time=seconds, record_try=record["tries"], record_date=int(time.time()))
         gold = row["gold"] if first else 0
@@ -310,11 +357,12 @@ def _despair_state(player, today, *, board=False):
     solo = encounters.solo()
     league = _league(player) if solo else 1
     st = player.setdefault("despair", dict(league=league, floor=0, points=0, tries=0, resets=0))
+    st["period_days"] = _DESPAIR_DAYS
     day = st.setdefault("day", today)
     week = _season(today, _DESPAIR_DAYS)
     if st["league"] > 5:
         # Retired leagues used the same fifty floor numbers. Keep the climb,
-        # weekly score and owned items, but never replay a removed monster ID.
+        # season score and owned items, but never replay a removed monster ID.
         # Only refund the spent ticket if its session was still live.
         if player.get("battle", {}).get("mode") == "despair":
             encounters.end(player)
@@ -510,8 +558,9 @@ def salvation(pid, req, udid):
     solo = encounters.solo()
     deliver_season_rewards(udid)  # A new Hunt may precede the next mailbox visit.
     st = p.setdefault("salvation", {"wins": 0, "losses": 0, "points": 0, "results": {}})
+    st["period_days"] = _HUNT_DAYS
     day = st.setdefault("day", today)
-    # Guide 187290 gives the Hunt a two-week season. Refresh the solo
+    # Guide 187290 gives the Hunt a seven-day season. Refresh the solo
     # opponent pool daily for achievement 120002, retaining season scores.
     league = _league(p) if solo else 1
     if day < today:

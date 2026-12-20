@@ -277,6 +277,10 @@ def bake(out,revision):
     active={r['Keyword']:r for r in tt['Localize_EN']}
     if revision >= 66:
         rifts.klaus_labels(active)
+    if revision >= 67:
+        from expansion import last_cycle
+        last_cycle.apply(tt,cc)
+        active.update((r["Keyword"],r) for r in tt["Localize_EN"])
     if revision >= 16:
         # Both localization bundles and the server export share these rows.
         local_offers.update_descriptions(active)

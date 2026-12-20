@@ -151,7 +151,9 @@ class Test {
                     Vector3 exit=z.Lane?danger+z.Right*(z.width+.22f):
                         danger+z.axis*((z.radius-z.inner)*.5f+.22f);
                     TestThat(!z.Contains(exit)&&(exit-danger).magnitude<1.75f,"unreachable exit "+id);
-                    bool visible=mode!=1&&(mode!=3||h.time>=h.Warmup);
+                    if(h.Warmup-h.time>.681f) TestThat(!h.Formed&&h.Travel==0,"premature terrain "+id);
+                    if(h.Formed)TestThat(h.Travel>=0&&h.Travel<=1,"invalid wave position");
+                    bool visible=h.Formed&&mode!=1&&(mode!=3||h.time>=h.Warmup);
                     int rate=h.Advance(dt,visible,mode==2?exit:mode==4?danger+Vector3.up*3:danger);
                     if(rate>0){
                         TestThat(rate<=2550&&h.Burning&&h.time>=1,"field rate or timing "+id);
@@ -176,7 +178,7 @@ class Test {
         TestThat(h.Burning&&h.Advance(.10f,true,t)==0,"no crossing grace");
         TestThat(h.Advance(.05f,true,t+Vector3.right*2)==0,"late fire");
         h.Start(1,p,Vector3.forward);
-        TestThat(!h.Scar&&h.Warmup>1.2f,"stale field");
+        TestThat(!h.Scar&&!h.Formed&&h.Warmup>1.2f,"stale field");
     }
     static void Team(){
         var ward=new KnightWard();

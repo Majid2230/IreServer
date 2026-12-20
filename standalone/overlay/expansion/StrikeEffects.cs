@@ -151,7 +151,7 @@ namespace Ire
             }
             paths[off]=tip;hilts[off]=root;
             if(heat<=.005f)return;
-            GlintFX(tip,.13f+heat*(plan.melee?.17f:.34f),tint,heat);
+            // Only the moving blade leaves a trail. No ready flash.
             // Like the original player's trail, draw the surface swept by
             // two moving endpoints. Never paint a slash across an empty lane.
             for(int j=1;j<trailCount;j++){
@@ -316,8 +316,9 @@ namespace Ire
         // come from the locked strike zones, so a cancel, parry or phase
         // change also removes the summon. Only Impact can deal damage.
         void SummonFX(StrikeZone zone,Stroke style,int index,float dt){
-            if(dt>=.245f)return;
-            float u=Mathf.Clamp01(timer/plan.warning);
+            float flight=Mathf.Min(.68f,plan.warning);
+            if(dt<=-flight||dt>=.245f)return;
+            float u=Mathf.Clamp01(1+dt/flight);
             float charge=Ease((u-.09f)/.47f);
             float snap=Ease((dt+.21f)/.21f);
             float glow=charge*(1-Ease(dt/.245f));
@@ -331,9 +332,8 @@ namespace Ire
             switch(plan.spell){
             case Spell.Fireline:
             case Spell.Breaker:{
-                // A spark runs along the seam during the tell. The whole
-                // strip ignites together when the strike actually resolves.
-                // All vertices stay attached to the same locked floor zone.
+                // Only render the moving wave and its wake. The complete
+                // fire line appears on impact, never as a pre-drawn strip.
                 bool flame=plan.spell==Spell.Fireline;
                 int n=flame?10:8;
                 Vector3 across=zone.Right;
@@ -342,6 +342,7 @@ namespace Ire
                 Color baseLight=Opacity(color,.72f*glow);
                 for(int j=0;j<n;j++){
                     float along=(j+.5f)/n;
+                    if(dt<0&&(along>sweep+.05f||along<sweep-.23f))continue;
                     float lit=Ease((sweep-along+.12f)/.16f);
                     float flicker=.5f+.5f*Mathf.Sin(j*7.32f+age*14+phi);
                     Vector3 root=zone.Point(.5f,along)-plan.origin+Y*.13f;
@@ -357,7 +358,7 @@ namespace Ire
                         RayFX(crest-half,crest+half,.041f,.065f,light,shade);
                     }
                 }
-                GlintFX(zone.Point(.5f,sweep)-plan.origin+Y*.24f,.22f,color,glow);
+                if(dt>=0)GlintFX(zone.Point(.5f,sweep)-plan.origin+Y*.24f,.22f,color,glow);
                 break;}
             case Spell.Jaws:{
                 // A seam runs under each mark. Teeth emerge in opposed
@@ -475,7 +476,7 @@ namespace Ire
                 if(!MissingHand(-direction))direction=-direction;
                 else if(design==2)start=joints[1].TransformPoint(Z*.36f)-plan.origin;
             }
-            float heat=Ease((timer/plan.warning-.09f)*3)*(1-Ease((dt-.083f)/.23f));
+            float heat=Ease((dt+.25f)/.2f)*(1-Ease((dt-.083f)/.23f));
             for(int n=0;n<2;n++){
                 int side=n*2-1;
                 if(MissingHand(side))continue;

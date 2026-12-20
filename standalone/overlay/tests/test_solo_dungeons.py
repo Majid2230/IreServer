@@ -127,16 +127,24 @@ class SoloDungeons(EncryptedBMNet):
                         self.assertIn(len(loot), (1, 2, 3))
                         loot.extend(spawn[f"parts{n}_item"] for n in range(1, 4))
                     else:
-                        self.assertLessEqual(len(loot), 1)
+                        self.assertLessEqual(len(loot), 2)
                         if points[spawn["uid"]].startswith("[Boss]"):
-                            self.assertEqual(loot, [])
+                            drop,=loot
+                            k=drop["item_index"]
+                            if k in (97351,97353,97200,97201,97202):
+                                self.assertEqual(drop["item_count"],2)
+                            else:
+                                self.assertIn(k,drops)
+                                self.assertTrue(56500<=k<=76515 and (k-56500)%5000 in (0,5,10,15))
+                                self.assertEqual(drop["item_count"],1)
+                            continue
                         rank = int(grade >= 6) + int(grade >= 12)
                         for item in loot:
                             allowed = {97002 + 5 * rank, 97102 + 5 * rank}
                             if index % 10 != 3:
                                 allowed |= drops.intersection({97200, 97201, 97202})
                             self.assertIn(item["item_index"], allowed)
-                            self.assertEqual(item["item_count"], 1)
+                            self.assertIn(item["item_count"],(1,2,3) if item["item_index"]>=97200 else (1,))
                         continue
                 for item in loot:
                     self.assertIn(item["item_index"], drops)
@@ -393,6 +401,7 @@ class SoloDungeons(EncryptedBMNet):
             session = self.db.get_player("guest-A")["dungeon_state"]["session"]
             for snapshot in (session["start"], original):
                 old = snapshot["dungeonData"][0]
+                for mob in old["monster_data"]:mob["drop_items"]=[]
                 old["monster_data"][0]["drop_items"] = [gear]
                 old["item_data"][0]["drop_items"] = [shard]
             session["loot"] = _dungeon_loot(session["start"]["dungeonData"])
@@ -410,11 +419,14 @@ class SoloDungeons(EncryptedBMNet):
         with self.db.packet():
             self.db.get_player("guest-A")["character_exp"] = self.levels[7] - 1
         first = dict(dungeon_index=215001, dungeon_lev=1, buy_type="Item")
-        stage, = self.send(self.c, 82812, **first)["dungeonData"]
+        from QuestsHandlers import scavenging
+        with patch.object(scavenging._dungeon, "randrange",return_value=51):
+            stage, = self.send(self.c, 82812, **first)["dungeonData"]
         self.assertEqual(len(stage["monster_data"]), 22)
         offered = [d["item_index"] for m in stage["monster_data"] for d in m["drop_items"]]
-        self.assertTrue(4 <= offered.count(97200) <= 6)
-        self.assertTrue(set(offered) <= {97002, 97102, 97200})
+        self.assertEqual(sum(d["item_count"] for m in stage["monster_data"] for d in m["drop_items"] if d["item_index"]==97200),12)
+        self.assertTrue(set(offered) <= {97002, 97102, 97200, 97351})
+        self.assertIn(97351,offered)
         clear = dict(dungeon_index=215001, dungeon_level=1, quest=[False] * 5)
         for gear in (56500, 50000):
             self.assert_rejected(self.c, 82814, 306, **clear, items_drop=[dict(item_index=gear, item_count=1)])

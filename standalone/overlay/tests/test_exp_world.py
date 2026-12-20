@@ -93,12 +93,12 @@ class WorldRoutes(EncryptedBMNet):
             self.assertEqual(reward, 135500 + 5 * chapter)
             self.assertEqual(int(self.quests[i, 5]["FirstClearReward"]), 135400 + 5 * chapter)
             if i == 20063:
-                self.assertEqual(packages[reward], [(163075, 1), (163175, 1), (97203, 15)])
+                self.assertEqual(packages[reward], [(163075, 2), (163175, 2), (97203, 30)])
                 continue
             box = (163025, 163125, 163225, 163325, 163025, 163125)[chapter]
             count = (1, 1, 1, 3, 2, 2)[chapter]
             shards = (12, 14, 17, 20, 23, 26)[chapter]
-            expected = [(box, count), (97027, shards), (97127, shards)]
+            expected = [(box, 2*count), (97027, 2*shards), (97127, 2*shards)]
             self.assertEqual(packages[reward], expected)
             self.mark(i - 1, 6)
             for prizes in (expected, []):
@@ -136,20 +136,26 @@ class WorldRoutes(EncryptedBMNet):
                 win = self.send(self.c, 80403, quest=[True] * 3)
                 self.assertTrue(win["is_new_clear"])
                 self.assertEqual((win["quest_index"], win["quest_level"]), (index, self.sixth))
-        weapon, armor, amber = win["get_first_clear_item"]
-        self.assertEqual((amber["item_index"], amber["item_count"]), (97203, 15))
+        weapon, weapon2, armor, armor2, amber = win["get_first_clear_item"]
+        self.assertEqual((amber["item_index"], amber["item_count"]), (97203, 30))
         self.assertIn(weapon["item_index"], world_rules.RIFT_WEAPONS)
         self.assertIn(armor["item_index"], world_rules.RIFT_ARMOR)
-        self.assertEqual([r["item_count"] for r in [weapon, armor]], [1, 1])
+        self.assertEqual([r["item_count"] for r in [weapon, weapon2, armor, armor2]], [1, 1, 1, 1])
+        self.assertIn(weapon2["item_index"], world_rules.RIFT_WEAPONS)
+        self.assertIn(armor2["item_index"], world_rules.RIFT_ARMOR)
+        self.assertNotEqual(weapon["item_index"], weapon2["item_index"])
+        self.assertNotEqual(armor["item_index"], armor2["item_index"])
         self.assert_rejected(self.c, 80403, 9997)
         self.reload()
         saved = [r["item_index"] for r in self.inventory(self.c).values()]
         self.assertIn(weapon["item_index"], saved)
         self.assertIn(armor["item_index"], saved)
+        self.assertIn(weapon2["item_index"], saved)
+        self.assertIn(armor2["item_index"], saved)
         self.assertNotIn(163075, saved)
         self.assertNotIn(163175, saved)
         self.assertEqual(sum(r["item_count"] for r in self.inventory(self.c).values()
-                             if r["item_index"] == 97203), 15)
+                             if r["item_index"] == 97203), 30)
         self.send(self.c, 80407, quest_index=20063, quest_level=self.sixth)
         repeat = self.send(self.c, 80403)
         self.assertFalse(repeat["is_new_clear"])

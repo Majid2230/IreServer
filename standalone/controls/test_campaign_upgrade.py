@@ -70,10 +70,11 @@ def check_chapter(index, revision, before, after, result):
     pos = FINALES.index(index)
     if index == 20063:
         from expansion.world_rules import RIFT_WEAPONS, RIFT_ARMOR
-        expected = Counter({97203: 15}) if revision >= 58 else Counter()
+        expected = Counter({97203: 30 if revision>=67 else 15}) if revision >= 58 else Counter()
         for pool in (RIFT_WEAPONS, RIFT_ARMOR):
-            selected, = set(prize).intersection(pool)
-            expected[selected] = 1
+            selected = set(prize).intersection(pool)
+            assert len(selected) == (2 if revision>=67 else 1)
+            for code in selected:expected[code] = 1
     else:
         box = (163020, 163120, 163220, 163320, 163020, 163120)[pos]
         if revision >= 58:
@@ -83,6 +84,7 @@ def check_chapter(index, revision, before, after, result):
             count = (10, 12, 15, 17, 20, 7)[pos]
             shard = 97027 if pos == 5 else 97022
             expected = Counter({box: 3 if pos == 3 else 1, shard: count, shard + 100: count})
+    if revision>=67 and index!=20063:expected.update(dict(expected))
     assert prize == expected, (index, revision, prize, expected)
     gains = totals(result["get_items_drop"] + result["get_quest_Items"]) + expected
     assert totals(result["total_remain_items"], "get_item_count") == gains
@@ -240,6 +242,10 @@ def run(root, revision, previous):
                     assert monsters.by_index[actor]['resource'] == monsters.by_index[old_actor]['resource']
                     if kind == 'first':
                         counts['changed_slots'] += 1
+            if revision>=67 and previous<67 and level==6 and 20001<=index<20063:
+                assert 184000+(index-20000)*10 <= actor <=184004+(index-20000)*10
+                assert mob['index'] in monsters.by_index and mob['index'] != actor
+                continue
             changed |= mob['index'] != actor
             mob['index'] = actor
         assert replaced == set(variants)
@@ -275,7 +281,9 @@ def run(root, revision, previous):
                 assert (ore['item_index'], ore['item_count']) == (96499 + level, 1)
             new_drop = q['active'].get('boss_drop')
             if new_drop:
-                assert new_drop in quests.get_exact(index, level)['drop_items']
+                codes=new_drop if isinstance(new_drop,list) else [new_drop]
+                assert len(set(codes))==(2 if revision>=67 and level==6 else 1)
+                assert all(code in quests.get_exact(index, level)['drop_items'] for code in codes)
             physical = []
             shards = amber = weapons = 0
             eligible = 0
@@ -302,7 +310,7 @@ def run(root, revision, previous):
                     physical.extend(item['item_index'] for item in mob['drop_items'])
             assert amber <= 1 and weapons <= 1
             assert (1 <= shards <= min(4, eligible)) if eligible else (shards == 0)
-            assert physical == ([] if index in SEALS or not new_drop else [new_drop])
+            assert sorted(physical) == ([] if index in SEALS or not new_drop else sorted(codes))
         else:
             assert expected == attempt, 'Unexpected change in fresh start or pickup budget'
 
@@ -358,9 +366,14 @@ def run(root, revision, previous):
         assert (result['quest_index'], result['quest_level']) == (index, level)
         # Seal victories award the saved roll once. It is never a client pickup.
         saved_boss = profile(original)['quests']['active'].get('boss_drop')
-        if saved_boss and saved_boss not in earned:
-            assert previous >= 58 and index in SEALS
-            earned[saved_boss] = 1
+        if saved_boss:
+            codes=saved_boss if isinstance(saved_boss,list) else [saved_boss]
+            assert len(codes)==len(set(codes))==(2 if previous>=67 and level==6 else 1)
+            if previous>=58 and index in SEALS:
+                # A guard can independently drop one of the same codes.
+                earned.update(codes)
+            else:
+                assert all(earned.get(code,0)>0 for code in codes)
         # A boss and a guard can roll the same item. Those are separate
         # equipment instances and must each count exactly once.
         granted = Counter()
@@ -452,8 +465,8 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65):
-            raise ValueError('Use Edition 51 through 65 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67):
+            raise ValueError('Use Edition 51 through 67 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))

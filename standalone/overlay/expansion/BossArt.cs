@@ -54,7 +54,8 @@ namespace Ire
         {
             if(who==null)return;
             ReturnEncounter.Attach(who);
-            if(who.MonsterIndex==183547) WesternVigil.Attach(who);
+            RematchTiming.Bind(who);
+            if(who.MonsterIndex==183547 || who.MonsterIndex==184622) WesternVigil.Attach(who);
             int d=Design(who.MonsterIndex);
             BossArt a=who.GetComponent<BossArt>();
             if(d<0) { if(a!=null)a.Clear(); return; }

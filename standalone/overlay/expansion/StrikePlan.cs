@@ -33,8 +33,8 @@ namespace Ire
     }
 
     // Charge elapsed seconds, not frames. Sample at the end of the exact
-    // warning window and deliver at most once, even if a frame crosses it.
-    // A camera cut resets the uninterrupted exposure to the warning.
+    // windup and deliver at most once, even if a frame crosses it.
+    // A camera cut resets uninterrupted exposure to the attacking body.
     public struct BeatClock
     {
         public enum Event { Waiting, Land, Cancel, Recovery }
@@ -59,7 +59,7 @@ namespace Ire
         }
     }
 
-    // Animation, warning and damage all advance on one clock. A sequence
+    // Animation and damage advance on one clock. A sequence
     // can lock on at its first beat, or take a new snapshot per beat.
     public sealed partial class StrikePlan
     {
@@ -374,7 +374,57 @@ namespace Ire
         }
         // A disconnected string resolves where the player was standing,
         // unless its next beat explicitly takes a fresh snapshot.
+        // Paired contacts use a single snapshot. Match by actor as well as
+        // card, since these moves also appear in earlier Rifts and the Bridge.
+        public bool Twin {get;private set;}
+        public bool Link {get{return Twin&&beat==0;}}
+        public void PairTiming(int actor,bool allowed){
+            Twin=false;
+            if(!allowed||!melee||beat>1||beats<2)return;
+            // The first recoil lasts 200 ms. The remainder is the return
+            // stroke. Do not speed up a third blow, a field, or a joint cast.
+            float gap=0;
+            switch(actor){
+            case 181010:
+                gap=kind==Move.PendulumCut?.520f:kind==Move.BlindSpot?.500f:kind==Move.Riposte?.535f:0f;break;
+            case 181011:
+                if(kind==Move.Predator)gap=.500f;break;
+            case 181012:
+                gap=kind==Move.Bulwark?.540f:kind==Move.Censure?.520f:0f;break;
+            case 181018:
+                if(kind==Move.SilkDraw)gap=.505f;break;
+            case 181013:
+                gap=kind==Move.NeedleStep?.500f:kind==Move.SilkDraw?.530f:0f;break;
+            case 181014:
+                gap=kind==Move.PendulumCut?.530f:kind==Move.HookCut?.500f:kind==Move.Riposte?.515f:0f;break;
+            }
+            if(gap<=0)return;
+            Twin=true;
+            // The original slow sweeps can cover both flanks. Draw each
+            // arc toward the committed line. The animation solver uses
+            // these exact axes, retaining the handedness of each cut.
+            for(int i=0;i<count;i++){
+                var z=zones[i];
+                if(z.Lane)continue;
+                float angle=Mathf.Atan2(Vector3.Dot(z.axis,new Vector3(forward.z,0,-forward.x)),
+                                      Vector3.Dot(z.axis,forward))*Mathf.Rad2Deg;
+                z.axis=Dir(forward,Mathf.Clamp(angle,-22f,22f));
+                z.halfAngle=Mathf.Min(z.halfAngle,38f);
+                zones[i]=z;
+            }
+            if(beat==0){
+                warning=Mathf.Clamp(warning,.675f,.700f);
+                recovery=.2f;
+            }else{
+                warning=gap-.2f;
+                // Let the return come directly from the recoil, avoiding
+                // another long hold and a last-frame snap to contact.
+                windup=Mathf.Min(windup,-.075f);
+                recovery=Mathf.Max(recovery,beats==2?.82f:.44f);
+            }
+        }
         public bool ReaimNext(){
+            if(Link)return false;
             if(kind>=Move.LanternFord){
                 var path=techniques[(int)kind-(int)Move.LanternFord];
                 return beat+1<path.Length && path[beat+1].aim;
@@ -619,7 +669,7 @@ namespace Ire
         }
         public void Set(Move move,int step,int stage,Vector3 src,Vector3 target,float reach,int sign)
         {
-            melee=false;count=0;beat=step;kind=move;origin=src;prey=target;travel=0;
+            Twin=false;melee=false;count=0;beat=step;kind=move;origin=src;prey=target;travel=0;
             Vector3 dir=target-src;dir.y=0;
             forward=dir.sqrMagnitude<.0001f?Vector3.forward:dir.normalized;
             side=Dir(forward,90)*sign;

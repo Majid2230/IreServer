@@ -456,6 +456,7 @@ def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[s
         if encounters.solo():
             scavenging.rank_dungeon_equipment(row, bosses, _items_index, _itemdata_entry)
             scavenging.dungeon_materials(monsters, points, row, _itemdata_entry)
+            scavenging.personal_drops(monsters, points, row, _items_index, _itemdata_entry)
         info.append(dict(dungeon_sn=meta["index"] * 100 + room_number, dungeon_index=quest_idx,
                          monster_data=monsters, item_data=boxes, object_data=[], boss_data=bosses))
     return info

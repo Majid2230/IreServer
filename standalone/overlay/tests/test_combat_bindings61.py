@@ -28,7 +28,7 @@ class CombatBindings(unittest.TestCase):
 
     def test_rector_attacks_and_follow_ups(self):
         self.assertEqual({k for k, m in self.monsters.items() if m['Name'] == 'RectorElite'},
-                         {179130, 179133, 179136})
+                         {179130, 179133, 179136, 184612})
         group = self.actions['RectorElite']
         self.assertEqual(len(group), 40)
         for name, a in self.actions['Rector'].items():
@@ -48,7 +48,7 @@ class CombatBindings(unittest.TestCase):
             self.assertEqual((hit['AttackRate'], hit['ElementRate']), ('0', '0'))
 
     def test_munin_and_phase_cues(self):
-        self.assertEqual({k for k, m in self.monsters.items() if m['Name'] == 'MuninElite'}, MUNIN_SHADOW)
+        self.assertEqual({k for k, m in self.monsters.items() if m['Name'] == 'MuninElite'}, set(MUNIN_SHADOW)|{184592,184593})
         for cast in ('Attack_02_4', 'Skill_03_1', 'Skill_03_2'):
             a = self.actions['MuninElite']['Munin_EliteBoss_001_' + cast]
             self.assertIn(a['NextAction'], self.actions['MuninElite'])

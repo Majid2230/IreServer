@@ -183,10 +183,10 @@ namespace Ire
             hand=cycle%2==0?1:-1;
             Concert.Echo(plan,design,src,target,hand);
             body.rotation=Quaternion.LookRotation(plan.forward);
-            casting=true;PaintWarning(false);
+            casting=true;landed=false;warningRenderer.enabled=false;
         }
         internal bool PlayEcho(float dt,CombatView view){
-            var next=beatClock.Advance(dt,plan.warning,Camera.main!=null&&warningRenderer.isVisible);
+            var next=beatClock.Advance(dt,plan.warning,OnScreen());
             if(next==BeatClock.Event.Cancel)return false;
             age=timer=beatClock.Time;
             float ratio=Mathf.Clamp01(timer/plan.warning);
@@ -197,11 +197,11 @@ namespace Ire
             RestorePose();Animate();ApplyPose();
             if(next==BeatClock.Event.Land){
                 landed=true;
-                PaintWarning(true);
+                PaintImpact();
                 var feet=gm.LocalPlayer.CachedTransform.position;
                 if(plan.Hits(feet))FloorHit(actor,gm.LocalPlayer,feet-plan.origin,plan.power,view);
             }
-            WarningColor(strike,ratio,Mathf.Max(0,timer-plan.warning));
+            if(landed)ImpactColor(strike,ratio,Mathf.Max(0,timer-plan.warning));
             return timer<plan.warning+plan.recovery;
         }
     }

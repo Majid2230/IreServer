@@ -276,6 +276,7 @@ def _chapter_packages(cat):
                 for box, count in zip(boxes, (12, 14, 17, 20, 23, 26))]
     # The two Rift icons describe direct equipment rolls on the results screen.
     chapters.append(((163075, 1), (163175, 1), (97203, 15)))
+    chapters = [tuple((item, count * 2) for item, count in pack) for pack in chapters]
     used = {int(row["Index"]) for row in cat.tables["Package"] + cat.csvs["Package"]}
     upgrades = {}
     for offset, rewards in enumerate(chapters):

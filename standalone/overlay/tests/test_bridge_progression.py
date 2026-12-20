@@ -5,7 +5,7 @@ from unittest.mock import patch
 from test_server import EncryptedBMNet
 
 
-WEEK = 7 * 86400
+WEEK = 3 * 86400
 MONDAY = (3000 * 7 - 3) * 86400
 
 

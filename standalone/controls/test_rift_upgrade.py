@@ -1,4 +1,4 @@
-"""Resume paid Rifts across the 65 to 66 update and check all World Boss grades."""
+"""Resume paid Rifts across the 67 to 68 update and check all World Boss grades."""
 from collections import Counter
 import argparse
 import csv
@@ -64,7 +64,7 @@ def check(root, edition):
             req = dict(crack_index=card,crack_level=1)
             path = root / f'{card}.json'
             expected = (3,5,8,14,17,25)[depth-1]
-            if edition == 65:
+            if edition == 67:
                 reload(initial)
                 call(82005,crack_index=card,is_gem=True)
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
@@ -124,8 +124,8 @@ def check(root, edition):
             else:
                 assert finish(items, False)==totals(items)
             fresh+=1
-        if edition==65:
-            print('Edition 65 prepared 50 paid Rift saves.')
+        if edition==67:
+            print('Edition 67 prepared 50 paid Rift saves.')
         else:
             assert multi==6 and resumed==fresh==50
             print(f'PASS {resumed} paid Rift resumes with Klaus offerings, {fresh} new wins without bonus rolls landing, '
@@ -175,7 +175,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((65, args.previous), (66, args.candidate)):
+        for edition, apk in ((67, args.previous), (68, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

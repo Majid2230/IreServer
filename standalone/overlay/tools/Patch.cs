@@ -947,10 +947,23 @@ class Patch
         Arg(app.GetType("dfSprite").Methods.Single(m=>m.Name=="set_SpriteName"),"RarityFrames.Sprite",0,true);
         Arg(app.GetType("dfPanel").Methods.Single(m=>m.Name=="set_BackgroundSprite"),"RarityFrames.Panel",0,true);
         Arg(app.GetType("dfInteractiveBase").Methods.Single(m=>m.Name=="set_BackgroundSprite"),"RarityFrames.Button",0,true);
+        // The stock rank-one Penitence preview hardcodes one unit.
+        var memory=Method("BloodMemory","SetReward",1);
+        var winner=memory.Body.Instructions.First(i=>i.Operand is MethodReference &&
+                     ((MethodReference)i.Operand).Name=="SetRewardItem");
+        if(winner.Previous.OpCode!=OpCodes.Ldc_I4_1)
+            throw new InvalidOperationException("Unexpected Penitence prize");
+        winner.Previous.OpCode=OpCodes.Ldc_I4;
+        winner.Previous.Operand=20;
         Attach(Method("Mother","Awake",0),"Pilgrim.Formation",false);
         Attach(Method("MonsterController","Update",0),"Pilgrim.Tick",false);
         Arg(Method("MonsterController","NaviStart",3),"Pilgrim.Travel",1,true);
-        Arg(Method("MoveController","Move",1),"Pilgrim.Motion",0,true);
+        {
+            var updateMonster=Method("MonsterController","Update",0);
+            var speedLoad=updateMonster.Body.Instructions.Single(ins=>ins.OpCode==OpCodes.Ldfld && ((FieldReference)ins.Operand).Name=="speed");
+            var code=updateMonster.Body.GetILProcessor();
+            At(code,speedLoad.Next,code.Create(OpCodes.Ldarg_0),code.Create(OpCodes.Call,Link("Pilgrim.Motion")));
+        }
         Attach(Method("MonsterController","Reset",0),"BossDance.Attach",true);
         Attach(Method("MonsterController","Reset",0),"BossArt.Attach",true);
         // Intent starts anticipation. Action events drive contact frames,

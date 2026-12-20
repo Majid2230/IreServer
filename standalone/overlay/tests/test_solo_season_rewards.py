@@ -8,7 +8,7 @@ from test_server import EncryptedBMNet
 
 
 DAY = 86400
-MONDAY = (1465 * 14 - 3) * DAY
+MONDAY = (1464 * 14 - 3) * DAY
 
 
 class SoloSeasonRewards(EncryptedBMNet):
@@ -95,7 +95,7 @@ class SoloSeasonRewards(EncryptedBMNet):
         self.hunt()
         self.climb()
         self.climb()
-        self.now.return_value += 7 * DAY - 1
+        self.now.return_value += 3 * DAY - 1
         self.assertFalse(self.send(self.c, 82507)["is_new_post"])
         self.now.return_value += 1
         self.db._load()
@@ -103,7 +103,7 @@ class SoloSeasonRewards(EncryptedBMNet):
         first = self.posts()
         self.assert_prizes(first, [(170, 3, 0, 100), (170, 4, 97251, 30)])
         other = self.send(self.c, 80551)
-        self.assertEqual((other["remain_season_end_sec"], other["my_rank"]["total_point"]), (7 * DAY, 2))
+        self.assertEqual((other["remain_season_end_sec"], other["my_rank"]["total_point"]), (4 * DAY, 2))
         climb = self.send(self.c, 83101)
         self.assertEqual((climb["floor_status"], climb["soul_point"]), (0, 0))
         coins = next(p["post_sn"] for p in first if p["attach_type"] == 3)
@@ -113,7 +113,7 @@ class SoloSeasonRewards(EncryptedBMNet):
         self.assertEqual(part["post_list"], self.posts())
         self.assertEqual(len(part["post_list"]), 1)
         self.climb()
-        self.now.return_value += 7 * DAY
+        self.now.return_value += 4 * DAY
         self.db._load()
         self.c, _ = self.login("guest-A")
         second = self.posts()
@@ -158,7 +158,7 @@ class SoloSeasonRewards(EncryptedBMNet):
         self.climb()
         self.assertEqual(self.send(self.c, 83101)["league_type"], 1)
         bone = self.profile(self.c)["character_bone"]
-        self.now.return_value += 7 * DAY
+        self.now.return_value += 4 * DAY
         first = self.send(self.c, 80703)
         self.assertEqual(first["remain_bone"], bone + 100)
         material, = first["item_list"]
@@ -180,3 +180,26 @@ class SoloSeasonRewards(EncryptedBMNet):
             self.climb()
         self.now.return_value += 14 * DAY
         self.assertEqual(self.posts(), [])
+
+    def test_legacy_season_epoch_preserves_climb_and_pays_exactly_once(self):
+        self.hero()
+        self.hunt()
+        self.climb()
+        with self.db.packet():
+            p=self.db.get_player("guest-A")
+            for mode,period in (("salvation",14),("despair",7)):
+                record=p[mode]
+                record.pop("period_days")
+                record["solo_prize"]["season"]=(record["day"]+3)//period
+        self.db._load()
+        self.assertEqual(self.posts(),[])
+        self.assertEqual(self.send(self.c,83101)["floor_status"],1)
+        self.assertEqual(self.send(self.c,80551)["my_rank"]["total_point"],1)
+        self.now.return_value+=3*DAY
+        self.assertEqual(len(self.posts()),2)
+        self.assertEqual(self.send(self.c,83101)["floor_status"],0)
+        self.now.return_value+=4*DAY
+        self.assertEqual(len(self.posts()),4)
+        self.send(self.c,80703)
+        self.now.return_value+=21*DAY
+        self.assertEqual(self.posts(),[])

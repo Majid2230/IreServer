@@ -17,7 +17,7 @@ class StageAndCorridor(EncryptedBMNet):
 
     def test_weapon_roll_all_10000_outcomes_in_each_cycle(self):
         rates = [(500, 0, 0, 0), (0, 500, 25, 0), (0, 500, 50, 0),
-                 (0, 500, 50, 0), (0, 500, 100, 0), (0, 500, 100, 10)]
+                 (0, 500, 50, 0), (0, 500, 100, 0), (0, 1000, 200, 20)]
         for level, counts in enumerate(rates, 1):
             row = self.q.quests.get_exact(20001, level)
             totals = Counter()
