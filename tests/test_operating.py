@@ -1,5 +1,7 @@
 """Deployment and storage checks. All writes are isolated in a temporary directory."""
 from pathlib import Path
+from copy import deepcopy
+import json
 import os
 from unittest.mock import patch
 
@@ -42,6 +44,49 @@ class OperatingChecks(EncryptedBMNet):
                 self.fail("Damaged database accepted")
         self.assertEqual(self.save.read_bytes(), b"damaged")
         self.assertEqual(self.db.data, before)
+
+    def test_external_replace_during_transaction_preserves_restored_save(self):
+        self.create()
+        before = deepcopy(self.db.data)
+        restored = deepcopy(before)
+        restored["players"]["guest-A"]["character_name"] = "Restored"
+        stamp = self.save.stat().st_mtime_ns
+        other = self.save.with_name("restored.json")
+        other.write_text(json.dumps(restored), encoding="utf-8")
+        os.utime(other, ns=(stamp, stamp))
+        with self.assertRaises(OSError):
+            with self.db.packet():
+                self.db.data["players"]["guest-A"]["character_name"] = "Pending"
+                os.replace(other, self.save)
+        self.assertEqual(self.db.data, before)
+        self.assertEqual(json.loads(self.save.read_text()), restored)
+        with self.db.packet():
+            self.assertEqual(self.db.data, restored)
+
+    def test_nested_packet_cannot_publish_outer_changes(self):
+        self.create()
+        before = self.save.read_bytes()
+        with self.assertRaises(RuntimeError):
+            with self.db.packet():
+                self.db.data["players"]["guest-A"]["character_name"] = "Pending"
+                with self.db.packet():
+                    self.fail("Nested write accepted")
+        self.assertEqual(self.save.read_bytes(), before)
+
+    def test_bundle_revalidation_and_revision_marker(self):
+        client = self.server.app.test_client()
+        marker = client.get("/patch/Android/251/bundle_version.txt")
+        self.assertEqual(marker.headers["Cache-Control"], "no-store")
+        path = "/patch/Android/251/"+marker.data.decode()+"/defaultdata.10birds"
+        with client.head(path) as first:
+            self.assertEqual(first.status_code, 200)
+            self.assertIn("no-cache", first.headers["Cache-Control"])
+            tag = first.headers["ETag"]
+        with client.get(path, headers={"If-None-Match": tag}) as cached:
+            self.assertEqual(cached.status_code, 304)
+            self.assertEqual(cached.data, b"")
+        with client.get("/healthz") as ready:
+            self.assertIn(ready.status_code, (200, 503))
 
     def test_admin_requires_explicit_opt_in_and_authentication(self):
         client = self.server.app.test_client()

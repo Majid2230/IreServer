@@ -63,8 +63,13 @@ def health():
         marker = bundle_path(f"Android/{build}/bundle_version.txt")
         revision = b""
         if marker:
-            with open(marker, "rb") as file:
-                revision = file.read(32)
+            try:
+                with open(marker, "rb") as file:
+                    revision = file.read(32)
+            except OSError:
+                # A patch may be replaced while the health probe is running.
+                # Report missing data instead of crashing the health endpoint.
+                pass
         missing = []
         if not revision.isdigit() or int(build.encode() + revision) > 2**31 - 1:
             missing.append("bundle_version.txt")
@@ -73,9 +78,12 @@ def health():
         for name in CORE + MODES:
             path = paths[name] = bundle_path(f"Android/{build}/{revision.decode()}/{name}")
             if path:
-                with open(path, "rb") as file:
-                    if unity_header(file.read(128), os.fstat(file.fileno()).st_size):
-                        continue
+                try:
+                    with open(path, "rb") as file:
+                        if unity_header(file.read(128), os.fstat(file.fileno()).st_size):
+                            continue
+                except OSError:
+                    pass
             missing.append(name)
         builds[build] = {
             "missing": missing, "revision": revision.decode(),
@@ -177,9 +185,18 @@ def serve_patch_files(relpath):
         print("Bundle", os.path.basename(path), flush=True)
     if path is None:
         abort(404)
-    response = send_file(path, mimetype="application/octet-stream", conditional=True, etag=True)
+    try:
+        response = send_file(path, mimetype="application/octet-stream", conditional=True, etag=True)
+    except FileNotFoundError:
+        abort(404)
+    except OSError:
+        abort(503)
     response.headers["Accept-Ranges"] = "bytes"
-    response.headers["Cache-Control"] = "no-store"
+    # Bundles contain versioned static data. Permit local cache storage but
+    # require ETag revalidation every time, including when a fallback changes.
+    # The revision marker and all gameplay replies remain non-cacheable.
+    response.headers["Cache-Control"] = ("no-store" if relpath.endswith("/bundle_version.txt")
+                                         else "private, no-cache, must-revalidate")
     return response
 
 
@@ -196,7 +213,7 @@ def _rift_state(account):
     # The reply cache never becomes part of the save.
     player = playerdb.data["players"].get(account)
     digest = hashlib.sha256(json.dumps(player, separators=(",", ":")).encode()).digest()
-    return playerdb.path, playerdb._mtime, digest
+    return playerdb.path, playerdb._stamp, digest
 
 
 def _game_reply(pid, packet, udid):
@@ -210,7 +227,7 @@ def _game_reply(pid, packet, udid):
             if previous:
                 expires, identity, account, state, body = previous
                 if (key == identity and time.monotonic() < expires
-                        and playerdb._mtime == os.stat(playerdb.path).st_mtime_ns
+                        and playerdb._stamp == playerdb._disk_stamp() and playerdb._stamp is not None
                         and owner(udid) == account and _rift_state(account) == state):
                     # A lost terminal response is retried by BmWebClient.
                     # Never enter packet(), apply_progress or the grant path.

@@ -232,7 +232,7 @@ STARTER_ITEMS: list[int] = [30000, 55000, 60000, 65000, 70000, 75000]
 
 class _AtomicFile:
     @staticmethod
-    def write(path: str, text: str):
+    def write(path: str, text: str, verify=None):
         directory = os.path.dirname(os.path.abspath(path))
         os.makedirs(directory, mode=0o700, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=directory, prefix=".ire-save-")
@@ -241,6 +241,10 @@ class _AtomicFile:
                 f.write(text)
                 f.flush()
                 os.fsync(f.fileno())
+            # Recheck after flushing the temporary file, immediately before
+            # publication. An externally restored save must not be overwritten.
+            if verify is not None:
+                verify()
             os.replace(tmp, path)
         except BaseException:
             try:
@@ -349,6 +353,7 @@ class PlayerDB:
         self.path = path
         self.lock = threading.RLock()  # nested lock-safe
         self._mtime = None
+        self._stamp = None
         self._in_packet = False
         self.data = {"players": {}}
         self._load()
@@ -443,17 +448,36 @@ class PlayerDB:
         try:
             with open(self.path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                mtime = os.fstat(f.fileno()).st_mtime_ns
+                stamp = self._signature(os.fstat(f.fileno()))
         except FileNotFoundError:
+            if self._stamp is not None:
+                raise
             return
         if not isinstance(data, dict) or not isinstance(data.get("players"), dict):
             raise ValueError(f"Invalid player database at {self.path}")
-        self.data, self._mtime = data, mtime
+        self.data, self._stamp = data, stamp
+        self._mtime = stamp[2]
+
+    @staticmethod
+    def _signature(stat):
+        return stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns
+
+    def _disk_stamp(self):
+        try:
+            return self._signature(os.stat(self.path))
+        except FileNotFoundError:
+            return None
+
+    def _verify_save_base(self):
+        if self._disk_stamp() != self._stamp:
+            raise OSError("Save changed during the operation; retry from the current file")
 
     @contextmanager
     def packet(self):
         """Apply one game request atomically, including nested inventory and quest changes."""
         with self.lock:
+            if self._in_packet:
+                raise RuntimeError("Nested save transactions are not supported")
             self._maybe_reload()
             before = deepcopy(self.data)
             self._in_packet = True
@@ -463,15 +487,16 @@ class PlayerDB:
                 starts = _level_starts()
                 current = progression.active(starts)
                 for key, player in self.data["players"].items():
-                    # Dormant profiles still have XP on the previous scale.
-                    if current and player.get("xp_curve") != progression.CURVE:
-                        continue
                     old_slots = before["players"].get(key, {}).get("inventory", ())
+                    migrated = not current or player.get("xp_curve") == progression.CURVE
                     if old_slots != player.get("inventory", ()):
+                        # Presets depend on inventory serials, not the XP curve.
                         _forget_removed_gear(player, old_slots)
-                        if current:
+                        if current and migrated:
                             honors.record_items(player, old_slots)
-                    player["character_level"] = max(1, bisect_right(starts, player["character_exp"]))
+                    # Dormant profiles still have XP on the previous scale.
+                    if migrated:
+                        player["character_level"] = max(1, bisect_right(starts, player["character_exp"]))
                 if self.data != before:
                     self._save()
             except BaseException:
@@ -492,21 +517,22 @@ class PlayerDB:
     def _maybe_reload(self):
         if self._in_packet:
             return
-        try:
-            mtime = os.stat(self.path).st_mtime_ns
-        except FileNotFoundError:
-            if self._mtime is not None:
-                raise  # Never silently recreate a save that disappeared in use.
+        stamp = self._disk_stamp()
+        if stamp is None:
+            if self._stamp is not None:
+                raise FileNotFoundError(self.path)
             return
-        if mtime != self._mtime:
+        if stamp != self._stamp:
             self._load()  # Preserve externally changed or damaged saves on error.
 
     def _save(self):
         if self._in_packet:
             return
+        self._verify_save_base()
         txt = json.dumps(self.data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-        _AtomicFile.write(self.path, txt)
-        self._mtime = os.stat(self.path).st_mtime_ns
+        _AtomicFile.write(self.path, txt, verify=self._verify_save_base)
+        self._stamp = self._signature(os.stat(self.path))
+        self._mtime = self._stamp[2]
 
     # ---------- schema normalization / migration ----------
     def _normalize_player_schema_nolock(self, p: Dict[str, Any]) -> bool:

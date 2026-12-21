@@ -478,6 +478,7 @@ def stop_pipe(proc, reader=None):
 
 class ViewerLink:
     """One outstanding capture. Input and window events continue during reads."""
+    STALL_TIMEOUT = 15.0
     def __init__(self, vm):
         self.vm = vm
         # Old guest disks may still have the original list-only console.
@@ -485,6 +486,8 @@ class ViewerLink:
         self.replies = queue.SimpleQueue()
         self.pending = b""
         self.inflight = False
+        self.frame_since = None
+        self.write_since = None
         self.next_frame = 0
         self.duplicates = 0
 
@@ -525,11 +528,16 @@ class ViewerLink:
             frame = None
         if isinstance(frame, Exception):
             raise RuntimeError(str(frame)) from frame
+        now = time.monotonic()
         if frame is not None:
             self.inflight = False
+            self.frame_since = None
             self.duplicates = self.duplicates + 1 if not frame else 0
+        if self.frame_since is not None and now - self.frame_since >= self.STALL_TIMEOUT:
+            raise RuntimeError("Guest display did not return a frame; reopen the viewer to reconnect.")
+        if self.write_since is not None and now - self.write_since >= self.STALL_TIMEOUT:
+            raise RuntimeError("Guest input pipe stopped responding; reopen the viewer to reconnect.")
         if not self.pending:
-            now = time.monotonic()
             request = not self.inflight and now >= self.next_frame
             events = controls.drain() if self.duplex or request else []
             if events and self.duplicates >= 8:
@@ -541,14 +549,18 @@ class ViewerLink:
             if request or events:
                 packet = {"events": events, "frame": request} if self.duplex else events
                 self.pending = json.dumps(packet).encode() + b"\n"
+                self.write_since = now
                 if request:
                     self.inflight = True
+                    self.frame_since = now
                     # Measure from the request, not after delivery and painting.
                     self.next_frame = now + (.10 if self.duplicates >= 8 else .016)
         if self.pending:
             try:
                 count = os.write(self.proc.stdin.fileno(), self.pending)
                 self.pending = self.pending[count:]
+                if count:
+                    self.write_since = now if self.pending else None
             except BlockingIOError:
                 pass
         return frame

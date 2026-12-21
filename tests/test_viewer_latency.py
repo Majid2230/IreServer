@@ -129,6 +129,31 @@ class ViewerLatency(unittest.TestCase):
             self.assertEqual(link.tick(controls), FRAME)
             self.assertEqual(link.duplicates, 0)
 
+    def test_stalled_frame_and_input_pipe_report_reconnect(self):
+        link = display.ViewerLink("ire-solo-edition")
+        link.proc = Mock()
+        controls = display.ViewerControls()
+        with patch.object(display.os, "write", side_effect=lambda fd, data: len(data)), \
+                patch.object(display.time, "monotonic", return_value=10.) as clock:
+            link.tick(controls)
+            clock.return_value += link.STALL_TIMEOUT
+            with self.assertRaisesRegex(RuntimeError, "return a frame"):
+                link.tick(controls)
+            # A frame received at the deadline is handled normally.
+            link.replies.put(FRAME)
+            self.assertEqual(link.tick(controls), FRAME)
+
+        link = display.ViewerLink("ire-solo-edition")
+        link.proc = Mock()
+        link.next_frame = 1000.0
+        controls.pointer(*DOWN[:3])
+        with patch.object(display.os, "write", side_effect=BlockingIOError), \
+                patch.object(display.time, "monotonic", return_value=20.) as clock:
+            link.tick(controls)
+            clock.return_value += link.STALL_TIMEOUT
+            with self.assertRaisesRegex(RuntimeError, "input pipe"):
+                link.tick(controls)
+
     def test_legacy_list_and_frame_command_are_still_full_ppms(self):
         for single in (True, False):
             source = Mock(buffer=BufferedReader(BytesIO(b"[]\n[]\n")))
