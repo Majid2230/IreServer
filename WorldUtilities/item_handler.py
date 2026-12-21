@@ -1228,20 +1228,13 @@ def single_stack_reward(player, index, amount, *, preview=False):
 def _inventory_output_error(player, outputs, inputs=()):
     """Check capacity after costs, for replies with a single slot per item ID."""
     spent = {s["inven_sn"]: n for s, n in inputs}
-    reserved = {}
-    if spent and player.get("journey", {}).get("loan"):
-        from expansion.journey import refill_slots
-        reserved = refill_slots(player) or {}
     inventory = player["inventory"]
     size = len(inventory)
     first_stack = {}
     for slot in inventory:
         left = slot["item_count"] - spent.get(slot["inven_sn"], 0)
         if not left:
-            # A testing refill recreates this exact stack after crafting.
-            # Its slot cannot also hold the new output.
-            if slot["inven_sn"] not in reserved:
-                size -= 1
+            size -= 1
         elif slot["item_index"] in outputs and not slot.get("item_state"):
             space = _item_stack_limit(slot["item_index"]) - left
             if space > 0:

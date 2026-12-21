@@ -272,6 +272,8 @@ def patch_handshake():
                     return _text_resp("Choose a character first", 409)
                 from WorldUtilities.postfriend_handler import _seed_posts_if_empty
                 playerdb.normalize_progression(player)
+                from expansion.journey import retire_test_settings
+                retire_test_settings(player)
                 if pid == 91525:
                     _seed_posts_if_empty(uid)
                 return _text_resp(request_board(player, packet, _unix_time()))
@@ -319,8 +321,11 @@ def _commit_packet(pid, packet, udid):
         previous_run = before.get("battle")
         if before: playerdb.normalize_progression(before)
         previous_exp = before.get("character_exp", 0)
-        from expansion.journey import replenish, snapshot
-        loans = snapshot(before)
+        from expansion.journey import retire_test_settings
+        if before:
+            retire_test_settings(before)
+            if pid == 80001:
+                playerdb.retire_test_gear(before)
         result = bmnet_handle(pid, packet, {"udid": account})
         if not isinstance(result, dict) or "error_code" not in result:
             raise RuntimeError("No BMNet response")
@@ -329,8 +334,6 @@ def _commit_packet(pid, packet, udid):
         if result["error_code"] == 0:
             from WorldUtilities.postfriend_handler import apply_progress
             apply_progress(account, pid, packet, result, previous_run)
-            if loans:
-                replenish(playerdb.data["players"][account], loans, result)
         # Android 251 touches SendBird before setting the guild on creation
         # and before re-enabling the close button on disband. Offline the
         # guild chat URL is null. Reload the saved membership via login,

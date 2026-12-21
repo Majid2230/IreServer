@@ -1,4 +1,4 @@
-"""Solo journal, repeatable test supplies and first-time boss challenges."""
+"""Solo journal and first-time boss challenges. Retire legacy test loans."""
 import csv
 from functools import lru_cache
 import os
@@ -6,7 +6,6 @@ from pathlib import Path
 
 from . import rift_forge
 
-FLOORS = dict(gem=10_000_000, gold=100_000_000, bone=1_000_000, mileage=100_000)
 RECORDS = "boss_marks"
 
 
@@ -50,31 +49,6 @@ def _inventory(p):
     return inventory
 
 
-def issue(p, state):
-    if state.get("loan"):
-        return
-    table = _limits()
-    inventory = _inventory(p)
-    # Imported saves may have an old next_inven_sn. Do not let new gear
-    # reuse a serial that the loan will restore after the packet finishes.
-    p["next_inven_sn"] = max(int(p.get("next_inven_sn",1)), max(inventory,default=0)+1)
-    loan = state["loan"] = {"slots":{}, "coins":{}, "first_new":p["next_inven_sn"]}
-    for key,floor in FLOORS.items():
-        value = p["currency"].get(key,0)
-        extra = max(0, floor-value)
-        p["currency"][key] = value+extra
-        loan["coins"][key] = extra
-    # Freeze eligibility at activation. Newly obtained gear, locked items
-    # and undiscovered ingredients are never added by this switch.
-    for sn,item in inventory.items():
-        index = item["item_index"]
-        if index not in table or item.get("item_state") or item.get("is_lock") or item["item_count"] <= 0:
-            continue
-        extra = max(0,table[index]-item["item_count"])
-        loan["slots"][str(sn)] = [index, extra]
-        item["item_count"] += extra
-
-
 def _sockets(p):
     return {(int(item["inven_sn"]),pos,socket["socket_index"]):socket
             for item in p["inventory"] for pos,socket in enumerate(item.get("items_socket") or ())
@@ -115,94 +89,18 @@ def reclaim(p, state):
     p["inventory"][:] = [item for item in p["inventory"] if item["item_count"] > 0]
 
 
-def refill_slots(p):
-    """Stacks whose serial and count survive material consumption."""
-    loan = p.get("journey",{}).get("loan")
-    if not loan or not local() or p.get("character_sn") != 10000:
-        return None
-    owned = {}
-    for sn,item in _inventory(p).items():
-        record = loan["slots"].get(str(sn))
-        if record and record[0] == item["item_index"] and not item.get("item_state") and not item.get("is_lock"):
-            owned[sn] = dict(item)
-    return owned
+def retire_test_settings(p):
+    """Reclaim only tracked temporary stock; retain earned rewards and marks.
 
-
-def snapshot(p):
-    owned = refill_slots(p)
-    if owned is None:
-        return None
-    return dict(p["currency"]), owned, set(_sockets(p))
-
-
-def _transfer(p, result, prior, owned):
-    """Socketing moves one unit. Only copies beyond actual stock are temporary."""
-    loan = p["journey"]["loan"]
-    if "remain_shard" in result:
-        sn = result["remain_shard"]["inven_sn"]
-        item = owned.pop(sn, None)
-        if item and item["item_count"] <= loan["slots"][str(sn)][1]:
-            added = set(_sockets(p)) - prior
-            if len(added) != 1:
-                raise ValueError("Missing shard placement")
-            loan.setdefault("attached",[]).append(list(added.pop()))
-            loan["slots"][str(sn)][1] -= 1
-    elif "new_shard" in result and loan.get("attached"):
-        for key in prior - set(_sockets(p)):
-            if list(key) not in loan["attached"]:
-                continue
-            loan["attached"].remove(list(key))
-            returned = result["new_shard"]
-            slot = loan["slots"].setdefault(str(returned["inven_sn"]),[returned["item_index"],0])
-            slot[1] += 1
-
-
-def replenish(p, before, result):
-    coins, owned, sockets = before
-    _transfer(p,result,sockets,owned)
-    inventory = _inventory(p)
-    repaired = {}
-    sale = isinstance(result.get("remain_item"),list) and "remain_gold" in result
-    for sn,item in owned.items():
-        now = inventory.get(sn)
-        if now and (now["item_index"] != item["item_index"] or now["item_count"] >= item["item_count"]):
-            continue
-        if sale:
-            # Selling a replenishing stack is a no-op. Mixed sales still
-            # award the normal price for gear and unprotected stacks.
-            from WorldUtilities.item_handler import _sell_price_one, item_type_num_for_index, _build_itemdata
-            idx = item["item_index"]
-            sold = item["item_count"] - (now["item_count"] if now else 0)
-            p["currency"]["gold"] -= _sell_price_one(idx) * sold
-            if not now:
-                result["remain_item"].append(_build_itemdata(sn,idx,item_type_num_for_index(idx),item["item_count"]))
-        if now:
-            now["item_count"] = item["item_count"]
-        else:
-            p["inventory"].append(item)
-        repaired[sn] = item
-    for key in FLOORS:
-        p["currency"][key] = max(coins[key],p["currency"][key])
-        if "remain_"+key in result:
-            result["remain_"+key] = p["currency"][key]
-    if "remaind_gem" in result:
-        result["remaind_gem"] = p["currency"]["gem"]
-    if result.get("return_type") in (303,307,350) and "remain_count" in result:
-        result["remain_count"] = p["currency"]["bone"]
-    if not repaired:
-        return
-
-    def sync(obj):
-        if isinstance(obj,dict):
-            row = repaired.get(obj.get("inven_sn")) if type(obj.get("inven_sn")) is int else None
-            if row and obj.get("item_index") == row["item_index"] and "item_count" in obj:
-                obj["item_count"] = row["item_count"]
-            for value in obj.values():
-                sync(value)
-        elif isinstance(obj,list):
-            for x in obj:
-                sync(x)
-    sync(result)
+    Called inside the existing save transaction. Repeated calls are harmless.
+    """
+    state = p.get("journey")
+    if not state or not ("loan" in state or state.get("stock")):
+        return False
+    reclaim(p, state)
+    state["stock"] = False
+    state["revision"] = state.get("revision", 0) + 1
+    return True
 
 
 def request_board(p, packet, now):
@@ -211,45 +109,21 @@ def request_board(p, packet, now):
     tap = packet.get("tap",0)
     if type(tap) is not int or tap not in (0,1,2):
         raise ValueError("Bad settings action")
-    state = p.get("journey",{})
-    # Edition 41 clients expect exactly five fields. Supplying the current
-    # revision opts into the sixth field, including on a read-only refresh.
     versioned = "revision" in packet
-    revision = state.get("revision",0)
     if versioned and (type(packet["revision"]) is not int or not 0 <= packet["revision"] < 2**63):
         raise ValueError("Bad settings revision")
-    if tap and (p.get("character_sn") != 10000 or packet.get("character") != 10000):
-        raise ValueError("Personal testing switches only")
-    stale = tap and versioned and packet["revision"] != revision
-    if tap and not stale:
-        # The title screen may be reached after a terminated game. Apply
-        # the same expiry rules as BMNet, including untimed story scenes.
-        battle = p.get("battle")
-        if battle and "expires" in battle:
-            from QuestsHandlers import encounters
-            if encounters._expired(battle):
-                encounters.end(p)
-        if p.get("battle") or p.get("quests",{}).get("active"):
-            return "BUSY"
-        state = p.setdefault("journey",{})
-        enabled = tap == 1
-        if enabled and not state.get("loan"):
-            issue(p,state)
-        if not enabled and state.get("loan"):
-            reclaim(p,state)
-        state["stock"] = enabled
-        # Even a legacy Set fences off delayed writes from newer clients.
-        revision += 1
-        state["revision"] = revision
+    # Old clients may still submit their previous switches. Neither action
+    # can issue supplies; reply with the current disabled state.
+    retire_test_settings(p)
+    revision = p.get("journey", {}).get("revision", 0)
     stats = {k:(v,0) for k,v in p.get("exp_cards",{}).items()}
     for k,v in p.get(RECORDS,{}).items():
         stats[k]=(v["wins"],v["badges"])
     from Shop_Handler.budget import balance
     budget=balance(p)
-    status = "Unlimited" if budget.get("unlimited") else "$%d.%02d left today" % divmod(budget["remaining_cents"],100)
-    fields = ["STALE" if stale else "41",str(int(bool(state.get("loan")))),status,
-              ",".join(f"{k}:{a}:{b}" for k,(a,b) in sorted(stats.items()) if k.isdecimal()),
-              str(len(state.get("loan",{}).get("slots",{})))]
+    status = "$%d.%02d left today" % divmod(budget["remaining_cents"],100)
+    fields = ["41","0",status,
+              ",".join(f"{k}:{a}:{b}" for k,(a,b) in sorted(stats.items()) if k.isdecimal()),"0"]
     if versioned:
         fields.append(str(revision))
     return "|".join(fields)

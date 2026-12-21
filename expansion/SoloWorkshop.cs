@@ -42,8 +42,7 @@ namespace Ire {
             var item=Player.Instance.InvenMgr.GetEquippedItem(EquipSlot.Weapons);
             if(item==null)return 0;
             int id=item.item_index;
-            if(id==TestKatana)
-                return WebController.Instance!=null && WebController.Instance.character_sn==10000L?id:0;
+            if(id==TestKatana)return 0;
             if(!PowerMap.Active(id) || (int)who.ElementType!=PowerMap.Primary(id) ||
                (int)who.AbnormalType!=PowerMap.FirstStatus(id))return 0;
             return id;
@@ -56,14 +55,6 @@ namespace Ire {
         }
         public static float Elements(MoveController who,MoveController target){
             int id=Weapon(who);
-            if(id==TestKatana){
-                float sum=0;
-                for(int k=0;k<4;k++){
-                    var kind=(ElementType)k;
-                    sum+=AbilityCalculator.GetElementPower(kind,who.Ability)*Factor(who.Level,target.GetElementResist(kind));
-                }
-                return sum/Factor(who.Level,target.GetElementResist(who.ElementType));
-            }
             if(id==0 || PowerMap.Secondary(id)<0)return who.GetElementPower();
             return ElementsFor(id,who.Ability,who.Level,target);
         }
@@ -79,14 +70,6 @@ namespace Ire {
             if(rate<=0)return;
             int id=Weapon(who);
             if(id==0)return;
-            if(id==TestKatana){
-                for(int i=0;i<4;i++){
-                    var kind=(AbnormalType)i;
-                    power[i]=AbilityCalculator.GetAbnormalPower(kind,who.Ability)*
-                         Mathf.Max(0,1-target.GetAbnormalImmune(kind))*(rate*.0001f);
-                }
-                return;
-            }
             StatusesFor(id,who.Ability,target,power,rate);
         }
         internal static void StatusesFor(int id,Ability a,MoveController target,float[] power,int rate){

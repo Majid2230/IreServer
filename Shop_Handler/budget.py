@@ -1,7 +1,6 @@
 """Daily virtual USD allowance for the original Pay catalog only."""
 from decimal import Decimal
 import time
-import os
 
 
 LIMIT_CENTS = 10_000
@@ -25,10 +24,6 @@ def dollars(cents):
 
 def balance(player):
     """Read the UTC shop day without writing to a save on display refresh."""
-    if ((player.get("journey", {}).get("stock", os.environ.get("IRE_TEST_UNLIMITED") == "1") is True) and
-            os.environ.get("IRE_SOLO") == "1" and os.environ.get("IRE_EDITION_SOLO") == "1"):
-        # A test grant never consumes or erases the normal daily budget.
-        return dict(unlimited=True, remaining_cents=None, limit_cents=None, reset_at=None)
     today = int(time.time()) // DAY
     spent = 0
     if "virtual_shop" in player:
@@ -50,8 +45,6 @@ def charge(player, cents):
     if type(cents) is not int or cents <= 0:
         raise ValueError("Missing virtual shop price")
     funds = balance(player)
-    if funds.get("unlimited"):
-        return True
     if cents > funds["remaining_cents"]:
         return False
     player["virtual_shop"] = {

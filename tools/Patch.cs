@@ -176,13 +176,6 @@ class Patch
         var ui=details.Body.GetILProcessor();
         At(ui,enabled,ui.Create(OpCodes.Ldarg_1),ui.Create(OpCodes.Call,Link("SoloWorkshop.ReforgeAllowed")));
 
-        foreach(var ret in details.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).ToArray()){
-            ret.OpCode=OpCodes.Ldarg_0;
-            var bag=ui.Create(OpCodes.Ldarg_1);
-            var heading=ui.Create(OpCodes.Call,Link("EclipsePanel.Heading"));
-            ui.InsertAfter(ret,bag);ui.InsertAfter(bag,heading);ui.InsertAfter(heading,ui.Create(OpCodes.Ret));
-        }
-
         var damage=Method("Affect_Damage","CalculateDamage");
         var c=damage.Body.Instructions;var di=damage.Body.GetILProcessor();
         Func<string,FieldReference> field=name=>c.Select(i=>i.Operand as FieldReference).First(f=>f!=null&&f.Name==name);
@@ -365,7 +358,6 @@ class Patch
     }
     static void AddJourneys()
     {
-        Attach(Method("UpdateGUI","Start",0),"Journey.Title",true);
         Attach(Method("CampMgr","Start",0),"Journey.Camp",true);
         Attach(Method("CampMgr","Start",0),"Gauntlet.Camp",true);
         Attach(Method("GameMgr","Start",0),"Journey.StartRun",false);
@@ -564,17 +556,6 @@ class Patch
         Arg(app.GetType("dfSprite").Methods.Single(m=>m.Name=="set_SpriteName"),"RarityFrames.Sprite",0,true);
         Arg(app.GetType("dfPanel").Methods.Single(m=>m.Name=="set_BackgroundSprite"),"RarityFrames.Panel",0,true);
         Arg(app.GetType("dfInteractiveBase").Methods.Single(m=>m.Name=="set_BackgroundSprite"),"RarityFrames.Button",0,true);
-        // Intercept just the local player health deduction. Monster and NPC
-        // controllers continue to call HP.OnDamage directly.
-        var damage=Method("PlayerController","OnDamage",1);
-        var hpCall=damage.Body.Instructions.Single(i=>i.Operand is MethodReference &&
-            ((MethodReference)i.Operand).FullName=="System.Void Ire.HP::OnDamage(Ire.Affect_Damage,System.Boolean)");
-        var gm=app.GetType("Ire.MoveController").Fields.Single(f=>f.Name=="gm" && f.FieldType.FullName=="Ire.GameMgr");
-        var hitIl=damage.Body.GetILProcessor();
-        At(hitIl,hpCall,hitIl.Create(OpCodes.Ldarg_0),hitIl.Create(OpCodes.Ldfld,gm));
-        hpCall.OpCode=OpCodes.Call;
-        hpCall.Operand=Link("PracticeHP.Hit");
-        Attach(Method("GameMgr","Pause",0),"PracticeHP.Open",true);
         Attach(Method("Mother","Awake",0),"Pilgrim.Formation",false);
         Attach(Method("MonsterController","Update",0),"Pilgrim.Tick",false);
         Arg(Method("MonsterController","NaviStart",3),"Pilgrim.Travel",1,true);
@@ -731,41 +712,7 @@ class Patch
             sw.Operand=labels.Concat(new[]{labels[7]}).ToArray();
         }
         Method("CampMgr","PlayCollectParticle").Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldc_I4&&(int)i.Operand==307).Operand=308;
-        foreach(var name in new[]{"OnPart_Release","ReleaseGroggy"}){
-            var kill=Method("PlayerController",name).Body.Instructions.Single(i=>i.Operand is MethodReference &&
-                ((MethodReference)i.Operand).Name=="OnDie");
-            kill.OpCode=OpCodes.Call;kill.Operand=Link("PracticeHP.Release");
-        }
-        // Render the private inventory entry with actual rolls and native
-        // skill / socket controls. No modifications to the ordinary code path.
-        var itemInfo=app.GetType("Ire.ItemInformation");
         PowerHooks();
-        var stats=Method("ItemInformation","SetAbilityInfo",2);
-        var panel=stats.Body.GetILProcessor();
-        var first=stats.Body.Instructions.First();
-        var native=Method("ItemInformation","SetAbilityField",4);
-        var itemId=app.GetType("Ire.SDataItem").Fields.Single(x=>x.Name=="Index");
-        At(panel,first,panel.Create(OpCodes.Ldarg_1),panel.Create(OpCodes.Ldfld,itemId),
-            panel.Create(OpCodes.Ldc_I4,3150000),panel.Create(OpCodes.Bne_Un,first));
-        foreach(string type in new[]{"Attack","Fire","Wind","Electronic","Darkness","Stun","Weak","Poison","Explosion","CriticalRate"}){
-            int channel=type=="Attack"?0:type=="CriticalRate"?3:
-                new[]{"Fire","Wind","Electronic","Darkness"}.Contains(type)?1:2;
-            string field=channel==0?"ATTACKPOWER":channel==3?"CRITICALRATE":type;
-            string icon="Add"+type+(channel==3?"":"Power");
-            At(panel,first,panel.Create(OpCodes.Ldarg_0),panel.Create(OpCodes.Ldstr,icon),
-               panel.Create(OpCodes.Ldstr,field),panel.Create(OpCodes.Ldarg_1),panel.Create(OpCodes.Ldarg_2),
-               panel.Create(OpCodes.Ldc_I4,channel),panel.Create(OpCodes.Call,Link("EclipsePanel.Number")),
-               panel.Create(OpCodes.Dup),panel.Create(OpCodes.Call,native));
-        }
-        var random=itemInfo.Methods.Single(m=>m.Name=="SetRandomSkillPoint" && m.Parameters.Count==1 &&
-                                               m.Parameters[0].ParameterType.Name=="InventoryData");
-        At(panel,first,
-          panel.Create(OpCodes.Ldarg_0),panel.Create(OpCodes.Ldarg_2),panel.Create(OpCodes.Call,random),
-          panel.Create(OpCodes.Ldarg_0),panel.Create(OpCodes.Ldarg_1),panel.Create(OpCodes.Call,Method("ItemInformation","SetDefaultItemSkillPoint",1)),
-          panel.Create(OpCodes.Ldarg_0),panel.Create(OpCodes.Ldarg_1),panel.Create(OpCodes.Ldarg_2),
-          panel.Create(OpCodes.Call,itemInfo.Methods.Single(m=>m.Name=="SetShardSkillPoint" && m.Parameters.Count==2)),
-          panel.Create(OpCodes.Ldarg_0),panel.Create(OpCodes.Ldarg_2),panel.Create(OpCodes.Call,Link("EclipsePanel.Arrange")),
-          panel.Create(OpCodes.Ret));
         var depth=Method("CollectBooksMgr","GetCrackType",1);
         var ilDepth=depth.Body.GetILProcessor();
         foreach(var r in depth.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).ToArray()){

@@ -52,8 +52,9 @@ namespace Ire
                 {
                     using (var check = new WWW("http://10.0.2.2/service/serviceCheck"))
                     {
-                        yield return check;
-                        if (String.IsNullOrEmpty(check.error) && check.text.Trim() == "0")
+                        float deadline = Time.realtimeSinceStartup + 10f;
+                        while (!check.isDone && Time.realtimeSinceStartup < deadline) yield return null;
+                        if (check.isDone && String.IsNullOrEmpty(check.error) && check.text.Trim() == "0")
                             break;
                     }
                 }
@@ -70,7 +71,8 @@ namespace Ire
                         view.permission.IsVisible = true;
                     }
                 }
-                yield return new WaitForSeconds(2f);
+                float retryAt = Time.realtimeSinceStartup + Mathf.Min(8f, 2f * Mathf.Max(1, attempts));
+                while (Time.realtimeSinceStartup < retryAt) yield return null;
             }
             if (view.permission != null) view.permission.IsVisible = false;
             Region = Endpoint;

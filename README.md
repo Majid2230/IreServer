@@ -4,7 +4,7 @@
 
 [Encounter and equipment guide](docs/Ire%20-%20Rift%20Trials%2048.html) · [Release checks](docs/Ire%20-%20Edition%2048%20checks.md)
 
-This is the private test edition. The developer options and temporary test gear belong to this branch. The signed APK is the Mac player’s Android x86 build. The separate ARM phone build embeds a private home network route, so only the builder and relay sources are included. Personal saves, session addresses and credentials stay local.
+This workspace removes player-facing developer controls and restores native player damage. Existing test supply loans are reclaimed from their saved ledger, and the private test weapon is archived on login. The checked-in APK is still the original test build; rebuild the managed client before testing these changes. The signed APK is the Mac player’s Android x86 build. The separate ARM phone build embeds a private home network route, so only the builder and relay sources are included. Personal saves, session addresses and credentials stay local.
 
 To build the optional Apple silicon window after preparing the player, run `cd solo/macos && bash build.sh ..` from the repository root. Open the resulting app next to the prepared Ire Solo Edition folder. The phone builder uses local Unity and Android tools under `player/` and Mono.Cecil.dll at the repository root. Supply a private URL via `solo/Ire Phone/.runtime/base.txt` and a separate setup code in the same directory. Keep the entire runtime directory private.
 

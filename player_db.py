@@ -702,13 +702,30 @@ class PlayerDB:
             self._save()
         return p
 
+    def retire_test_gear(self, p: Dict[str, Any]) -> bool:
+        """Archive the private test weapon at login, never normal equipment."""
+        inventory = p.get("inventory", [])
+        retired = [slot for slot in inventory if slot.get("item_index") == 3150000]
+        if not retired:
+            return False
+        p.setdefault("retired_test_gear", []).extend(retired)
+        inventory[:] = [slot for slot in inventory if slot.get("item_index") != 3150000]
+        _forget_removed_gear(p, retired)
+        # Do not reuse the serial of an archived item. Restore a native
+        # starter weapon if the removed item occupied the equipped slot.
+        p["next_inven_sn"] = max(int(p.get("next_inven_sn", 1)),
+                                 max((int(s["inven_sn"]) for s in retired + inventory), default=0) + 1)
+        if any(slot.get("item_state") == 1 for slot in retired):
+            self._equip_default_weapon_nolock(p)
+        return True
+
     def _equip_default_weapon_nolock(self, p: Dict[str, Any]) -> bool:
         """
         Ensure at least one item with item_state==1 exists (equipped weapon).
         If none is equipped, equip (or add+equip) a default weapon derived from weapon_item_type.
         Returns True if it made a change.
         """
-        inv = p.get("inventory") or []
+        inv = p.setdefault("inventory", [])
         for s in inv:
             try:
                 if int(s.get("item_state", 0)) == 1:

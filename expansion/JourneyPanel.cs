@@ -29,27 +29,6 @@ namespace Ire
             Text(x+3,y+1,w-6,h-2,label,size,chosen?gold:paper,true);
             return GUI.Button(area,"",touch);
         }
-        void Developer(){
-            Text(56,30,640,64,"Developer controls",34,gold);
-            if(Button(767,31,141,55,waiting?"Syncing":syncing?"Retry":"Done")&&!waiting){if(syncing)Refresh(0);else Close();}
-            Box(55,109,850,2,rust);
-            Text(60,124,590,48,"Unlimited HP",28,paper);
-            Text(60,170,600,49,"This device only. Your maximum HP stays the same.",20,muted);
-            if(Button(704,136,197,72,PracticeHP.Enabled?"On":"Off",PracticeHP.Enabled,26))
-                PracticeHP.Set(!PracticeHP.Enabled);
-            Box(55,237,850,1,bronze);
-            Text(60,250,595,48,"Unlimited resources",28,paper);
-            Text(60,302,605,68,"Refill currency, owned materials and shards. Remove unused refills and borrowed sockets when switched off.",19,muted);
-            if(Button(704,269,197,72,waiting?"Syncing":!known?"Retry":loan?"On":"Off",loan&&known,26)&&!waiting)
-                Refresh(!known?0:loan?2:1);
-            Box(55,388,850,1,bronze);
-            Text(60,398,604,48,"Virtual shop    /    "+(known?shop:"Checking balance"),23,teal);
-            if(known&&!loan&&shop=="Unlimited"&&Button(634,399,268,52,"Restore $100 daily",false,19)&&!waiting)Refresh(2);
-            string note=waiting?"Syncing your settings with the local server...":message!=""?message:
-                loan?"Refilling "+slots+" stacks. Switching off also restores the $100 daily shop limit.":
-                "Supplies follow your character on both devices. Changes take effect immediately.";
-            Text(60,460,840,70,note,20,message!=""?gold:paper);
-        }
         int Mark(int card,Dictionary<int,int> map){return map.ContainsKey(card)?map[card]:0;}
         void Turn(int step,bool chapter){
             int n=FieldNotes.Rows.Length;
@@ -114,7 +93,6 @@ namespace Ire
         void Panel(){
             Box(-1500,-1500,3960,3570,new Color(0,0,0,.83f));
             Box(12,9,936,552,bronze);Box(14,11,932,548,shell);
-            if(title!=null){Developer();return;}
             if(game!=null)Text(47,30,580,57,"Battle report",30,gold);
             else for(int i=0;i<tabs.Length;i++){
                 if(Button(38+191*i,30,182,58,tabs[i],tab==i,21)){
@@ -130,7 +108,7 @@ namespace Ire
         }
         void OnGUI(){
             if(current!=this)return;
-            if(!open&&!(Ready()||game!=null&&finished&&results!=null&&results.gameObject.activeInHierarchy))return;
+            if(!open&&!(game!=null&&finished&&results!=null&&results.gameObject.activeInHierarchy))return;
             if(face==null){
                 face=new GUIStyle(GUI.skin.label);face.wordWrap=true;face.clipping=TextClipping.Clip;
                 touch=new GUIStyle(GUIStyle.none);
@@ -142,9 +120,7 @@ namespace Ire
                 GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-960*s)/2,(Screen.height-570*s)/2,0),
                     Quaternion.identity,new Vector3(s,s,1));
                 if(open)Panel();
-                else if(title!=null){
-                    if(Button(739,18,206,62,"Developer"))open=true;
-                }else if(Button(788,15,157,51,"Report",false,20))open=true;
+                else if(Button(788,15,157,51,"Report",false,20))open=true;
             }finally{GUI.matrix=mat;GUI.color=tint;GUI.depth=depth;}
         }
     }

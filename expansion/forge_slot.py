@@ -1,5 +1,5 @@
 """Edition 47. Persistent, paid reforge offers on the character's private save."""
-from . import arsenal, journey
+from . import arsenal
 from .workshop import TACHI
 
 
@@ -106,12 +106,7 @@ def request_board(player, packet, now):
         else:
             candidate = _skill_rolls(idx, f"{serial}/preview/{revision}", info["MaxSkillCount"],
                                      existing=current, lock_mask=mask)
-            # A journal packet bypasses the native currency refill hook. Keep
-            # the private test character's original balance when supplies end.
-            loans = journey.snapshot(player)
             currency["gem"] -= price
-            if loans:
-                journey.replenish(player, loans, {})
             slot["items_skill"] = current
             offer = slot["forge_offer"] = dict(mask=mask, lines=candidate)
             bumped(slot)

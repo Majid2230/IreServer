@@ -10,14 +10,12 @@ namespace Ire
     {
         static Journey current;
         static float guard;
-        UpdateGUI title;
         CampMgr camp;
         GameMgr game;
         Popup results;
-        bool syncing,open,finished,waiting,known,loan,checkedTitle;
-        int tab,page,slots,drop;
-        long revision;
-        string shop="",message="";
+        bool open,finished,waiting;
+        int tab,page,drop;
+        string message="";
         readonly Dictionary<int,int> wins=new Dictionary<int,int>(),badges=new Dictionary<int,int>();
         static string Key(string name){return "ire.vigil."+WebController.Instance.character_sn+"."+name;}
         static string PartKey(int id){return Key("part."+id);}
@@ -61,73 +59,50 @@ namespace Ire
             current=ui;
             return ui;
         }
-        public static void Title(UpdateGUI gui){Attach(gui).title=gui;}
         public static void Camp(CampMgr camp){Attach(camp).camp=camp;DespairSlot.Read(current);}
         public static void Show(){
             if(current==null||current.camp==null)return;
             current.open=true;current.tab=0;
-            current.Refresh(0);
+            current.Refresh();
         }
         void Close(){
             Relics.Dismiss();
             open=false;
             guard=Time.realtimeSinceStartup+.18f;
         }
-        void OnDisable(){Relics.Dismiss();open=false;waiting=false;checkedTitle=false;}
-        bool Ready(){
-            return title!=null&&title.tabContinue!=null&&title.tabContinue.IsVisible&&
-                WebController.Instance!=null&&WebController.Instance.character_sn==10000;
-        }
+        void OnDisable(){Relics.Dismiss();open=false;waiting=false;}
         void Update(){
             if(current!=this)return;
-            if(title!=null&&!checkedTitle&&Ready()){checkedTitle=true;Refresh(0);}
             if(open&&game!=null&&(results==null||!results.gameObject.activeInHierarchy))Close();
-            if(open&&Input.GetKeyUp(KeyCode.Escape)&&!((waiting||syncing)&&title!=null))Close();
+            if(open&&Input.GetKeyUp(KeyCode.Escape))Close();
         }
-        void Refresh(int tap){
+        void Refresh(){
             if(waiting)return;
             waiting=true;message="";
-            StartCoroutine(Request(tap));
+            StartCoroutine(Request());
         }
-        IEnumerator Request(int tap){
-            // Older servers ignore the extra key and return five fields.
+        IEnumerator Request(){
+            // Read-only journal. Preserve the original five-field wire response.
             string packet="{\"pid\":91542,\"packet\":{\"profile\":\""+LocalServices.Profile()+
-                "\",\"character\":"+WebController.Instance.character_sn+",\"tap\":"+tap+
-                ",\"revision\":"+revision+"}}";
-            bool changed=false;
+                "\",\"character\":"+WebController.Instance.character_sn+",\"tap\":0}}";
             using(var w=new WWW(LocalServices.Region,System.Text.Encoding.UTF8.GetBytes(packet))){
                 float end=Time.realtimeSinceStartup+10;
                 while(!w.isDone&&Time.realtimeSinceStartup<end)yield return null;
                 try{
                     if(!w.isDone||!String.IsNullOrEmpty(w.error))throw new Exception();
                     string[] state=w.text.Split('|');
-                    if(state[0]=="BUSY")message="Finish the active battle before changing supplies.";
-                    else{
-                        bool stale=tap!=0&&state.Length==6&&state[0]=="STALE";
-                        if((state.Length!=5&&state.Length!=6)||(!stale&&state[0]!="41"))throw new Exception();
-                        revision=state.Length==6?long.Parse(state[5]):0;
-                        if(revision<0)throw new Exception();
-                        slots=int.Parse(state[4]);
-                        loan=state[1]=="1";shop=state[2];
-                        wins.Clear();badges.Clear();
-                        foreach(string entry in state[3].Split(',')){
-                            string[] fields=entry.Split(':');if(fields.Length!=3)continue;
-                            int id=int.Parse(fields[0]);
-                            wins[id]=int.Parse(fields[1]);badges[id]=int.Parse(fields[2]);
-                        }
-                        known=true;changed=tap!=0;
-                        if(stale)message="Outdated request ignored. Showing current settings.";
+                    if(state.Length!=5||state[0]!="41")throw new Exception();
+                    var nextWins=new Dictionary<int,int>();
+                    var nextBadges=new Dictionary<int,int>();
+                    foreach(string entry in state[3].Split(',')){
+                        string[] fields=entry.Split(':');if(fields.Length!=3)continue;
+                        int id=int.Parse(fields[0]);
+                        nextWins[id]=int.Parse(fields[1]);nextBadges[id]=int.Parse(fields[2]);
                     }
-                }catch(Exception){known=false;message="Could not sync. Check the local server and retry.";}
-            }
-            if(changed||tap==0&&known&&title!=null&&open){
-                syncing=true;bool loaded=false;
-                WebController.Instance.GetMyCharacterData(delegate(object first){
-                    WebController.Instance.GetInventory(delegate(object last){loaded=true;if(this!=null)syncing=false;});
-                });
-                float end=Time.realtimeSinceStartup+15;
-                while(!loaded&&Time.realtimeSinceStartup<end)yield return null;
-                if(!loaded){known=false;message="Inventory sync delayed. Retry before entering camp.";}
+                    wins.Clear();badges.Clear();
+                    foreach(var entry in nextWins)wins.Add(entry.Key,entry.Value);
+                    foreach(var entry in nextBadges)badges.Add(entry.Key,entry.Value);
+                }catch(Exception){message="Could not sync. Check the local server and retry.";}
             }
             waiting=false;
         }
