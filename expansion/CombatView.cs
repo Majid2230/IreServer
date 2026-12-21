@@ -35,7 +35,11 @@ namespace Ire
         }
         void Sample(){
             if(game==null||game.IsSuspend||game.LocalPlayer==null)return;
-            hero=game.LocalPlayer;
+            if(hero!=game.LocalPlayer){
+                evade.Reset();
+                sampled=-1;
+                hero=game.LocalPlayer;
+            }
             bool roll=hero.CharacterAnimation!=null&&hero.CharacterAnimation.IsEvading();
             evade.Advance(roll,sampled==Time.frameCount?0:Time.deltaTime);
             sampled=Time.frameCount;
@@ -56,8 +60,8 @@ namespace Ire
             // counter before a revive, but preserve it through a pause.
             if(game==null||game.LocalPlayer==null||game.LocalPlayer.HP==null||
                !game.LocalPlayer.HP.IsAlive){
-                evade.Consume();
-                evade.Advance(false,0);
+                evade.ResetContact();
+                sampled=-1;
                 if(ring!=null)ring.enabled=false;
                 return;
             }
@@ -112,7 +116,7 @@ namespace Ire
             return hit;
         }
         internal void Riposte(Affect_Damage hit){
-            if(game==null||game.IsSuspend||hit.Creator!=game.LocalPlayer||hit.IsDot||
+            if(hit==null||game==null||game.IsSuspend||hit.Creator!=game.LocalPlayer||hit.IsDot||
                hit.IsEvaded()||hit.IsGuarded()||!(hit.GetPhysicalDamage()>0))return;
             Sample();
             if(evade.Consume())hit.DecreaseDamage(13000);

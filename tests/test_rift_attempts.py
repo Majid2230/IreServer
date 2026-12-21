@@ -159,7 +159,7 @@ class RiftAttempts(EncryptedBMNet):
             self.assertEqual(self.player()["boss_marks"][str(room)], dict(wins=1,badges=3))
             self.reject_results(**self.tag(n))
 
-    def test_lost_terminal_reply_is_replayed_once_without_a_second_transaction(self):
+    def test_lost_terminal_replies_replay_without_a_second_transaction(self):
         for pid in (82013, 82015):
             tag = self.tag(pid)
             stage = self.send(self.c, 82009, **self.room, **tag)
@@ -172,9 +172,11 @@ class RiftAttempts(EncryptedBMNet):
             with patch.object(self.db, "packet", side_effect=AssertionError("new transaction")), \
                  patch.object(self.server, "bmnet_handle", side_effect=AssertionError("gameplay")), \
                  patch("WorldUtilities.postfriend_handler.apply_progress", side_effect=AssertionError("progress")):
-                self.assertEqual(self.send(self.c, pid, **fields), original)
+                for _ in range(3):
+                    self.assertEqual(self.send(self.c, pid, **fields), original)
             self.assertEqual(self.save.read_bytes(), saved)
             self.assertEqual(self.db.data, memory)
+            self.inventory(self.c)  # any different request still invalidates
             self.assert_rejected(self.c, pid, 100, **fields)
         self.assertEqual(self.player()["boss_marks"]["175000"]["wins"], 1)
 
@@ -216,6 +218,8 @@ class RiftAttempts(EncryptedBMNet):
                 elapsed.return_value += delay
                 if delay < 60:
                     self.assertEqual(self.send(self.c, 82013, **tag), original)
+                    self.assertEqual(self.send(self.c, 82013, **tag), original)
+                    elapsed.return_value += 60-delay
                 self.assert_rejected(self.c, 82013, 100, **tag)
 
     def test_legacy_and_unrelated_results_do_not_use_rift_recovery(self):
@@ -245,6 +249,7 @@ class RiftAttempts(EncryptedBMNet):
             self.assertEqual(first, second)
             self.assertEqual(handle.call_count, 1)
         self.assertEqual(self.player()["boss_marks"]["175000"]["wins"], 1)
+        self.inventory(self.c)
         self.assert_rejected(self.c, 82015, 100, **fields)
 
     def test_reinstalled_device_cannot_replay_the_same_characters_result(self):

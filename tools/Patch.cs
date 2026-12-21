@@ -106,7 +106,12 @@ class Patch
         il=health.Body.GetILProcessor();
         At(il,health.Body.Instructions.First(),il.Create(OpCodes.Ldarg_0),
             il.Create(OpCodes.Ldfld,hp),il.Create(OpCodes.Stloc,before));
-        At(il,damageStore.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldarg_1),
+        // Capture actual health loss before a passive can restore or clamp HP.
+        var owner=health.DeclaringType.Fields.Single(f=>f.Name=="owner");
+        At(il,damageStore.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,owner),
+            il.Create(OpCodes.Ldarg_1),il.Create(OpCodes.Ldarg_2),il.Create(OpCodes.Ldloc,before),
+            il.Create(OpCodes.Call,Link("Journey.Applied")),
+            il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldarg_1),
             il.Create(OpCodes.Ldarg_2),il.Create(OpCodes.Ldloc,before),
             il.Create(OpCodes.Call,Link("ForgottenEffects.RecordDamage")));
 

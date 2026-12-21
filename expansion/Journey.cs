@@ -129,19 +129,31 @@ namespace Ire
             ui.total=ui.dots=ui.taken=ui.absorbed=ui.peak=0;
             ui.hits=ui.crits=ui.carves=ui.received=0;
         }
+        // The entry hook counts only explicitly suppressed hits. Landed
+        // damage is measured at the native HP store, not from a nominal value.
         public static void Strike(MoveController target,Affect_Damage hit,bool suspended){
             var x=current;
-            if(x==null||x.game==null||x.finished||target==null||hit==null||target.HP==null||!target.HP.IsAlive)return;
-            var hero=x.game.LocalPlayer;if(hero==null)return;
+            if(!suspended||x==null||x.game==null||x.finished||
+               target==null||hit==null||target.HP==null||!target.HP.IsAlive||
+               target!=x.game.LocalPlayer||x.game.IsSuspend)return;
             float amount=hit.GetPhysicalDamage();
-            if(!(amount>0))return;
+            if(!(amount>0)||float.IsInfinity(amount))return;
+            x.Seen();
+            x.absorbed+=amount;
+        }
+        public static void Applied(MoveController target,Affect_Damage hit,bool suspended,float before){
+            var x=current;
+            if(suspended||x==null||x.game==null||x.finished||
+               target==null||hit==null||target.HP==null||!(before>0))return;
+            var hero=x.game.LocalPlayer;
+            if(hero==null)return;
+            float amount=before-Math.Max(0f,target.HP.health);
+            if(!(amount>0)||float.IsInfinity(amount))return;
             if(target==hero){
                 x.Seen();
-                if(suspended)x.absorbed+=amount;
-                else{x.taken+=Math.Min(target.HP.health,amount);x.received++;}
-            }else if(!suspended&&hit.Creator==hero&&target is MonsterController){
+                x.taken+=amount;x.received++;
+            }else if(hit.Creator==hero&&target is MonsterController){
                 x.Seen();
-                amount=Math.Min(target.HP.health,amount);
                 x.total+=amount;
                 if(hit.IsDot)x.dots+=amount;
                 else{x.hits++;if(hit.IsCritical())x.crits++;x.peak=Math.Max(x.peak,amount);}

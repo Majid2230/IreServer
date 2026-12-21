@@ -18,6 +18,10 @@ namespace Ire
             else elapsed+=dt;
             rolling=dodge;
         }
+        public void ResetContact(){
+            rolling=false;paid=false;elapsed=0;Remaining=0;
+        }
+        public void Reset(){ResetContact();Rolls=0;}
         public bool Contact(){
             if(!rolling||paid||elapsed>.19f)return false;
             paid=true;Remaining=1.65f;return true;

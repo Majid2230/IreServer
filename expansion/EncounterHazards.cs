@@ -40,6 +40,7 @@ namespace Ire
             }
             if(!hazard.Active)return;
             if(hazardDraw==null)BuildHazard();
+            if(hazardDraw==null)return;
             Vector3 feet=player.CachedTransform.position;
             int old=hazard.beat;
             bool visible=Camera.main!=null&&hazardDraw.enabled&&hazardDraw.isVisible;
@@ -59,7 +60,8 @@ namespace Ire
 
         internal static void FloorHit(MonsterController source,PlayerController hero,
                                       Vector3 direction,int rate,CombatView view){
-            if(hero==null||hero.Status==null||hero.Status.IsGroggy||hero.IsNetPlayer()||
+            if(source==null||source.HP==null||!source.HP.IsAlive||rate<=0||
+               hero==null||hero.Status==null||hero.Status.IsGroggy||hero.IsNetPlayer()||
                hero.CharacterAnimation==null||hero.CharacterAnimation.IsUntouchable()||
                hero.IsBackAttacking||hero.IsPartAttacking||hero.IsFalling||
                !hero.IsTargetable()||hero.HP==null||!hero.HP.IsAlive)return;

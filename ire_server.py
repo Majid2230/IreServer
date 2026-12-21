@@ -187,6 +187,7 @@ def serve_patch_files(relpath):
 
 # One completed solo Rift reply. All reads, invalidations and publication
 # are serialized with PlayerDB.packet by the same reentrant save lock.
+# Identical transport retries reuse the original deadline and committed state.
 _rift_reply = None
 
 
@@ -213,7 +214,16 @@ def _game_reply(pid, packet, udid):
                         and owner(udid) == account and _rift_state(account) == state):
                     # A lost terminal response is retried by BmWebClient.
                     # Never enter packet(), apply_progress or the grant path.
+                    # A retransmission can itself be lost. Keep the same entry
+                    # without extending its deadline. Any different request
+                    # still invalidates it before dispatch.
+                    _rift_reply = previous
                     return _bytes_resp(body)
+        if pid in (82900, 82902):
+            # Reserved native status probes are strictly read-only. Avoid a
+            # full database deepcopy, progression migration and encounter tick.
+            account = owner(udid)
+            return _send_envelope(pid, bmnet_handle(pid, packet, {"udid": account}))
         response, account = _commit_packet(pid, packet, udid)
         if tagged:
             # Only successful packets reach here, after the atomic save.

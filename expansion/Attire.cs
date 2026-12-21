@@ -232,7 +232,7 @@ namespace Ire
             worn=new Outfit();
             dodgeTime=parryTime=-100;
             healReady=0;
-            if(gm==null||gm is NetMatchMgr||gm is PrologueMgr||Player.Instance.InvenMgr==null)return;
+            if(gm==null||gm is NetMatchMgr||gm is PrologueMgr||Player.Instance==null||Player.Instance.InvenMgr==null)return;
             worn=Outfit.From(Player.Instance.InvenMgr.GetEquippedItems());
             if(worn.ObserveDodge)CombatView.Enter(gm);
         }
@@ -244,7 +244,7 @@ namespace Ire
             var st=hero.Stamina;
             if(st!=null&&amount>0)st.stamina=Math.Min(st.maxStamina,st.stamina+amount*st.maxStamina);
         }
-        internal static bool Observe(PlayerController hero){return worn.ObserveDodge&&Local(hero);}
+        internal static bool Observe(PlayerController hero){return Local(hero)&&worn.ObserveDodge;}
         internal static void Dodge(PlayerController hero){
             if(!Observe(hero))return;
             dodgeTime=game.PlayTime;

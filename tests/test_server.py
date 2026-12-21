@@ -93,6 +93,19 @@ class EncryptedBMNet(unittest.TestCase):
 
 
 class Gameplay(EncryptedBMNet):
+    def test_reserved_status_probes_do_not_enter_write_transaction(self):
+        client = self.create()
+        saved, memory = self.save.read_bytes(), deepcopy(self.db.data)
+        with patch.object(self.db, "packet", side_effect=AssertionError("write transaction")):
+            for pid in (82900, 82902):
+                response = client.post("/patch/", json={"pid":pid,"packet":{}})
+                self.assertEqual(response.status_code, 200)
+                outer = json.loads(aes_decode_urlsafe(response.get_data(as_text=True)))
+                self.assertEqual(outer["pid"], pid+1)
+                self.assertEqual(json.loads(outer["packet"])["error_code"], 0)
+        self.assertEqual(self.save.read_bytes(), saved)
+        self.assertEqual(self.db.data, memory)
+
     def test_two_simultaneous_players_and_session_isolation(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
             first = pool.submit(self.create, "guest-A", "Raven", "2.5.0")

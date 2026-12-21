@@ -94,9 +94,9 @@ namespace Ire
             if(hit==null||target==null||hit.Creator==null||hit.GetPhysicalDamage()<=0||
                hit.IsDot||hit.IsEvaded()||hit.IsGuarded())return;
             var game=Util.GetGameManager();
-            if(game==null||game is PrologueMgr||game is NetMatchMgr||WebController.Instance==null||Inventory==null)return;
+            if(game==null||game.IsSuspend||game is PrologueMgr||game is NetMatchMgr||WebController.Instance==null||Inventory==null)return;
             var hero=game.LocalPlayer;
-            if(hero==null||hero.HP==null||!hero.HP.IsAlive)return;
+            if(hero==null||hero.IsNetPlayer()||hero.HP==null||!hero.HP.IsAlive)return;
             bool outgoing=hit.Creator==hero&&target is MonsterController;
             if(!outgoing&&!(target==hero&&hit.Creator is MonsterController))return;
             if(outgoing&&(target.HP==null||!target.HP.IsAlive||BossArt.PhaseGuard(target)))return;
