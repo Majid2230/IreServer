@@ -2,7 +2,7 @@
 
 [How we rebuilt the Unity client and offline APK](https://github.com/Majid2230/IreServer/tree/ire_slop/standalone/reference) · [Runnable C# example](https://github.com/Majid2230/IreServer/tree/ire_slop/standalone/reference/example) · [Edition 49 downloads](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.49)
 
-[Encounter and equipment guide](docs/Ire%20-%20Rift%20Trials%2048.html) · [Release checks](docs/Ire%20-%20Edition%2048%20checks.md)
+[Encounter and equipment guide](docs/Ire%20-%20Rift%20Trials%2048.html) · [Release checks](docs/Ire%20-%20Edition%2048%20checks.md) · [RibasDev22 Workspace changelog](docs/RibasDev22-Workspace-Changelog.md)
 
 This workspace removes player-facing developer controls and restores native player damage. Existing test supply loans are reclaimed from their saved ledger, and the private test weapon is archived on login. The checked-in APK is still the original test build; rebuild the managed client before testing these changes. The signed APK is the Mac player’s Android x86 build. The separate ARM phone build embeds a private home network route, so only the builder and relay sources are included. Personal saves, session addresses and credentials stay local.
 
@@ -30,7 +30,7 @@ The preparation script verifies the game data, builds or reuses the local images
 
 The [signed x86 APK](solo/client.apk) uses the package name `local.ire.solo`. The app contacts the local bootstrap and then uses `http://10.0.2.2:8080/patch/` for game requests. In this QEMU setup, `10.0.2.2` reaches the emulator host's loopback. Inside Android, `127.0.0.1` would reach Android itself. The launcher places the API in the emulator's isolated Docker network namespace. It publishes no ports and requires no external account. The APK is intended for this emulator and needs the matching OBB.
 
-The Android service changes live in [LocalServices.cs](expansion/LocalServices.cs) and [LocalPlatform.cs](tools/LocalPlatform.cs). Additional managed source is under `expansion/`, with assembly integration, manifest and packaging tools in `tools/`. The signed client is ready to use. Creating a differently signed client requires the original player inputs, compatible Unity 5.3.7p4 Android x86 runtime, Android build tools, Mono/Cecil and a separate signing key.
+The Android service changes live in [LocalServices.cs](expansion/LocalServices.cs) and [LocalPlatform.cs](tools/LocalPlatform.cs). Additional managed source is under `expansion/`, with assembly integration, manifest and packaging tools in `tools/`. The checked-in signed client corresponds to the earlier build and does not yet include the workspace changes. Creating a differently signed client requires the original player inputs, compatible Unity 5.3.7p4 Android x86 runtime, Android build tools, Mono/Cecil and a separate signing key.
 
 ## Development
 
