@@ -1,12 +1,18 @@
-# ire_slop · Edition 68
+# ire_slop · Edition 80
 
-[Download Edition 68](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.68) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#edition-60-campaign-and-lost-corridor-drops)
+[Download Edition 80](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.80) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
 
+Edition 80 rotates [six seasonal events](standalone/#daily-events) every 24 hours. On 20% of days, two events run together and each eligible win counts toward both. You can summon [Mot in Guild Raid](standalone/#guild-raid) every eight hours.
+
+Since Edition 68, [Rift rematches](standalone/#rift-rematches) have gained new attack sequences and [Relics V–VII](standalone/#relics) can award exclusive weapons and armour. The virtual shop adds $40 to your unspent balance every 24 hours.
+
+**Updating from Edition 68** brings a [one-time NG+5 replay](standalone/#edition-69) from 1-1. The game archives old NG+5 results and any suspended NG+5 campaign fight. Earlier clears and equipment carry over. Existing characters receive six Greater Ambers (A) and 1,000 gems once. Updating from a version that already applied these changes keeps your new progress.
+
 Edition 68 changes attack timing in Rifts IV–VI and removes advance warning markers. In Rift VI, watch for a second hit about half a second after the first. A sideways dodge can take you out of the path of both. See [Rift attack timing](standalone/#edition-68).
 
-This release includes the [Edition 67 changes](standalone/#edition-67) to all seven NG+5 chapters, chapter rewards, Lost Corridor drops and the offline event calendar.
+[Edition 67](standalone/#edition-67) updated all seven NG+5 chapters, chapter rewards, Lost Corridor drops and the offline event calendar.
 
 Edition 66 adds a repeatable **5% chance of a Klaus offering** on every World Boss and Rift victory. See [Klaus offerings](standalone/#edition-66-klaus-offerings).
 
@@ -20,7 +26,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.68/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon. The virtual shop allowance is $100 per 72 hours.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.80/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

@@ -465,6 +465,8 @@ def despair(pid, req, udid):
     if pid == 83113:
         return _despair_consumable(udid, st, req)
     index, level = st["active"]
+    from expansion import festival
+    ticket=festival.run(p)
     encounters.end(p)
     if pid == 83107:
         return ok(achieve_update_datas=[])
@@ -482,7 +484,7 @@ def despair(pid, req, udid):
     advanced = index - 270000 > st["floor"]
     if advanced:
         from . import despair_prizes
-        slots = despair_prizes.grant(udid, index, level)
+        slots = despair_prizes.grant(udid, index, level,festival.victory(p,ticket))
         if slots is None:
             return {"error_code": 9995}
         st["floor"] += 1

@@ -44,6 +44,8 @@ PROFILE={
     3134920:(N,L,C,T),
     3139200:(F,W,S,B), # Morgan, distinct from Dawn and Ruin
 }
+from . import relic_gear
+PROFILE.update({root:tuple(row[2:6]) for root,row in relic_gear.WEAPONS.items()})
 WEAPONS={key+grade:spec for key,spec in PROFILE.items() for grade in range(16,31)}
 def profile(index):
     return WEAPONS.get(int(index))

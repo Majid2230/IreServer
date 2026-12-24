@@ -8,6 +8,7 @@ namespace Ire {
         bool wasBlending;
         int attack;
         float previous;
+        RiftDance dance;
         RematchBeat active;
         static bool Eligible(int id) {
             return (id>=183505&&id<=183593)||(id>=184012&&id<=184624&&id%10>=2);
@@ -26,6 +27,7 @@ namespace Ire {
             t.attack=0; t.previous=0f; t.wasBlending=false;
             t.slot=id;
             t.family=kind;
+            t.dance=who.GetComponent<RiftDance>();
             t.anim=null;
             t.enabled=true;
         }
@@ -54,10 +56,11 @@ namespace Ire {
             // In particular, a charge after a bite skips 0.52 s of its intro.
             bool blend=anim.IsInTransition(0);
             var state=blend?anim.GetNextAnimatorStateInfo(0):anim.GetCurrentAnimatorStateInfo(0);
-            var plan=RematchScore.Plan(family,state.fullPathHash);
+            var plan=RematchScore.Plan(family,state.fullPathHash).ForActor(slot);
+            if(slot<184000)plan=RiftScore.Shape(slot,state.fullPathHash,plan,dance!=null && dance.Enraged);
             float elapsed=state.normalizedTime*plan.Duration;
             if(attack!=state.fullPathHash || elapsed+.001f<previous || (blend&&!wasBlending)){
-                active=plan.ForActor(slot).Enter(elapsed);
+                active=plan.Enter(elapsed);
                 attack=state.fullPathHash;
             }
             previous=elapsed;
@@ -66,7 +69,8 @@ namespace Ire {
             // Morgan keeps his quicker pursuit, while back-to-back contacts,
             // time on the ground and hit recovery retain native spacing.
             float rate=plan.Duration>0?plan.StepRate(elapsed,blend):
-                (!blend&&family==532&&(state.fullPathHash==Run||state.fullPathHash==Walk)?1.30f:1f);
+                (!blend&&(state.fullPathHash==Run||state.fullPathHash==Walk)?
+                    (family==532?1.30f:RiftScore.Pursue(slot)?1.20f:1f):1f);
             if(anim.speed!=rate)anim.speed=rate;
             applied=rate;
         }

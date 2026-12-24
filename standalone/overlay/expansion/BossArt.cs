@@ -54,6 +54,7 @@ namespace Ire
         {
             if(who==null)return;
             ReturnEncounter.Attach(who);
+            RiftDance.Bind(who);
             RematchTiming.Bind(who);
             if(who.MonsterIndex==183547 || who.MonsterIndex==184622) WesternVigil.Attach(who);
             int d=Design(who.MonsterIndex);

@@ -59,6 +59,27 @@ public static class LocalPlatform
             il.Emit(OpCodes.Ret);
         }
 
+        void LocalInput()
+        {
+            // Offline profiles can use the input field at any level.
+            var limit = Method("ChatUI", "ToggleChat").Body.Instructions.Single(i =>
+                i.OpCode.FlowControl == FlowControl.Call && ((MethodReference)i.Operand).Name == "get_Level").Next;
+            if ((limit.OpCode != OpCodes.Ldc_I4_S && limit.OpCode != OpCodes.Ldc_I4) ||
+                Convert.ToInt32(limit.Operand) != 20) throw new InvalidOperationException("Chat level gate changed");
+            limit.OpCode = OpCodes.Ldc_I4_0;
+            limit.Operand = null;
+            var submit = Method("ChatUI", "OnSubmitText");
+            if (submit.Parameters.Count != 2 || submit.Parameters[1].ParameterType.FullName != "System.String")
+                throw new InvalidOperationException("Unexpected chat signature");
+            var il = submit.Body.GetILProcessor();
+            var first = submit.Body.Instructions[0];
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_2));
+            il.InsertBefore(first, il.Create(OpCodes.Call, Local("SubmitLocal")));
+            il.InsertBefore(first, il.Create(OpCodes.Brfalse, first));
+            il.InsertBefore(first, il.Create(OpCodes.Ret));
+        }
+
         void Unavailable(string type, params string[] names)
         {
             foreach (var name in names)
@@ -290,6 +311,7 @@ public static class LocalPlatform
             Bind("CampMgr", "ViewNotice", "Guide");
             Bind("CampMgr", "GameCenter", "LocalOnly");
             Bind("ChatUI", "VisibleChannel", "LocalOnly");
+            LocalInput();
             Bind("WebViewSection", "Init", "Guide");
             SoloNetwork();
             CampUI();

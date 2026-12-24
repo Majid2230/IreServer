@@ -134,7 +134,7 @@ class Workshop(EncryptedBMNet):
             self.assertEqual(data['Materials'],[(98760+tier,cost)])
         self.assertIsNone(_bonus_upgrade_entry(51))
 
-    def test_codex_nine_is_permanent_and_stops_at_nine(self):
+    def test_codex_thirteen_is_permanent_and_stops_at_thirteen(self):
         from WorldUtilities.item_handler_part3 import _collection_buff
-        for points in [449,450,451,468,500]:
-            self.assertEqual(_collection_buff(points),dict(type=307 if points==449 else 308,remain_sec=-1))
+        for points in [449,450,451,468,499,500,549,550,599,600,649,650,699,700]:
+            self.assertEqual(_collection_buff(points),dict(type=min(312,299+points//50),remain_sec=-1))

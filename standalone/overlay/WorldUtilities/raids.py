@@ -11,7 +11,7 @@ from QuestsHandlers import encounters
 from QuestsHandlers.otherquests_handler import get_character_buffs
 from QuestsHandlers.quests_bosscrack_handler import _empty_itemdata, _itemdata_entry, _limit_boss_pickups
 from QuestsHandlers.quests_handler import spawner_index
-from QuestsHandlers.raid_rules import guild_rows
+from QuestsHandlers.raid_rules import MOT, MOT_PERIOD, guild_rows
 from .guilds import MEMBER, OFFICER, error, ok
 from .item_handler import build_inventorydata
 
@@ -95,9 +95,26 @@ def members(guild, raid, players, now, for_battle, me, retry):
     return result
 
 
+def _mot_window(guild, raid, row, now):
+    """Share one deadline between play, results and the next solo summon."""
+    if (not encounters.solo() or raid["index"] != MOT or
+            row["BattleEndTimer"] != MOT_PERIOD or "mot_ready_at" in raid):
+        return
+    if raid["status"] == PLAY:
+        # An older paid run keeps its damage, party and remaining attempts.
+        # The upgrade can shorten the window once, never renew an expired run.
+        ready = min(raid["expires"], now + MOT_PERIOD)
+    else:
+        # Old results lasted a day from the actual victory or timeout.
+        finished = raid["expires"] - 86400
+        ready = finished + (MOT_PERIOD if raid["status"] == SUCCESS else 0)
+        guild["raid_next_at"] = ready
+    raid["mot_ready_at"] = raid["expires"] = ready
+
+
 def end(guild, raid, row, status, now):
-    raid.update(status=status, expires=now + row["RaidEndTimer"])
-    guild["raid_next_at"] = now + row["ResummonTimer"]
+    raid.update(status=status, expires=raid.get("mot_ready_at", now + row["RaidEndTimer"]))
+    guild["raid_next_at"] = raid.get("mot_ready_at", now + row["ResummonTimer"])
     for record in raid["players"].values():
         record.pop("session", None)
 
@@ -265,13 +282,40 @@ def _award_chests(player, index, count):
     return ok(reward_item=build_inventorydata(dict(slot, get_item_count=count)))
 
 
+def _prize(raid, record, reward):
+    if raid["status"] != SUCCESS or record["attack"] < reward["RewardCondition_Group5"]:
+        return None
+    group = next(i for i in range(1, 6) if points(record) >= reward[f"RewardCondition_Group{i}"])
+    return (reward[f"RewardItemIndex_Group{group}"], reward[f"RewardItemAmount_Group{group}"],
+            reward[f"RewardGuildFame_Group{group}"])
+
+
+def _settle_mot(guild, raid, reward, me, player, now):
+    # A kill in the final seconds must still pay out even if the player
+    # cannot reach Claim before the next window. Cleanup and mail are atomic.
+    record = raid["players"].get(me)
+    if not record or record["claimed"]:
+        return
+    prize = _prize(raid, record, reward)
+    if prize:
+        from expansion.books import _mail
+        item, count, fame = prize
+        _mail(player, item, count, now, "Mot Guild Raid")
+        guild["members"][me]["contribution"] += fame
+        record["claimed"] = True
+
+
 def handle(pid, req, udid, guild, players, me, now, directory):
     rows, rewards = catalog(directory, solo_raid=encounters.solo())
     raid = guild.get("raid")
     if raid:
+        row = rows[raid["index"], 1]
+        _mot_window(guild, raid, row, now)
         if raid["status"] == PLAY and now >= raid["expires"]:
             end(guild, raid, rows[raid["index"], 1], FAIL, raid["expires"])
         if now >= raid["expires"]:
+            if "mot_ready_at" in raid and encounters.solo():
+                _settle_mot(guild, raid, rewards[row["RewardIndex"]], me, players[me], now)
             # GuildRaidTabControl.CheckResultTimer enables End only at zero.
             # Let that click close this result before automatic cleanup.
             if pid == 84185 and encounters.solo():
@@ -303,6 +347,7 @@ def handle(pid, req, udid, guild, players, me, now, directory):
         guild["coin"] -= row["SummonPrice"]
         guild["raid"] = dict(index=index, status=PLAY, damage=0, players={},
                              expires=now + row["BattleEndTimer"])
+        _mot_window(guild, guild["raid"], row, now)
         return ok(remain_guild_coin=guild["coin"])
     if not raid:
         return error(1056 if pid == 84195 else 1057)
@@ -323,20 +368,19 @@ def handle(pid, req, udid, guild, players, me, now, directory):
         return create(udid, guild, raid, req, rows[index, level], record, me, now, player)
     # Result screens use difficulty 1 even if members fought at another grade.
     reward = rewards[rows[index, 1]["RewardIndex"]]
-    eligible = raid["status"] == SUCCESS and record["attack"] >= reward["RewardCondition_Group5"]
+    prize = _prize(raid, record, reward)
     if pid == 84195:
-        if not eligible or record["claimed"]:
+        if not prize or record["claimed"]:
             return error(1056)
-        group = next(i for i in range(1, 6) if points(record) >= reward[f"RewardCondition_Group{i}"])
-        result = _award_chests(player, reward[f"RewardItemIndex_Group{group}"],
-                               reward[f"RewardItemAmount_Group{group}"])
+        item, count, fame = prize
+        result = _award_chests(player, item, count)
         if result["error_code"]:
             return result
-        guild["members"][me]["contribution"] += reward[f"RewardGuildFame_Group{group}"]
+        guild["members"][me]["contribution"] += fame
         record["claimed"] = True
         return result
     if pid == 84185:
-        if raid["status"] == PLAY or (eligible and not record["claimed"]):
+        if raid["status"] == PLAY or (prize and not record["claimed"]):
             return error(1058)
         record["closed"] = True
         if all(not r["attack"] or r["closed"] for s, r in raid["players"].items() if s in guild["members"]):

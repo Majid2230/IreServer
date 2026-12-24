@@ -202,6 +202,11 @@ def run(root, revision, previous):
         key = f'{index}:{level}'
         req = dict(quest_index=index, quest_level=level)
         case = root / f'{index}-{level}-{kind}.json'
+        if revision >= 70:
+            # Each scenario restores a different snapshot of the same named
+            # fixture and represents its own fresh installation.
+            from expansion.campaign_repair import receipt_path
+            receipt_path(db, PROFILE).unlink(missing_ok=True)
         restore(setup_case(base, index, level, kind))
         random.seed(index * 10 + level)
         # 54 added a separate random stream for petrified merchants. Match
@@ -325,11 +330,74 @@ def run(root, revision, previous):
         random.seed(index + level)
         if 54 <= revision < 58:
             chest_rng.seed(index + level)
-        for login in (False, True):
+        # Exercise the actual first launch over a previous APK before
+        # checking the historical receipt on a separate, already migrated save.
+        migrating = previous < 69 <= revision
+        if migrating:
             restore(original)
+            before = profile(original)
+            def inventory(p):
+                counts = Counter()
+                for slot in p['inventory']:
+                    counts[slot['item_index']] += slot['item_count']
+                return counts
+            def history(p):
+                return {k:v for k,v in p['quests']['cleared_map'].items() if not k.endswith(':6')}
+            assert 'campaign_repair_69' not in before
+            call(80001, **LOGIN)
+            now = profile(saved())
+            assert inventory(now) == inventory(before) + Counter({97202: 6})
+            assert now['quests']['cleared_map'] == history(before)
+            assert now['currency'] == (dict(before['currency'],gem=before['currency']['gem']+1000)
+                                       if revision >= 70 else before['currency'])
+            if revision >= 70:
+                assert now['gem_gift_70']==1000
+            record = now['campaign_repair_69']
+            assert record['rift_access'] == sum(bit for i,bit in ((20035,1),(20063,2))
+                                               if before['quests']['cleared_map'].get(str(i)+':6'))
+            db._load()
+            call(80001, **LOGIN)
+            again = profile(saved())
+            assert inventory(again) == inventory(now) and again['campaign_repair_69'] == record
+            assert again['currency']==now['currency']
+            if level == 6:
+                assert not again['quests']['active'] and not again.get('battle')
+                assert record['previous']['active']['start'] == resume_start
+                call(80403, error=9997, items_drop=[])
+                if index != 20001:
+                    call(80407, error=403, **req)
+                assert call(80407, quest_index=20001, quest_level=6)['is_first_try']
+            else:
+                assert call(80407, **req) == resume_start
+            counts['migrations'] += 1
+
+        for login in (False, True):
             target = deepcopy(expected)
+            prior = deepcopy(original)
+            if migrating:
+                # A later suspension on this build must survive another login,
+                # including every NG+5 stage, exactly as it did before.
+                for snapshot in (target, prior):
+                    profile(snapshot)['campaign_repair_69'] = {'amber':6,'rift_access':0}
+            if revision >= 70:
+                receipt_path(db,PROFILE).unlink(missing_ok=True)
+            restore(prior)
             if login:
                 call(80001, **LOGIN)
+                if previous >= 70:
+                    # Already on the banked-shop build. The save and paid attempt
+                    # must survive logins without a new replay, gift or credit.
+                    assert profile(saved())['gem_gift_70'] == profile(prior)['gem_gift_70']
+                    assert profile(saved())['virtual_shop'] == profile(prior)['virtual_shop']
+                    call(80001, **LOGIN)
+                elif revision >= 70:
+                    q = profile(target)
+                    assert 'virtual_shop' not in q and 'gem_gift_70' not in q
+                    q['gem_gift_70'] = 1000
+                    q['currency']['gem'] += 1000
+                    q['virtual_shop'] = dict(balance_cents=4000,next_credit=186400)
+                    call(80001, **LOGIN)
+                    assert profile(saved())['currency']==q['currency']
                 p = profile(target)
                 if kind == 'retry':
                     active = p['quests']['active']
@@ -386,6 +454,12 @@ def run(root, revision, previous):
         assert player['quests']['clear_count'][key] == (3 if kind == 'replay' else 1)
         call(80403, error=9997, **req)
         assert saved() == final, 'Duplicate payout changed the save'
+        if previous < 70 <= revision:
+            assert player.pop('gem_gift_70') == 1000
+            assert player.pop('virtual_shop') == dict(balance_cents=4000,next_credit=186400)
+            player['currency']['gem'] -= 1000
+        if migrating:
+            assert player.pop('campaign_repair_69') == {'amber':6,'rift_access':0}
         if revision >= 62 and previous < 62:
             # Compare the old savings and all unchanged rewards byte-for-byte
             # after verifying and undoing only the two intentional differences.
@@ -434,7 +508,7 @@ def run(root, revision, previous):
             assert call(80407, quest_index=20001, quest_level=1)['is_first_try']
         counts['cases'] += 1
 
-    with patch('time.time', return_value=1797343200):
+    with patch('time.time', return_value=1797343200), patch('time.monotonic',return_value=100000):
         initial = root / 'initial.json'
         if not upgraded:
             call(80101, character_name='CampaignQA', weapon_item_type=1, device_type=2)
@@ -449,6 +523,9 @@ def run(root, revision, previous):
                     except Exception as exc:
                         raise AssertionError((revision, index, level, kind, str(exc))) from exc
     assert counts['cases'] == 1135
+    if previous < 69 <= revision:
+        assert counts['migrations'] == counts['cases']
+        print("Checked 1,135 first logins including 189 NG+5 restarts and repeat logins.", flush=True)
     assert counts['changed_slots'] == (118 if upgraded and previous < 53 else 0)
     print(f"Edition {revision} passed {counts['cases']} scenarios, {counts[80407]} start requests.",
           flush=True)
@@ -465,12 +542,12 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67):
-            raise ValueError('Use Edition 51 through 67 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79):
+            raise ValueError('Use Edition 51 through 79 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if target != max(previous + 1, 57) and (previous, target) != (58, 60):
+        if target != max(previous + 1, 57) and (previous, target) not in ((58, 60), (68, 70), (68, 71), (69, 71), (68, 72), (69, 72), (70, 72), (68, 73), (69, 73), (70, 73), (71, 73), (68, 74), (69, 74), (70, 74), (71, 74), (72, 74), (68, 75), (69, 75), (70, 75), (71, 75), (72, 75), (73, 75), (68, 76), (69, 76), (70, 76), (71, 76), (72, 76), (73, 76), (74, 76), (68, 77), (69, 77), (70, 77), (71, 77), (72, 77), (73, 77), (74, 77), (75, 77), (68, 78), (69, 78), (70, 78), (71, 78), (72, 78), (73, 78), (74, 78), (75, 78), (76, 78), (68, 79), (69, 79), (70, 79), (71, 79), (72, 79), (73, 79), (74, 79), (75, 79), (76, 79), (77, 79), (68, 80), (69, 80), (70, 80), (71, 80), (72, 80), (73, 80), (74, 80), (75, 80), (76, 80), (77, 80), (78, 80)):
             raise ValueError(f'Unsupported campaign upgrade test from {previous} to {target}')
         unpack(args.candidate, root / str(target), target)
         for revision in (previous, target):

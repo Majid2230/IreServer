@@ -204,6 +204,26 @@ class Patch
             il.Create(OpCodes.Newobj,callback),il.Create(OpCodes.Call,sample));
     }
 
+    static void CampaignDecisions()
+    {
+        var check=app.GetType("BehaviorDesigner.Runtime.Tasks.BM_Determine").Methods.Single(x=>x.Name=="CanExecute");
+        var actorLevel=check.Body.Instructions.Single(i=>i.OpCode==OpCodes.Callvirt &&
+            ((MethodReference)i.Operand).FullName=="System.Int32 Ire.MoveController::get_Level()" &&
+            i.Previous.OpCode==OpCodes.Ldfld && ((FieldReference)i.Previous.Operand).Name=="aiController");
+        actorLevel.OpCode=OpCodes.Call;
+        actorLevel.Operand=Link("LastCampaign.DecisionLevel");
+        var cache=app.GetTypes().Where(t=>t.FullName.StartsWith("Ire.CampMgr/")||t.FullName=="Ire.CampMgr")
+            .SelectMany(t=>t.Methods).Where(m=>m.HasBody).SelectMany(m=>m.Body.Instructions)
+            .Single(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="ExistUserData"
+                && i.Previous.OpCode==OpCodes.Ldstr && (string)i.Previous.Operand=="?tag=CLEARQUEST");
+        cache.Operand=Link("LastCampaign.HasCampaignCache");
+        var gates=new[]{"CrackSection","CrackTabControl"}.SelectMany(n=>app.GetType("Ire."+n).Methods)
+            .Where(m=>m.HasBody).SelectMany(m=>m.Body.Instructions).Where(i=>i.Operand is MethodReference &&
+                ((MethodReference)i.Operand).FullName=="System.Boolean Ire.Util::IsClearedQuest(System.Int32,System.Int32)").ToArray();
+        if(gates.Length!=5)throw new Exception("Unexpected Rift gate count");
+        foreach(var gate in gates)gate.Operand=Link("LastCampaign.RiftGate");
+    }
+
     static void CampaignHits()
     {
         // Android 251 stores raw and resisted physical/elemental damage
@@ -247,6 +267,9 @@ class Patch
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld,target);
         il.Emit(OpCodes.Call,Link("CampaignDamage.Finish"));
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld,target);
+        il.Emit(OpCodes.Call,Link("RiftPressure.Incoming"));
         il.Emit(OpCodes.Stfld,damage); il.Emit(OpCodes.Ret);
         var incoming=Method("PlayerController","OnDamage",1);
         var apply=incoming.Body.Instructions.Single(i=>i.Operand is MethodReference &&
@@ -293,6 +316,30 @@ class Patch
         var tc=Method("TranscendenceConfirm","SetUpgradeData");
         var threshold=tc.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldc_I4_S && (sbyte)i.Operand==16);
         threshold.Operand=(sbyte)11;
+        // Share the new integer batch quote between the selection panel and
+        // the confirmation dialog. Leave the native level/cap logic intact.
+        var quote=Method("TranscendenceConfirm","GetUpgradeData",2);
+        var use=quote.DeclaringType.Fields.Single(f=>f.Name=="use_item");
+        var calculate=Link("ForgePreview.Transcend");
+        if (quote.IsStatic || quote.Parameters.Any(p=>p.ParameterType.FullName!="System.Int32&") ||
+            use.FieldType.FullName!=calculate.Parameters[0].ParameterType.FullName ||
+            !quote.Body.Instructions.Any(i=>i.OpCode==OpCodes.Ldc_R4 && (float)i.Operand==.7f))
+            throw new Exception("Unexpected transcendence quote");
+        quote.Body = new Mono.Cecil.Cil.MethodBody(quote);
+        var qi=quote.Body.GetILProcessor();
+        qi.Emit(OpCodes.Ldarg_0);
+        qi.Emit(OpCodes.Ldfld,use);
+        qi.Emit(OpCodes.Ldarg_1);
+        qi.Emit(OpCodes.Ldarg_2);
+        qi.Emit(OpCodes.Call,calculate);
+        qi.Emit(OpCodes.Ret);
+        var filter=quote.DeclaringType.Methods.Single(m=>m.Name.StartsWith("<SetUpgradeData>") &&
+            m.ReturnType.FullName=="System.Boolean" && m.Parameters.Count==1 &&
+            m.Parameters[0].ParameterType.FullName=="BMNet.InventoryData");
+        var fi=filter.Body.GetILProcessor();
+        var check=filter.Body.Instructions.First();
+        At(fi,check,fi.Create(OpCodes.Ldarg_1),fi.Create(OpCodes.Call,Link("ForgePreview.InvalidFeed")),
+            fi.Create(OpCodes.Brfalse,check),fi.Create(OpCodes.Ldc_I4_1),fi.Create(OpCodes.Ret));
 
         var hone=Method("BonusResetConfirm","SetBonusResetConfirm");
         var store=hone.Body.Instructions.Single(i=>i.OpCode==OpCodes.Stfld && ((FieldReference)i.Operand).Name=="mains");
@@ -535,6 +582,38 @@ class Patch
     }
     static void AddJourneys()
     {
+        // The old formatter drops minutes and seconds above one hour.
+        // Replace only the three Mot displays. Do not alter elapsed time.
+        foreach(string timer in new[]{"CheckSummonTimer","CheckProgressTimer","CheckResultTimer"}){
+            var format=ResultIterator("GuildRaidTabControl",timer).Body.Instructions.Single(i=>
+                i.OpCode==OpCodes.Call && i.Operand is MethodReference &&
+                ((MethodReference)i.Operand).Name=="ConvertDetailCutTimeString" &&
+                ((MethodReference)i.Operand).Parameters[0].ParameterType.MetadataType==MetadataType.Double);
+            format.Operand=Link("Festival.RaidClock");
+        }
+        {
+            var onResponse=Method("WebController","OnArriveResponse",2);
+            var read=onResponse.Body.Instructions.Single(i=>i.Operand is GenericInstanceMethod &&
+                ((GenericInstanceMethod)i.Operand).Name=="GetPacket" &&
+                ((GenericInstanceMethod)i.Operand).GenericArguments[0].Name=="Res_Campzone");
+            var capture=onResponse.Body.GetILProcessor();
+            At(capture,read,capture.Create(OpCodes.Dup),capture.Create(OpCodes.Call,Link("Festival.Read")));
+            var notice=Method("CampMgr","StartAlarmRunnginEvents",0);
+            notice.Body=new MethodBody(notice);
+            var noticeIL=notice.Body.GetILProcessor();
+            var run=Link("Festival.Notice");
+            var cb=new MethodReference(".ctor",app.TypeSystem.Void,run.Parameters[1].ParameterType){HasThis=true};
+            cb.Parameters.Add(new ParameterDefinition(app.TypeSystem.Object));
+            cb.Parameters.Add(new ParameterDefinition(app.TypeSystem.IntPtr));
+            var again=new GenericInstanceMethod(Method("CampMgr","OnCampZoneEventManage",1));
+            again.GenericArguments.Add(app.TypeSystem.Object);
+            noticeIL.Emit(OpCodes.Ldarg_0);
+            noticeIL.Emit(OpCodes.Ldarg_0);
+            noticeIL.Emit(OpCodes.Ldftn,again);
+            noticeIL.Emit(OpCodes.Newobj,cb);
+            noticeIL.Emit(OpCodes.Call,run);
+            noticeIL.Emit(OpCodes.Ret);
+        }
         Attach(Method("CampMgr","Start",0),"Journey.Camp",true);
         Attach(Method("CampMgr","Start",0),"Gauntlet.Camp",true);
         Attach(Method("GameMgr","Start",0),"Journey.StartRun",false);
@@ -986,6 +1065,7 @@ class Patch
         AddJourneys();
         ConnectMot();
         CampaignHits();
+        CampaignDecisions();
         ShortBodyWindows();
         CombatEffects();
         Workshop();
@@ -1116,16 +1196,30 @@ class Patch
             listIL.InsertAfter(ret,row);listIL.InsertAfter(row,show);
             listIL.InsertAfter(show,listIL.Create(OpCodes.Ret));
         }
-        // Buff 308 follows the existing permanent Codex buffs in the two
+        // The old details panel has a fixed number of prefab rows. Carry
+        // the computed level and count to the dynamic details table.
+        {
+            var open=Method("CollectBooksMgr","ClickBuffIcon",0);
+            var editor=open.Body.GetILProcessor();
+            var end=open.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ret);
+            end.OpCode=OpCodes.Ldarg_0;
+            foreach(var fieldName in new[]{"nBuffLevel","nCollectBuffCount"}){
+                editor.Append(editor.Create(OpCodes.Ldarg_0));
+                editor.Append(editor.Create(OpCodes.Ldfld,open.DeclaringType.Fields.Single(f=>f.Name==fieldName)));
+            }
+            editor.Append(editor.Create(OpCodes.Call,Link("CodexTable.Open")));
+            editor.Append(editor.Create(OpCodes.Ret));
+        }
+        // Buffs 308 through 312 follow the existing permanent Codex buffs in the two
         // restricted lists. Never route it through a temporary buff slot.
         foreach(string name in new[]{"PlayerSpawner","NetMatchMgr"}){
             var sw=Method(name,name=="PlayerSpawner"?"Spawn":"RPC_SpawnLocalPlayer").Body.Instructions.Single(i=>
                 i.OpCode==OpCodes.Switch && ((Instruction[])i.Operand).Length==8 &&
                 i.Previous.OpCode==OpCodes.Sub && (int)i.Previous.Previous.Operand==300);
             var labels=(Instruction[])sw.Operand;
-            sw.Operand=labels.Concat(new[]{labels[7]}).ToArray();
+            sw.Operand=labels.Concat(Enumerable.Repeat(labels[7],5)).ToArray();
         }
-        Method("CampMgr","PlayCollectParticle").Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldc_I4&&(int)i.Operand==307).Operand=308;
+        Method("CampMgr","PlayCollectParticle").Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldc_I4&&(int)i.Operand==307).Operand=312;
         PowerHooks();
         var depth=Method("CollectBooksMgr","GetCrackType",1);
         var ilDepth=depth.Body.GetILProcessor();

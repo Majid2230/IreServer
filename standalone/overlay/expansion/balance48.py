@@ -12,7 +12,7 @@ from . import bosses, returns, rift_forge, rifts, world
 # The pack, Lyrius + Dust, Morgan and Mot already have extra bodies. Budget
 # them as whole rooms. The Throne's two wardens split ONE encounter's budget.
 _RIFT = {
-    4: (15, 17, 19, 20, 21, 23, 24, 8, 26),
+    4: (15, 17, 19, 20, 21, 23, 24, 26, 8),
     5: (30, 32, 34, 36, 38, 40, 42, 12, 46, 4),
     6: (54, 59, 64, 69, 73, 77, 81, 86, 36),
 }

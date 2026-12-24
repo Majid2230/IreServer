@@ -9,7 +9,7 @@ from WorldUtilities.items_handler import (
 )
 from datetime import datetime, timezone
 import random
-import time
+from expansion import shop_clock
 from .catalog import shop, next_reset_epoch, reset_due
 from . import budget
 from expansion import black_market
@@ -46,7 +46,7 @@ def _product_entry(row: dict, count: int, last_buy: int) -> Dict[str, Any]:
     limit_cnt = int(row.get("limit_count", 0))
     free_timer = int(row.get("free_timer", 0) or 0)
     last_buy_ts = int(last_buy or 0)
-    now = int(time.time())
+    now = shop_clock.now()
 
     cooldown_epoch = 0
     if free_timer > 0 and last_buy_ts > 0:
@@ -131,7 +131,7 @@ def _guild_package(udid, index):
         attachment = {"items": [dict(item_index=shared["item_index"], item_count=amount)]}
     else:
         attachment = {kind: amount}
-    now = int(time.time())
+    now = shop_clock.now()
     for uid in recipients:
         _seed_posts_if_empty(uid)
         posts = db.get_player(uid)["posts"]
@@ -218,7 +218,7 @@ def free_draw_remaining(player):
     """Seconds until the next free forge draw, also shown in camp."""
     last = player.get("shop_free_draws", {}).get("126300", 0)
     duration = (shop.get(126300) or {}).get("free_timer", 0)
-    return max(0, int(last) + int(duration) - int(time.time()))
+    return max(0, int(last) + int(duration) - shop_clock.now())
 
 
 def build_myshop_info(udid: str) -> Dict[str, Any]:
@@ -254,12 +254,16 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     row = shop.get(index)
     if not row or not shop.is_active_and_sold(row):
         return {"error_code": 9995}
+    from expansion import festival
+    row=festival.quote(db.get_player(udid),row)
+    if row is None:
+        return {"error_code": 9995}
     market = None
     if row["category"] == "BlackMarket":
         market = db.get_player(udid).get("blackmarket")
         if not isinstance(market, dict) or not isinstance(market.get("indices"), list):
             return {"error_code": 820}  # BLACKMARKET_NOT_FOUND
-        now = int(time.time())
+        now = shop_clock.now()
         if _market_expiry(market) <= now:
             return {"error_code": 821}  # BLACKMARKET_CLOSED
         sold = _market_sold(udid, market, now)
@@ -283,7 +287,7 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     # must not move the original free-draw deadline.
     timer = row["free_timer"]
     last_free = db.get_player(udid).get("shop_free_draws", {}).get(str(index), meta["last_buy"])
-    free = timer > 0 and (not last_free or time.time() >= last_free + timer)
+    free = timer > 0 and (not last_free or shop_clock.now() >= last_free + timer)
     if not free and currency in ("gem", "gold", "mileage") and db.get_currency(udid)[currency] < price:
         return {"error_code": {"gem": 302, "gold": 303, "mileage": 326}[currency]}
 
@@ -429,7 +433,7 @@ def blackmarket_list_response(udid: str, refresh: bool = False) -> Dict[str, Any
     # BlackMarketSection opens, polls and reopens with 82301. Its legacy
     # is_refresh_market_list flag never authorizes an early reroll.
     with db.lock:
-        now = int(time.time())
+        now = shop_clock.now()
         market = _market_offers(udid, now)
         if not market:
             return {"error_code": 820}
@@ -443,7 +447,7 @@ def blackmarket_refresh_response(udid: str) -> Dict[str, Any]:
     with db.lock:
         if db.get_currency(udid)["gem"] < BLACKMARKET_REFRESH_GEM:
             return {"error_code": 302}
-        if not _market_offers(udid, int(time.time()), paid=True):
+        if not _market_offers(udid, shop_clock.now(), paid=True):
             return {"error_code": 820}
         cur = db.adjust_currency(udid, gem=-BLACKMARKET_REFRESH_GEM)
         return {"error_code": 0, "result": 0, "success": True, "status": 0,
@@ -454,7 +458,7 @@ def deliver_subscriptions(udid):
     """One set of attachments per login day, for days 1–29 after activation."""
     from WorldUtilities.postfriend_handler import _seed_posts_if_empty
     p = db.get_player(udid)
-    now = int(time.time())
+    now = shop_clock.now()
     today = now // 86400
     for product, grant in p.get("subscriptions", {}).items():
         index = int(product)

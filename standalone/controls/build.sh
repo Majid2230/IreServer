@@ -8,11 +8,15 @@ fi
 common=(--rm --network none --pull never --read-only --tmpfs /tmp:rw,size=50m --cap-drop ALL
         --security-opt no-new-privileges -v "$PWD/.build/refs:/refs:ro")
 # Copy only the isolated managed build inputs into the container.
-chmod 755 .build/refs managed baked68 baked68/{tools,expansion} controls
-chmod 644 controls/TestDungeonLoot.cs controls/TestResultTiming.cs
-chmod 644 .build/refs/*.dll managed/Mono.Cecil.dll baked68/expansion/*.{cs,png} baked68/tools/*.cs controls/Check49.cs controls/CheckShop.cs controls/TestCampaignDamage.cs controls/TestBodyWindow.cs controls/TestEncounterHealth.cs controls/TestChallengeLife.cs
-docker run "${common[@]}" -v "$PWD/baked68:/src:ro" -v "$PWD/managed:/out" -w /out "$image" sh /src/tools/build_managed.sh
-docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked68:/src:ro" -v "$PWD/managed:/out:ro" -w /tmp "$image" sh -ec '
+chmod 755 .build/refs managed baked80 baked80/{tools,expansion} controls
+chmod 644 controls/TestRiftDance.cs controls/TestRiftPressure.cs controls/TestForge72.cs controls/TestDungeonLoot.cs controls/TestResultTiming.cs
+chmod 644 .build/refs/*.dll managed/Mono.Cecil.dll baked80/expansion/*.{cs,png} baked80/tools/*.cs controls/Check49.cs controls/CheckShop.cs controls/TestCampaignDamage.cs controls/TestBodyWindow.cs controls/TestEncounterHealth.cs controls/TestChallengeLife.cs
+docker run "${common[@]}" -v "$PWD/baked80:/src:ro" -v "$PWD/managed:/dest" --tmpfs /out:rw,size=75m,mode=1777 -w /out "$image" sh -ec '
+    cp /dest/Mono.Cecil.dll .
+    sh /src/tools/build_managed.sh
+    cp Assembly-CSharp.dll IreExpansion.dll /dest/
+'
+docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked80:/src:ro" -v "$PWD/managed:/out:ro" -w /tmp "$image" sh -ec '
     cp /out/Mono.Cecil.dll .
     mcs -r:Mono.Cecil.dll -out:Check.exe /tests/Check49.cs
     mono Check.exe
@@ -22,6 +26,10 @@ docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked68:/src:ro"
     mono TestCampaignDamage.exe
     mcs -r:Mono.Cecil.dll -out:TestBodyWindow.exe /tests/TestBodyWindow.cs /src/expansion/BodyWindow.cs
     mono TestBodyWindow.exe
+    mcs -out:RiftPressure.exe /tests/TestRiftPressure.cs /src/expansion/RiftPressure.cs /src/expansion/Map.cs
+    mono RiftPressure.exe
+    mcs -out:Dance.exe /tests/TestRiftDance.cs /src/expansion/RiftDance.cs /src/expansion/RiftPatterns.cs /src/expansion/RematchScore.cs /src/expansion/RiftScore.cs
+    mono Dance.exe
     mcs -r:Mono.Cecil.dll -out:TestEncounterHealth.exe /tests/TestEncounterHealth.cs /src/expansion/EncounterHealth.cs /src/expansion/Map.cs
     mono TestEncounterHealth.exe
     mcs -out:TestResultTiming.exe /tests/TestResultTiming.cs /src/expansion/ResultTiming.cs
@@ -32,4 +40,6 @@ docker run "${common[@]}" -v "$PWD/controls:/tests:ro" -v "$PWD/baked68:/src:ro"
     mcs -nostdlib -noconfig -r:/refs/mscorlib.dll -r:/refs/System.dll -r:/refs/System.Core.dll -out:TestDungeonLoot.exe -r:Assembly-CSharp.dll -r:IreExpansion.dll -r:Assembly-CSharp-firstpass.dll -r:BMNet.dll -r:UnityEngine.dll /tests/TestDungeonLoot.cs
     cp /refs/System.Core.dll .
     mono --runtime=v4.0 TestDungeonLoot.exe
+    mcs -nostdlib -noconfig -r:/refs/mscorlib.dll -r:/refs/System.dll -r:/refs/System.Core.dll -out:TestForge72.exe -r:Assembly-CSharp.dll -r:IreExpansion.dll -r:Assembly-CSharp-firstpass.dll -r:BMNet.dll -r:UnityEngine.dll /tests/TestForge72.cs
+    mono --runtime=v4.0 TestForge72.exe
 '

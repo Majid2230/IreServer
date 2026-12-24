@@ -1,6 +1,6 @@
 """Collection, crafting, preset and advanced equipment requests."""
 from collections import Counter
-from expansion import forge_slot, gear, workshop
+from expansion import forge_slot, gear, salvage, workshop
 
 from .item_handler import (
     _apply_item_template, _as_int, _bonus_upgrade_entry, _build_inventorydata,
@@ -33,8 +33,8 @@ def _collection_entries(levels):
 
 def _collection_buff(points):
     # CollectBooksMgr awards a tier every 50 grades. BMNet.SkillType
-    # Collect1..Collect9 are permanent and replace the previous tier.
-    tier = min(9, points // 50)
+    # Collect1..Collect13 are permanent and replace the previous tier.
+    tier = min(workshop.CODEX_MAX, points // 50)
     return {"type": 299 + tier, "remain_sec": -1} if tier else None
 
 
@@ -113,10 +113,21 @@ def handle_item_transcendence(udid, inven_sn, item_index, materials):
                     or not mat["TranscendenceExp"] or count != 1):
                 return {"error_code": 306}
             cost += mat["TranscendenceGold"]
+            # The catalog already includes the rank multiplier, applied only
+            # to the sacrifice itself. Recover earned progress exactly once.
             tenths += mat["TranscendenceExp"] * 10
-            prior = _transcendence_entry(mat["TranscendenceIndex"], source.get("transcendence_level", 0))
-            if prior:
-                tenths += 7 * prior["SumExp"]
+            track = mat["TranscendenceIndex"]
+            plus = source.get("transcendence_level", 0)
+            partial = source.get("transcendence_exp", 0)
+            if type(plus) is not int or plus < 0 or type(partial) is not int or partial < 0:
+                return {"error_code": 306}
+            if track:
+                prior = _transcendence_entry(track, plus)
+                if not prior or partial >= max(1, prior["Exp"]):
+                    return {"error_code": 306}
+                tenths += 9 * (prior["SumExp"] + partial)
+            elif plus or partial:
+                return {"error_code": 306}
         if p["currency"]["gold"] < cost:
             return {"error_code": 303}
         exp = slot.get("transcendence_exp", 0) + tenths // 10
@@ -282,16 +293,37 @@ def handle_disassemble_item(udid, items):
             rewards[row["reward_idx"]] += row["reward_amount"] * count
         if p["currency"]["gold"] < cost:
             return {"error_code": 303}
-        error = _inventory_output_error(p, rewards, owned)
-        if error:
-            return {"error_code": error}
+        # Disassembly returns a list of slots. Plan using the space freed
+        # by the equipment itself, then report each serial's actual gain.
+        # A single-slot capacity check rejects e.g. 990 + 20 Memories.
+        inv = p["inventory"]
+        spent = {slot["inven_sn"]: count for slot, count in owned}
+        remaining = sum(slot["item_count"] > spent.get(slot["inven_sn"], 0) for slot in inv)
+        available = Counter()
+        for slot in inv:
+            idx = slot["item_index"]
+            left = slot["item_count"] - spent.get(slot["inven_sn"], 0)
+            if idx in rewards and left > 0 and not slot.get("item_state"):
+                available[idx] += max(0, _item_stack_limit(idx) - left)
+        for idx, count in rewards.items():
+            limit = _item_stack_limit(idx)
+            if count < 1 or count > 10000 or limit < 1:
+                return {"error_code": 304}
+            remaining += (max(0, count - available[idx]) + limit - 1) // limit
+        if remaining > max(len(inv), p["inven_index"]):
+            return {"error_code": 324}
         p["currency"]["gold"] -= cost
         updates = _consume_materials(udid, owned)
         granted = []
         for idx, count in rewards.items():
-            result = _build_inventorydata(db.add_item(udid, idx, count))
-            result["get_item_count"] = count
-            granted.append(result)
+            before = {s["inven_sn"]:s["item_count"] for s in p["inventory"] if s["item_index"] == idx}
+            db.add_item(udid, idx, count)
+            for slot in p["inventory"]:
+                if slot["item_index"] != idx:
+                    continue
+                delta = slot["item_count"] - before.get(slot["inven_sn"], 0)
+                if delta > 0:
+                    granted.append(_build_inventorydata(dict(slot, get_item_count=delta)))
         db._save()
         return dict(_ok_base(), remain_gold=p["currency"]["gold"], items_remove=updates, items_get=granted)
 
@@ -309,6 +341,8 @@ def handle_compose_item(udid, compose_main, compose_sub, compose_material):
         from expansion import forgotten_rewards
         if main["item_index"] in forgotten_rewards.ARMORY:
             return forgotten_rewards.awaken(udid, p, main, info, compose_main, compose_sub, compose_material)
+        if not salvage.unlocked(p, main["item_index"]):
+            return {"error_code": 309}
         depth = gear.craft_depth(main["item_index"])
         if depth is not None and p.get("exp_depths", {}).get(str(depth), 0) < 1:
             return {"error_code": 309}

@@ -24,6 +24,15 @@ class VerifyRelease
          "Codex arrows must use the playable variants of the selected family");
   Assert(Calls(Method(game,"comCollectList","Init",2)).Any(c=>c.Contains("BookView::Variants")),
          "Codex previews must match the reward calculation");
+  var submit=Method(game,"ChatUI","OnSubmitText",2);
+  var chatOps=submit.Body.Instructions;
+  Assert(Calls(submit).First().Contains("LocalServices::SubmitLocal") &&
+         chatOps[0].OpCode==OpCodes.Ldarg_0 && chatOps[1].OpCode==OpCodes.Ldarg_2 &&
+         chatOps[3].OpCode==OpCodes.Brfalse && chatOps[3].Operand==chatOps[5] && chatOps[4].OpCode==OpCodes.Ret,
+         "Local input must be consumed before any chat processing");
+  var gate=Method(game,"ChatUI","ToggleChat",0).Body.Instructions.Single(i =>
+      i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_Level");
+  Assert(gate.Next.OpCode==OpCodes.Ldc_I4_0, "Offline input must work before level 20");
   var ext=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
   int scanned=0;
   foreach(var m in new[]{game,ext})foreach(var t in m.GetTypes()) {

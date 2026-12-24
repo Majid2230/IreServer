@@ -105,6 +105,11 @@ class Shop(EncryptedBMNet):
             self.assertEqual(next_day["remain_gem"], gems - 150)
 
 class LocalGrants(EncryptedBMNet):
+    def setUp(self):
+        super().setUp()
+        from expansion import shop_clock
+        self.enterContext(patch.object(shop_clock, 'elapsed', side_effect=lambda: shop_clock.now()))
+
     def offer_days(self, indices):
         """Keep the monthly steps ordered and start a new day when an offer won't fit."""
         from Shop_Handler.catalog import shop
@@ -123,8 +128,10 @@ class LocalGrants(EncryptedBMNet):
         from Shop_Handler.catalog import shop
         offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay")
         self.assertEqual(len(offers), 92)
-        c = self.create()
+        with patch("time.time", return_value=1_780_272_000-2*86400):
+            c = self.create()
         affordable = 0
+        paid = 0
         for offset, index in enumerate(offers):
             with self.subTest(index=index), patch("time.time", return_value=1_780_272_000+259200*offset):
                 row = shop.get(index)
@@ -132,17 +139,19 @@ class LocalGrants(EncryptedBMNet):
                 self.assertLessEqual(price, 10_000)
                 result = self.send(c, 80803, index=index, device_type=2)
                 self.assertEqual(result["get_data"]["index"], index)
-                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["spent_cents"], price)
+                paid += price
+                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["balance_cents"], (offset+1)*12_000 - paid)
                 affordable += 1
         self.assertEqual(affordable, 92)
 
-    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_every_archived_product_grants_the_catalog_reward_without_billing(self):
         from Shop_Handler.logic import shop
         from collections import Counter
         with (ROOT / "DB_Data/SystemData_Package.csv").open(encoding="utf-8-sig") as f:
             packages = list(csv.DictReader(f))
-        c = self.create()
+        with patch("time.time", return_value=1_780_272_000-2*86400):
+            c = self.create()
+        paid = 0
         offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay")
         self.assertEqual(len(offers), 92)
         def inventory():
@@ -157,7 +166,9 @@ class LocalGrants(EncryptedBMNet):
                 items = inventory()
                 result = self.send(c, 80803, index=index, device_type=2)
                 self.assertEqual(result["get_data"]["index"], index)
-                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["spent_cents"], spent)
+                paid += row["virtual_cents"]
+                earned = 12000 + ((now - 1_780_272_000)//86400)*4000
+                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["balance_cents"], earned - paid)
                 gains = Counter(mileage=row["mileage_bonus"])
                 expected = Counter()
                 lines = [r for r in packages if int(r["Index"]) == index] if row["reward_type"] == "Package" else [
@@ -184,7 +195,6 @@ class LocalGrants(EncryptedBMNet):
         self.assert_rejected(c, 80803, 9995, index=125999999)
         self.assert_rejected(c, 80805, 901, SKU="125101")
 
-    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
     def test_subscription_deliveries_survive_restarts_without_duplicates(self):
         now = 1_780_000_000
         with patch("time.time", return_value=now):
@@ -228,8 +238,8 @@ class LocalGrants(EncryptedBMNet):
         self.assertEqual(c.post("/local-shop", data={"product":125102,"character":sn}).status_code, 404)
         self.assertEqual(before, self.save.read_bytes())
 
-    # Isolate the product calendar from the independent 72-hour budget.
-    @patch("Shop_Handler.budget.LIMIT_CENTS", 100_000)
+    # Isolate the product calendar from the independent bank balance.
+    @patch("Shop_Handler.budget.DAILY_CENTS", 100_000)
     def test_midnight_calendar_boundaries_and_permanent_grants(self):
         from datetime import datetime, timezone
         # 1 June 2026 is both Monday and the first of a month.
@@ -259,7 +269,7 @@ class LocalGrants(EncryptedBMNet):
             for index in (127500, 125163, 128300):
                 self.assert_rejected(c, 80803, 907, index=index)
 
-    @patch("Shop_Handler.budget.LIMIT_CENTS", 10_000)
+    @patch("Shop_Handler.budget.DAILY_CENTS", 10_000)
     def test_monthly_steps_and_member_inbox_survive_reload(self):
         from datetime import datetime, timezone
         midnight = int(datetime(2027, 1, 1, tzinfo=timezone.utc).timestamp())

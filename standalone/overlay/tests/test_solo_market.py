@@ -16,8 +16,8 @@ class SoloMarket(EncryptedBMNet):
         solo.start()
         self.addCleanup(solo.stop)
         self.client = self.create()
-        clock = patch("Shop_Handler.logic.time")
-        self.now = clock.start().time
+        clock = patch("Shop_Handler.logic.shop_clock")
+        self.now = clock.start().now
         self.addCleanup(clock.stop)
         self.now.return_value = 20500 * 86400 - 10  # Ten seconds before UTC midnight.
 

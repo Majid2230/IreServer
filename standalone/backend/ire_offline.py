@@ -178,9 +178,12 @@ def start(path):
                 IRE_DB_PATH=str(saves / 'players.json'), IRE_DB_DATA_DIR=str(catalog / 'DB_Data'),
                 IRE_BUNDLES_DIR=str(catalog / 'Bundles'), IRE_EXTRA_BUNDLES=str(catalog / 'patch'),
                 IRE_HTTP_BIND=_HOST, IRE_HTTP_PORT=str(_PORT), IRE_PUBLIC_URL=srv.base,
-                IRE_SOLO='1', IRE_EDITION_SOLO='1', IRE_GUILD_RELOAD='1',
+                IRE_SOLO='1', IRE_EDITION_SOLO='1', IRE_FESTIVALS='1', IRE_GUILD_RELOAD='1',
                 IRE_CAMPAIGN_GRACE_SECONDS='3600', IRE_TRACE='0', IRE_LOCAL_SHOP='0',
             )
+            from player_db import _AtomicFile
+            from expansion import shop_clock
+            shop_clock.start(saves, _AtomicFile.write)
             import ire_server as game
             if Path(game.__file__).resolve().parent != catalog:
                 raise RuntimeError('Catalog changed while player was running')

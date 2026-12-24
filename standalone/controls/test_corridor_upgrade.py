@@ -36,7 +36,7 @@ def check(root, edition):
     with (source/'DB_Data/SystemData_Player.csv').open(encoding='utf-8-sig') as file:
         xp = {int(r['Level']): int(r['Start_Exp']) for r in csv.DictReader(file)}
     with patch('time.time', return_value=1797343200):
-        if edition == 67:
+        if edition == 79:
             call(80101, character_name='CorridorQA', weapon_item_type=1, device_type=2)
             call(80001, **LOGIN)
             initial = save.read_bytes()
@@ -45,7 +45,7 @@ def check(root, edition):
             for grade in range(1, 21):
                 record = root / f'{route}-{grade}.json'
                 start = dict(dungeon_index=route, dungeon_lev=grade, buy_type='Gem')
-                if edition == 67:
+                if edition == 79:
                     save.write_bytes(initial)
                     db._load()
                     with db.packet():
@@ -61,12 +61,15 @@ def check(root, edition):
                     old = profile(json.loads(save.read_bytes()))
                     before = old['dungeon_state']['session']['start']['dungeonData']
                     assert old['currency']['gem'] == 50
+                    from expansion.campaign_repair import receipt_path
+                    receipt_path(db,PROFILE).unlink(missing_ok=True)
                     call(80001, **LOGIN)
                     options = call(82810)['dungeon_list']
                     assert next(o for o in options if o['dungeon_index']==route)['dungeon_try_count'] == 0
                     retry = call(82812, **start)
                     assert before == retry['dungeonData']
                     assert db.get_player(PROFILE)['currency']['gem'] == 50
+                    assert db.get_player(PROFILE)['gem_gift_70'] == old['gem_gift_70'] == 0
                     boss, = before[-1]['boss_data']
                     expected = Counter({d['item_index']:d['item_count'] for d in boss['drop_items']})
                     packet = dict(dungeon_index=route, dungeon_level=grade, quest=[True]*3)
@@ -87,7 +90,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((67, args.previous), (68, args.candidate)):
+        for edition, apk in ((79, args.previous), (80, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

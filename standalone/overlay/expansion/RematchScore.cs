@@ -1,16 +1,16 @@
 // Generated from 2.5.1 controller full-path IDs and native contact events.
 namespace Ire {
  public struct RematchBeat {
-    public float Duration,Contact,Rate,Second,Rest;
+    public float Duration,Contact,Rate,Second,Rest,RecoverAt,RecoveryRate;
     float returnRate;
     public RematchBeat(float duration,float contact,float rate,float second,float rest){
-        Duration=duration; Contact=contact; Rate=rate; Second=second; Rest=rest; returnRate=.56f;
+        Duration=duration; Contact=contact; Rate=rate; Second=second; Rest=rest; returnRate=.56f; RecoverAt=RecoveryRate=0f;
     }
     public RematchBeat ForActor(int id){
         var b=this;
         // Only the Western Shadow in Rift VI. Keep both native body windows
         // and the shot at 1x. Move faster only through the empty frames.
-        if(id==183547 && Second>0f)b.returnRate=1.30f;
+        if(id==183547 && Second>0f)b.returnRate=1.12f;
         return b;
     }
     // Some combinations skip part of the clip on entry. Keep the
@@ -32,6 +32,7 @@ namespace Ire {
     public float Speed(float elapsed){
         if(elapsed < Contact-.105f) return Rate;
         if(Second>0f && elapsed>=Rest && elapsed<Second-.10f)return returnRate;
+        if(RecoverAt>0f && elapsed>=RecoverAt && elapsed<Duration-.13f)return RecoveryRate;
         return 1f;
     }
  }

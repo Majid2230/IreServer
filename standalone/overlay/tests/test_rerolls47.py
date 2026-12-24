@@ -92,7 +92,9 @@ class Rerolls47(EncryptedBMNet):
                     self.assertIn(lines[-1][0], (1, 2, 3, 29, 32, 33, 35))
                     lines = lines[:-1]
                 self.assertTrue(all(k in legal for k, p in lines))
-        self.assertEqual(len(found), 1320)
+        self.assertEqual(len(found), 1320+40*15)
+        self.assertEqual({i for i in found if 3230000<=i<3231600},
+                         {root+grade for root in range(3230000,3231600,40) for grade in range(16,31)})
         self.assertNotIn(3150000, found)
         self.assertEqual(h._skill_pool_for_info(h._item_master(3090570)), h._skill_pool_for_info(h._item_master(3090260)))
         self.assertEqual(h._skill_pool_for_info(h._item_master(3090571)), h._skill_pool_for_info(h._item_master(3090261)))

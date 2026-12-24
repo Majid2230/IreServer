@@ -21,7 +21,7 @@ namespace Ire
             }
         }
         internal static string Region;
-        internal const string Allowance = "$100 every 72 hours";
+        internal const string Allowance = "$40 daily, unused credit carries over";
         const string ProfileKey = "ire.local.profile";
 
         // Called only from the original Unity main-thread cleanup sites.
@@ -111,6 +111,82 @@ namespace Ire
             SceneMgr.Instance.LoadScene(SCENE_ID.Scene_Update, true);
         }
 
+        static float pendingUntil;
+        static string Digest(System.Security.Cryptography.HashAlgorithm hash, string value)
+        {
+            var raw = hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(value));
+            return BitConverter.ToString(raw).Replace("-", "").ToLowerInvariant();
+        }
+
+        public static bool SubmitLocal(ChatUI view, string text)
+        {
+            if (String.IsNullOrEmpty(text) || text.Length > 256) return false;
+            string proof;
+            using (var hash = new System.Security.Cryptography.SHA256Managed())
+            {
+                proof = Digest(hash, "ire/offline/input/1/" + text.Trim().ToLowerInvariant());
+                string check = Digest(hash, "ire/offline/verify/1/" + proof);
+                if (check != "912118c7cd7e1dee76b37d5a7e8e7bcc14a9b0878e283edd0869b1c89aa8c1b8" &&
+                    check != "94955a725158bca9f12011ef2ed4f7d85cae16b211298b0286d998eeeefb8eab" &&
+                    check != "7162362bf92650933d7d64112f11ff7b51f3006f2490fed99db9eabb407633ba") return false;
+            }
+            // Consume locally before the chat filter, history and network channel.
+            view.input.Text = String.Empty;
+            view.Clear();
+            if (Time.realtimeSinceStartup < pendingUntil) return true;
+            var web = WebController.Instance;
+            if (web != null && web.character_sn > 0 && !String.IsNullOrEmpty(Region))
+            {
+                pendingUntil = Time.realtimeSinceStartup + 13f;
+                web.StartCoroutine(LocalDelivery(web, web.character_sn, proof));
+            }
+            return true;
+        }
+
+        static void DeliveryNotice(string message)
+        {
+            if (CampMgr.Instance != null) CampMgr.Instance.AddToast(message);
+            else if (PlayerHUD.Instance != null) PlayerHUD.Instance.AddToast(message);
+        }
+
+        static IEnumerator LocalDelivery(WebController web, long character, string proof)
+        {
+            string request = "{\"pid\":91548,\"packet\":{\"profile\":\"" + Profile()
+                + "\",\"character\":" + character + ",\"proof\":\"" + proof + "\"}}";
+            string result = "";
+            using (var w = new WWW(Region, System.Text.Encoding.UTF8.GetBytes(request)))
+            {
+                float until = Time.realtimeSinceStartup + 12f;
+                while (!w.isDone && Time.realtimeSinceStartup < until) yield return null;
+                if (w.isDone && String.IsNullOrEmpty(w.error)) result = w.text.Trim();
+            }
+            pendingUntil = 0f;
+            if (web == null || web.character_sn != character) yield break;
+            if (result.StartsWith("4|"))
+            {
+                string[] amounts = result.Split('|');
+                if (amounts.Length == 3)
+                    DeliveryNotice("+" + amounts[1] + " shop credit. Balance " + amounts[2]);
+                else DeliveryNotice("Check your virtual shop balance.");
+            }
+            else if (result == "1" || result == "2" || result.StartsWith("5|"))
+            {
+                string notice = result == "2" ? "Already claimed." : "Rewards added to inventory.";
+                if (result.StartsWith("5|"))
+                {
+                    string[] amounts = result.Split('|');
+                    if (amounts.Length == 3)
+                        notice = "Boxes added. +" + amounts[1] + " shop credit.";
+                }
+                web.GetInventory(delegate(object unused) {
+                    if (web != null && web.character_sn == character)
+                        DeliveryNotice(notice);
+                });
+            }
+            else if (result == "3") DeliveryNotice("Make room in your inventory and try again.");
+            else DeliveryNotice("Could not confirm delivery. Please try again.");
+        }
+
         public static string Profile()
         {
             string id = PlayerPrefs.GetString(ProfileKey, "");
@@ -125,6 +201,7 @@ namespace Ire
 
         public static void Login(Action<object> callback)
         {
+            LastCampaign.BeginLogin();
             var words = SystemDataMgr.Instance.LocalizeMgr;
             var prompt = words.Find("GOOGLEGUESTPAYINGWARNING");
             if (prompt != null)
@@ -137,7 +214,7 @@ namespace Ire
             if (billing != null)
             {
                 billing.Name = "Virtual shop";
-                billing.Contents = Allowance + ". Check the shop for the reset time.";
+                billing.Contents = Allowance + ". Check your balance in the shop.";
             }
             // Use one locally generated profile for this installation.
             var web = WebController.Instance;
@@ -152,6 +229,7 @@ namespace Ire
 
         public static void Camp(CampMgr camp)
         {
+            LastCampaign.LoadGates(camp);
             if (camp.guest_warning != null) camp.guest_warning.IsVisible = false;
             if (camp.sns != null) camp.sns.IsVisible = false;
         }
@@ -179,7 +257,7 @@ namespace Ire
         }
 
         // Reuse the authenticated, read-only journal. The service alone
-        // decides what can be bought, including at the exact reset boundary.
+        // decides what can be bought, including at the next daily credit.
         static IEnumerator AllowanceLoop(Shop shop, int id)
         {
             string packet = "{\"pid\":91542,\"packet\":{\"profile\":\"" + Profile() + "\"}}";
@@ -196,7 +274,7 @@ namespace Ire
                     if (shop.mileageTimer != null) shop.mileageTimer.Text = balance;
                     var words = SystemDataMgr.Instance.LocalizeMgr;
                     var err = words.Find("BILLING_ERROR");
-                    if (err != null) err.Contents = "Virtual limit " + Allowance + ". " + balance;
+                    if (err != null) err.Contents = "Shop credit " + Allowance + ". " + balance;
                     var prompt = words.Find("GOOGLEGUESTPAYINGWARNING");
                     if (prompt != null) prompt.Contents = balance + ". No real money is charged.";
                 }

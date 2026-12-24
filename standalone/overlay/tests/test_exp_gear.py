@@ -118,14 +118,26 @@ class ExpansionEquipment(EncryptedBMNet):
     def test_existing_box_pools_remain_separate(self):
         from WorldUtilities.item_handler_boxes import pools
         boxes, products = pools(str(ROOT/"DB_Data/SystemData_Item.csv"))
-        from expansion import bridge_rewards
+        from expansion import bridge_rewards, salvage, field_parcel
         bridge = bridge_rewards.appraisals(self.catalog)
         self.assertEqual(set(boxes) & set(bridge),set(bridge))
-        self.assertEqual(len(boxes), 171+len(gear.APPRAISALS)+len(bridge))
+        self.assertEqual(len(boxes), 172+len(gear.APPRAISALS)+len(bridge)+len(salvage.RELICS)+len(field_parcel.CHESTS))
+        for idx,pool in field_parcel.CHESTS.items():
+            self.assertEqual(boxes[idx], [(1000,tuple(pool))])
+            self.assertNotIn(idx, products)
         self.assertEqual(len(gear.APPRAISALS),13)
         for key, weights in list(boxes.items()) + list(products.items()):
             if key in gear.APPRAISALS:
                 self.assertEqual(weights, [(1000,gear.APPRAISALS[key])])
+            elif key in salvage.RELICS:
+                outcomes=salvage.RELICS[key][2]
+                self.assertEqual([w for w,_ in weights],[w for w,_ in outcomes])
+                for (_,pool),(_,tier) in zip(weights,outcomes):
+                    if tier is None:
+                        self.assertEqual(pool,(key,))
+                    else:
+                        self.assertTrue(all(self.catalog[i]["Category"] in ("Armor","Weapon")
+                                            and self.catalog[i]["Rarity"]==tier for i in pool))
             else:
                 self.assertFalse(any(i in self.expansion for _,pool in weights for i in pool))
         for key, count in ((98955,28),(98965,28),(98975,28),(163225,84),(164302,2),(164300,3)):

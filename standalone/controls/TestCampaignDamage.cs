@@ -164,7 +164,7 @@ namespace Ire
             var apply = Calls(mod, "PlayerController", "OnDamage");
             int n = Array.IndexOf(apply, "Affect_Damage.FinalizeCampaignHit");
             Assert(n >= 0 && apply[n + 1] == "HP.OnDamage", "Late hook order");
-            Assert(Calls(mod, "Affect_Damage", "FinalizeCampaignHit").Single() == "CampaignDamage.Finish",
+            Assert(Calls(mod, "Affect_Damage", "FinalizeCampaignHit").SequenceEqual(new[]{"CampaignDamage.Finish","RiftPressure.Incoming"}),
                    "Late hook target");
             Assert(!Calls(mod, "Affect_Damage", "GetPhysicalDamage").Any(), "Getter must stay pure");
             foreach (var view in new[] {"MonsterGauge","BossGauge","ComradeGauge","PlunderGauge",

@@ -50,6 +50,16 @@ namespace Ire
             case 3134920: text="Double toll   +8% on hits four and five of each five"; return (s.ordinal-1)%5>=3?800:0;
             case 3138800: text="Stone oath   +7% on a super combo or a chain opener"; return s.combo||s.chain==1?700:0;
             case 3139200: text="Fault line   +9% on a crit or each third chain hit"; return s.critical||s.chain%3==0?900:0;
+            case 3230000: text="Gravebind   +7% on ailing foes at half life or less"; return s.ailing&&s.enemy<=.5f?700:0;
+            case 3230040: text="Kindle   +6% on the next strike after a 1-2s pause"; return s.gap>=1&&s.gap<=2?600:0;
+            case 3230080: text="Snap   +6% on every third fast chain hit"; return s.chain>0&&s.chain%3==0?600:0;
+            case 3230120: text="Carrion   +6% on ailing foes from chain hit two"; return s.ailing&&s.chain>=2?600:0;
+            case 3230160: text="Static   +6% for 2s after a crit at over 40% stamina"; return s.sinceCrit<=2&&s.energy>.4f?600:0;
+            case 3230200: text="Reed   +7% for 2s after a hit taken below half life"; return s.sinceHurt<=2&&s.life<.5f?700:0;
+            case 3230240: text="Forge   +8% on stagger or below 30% stamina"; return s.staggered||s.energy<.3f?800:0;
+            case 3230280: text="Tempest   +8% after a hit taken for 2s or on a crit"; return s.sinceHurt<=2||s.critical?800:0;
+            case 3230320: text="Cinder   +8% on ailing foes above half stamina"; return s.ailing&&s.energy>.5f?800:0;
+            case 3230360: text="Thunder   +8% on chain hits two and five"; return s.chain==2||s.chain==5?800:0;
             default: text=""; return 0;
             }
         }
@@ -59,6 +69,7 @@ namespace Ire
             if(slot<0||slot>4)return 0;
             if(index>=3200501&&index<=3200930&&(index-3200500)/100==slot)return 3200500;
             if(key<=0)return 0;
+            if(index>=3230400 && index<3231600)return key-40*slot;
             if(index>=3120000 && index<3150000)return key-40*slot;
             if(index>=3000000 && index<3090000){
                 int depth=(index-3000000)/20000;

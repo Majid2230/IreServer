@@ -30,7 +30,7 @@ def mastery(player, index, request):
 
 
 def request_board(p, packet, now):
-    """Read-only journal. Fields 1 and 4 are reserved in the game protocol."""
+    """Read-only journal. Field 4 carries the earned Rift access mask."""
     tap = packet.get("tap", 0)
     if not local() or type(tap) is not int or tap != 0:
         raise ValueError("Invalid journal request")
@@ -38,6 +38,7 @@ def request_board(p, packet, now):
     for k,v in p.get(RECORDS,{}).items():
         stats[k]=(v["wins"],v["badges"])
     from Shop_Handler.budget import status
+    from .campaign_repair import gates
     return "|".join(["41", "0", status(p),
                      ",".join(f"{k}:{a}:{b}" for k,(a,b) in sorted(stats.items()) if k.isdecimal()),
-                     "0"])
+                     str(gates(p))])

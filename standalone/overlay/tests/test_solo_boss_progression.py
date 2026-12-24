@@ -346,7 +346,7 @@ class SoloBossProgression(EncryptedBMNet):
             self.assert_rejected(self.c, 84195, 1056, **req)
             self.send(self.c, 84185, **req)
             self.assert_rejected(self.c, 84183, 1051, **req)
-            self.clock.return_value += 3600
+            self.clock.return_value += 28800
         self.assertEqual(self.send(self.c, 84103)["fame"], 25 + 150)
 
     def test_superseded_raid_disconnect_and_event_expiration(self):
@@ -366,11 +366,10 @@ class SoloBossProgression(EncryptedBMNet):
             self.send(self.c, 84193, attack_damage=0)
         self.assertEqual(self.send(self.c, 84181)["play_count"], 15)
         self.assert_rejected(self.c, 84191, 1053, **req)
-        self.clock.return_value += 86400 - 300
-        self.assertEqual(self.send(self.c, 84181)["raid_type"], 3)
+        self.clock.return_value += 28800 - 300
+        self.assertEqual(self.send(self.c, 84181)["raid_type"], 0)
         self.assert_rejected(self.c, 84195, 1056, **req)
-        self.send(self.c, 84185, **req)
-        self.assertEqual(self.send(self.c, 84181)["boss_spawn"][0]["remain_sec"], 3600)
+        self.assertEqual(self.send(self.c, 84181)["boss_spawn"], [])
 
     def test_opt_in_loading_grace_keeps_absolute_deadlines(self):
         self.enterContext(patch.dict(os.environ, IRE_CAMPAIGN_GRACE_SECONDS="3600"))
@@ -397,9 +396,9 @@ class SoloBossProgression(EncryptedBMNet):
         self.clock.return_value += 901
         self.send(self.c, 84193, attack_damage=50000)
         left = self.send(self.c, 84181)["remain_play_sec"]
-        self.assertEqual(left, 86400 - 901)
+        self.assertEqual(left, 28800 - 901)
         self.clock.return_value += left - 30
         self.send(self.c, 84191, **req)
         self.clock.return_value += 30
         self.assert_rejected(self.c, 84193, 1057, attack_damage=50000)
-        self.assertEqual(self.send(self.c, 84181)["raid_type"], 3)
+        self.assertEqual(self.send(self.c, 84181)["raid_type"], 0)

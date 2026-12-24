@@ -1,10 +1,10 @@
-# ire_slop · standalone Android edition 68
+# ire_slop · standalone Android edition 80
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
 This is an unofficial educational project by an Ire fan. It is not for sale. Rights in the original game and assets remain with their owners. Use your own copies of the original Android files.
 
-Everything needed for play lives in a single APK. A private game service starts in the app process, so no external server, desktop computer, separate OBB installation or online account is needed during play. Startup uses Android's network permission to connect to a loopback address with a fresh per-process path. The character and the virtual $100 shop allowance for each 72-hour period are saved privately on the device. Removing the app or clearing its storage erases that progress. The developer menu, unlimited HP, test equipment and private shop controls are excluded from this build.
+Everything needed for play lives in a single APK. A private game service starts in the app process, so no external server, desktop computer, separate OBB installation or online account is needed during play. Startup uses Android's network permission to connect to a loopback address with a fresh per-process path. The character and the cumulative virtual shop balance are saved privately on the device. Removing the app or clearing its storage erases that progress. The developer menu, unlimited HP, test equipment and private shop controls are excluded from this build.
 
 | Build target | Android requirement | How it runs |
 | --- | --- | --- |
@@ -14,13 +14,137 @@ Everything needed for play lives in a single APK. A private game service starts 
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
 
+## Edition 80
+
+Install the APK for the architecture you already use over the existing app. Keep the app installed and its data intact. The version is `2.5.1-offline.80`, with Android build 218 for ARM64 and 217 for ARMv7 and x86. Existing characters retain their equipment, + levels, partial progress and Memories. There is no new reset or compensation grant.
+
+### Daily events
+
+Each character rolls once per 24 hours. A normal day has one 24-hour event. On 20% of days two different events run together for all 24 hours. Camp shows both goals and the shared countdown. Each eligible win counts toward both reward tracks. The separate daily bonus applies once, including progress toward a gem rebate. Neither of today’s events can repeat tomorrow. The rotation draws from six seasonal themes and 14 daily bonuses. The first day starts when a new character begins playing. Existing characters keep active goals and counters with up to 24 hours remaining. Each deck shuffles independently, with no consecutive repeats. The camp banner shows the current objective, bonus and countdown. Successful Rifts, World Bosses and newly cleared Bridge floors count once per fight. See the [loot guide](reference/Loot-guide.html) for all six prize lists.
+
+The rotation uses the same elapsed clock as the standalone shop. A fully offline reboot can leave some powered-off time uncounted. Saved attempts keep their entry conditions. Previously collected tokens and mail survive rotation. Seasonal quantities and milestones are offline design choices inspired by 2.5.1.
+
+Christmas keeps the rotating Klaus offerings every five wins and sends 30 Memory II at ten wins. New Year sends 300,000 gold and a Normal S+ equipment box at five wins. The box can contain a Normal S+ weapon or armour. Saved items and inbox attachments keep their original rewards.
+
+### Guild Raid
+
+You can summon Mot again eight hours after the previous summon. Winning early leaves the rest of that window for collecting your reward. An expired raid adds no extra wait. Reopen Guild Raid to receive any earned, unclaimed chests by mail. Summoning still costs one Guild Coin and allows 15 attempts across the three difficulties. This change only affects Guild Raid.
+
+An older active raid keeps its damage and used attempts with up to eight hours remaining. Old results close eight hours after victory. A completed cooldown stays complete.
+
+## Previous updates
+
+### Rift IV–VI
+
+* Klaus now comes before the Drowned Three in IV. Entry and clear amounts follow those slots. Active summons keep their identities. Vey has 6% more physical defence.
+* Nine returning solo bosses reach yellow break at 55%, 58% and 60% of spawn HP by depth. White stagger recovery varies with the opponent. Grouped and sequential actors retain their original break thresholds.
+* The Drowned Bell and Ophir have stronger final hits on selected chains of at least three strikes. Ophir’s buff applies after his opening phase. Timings, HP, dodge rules and existing gear rolls stay intact.
+
+### Rift rematches
+
+* Dainn, Bloodwed and both versions of Klaus switch phase at 55% health after finishing their current action. A red aura marks phase two. The transition protects the boss until the animation ends. Each fight has three follow-up sequences with different rhythms. The same sequence cannot occur twice in a row.
+* The Gatekeeper, Lyrius, Dust, Kerr and Western Shadow move more quickly through pursuit, selected windups and empty recovery frames. The 20% tempo increase stops before contact. Very short attacks keep their existing pace. The second cut of Western Shadow's jump arrives 567–600 ms after the first in frame sampling. Use a directional dodge, or invest in Evade for two stationary taps.
+* Western Shadow gains three linked attacks. His tackle now uses physical attack, while his other attacks still deal Night damage. Mot can link his teleporting cut, ranged field and finishing strike. He waits for the echo to disappear.
+* Late Rift stat tables include changes to attack, armour, elemental resistance, poise and break thresholds. A room shares a short damage budget for overlapping direct hits from returning bosses. Effects over time and blocked or evaded hits retain their normal rules. Campaign, original Rift encounters and World Bosses keep their previous profiles.
+* Run `python3 -B controls/verify_rift75.py` after the catalog build to check contact and recovery against the original controller events. The timing model covers 30, 45 and 60 FPS, all seven weapon classes and 50–120 ms input delay. A stationary double dodge is not guaranteed with every weapon and shard setup.
+
+### Transcendence
+
+Sacrificing an eligible item gives more base EXP. The multiplier depends on the rank of the material. A weapon feeds a weapon and armour feeds armour. The target must be A rank or higher. Gold per item, the level requirements, maximum + levels and Hone costs stay the same.
+
+| Rank sacrificed | B | A | S | S+ |
+| --- | ---: | ---: | ---: | ---: |
+| Base EXP compared with Edition 71 | ×5 | ×4 | ×3 | ×2 |
+
+On top of the base EXP, 90% of the sacrificed items’ earned + EXP carries over, including progress toward the next level. The game rounds down once per batch. Excess EXP at the cap is lost. A fresh Chaos weapon takes 20 untranscended S+ MAX Chaos weapons to reach +70. Check the preview before accepting a large batch.
+
+### Disassembly
+
+The table gives the payout from reinforcement level 1 through MAX at each rank. A and S pay Rift Shards for these three rarities. Regular S+ weapons and armour give 2, 4, 6, 8 or **20** matching Memories. The six special Thread sets still give one matching Thread instead. Accessories keep their existing recipes.
+
+| Rarity | A | S | S+ Memory |
+| --- | --- | --- | --- |
+| Legendary | 15, 16, 17, 18, 20 | 21, 22, 23, 24, 25 | V |
+| Mythical | 25, 26, 27, 28, 30 | 31, 33, 35, 37, 40 | VI |
+| Chaos | 40, 42, 45, 47, 50 | 51, 54, 58, 61, 65 | VII |
+
+Normal, Otherworldly and Heroic S+ equipment gives Memory II, III and IV respectively. Returning Otherworldly armour from Klaus, Dainn and Bloodwed now follows the regular Otherworldly disassembly recipes.
+
+### Relics
+
+Combine 100 matching Memories at the Forge. You need the Rift clear below to craft and open each Relic. Each opening gives exactly one of the outcomes in its row.
+
+| Relic | Gold | Clear first | Legendary | Mythical | Chaos | Two unopened Relics of the same type |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| V | 1,000 | Rift V | 89.5% | 10% | 0.5% | — |
+| VI | 1,200 | Rift VI | — | 90% | 5% | 5% |
+| VII | 1,400 | Rift VI | — | — | 80% | 20% |
+
+Replacement boxes go straight to the inventory. Each rolls independently when you open it. The two-box outcome consumes one box and returns two, so your balance increases by one.
+
+On an equipment roll, V and VI give A 60%, S 30% and S+ 10%. VII always gives S+ gear. The pool covers obtainable weapons and armour across all depths. Accessories stay with their own sources. After choosing the rarity, the game prefers missing pieces within that rarity. It counts all owned ranks, including equipped gear. Once you own every piece in a pool, duplicates can drop. S+ rewards start at the first reinforcement step and give 20 Memories at MAX.
+
+| Exclusive to Relics | Weapons | Five-piece armour sets |
+| --- | --- | --- |
+| Mythical | Gravebind, Viper's Brand, Iron Fangs, Carrion Wings, Storm Needle, Hollow Reed | Emberwing, Stormglass |
+| Chaos | Furnace Ward, Tempest Ward, Cinder Fang, Thunder Pike | Ashen Gale, Pyre Knight, Mourning Flame, Thunderhead |
+
+### Codex
+
+Eleven new pages add 44 grades. The Codex now has 699 grades over 140 pages. The next four permanent boosts use your existing claimed grades. Each replaces the previous boost. Values here are totals.
+
+| Level | Grades | HP and stamina | Physical and elemental attack | Status |
+| --- | ---: | ---: | ---: | ---: |
+| 10 | 500 | 40% | 30% | 15% |
+| 11 | 550 | 42% | 32% | 16% |
+| 12 | 600 | 44% | 34% | 17% |
+| 13 | 650 | 46% | 36% | 18% |
+
+For reproducible random draws against the APK, run `python3 controls/check_relics.py /path/to/edition73.apk /path/to/edition72.apk` from this directory using your trusted builds. The earlier APK is optional. The check runs in a temporary folder and compares the saved item definitions and Codex grades when both builds are supplied.
+
+## Edition 71
+
+Install the matching APK over your current installation to keep your local character. The version is `2.5.1-offline.71`, with Android build 200 for ARM64 and 199 for ARMv7 and x86. Updating from Edition 70 keeps the NG+5 replay state, the compensation receipts and the banked shop balance. It does not grant another reset or another payment.
+
+This update adjusts the Rift and raid bosses that appear in the NG+5 campaign. Each of 46 boss placements is compared with the enemy at the same spawn in NG+4. The two extra actors in linked encounters keep their existing stats. Some bosses already exceeded the target.
+
+| Encounter | Minimum HP increase | Minimum combined attack increase |
+| --- | ---: | ---: |
+| Solo | 25% | 12% |
+| Shared fight | 16% | 8% |
+| Respawning seal guards | 12% | 5% |
+
+The percentages use NG+4 as the baseline, rounded to whole points. Attack combines physical and elemental power before move multipliers and player defenses. Heavy strikes, repeated hits and overlapping attacks have separate limits on their increases. Elemental weaknesses still reward a matching loadout. Attack timing, ordinary campaign enemies, regular campaign bosses, loot and standalone Rift battles retain their Edition 70 settings.
+
+## Edition 70
+
+Install over the matching APK to keep your local character. The release name remains Edition 70. Android build 198 for ARM64 and build 197 for ARMv7 and x86 allow an in-place update from the first Edition 70 build.
+
+* **Existing accounts get 1,000 gems once.** This is independent of the earlier one-time NG+5 replay and six Greater Ambers (A). If you already received the replay, your new clears and Ambers stay in place. Upgrading directly from Edition 68 gives both awards. New characters start with normal supplies.
+* **The virtual shop banks $40 every 24 hours.** Day one opens with $40 before any applicable prior spending. Each further day adds $40 to the unspent credit. You can spend the entire balance at once, subject to each product's own purchase rules. The shop shows the amount available and the time until the next credit.
+
+The game retains the Edition 69 marker and writes a separate private receipt for the same account after the save commits. Installing the APK again, changing the Unity device profile or restoring only an older player file over this installation cannot renew the claim. Restoring an old save also restores its old inventory. The receipt prevents another payment and cannot recover later inventory or campaign progress. Clearing storage or uninstalling can erase the save and the receipt. An offline app cannot detect an old backup moved to a fresh installation with neither record.
+
+* All 55 regular NG+5 boss placements across 45 stages have more HP and combined attack power than the NG+4 boss at the matching spawn. The comparison uses physical and elemental power before individual skill multipliers. Different moves can still deal less damage.
+* Multi-boss fights, seal waves and the rescue mission receive smaller increases. White-bar recovery takes higher HP into account. Existing elemental resistances, attack timing, boss scripts and drop rules stay in place.
+* Prowler in 2-2, 2-4 and 2-7 now uses Wind power on 25 damaging actions. Only the NG+5 copies use these effects. The other 48 Rift and raid replacements retain their Edition 69 tuning.
+* The campaign upgrade check supports 68 to 70 and 69 to 70. The account tests exercise old player-file restores, interrupted saves, repeat logins, distinct owners and paired devices.
+
+## Edition 69
+
+Install over the matching Android build with app storage intact. On the first login, each existing character receives six Greater Ambers (A) and can replay NG+5 from 1-1. The save archives the old NG+5 results and any suspended NG+5 campaign fight. New characters and later logins skip this one-time change. Earlier campaign clears, earned Rift V and VI access, inventory and paid Rift and Lost Corridor attempts carry over.
+
+* Rifthound, Wind Rifthound, Shadow Soldier and The Faint now use their highest supported attack branch at NG+5 levels. The AI reads 80 only for its own level condition on those 19 campaign placements. Damage, defenses, the displayed level and player-level checks use the actual level.
+* Regular enemies gain health at each of 659 ordinary spawn points. The balance test compares the stage average for ordinary attacks against NG+4 over all 60 stages with patrols, using the action and damage rates for the replacement enemies.
+* The campaign upgrade check covers first logins, completed stages, failed attempts and a second login after saving. Attack checks on Android are separate from the packaged data and reward tests.
+
 ## Edition 68
 
 Install over the matching Edition 67 APK. Keep app storage intact to preserve the character and paid attempts.
 
 * Read the boss’s motion. The expansion no longer marks incoming attacks with advance outlines, a separate sound, or closing sparks. The moving effect for a delayed ground attack appears in the last 680 ms. Live spells, damage effects, phase changes and trial objectives still appear.
 * In Rift VI, six boss forms can use a quick return stroke on 12 selected attacks. The first windup takes 675–700 ms. The second hit follows the first by 500–540 ms before frame rounding. Both blows take the same aim and allow a parry. The first has no forced stagger or knockback. Roll sideways to leave the line of attack. These pairs stay out of joint attacks and scripted trials.
-* Western Shadow in Rift VI moves faster between the two cuts of the jumping attack. The original damage events keep their normal playback speed. The modeled gap is 533–567 ms at 30, 45 and 60 FPS. This change leaves the original Depth III and NG+5 timings intact.
+* Western Shadow in Rift VI moves faster between the two cuts of the jumping attack. The original damage events keep their normal playback speed. The Edition 68 model gave a gap of 533–567 ms at 30, 45 and 60 FPS. Edition 75 revises this to 567–600 ms. This change leaves the original Depth III and NG+5 timings intact.
 * A stationary double dodge can be tight with slow weapons. At low frame rates and high input delay, even an upgraded dodge can miss the second hit. Shards lengthen invulnerability but do not shorten recovery. A directional dodge remains the better option when there is space. Device lag and obstacles matter.
 
 Run `bash controls/test_pairs.sh` on a prepared build to check the move selection, the side exits in open space, interrupted visibility and the timing at 24–120 FPS. Run `python3 controls/measure_timing.py` with and without `--stress` to check the returning bosses against the original player animations.
@@ -126,7 +250,7 @@ Accessories and skill shards use four pieces at D and C. B and A upgrades use th
 * New eligible weapons start with about 60–80% of their **Hone bonus**. Base attack stays the same. Existing saves keep their rolls, including older weapons that were already full. Reinforce and Compose retain earned progress as a fraction of each new cap.
 * Hone raises every unfinished bonus and charges only for the active pools. Each pool needs one matching material at D through B, two at A or S, or three at S+. For dual powers the panel can use a matching alternate if the first stack is short or locked. A finished weapon cannot spend more on Hone.
 * Timed World Boss wins grant one additional matching material from the table below. The roll is saved when a paid fight begins during the bonus window. Ordinary gear drops and break rewards are independent.
-* B-rank weapons and armour can feed an eligible A or higher target of the same category. Heroic S+ salvage grants 2, 4, 6, 8 or 13 Memory IV according to upgrade step. Exchange 100 for one Relic IV. Bonus Skills use ten steps with Wound ingredients and gems.
+* B-rank weapons and armour can feed an eligible A or higher target of the same category. Heroic S+ salvage grants 2, 4, 6, 8 or 13 Memory IV in Edition 62. Edition 72 raises the last payout to 20. Exchange 100 for one Relic IV. Bonus Skills use ten steps with Wound ingredients and gems.
 
 | Timed World Boss | Possible Hone material |
 | --- | --- |
@@ -148,7 +272,11 @@ Each new rotation has a 0.5% chance to include one Heroic weapon or armour box. 
 
 ### Virtual purchases
 
-The first successful virtual purchase starts a fixed 72-hour period with a total allowance of $100 per character. Later purchases keep the same reset time. The shop shows remaining credit and the countdown. On updating, any recorded spending in the active UTC day counts toward the first period starting at that day's midnight UTC. Older daily history was never stored. Item timers and gem purchases have separate limits.
+Edition 70 replaces the earlier 72-hour limit. The first login starts the credit schedule. With no spending, day ten opens with $400. With an empty wallet, ten full days add $400. A purchase never changes the next deposit time. Deposits have no expiry or balance cap. The debit and the items commit in the same transaction. No real money is involved.
+
+When converting an earlier counter, spending recorded in an active period reduces the opening $40 down to a minimum of zero. It cannot reduce a later deposit. Without a cached Android network time reading, the original save's last login determines whether a legacy period was still active. A long absence before upgrading may therefore count an old purchase toward the first day.
+
+The app uses [Android elapsed time](https://developer.android.com/reference/android/os/SystemClock#elapsedRealtime()) through sleep and app restarts. Changing the clock or time zone does not speed up deposits. A [boot counter](https://developer.android.com/reference/android/provider/Settings.Global#BOOT_COUNT) identifies device restarts. On Android 13 and later, two [cached Android time samples](https://developer.android.com/reference/android/os/SystemClock#currentNetworkTimeClock()) can recover time spanning a reboot. The game makes no external time request. Without both samples, credit is preserved and only elapsed time that can be measured counts. Time between the last saved checkpoint and reboot may be missed. An offline installation cannot protect against someone replacing all private data or controlling the OS.
 
 ### Timing checks
 
@@ -219,7 +347,7 @@ See the [current pickup odds](#edition-63-rewards-and-finish-screens) for boss e
 
 Eastern Advocate now has the D-rank Night Tachi through player level 66. This is a local correction inferred from the higher ranks and weapon families. Morgan keeps his Night Hammer. After a successful dungeon clear, any missing part of the saved boss roll is credited once. Only reported pickups can pay chests or breaks. The client tracks breaks before the recorder merges identical fragment IDs, so a picked-up fragment and a missed boss roll with the same ID can both be credited.
 
-The Codex keeps all 495 earlier milestones and adds 160 across 31 new pages. The nine permanent buffs still end at 450 points. Later claims award gems. Legendary variants and classic accessories count toward their families without changing the forge, crafting recipes or bonus rolls. Missing-item previews use currently obtainable gear. Old items still qualify for claims.
+The Codex has 699 claimable grades across 140 pages. The highest permanent boost unlocks at 650 points. Later claims still award gems. Legendary variants and classic accessories count toward their families without changing the forge, crafting recipes or bonus rolls. Missing-item previews use currently obtainable gear. Old items still qualify for claims.
 
 The Warrior's Cloak page accepts the starter grant recorded in the save, including after the cloak has been sold. The game never returns an item to inventory for a Codex claim.
 
@@ -228,7 +356,7 @@ The Warrior's Cloak page accepts the starter grant recorded in the save, includi
 * The nine seal stages are 2-7, 3-2, 3-9, 4-3, 4-8, 4-13, 5-6, 6-2 and 7-2. Chests, Discovery and chapter prizes still count separately from the stage roll.
 * NG+5 has its own chapter prizes. The three introductory Deep Rift encounters now consume summon materials.
 * The original Bridge of Despair format returns. Challenges replaces Crossroads and keeps Boss Rush, Endless Abyss, Nightmare and NG+ March. Each Challenge fight allows one free revive at 50% HP.
-* Android controller support includes DualSense input on the ARM64 compatibility build. The virtual shop allowance resets at 00:00 UTC.
+* Android controller support includes DualSense input on the ARM64 compatibility build. Edition 70 supersedes the former midnight reset with banked daily credit.
 
 ## Edition 57 changes
 
@@ -304,11 +432,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-68-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-80-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked68/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked80/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -319,21 +447,21 @@ Use the matching final file under `android/ire_slop-68-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-68-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-68-arm64-v8a.apk baked68/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-68-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-80-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-80-arm64-v8a.apk baked80/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-80-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 67 to 68 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 79 to 80 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-67-arm64-v8a.apk android/ire_slop-68-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-67-arm64-v8a.apk android/ire_slop-68-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-67-arm64-v8a.apk android/ire_slop-68-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-79-arm64-v8a.apk android/ire_slop-80-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-79-arm64-v8a.apk android/ire_slop-80-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-79-arm64-v8a.apk android/ire_slop-80-arm64-v8a.apk
 ```
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades.
 
-The Lost Corridor upgrade test opens 60 paid attempts in Edition 67 and resumes them in Edition 68. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 60 paid attempts in Edition 75 and resumes them in Edition 76. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

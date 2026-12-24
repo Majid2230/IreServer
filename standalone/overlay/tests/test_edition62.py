@@ -59,9 +59,9 @@ class Forge62(fixtures.EncryptedBMNet):
             self.assertGreater(made["item_result"]["transcendence_exp"], 0)
         gear = self.grant(835029)
         reward = self.send(self.c, 82321, items=[gear])["items_get"][0]
-        self.assertEqual((reward["item_index"], reward["item_count"]), (97753, 13))
+        self.assertEqual((reward["item_index"], reward["item_count"]), (97753, 20))
         self.assert_rejected(self.c, 82321, 306, items=[gear])
-        stack = self.grant(97753, 87)
+        stack = self.grant(97753, 80)
         made = self.send(self.c, 82325, compose_main=dict(stack,item_count=1), compose_sub=[],
                          compose_material=[dict(stack,item_count=99)])
         self.assertEqual(made["compose_result"]["item_index"], 97763)

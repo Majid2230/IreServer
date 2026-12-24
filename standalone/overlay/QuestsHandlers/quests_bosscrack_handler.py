@@ -205,7 +205,9 @@ def cancel_unaffordable_boss(udid):
             or (index, st["grade"]) != (battle["quest_index"], battle["quest_level"])):
         return
     row = worldboss.by_grade.get((index, st["grade"]))
-    if (not row or receipt["bone"] != row["start_price"]
+    from expansion import festival
+    paid_price = row and row["event_start_price" if festival.run(player).get("bonus")==1 else "start_price"]
+    if (not row or receipt["bone"] != paid_price
             or player["currency"]["bone"] >= row["start_price"]):
         return
     encounters.end(player)
@@ -257,7 +259,10 @@ def handle_create_worldboss(udid, boss_index=0, grade=0):
     if not bosses:
         return {"error_code": 9995}
     player = db.get_player(udid)
-    price = row["start_price"]
+    from expansion import festival
+    price = festival.fee(player,row)
+    if price is None:
+        return {"error_code": 9995}
     if player["currency"]["bone"] < price:
         return {"error_code": 317}
     cur = db.adjust_currency(udid, bone=-price)
@@ -309,6 +314,8 @@ def handle_success_worldboss(udid, packet):
     bonuses = _clear_bonuses(packet, reward_exp, reward_gold, world_boss=True)
     if bonuses is None:
         return {"error_code": 9999}
+    from expansion import festival
+    seasonal=festival.victory(player,festival.run(player),row)
     # encounters.end clears this boss's offered loot.
     bonus_items = discovery.rewards(bonuses.discovery_bp, st.get("loot"))
     from expansion.honing import TIMED
@@ -339,6 +346,7 @@ def handle_success_worldboss(udid, packet):
             from expansion.vanilla_world import promotion
             promotion(udid, st, row, worldboss)
     bonus_items += _boss_bonuses(player, index, packet)
+    bonus_items += [_itemdata_entry(item,qty) for item,qty in seasonal]
     drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in packet.get("items_drop") or []]
     slots = encounters.grant(udid, drops + bonus_items)
     _guild_fame(player, quest)
@@ -812,6 +820,9 @@ def _ensure_crack_state(udid):
 def _can_enter(player, row):
     # CrackSection uses Util.IsClearedQuest, which checks the highest
     # completed difficulty for this stage (including restored old saves).
+    from expansion.campaign_repair import retained
+    if retained(player, row["quest_index"], row["quest_level"]):
+        return True
     cleared = _quests_module()._collect_cleared_map(player.get("quests", {}))
     return any(cleared.get(f"{row['quest_index']}:{level}") for level in range(row["quest_level"], 7))
 
@@ -1116,6 +1127,8 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
     pool = {k: v for k, v in active["loot"].items() if int(k) != rifts.SHARD}
     bonus_items = discovery.rewards(bonuses.discovery_bp, pool)
     bonus_items += _boss_bonuses(player, active["index"], request)
+    from expansion import festival
+    bonus_items += [_itemdata_entry(item,qty) for item,qty in festival.victory(player,festival.run(player))]
     bonus_items += [_itemdata_entry(item) for item in rifts.clear(player, active["index"])]
     depth = cracks.get(active["index"])["difficulty"]
     bonus_items.append(_itemdata_entry(rifts.SHARD, rifts.SHARDS_PER_WIN[depth]))

@@ -96,9 +96,20 @@ class ReturnEquipment(EncryptedBMNet):
         from WorldUtilities.item_handler_boxes import pools
         boxes,products = pools(str(ROOT/"DB_Data/SystemData_Item.csv"))
         for favorites in (boxes,products):
-            for weights in favorites.values():
+            for key,weights in favorites.items():
                 for _,pool in weights:
-                    self.assertTrue(self.tracks.isdisjoint(pool))
+                    if favorites is boxes and key in (97764,97765,97766):
+                        if pool == (key,):
+                            self.assertIn(key, (97765,97766))
+                            continue
+                        allowed={97764:("Legendary","Mythical","Chaos"),
+                                 97765:("Mythical","Chaos"),97766:("Chaos",)}
+                        expected=self.items[pool[0]]["Rarity"]
+                        self.assertIn(expected,allowed[key])
+                        self.assertTrue(all(self.items[idx]["Rarity"] == expected and
+                                            self.items[idx]["Category"] in ("Weapon","Armor") for idx in pool))
+                    else:
+                        self.assertTrue(self.tracks.isdisjoint(pool))
 
     @unittest.skipUnless(find_spec("UnityPy"),"Requires UnityPy")
     def test_native_equipment_and_class_floors(self):

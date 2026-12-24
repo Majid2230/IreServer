@@ -132,10 +132,10 @@ class SoloCollectionBuffs(EncryptedBMNet):
         if any(r["Index"] == 740000 for r in self.book):
             legacy += 2
         if any(r["Index"] == 741000 for r in self.book):
-            self.assertEqual(len({r['Index'] for r in self.book}), 129)
-            legacy += 160
+            self.assertEqual(len({r['Index'] for r in self.book}), 140)
+            legacy += 160 + 44
         self.assertEqual(len(self.book), legacy)
-        self.assertEqual(active, [dict(type=308 if expanded else 305, remain_sec=-1)])
+        self.assertEqual(active, [dict(type=312 if expanded else 305, remain_sec=-1)])
 
     def test_legacy_book_survives_reload_and_timed_buffs_expire_independently(self):
         # The UI totals the highest grade per collection. Old saves can
@@ -174,7 +174,7 @@ class SoloCollectionBuffs(EncryptedBMNet):
     def test_skill_table_boundaries_and_client_cap(self):
         from WorldUtilities.item_handler_part3 import _collection_buff
         self.assertIsNone(_collection_buff(49))
-        self.assertEqual(len(self.skills), 9)
+        self.assertEqual(len(self.skills), 13)
         for tier, skill in enumerate(self.skills, 1):
             self.assertEqual(skill["Type"], f"Collect{tier}")
             expected = dict(type=299 + tier, remain_sec=-1)

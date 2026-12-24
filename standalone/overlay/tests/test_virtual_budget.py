@@ -10,10 +10,11 @@ from replay import ROOT
 from test_server import EncryptedBMNet
 
 
-class WindowAllowance(EncryptedBMNet):
+class BankedAllowance(EncryptedBMNet):
     def setUp(self):
         super().setUp()
         self.clock = self.enterContext(patch("time.time", return_value=1_780_272_000 - 1))
+        self.elapsed = self.enterContext(patch("expansion.shop_clock.elapsed", return_value=500000))
         self.client = self.create()
 
     def remaining(self, uid="guest-A"):
@@ -23,7 +24,7 @@ class WindowAllowance(EncryptedBMNet):
     def set_remaining(self, cents):
         with self.db.packet():
             self.db.get_player("guest-A")["virtual_shop"] = {
-                "day": self.clock.return_value // 86400, "spent_cents": 10_000 - cents}
+                "balance_cents": cents, "next_credit": self.elapsed.return_value+86400}
 
     def test_all_pay_prices_are_from_the_original_table(self):
         from Shop_Handler.catalog import shop
@@ -41,73 +42,59 @@ class WindowAllowance(EncryptedBMNet):
     def test_original_price_client_fields_ignored_and_independent_players(self):
         c = self.client
         b = self.create("second", "Willow")
-        self.assertNotIn("virtual_shop", self.db.get_player("guest-A"))
-        self.send(c, 80803, index=125160, price=0, virtual_cents=1, is_free=True,
+        self.assertEqual(self.remaining(),4000)
+        self.assert_rejected(c,80803,901,index=125160,virtual_cents=0,player="second",price=0)
+        self.send(c, 80803, index=125140, price=0, virtual_cents=1, is_free=True,
                   player="second", remaining_cents=100_000, device_type=2)
-        self.assertEqual(self.remaining(), 1)
+        self.assertEqual(self.remaining(),1001)
+        self.send(c,80803,index=125130)
         self.db._load()
         c, _ = self.login("guest-A")
         self.assert_rejected(c, 80803, 901, index=127500, price=0)
         self.assert_rejected(c, 80803, 901, index=125160)
         self.assert_rejected(c, 80805, 901, SKU="125160")
-        self.assertEqual(self.remaining("second"), 10_000)
-        self.send(b, 80803, index=125160)
-        self.assertEqual(self.remaining("second"), 1)
-        self.assertEqual(self.remaining(), 1)
-        self.send(c, 80803, index=126300)  # Timer-based free forge draw.
-        self.send(c, 80803, index=126300)  # Ordinary gem draw.
-        self.assertEqual(self.remaining(), 1)
+        self.assertEqual(self.remaining("second"), 4000)
+        self.send(b, 80803, index=125130)
+        self.assertEqual(self.remaining("second"), 3001)
+        self.send(c, 80803, index=126300)
+        self.send(c, 80803, index=126300)
+        self.assertEqual(self.remaining(), 2)
 
-    def test_charge_accepts_exactly_one_hundred_dollars(self):
+    def test_day_ten_and_ten_empty_days(self):
         from Shop_Handler.budget import balance, charge
-        player = {}
-        self.assertFalse(charge(player, 10_001))
-        self.assertEqual(player, {})
-        self.assertTrue(charge(player, 10_000))
-        self.assertFalse(charge(player, 1))
-        self.assertEqual(player["virtual_shop"]["spent_cents"], 10_000)
-        self.assertEqual(balance(player)["remaining_cents"], 0)
+        p = {}
+        self.assertFalse(charge(p, 4001))
+        self.assertEqual(p, {})
+        self.assertTrue(charge(p, 4000))
+        self.assertFalse(charge(p, 1))
+        self.elapsed.return_value += 9*86400
+        self.assertEqual(self.remaining(),40_000)
+        for _ in range(4):
+            self.send(self.client,80803,index=125160)
+        self.assertEqual(self.remaining(),4)
+        self.elapsed.return_value += 86400
+        self.assertEqual(balance(p)["remaining_cents"],40000)
+        self.assertTrue(charge(p,40000))
+        self.assertFalse(charge(p,1))
+        self.elapsed.return_value += 1000*86400
+        self.assertEqual(balance(p)["remaining_cents"],4_000_000)
 
-    def test_legacy_spend_stays_intact_until_day_three(self):
-        day = self.clock.return_value // 86400
-        saved = dict(day=day, spent_cents=24_790)
-        with self.db.packet():
-            self.db.get_player("guest-A")["virtual_shop"] = saved.copy()
-        self.db._load()
-        before = self.save.read_bytes()
-        with patch.dict(os.environ, IRE_SOLO="1", IRE_EDITION_SOLO="1"):
-            def display():
-                return self.client.get("/local-budget", base_url="http://127.0.0.1:8080").get_json()
-            self.assertEqual(display(), dict(limit_cents=10_000, remaining_cents=0,
-                                             reset_at=(day + 3) * 86400))
-            self.assert_rejected(self.client, 80803, 901, index=125105)
-            self.clock.return_value += 1 + 2 * 86400
-            self.assertEqual(display(), dict(limit_cents=10_000, remaining_cents=10_000,
-                                             reset_at=0))
-        self.assertEqual(self.db.get_player("guest-A")["virtual_shop"], saved)
-        self.assertEqual(self.save.read_bytes(), before)
-        self.send(self.client, 80803, index=125105)
-        self.db._load()
-        self.assertEqual(self.db.get_player("guest-A")["virtual_shop"],
-                         dict(reset_at=(day+6)*86400, spent_cents=199))
-        self.assertEqual(self.remaining(), 9801)
-
-    def test_prior_hundred_dollar_edition_keeps_actual_spend(self):
-        day = self.clock.return_value // 86400
-        for spent in (0, 199, 999, 1_000, 1_001, 9_999, 10_000):
-            with self.subTest(spent=spent):
-                with self.db.packet():
-                    self.db.get_player("guest-A")["virtual_shop"] = dict(day=day, spent_cents=spent)
-                self.db._load()
-                before = self.save.read_bytes()
-                self.assertEqual(self.remaining(), max(0, 10_000-spent))
-                if spent >= 2:
-                    self.assert_rejected(self.client, 80803, 901, index=125160, price=0)
-                if spent >= 10_000:
-                    self.assert_rejected(self.client, 80803, 901, index=125105)
-                self.assertEqual(self.save.read_bytes(), before)
-        self.clock.return_value += 1
-        self.assertEqual(self.remaining(), 10_000)
+    def test_active_legacy_windows_and_expired_windows(self):
+        from Shop_Handler.budget import balance, migrate
+        today = self.clock.return_value // 86400
+        for spent in (0,199,3999,4000,4001,9999,10000,24790,100000):
+            for window in ({"day":today},{"reset_at":self.clock.return_value+86400}):
+                for last in (self.clock.return_value,self.clock.return_value+3*86400):
+                    p = dict(virtual_shop=dict(window,spent_cents=spent),last_login=last)
+                    expected = 4000 if last > self.clock.return_value else max(0,4000-spent)
+                    self.assertEqual(balance(p)["remaining_cents"],expected)
+                    migrate(p)
+                    self.clock.return_value += 10*86400
+                    migrate(p)
+                    self.clock.return_value -= 10*86400
+                    self.assertEqual(balance(p)["remaining_cents"],expected)
+                    self.elapsed.return_value += 86400
+                    self.assertEqual(balance(p)["remaining_cents"],expected+4000)
 
     def test_legacy_counter_validation_keeps_the_old_upper_bound(self):
         from Shop_Handler.budget import balance
@@ -118,37 +105,38 @@ class WindowAllowance(EncryptedBMNet):
                 with self.subTest(day=day, spent=spent), self.assertRaises(ValueError):
                     balance({"virtual_shop": dict(day=day, spent_cents=spent)})
 
-    def test_exact_limit_one_cent_short_and_72_hour_rollover(self):
+    def test_exact_limit_one_cent_short_and_24_hour_credit(self):
         self.set_remaining(998)
         self.assert_rejected(self.client, 80803, 901, index=128650)
         self.set_remaining(999)
         self.send(self.client, 80803, index=128650)
         self.assertEqual(self.remaining(), 0)
         self.assert_rejected(self.client, 80803, 901, index=125120)
-        self.clock.return_value -= 86400
-        self.assertEqual(self.remaining(), 0)
-        self.clock.return_value += 86401
-        self.assertEqual(self.remaining(), 0)
-        self.clock.return_value += 2 * 86400
+        for shift in (-86400,86400,86400*10000):
+            self.clock.return_value += shift
+            self.assertEqual(self.remaining(),0)
+        self.elapsed.return_value += 86400-1
+        self.assertEqual(self.remaining(),0)
+        self.elapsed.return_value += 1
         self.db._load()
-        self.assertEqual(self.remaining(), 10_000)
+        self.assertEqual(self.remaining(),4000)
         self.send(self.client, 80803, index=128650)
-        self.assertEqual(self.remaining(), 9001)
+        self.assertEqual(self.remaining(),3001)
         self.assert_rejected(self.client, 80803, 907, index=128650)
-        self.clock.return_value += 86400 * 3
-        self.assertEqual(self.remaining(), 10_000)
+        self.elapsed.return_value += 86400 * 3
+        self.assertEqual(self.remaining(),15001)
 
     def test_failed_grants_and_later_subscription_deliveries_never_charge(self):
         self.assert_rejected(self.client, 80803, 9999, index=127154)
         with patch("Shop_Handler.logic._grant_reward", side_effect=ValueError("invalid grant")):
             self.assert_rejected(self.client, 80803, 9999, index=125130)
-        self.assertEqual(self.remaining(), 10_000)
+        self.assertEqual(self.remaining(), 4000)
         self.send(self.client, 80803, index=125100)
-        self.assertEqual(self.remaining(), 9501)
+        self.assertEqual(self.remaining(), 3501)
         self.clock.return_value += 86400
         c, _ = self.login("guest-A")
         self.send(c, 80703)
-        self.assertEqual(self.remaining(), 9501)
+        self.assertEqual(self.remaining(), 3501)
 
     def test_concurrent_final_purchase_is_charged_only_once(self):
         c = self.client
@@ -189,29 +177,28 @@ class WindowAllowance(EncryptedBMNet):
             self.assertEqual(view(environ_base={"REMOTE_ADDR":"192.0.2.1"}).status_code, 404)
             self.assertEqual(c.get("/local-budget", base_url="http://example.org").status_code, 404)
             before = self.save.read_bytes()
-            self.assertEqual(view().get_json(), dict(limit_cents=10_000, remaining_cents=9801,
-                                                      reset_at=self.clock.return_value + 3 * 86400))
+            self.assertEqual(view().get_json(), dict(daily_cents=4000, remaining_cents=3801,
+                                                      next_credit=self.elapsed.return_value + 86400,seconds_left=86400))
             self.assertEqual(before, self.save.read_bytes())
             reinstalled, _ = self.login("reinstall")
             self.send(reinstalled, 80803, index=125105)
-            self.assertEqual(view().get_json()["remaining_cents"], 9602)
+            self.assertEqual(view().get_json()["remaining_cents"], 3602)
             self.assertEqual(self.db.list_players(), ["guest-A"])
 
-    def test_later_spending_does_not_slide_expiry(self):
-        from Shop_Handler.budget import balance, charge, migrate
-        t = self.clock.return_value
-        p = {}
-        self.assertEqual(balance(p)["reset_at"], 0)
-        self.assertTrue(charge(p, 199))
-        self.clock.return_value += 259199
-        self.assertTrue(charge(p, 9801))
-        self.assertFalse(charge(p, 1))
-        self.assertEqual(balance(p)["reset_at"], t + 259200)
-        self.clock.return_value += 1
-        self.assertTrue(charge(p, 10000))
-        self.assertEqual(balance(p)["reset_at"], t + 2*259200)
-        old = dict(virtual_shop=dict(day=t//86400+3, spent_cents=999))
-        migrate(old)
-        self.clock.return_value += 50
-        migrate(old)
-        self.assertEqual(balance(old)["remaining_cents"], 9001)
+    def test_later_spending_does_not_slide_next_credit(self):
+        from Shop_Handler.budget import balance,charge,migrate
+        start=self.elapsed.return_value
+        p={}
+        migrate(p)
+        self.assertTrue(charge(p,199))
+        self.elapsed.return_value+=86399
+        self.assertTrue(charge(p,3801))
+        self.assertFalse(charge(p,1))
+        self.assertEqual(balance(p)["next_credit"],start+86400)
+        self.elapsed.return_value+=1
+        self.assertTrue(charge(p,4000))
+        self.assertEqual(balance(p)["next_credit"],start+2*86400)
+        self.elapsed.return_value+=86400*2+300
+        migrate(p)
+        self.assertEqual(balance(p)["seconds_left"],86100)
+        self.assertEqual(balance(p)["remaining_cents"],8000)

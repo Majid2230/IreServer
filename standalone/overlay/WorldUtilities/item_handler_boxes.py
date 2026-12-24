@@ -9,7 +9,7 @@ import csv
 from functools import lru_cache
 from pathlib import Path
 
-from expansion import bridge_rewards, forgotten, gear, return_gear
+from expansion import bridge_rewards, festival, forgotten, gear, return_gear, salvage
 
 
 WEAPONS = ("Gauntlet", "Blade", "Lance", "Dual")
@@ -41,6 +41,7 @@ def pools(path):
     by_id = {int(row["Index"]): row for row in rows}
     with Path(path).with_name("SystemData_Localize_EN.csv").open(encoding="utf-8-sig", newline="") as f:
         labels = {row["Keyword"]: row["Name"] for row in csv.DictReader(f) if row["Name"]}
+    from expansion import relic_gear
     candidates = []
     # Follow real upgrade links backwards. IDs need not be consecutive, and
     # some rarities only exist at one grade. Never cross a rank or rarity.
@@ -48,7 +49,7 @@ def pools(path):
     for idx, row in by_id.items():
         # Grade-only boxes would otherwise include the new gear.
         # Expansion rewards use explicit tables below and in the Rift handler.
-        if (3150000 <= idx < 3151000 or gear.BASE <= idx < gear.LIMIT
+        if (relic_gear.BASE <= idx < relic_gear.LIMIT or 3150000 <= idx < 3151000 or gear.BASE <= idx < gear.LIMIT
                 or return_gear.BASE <= idx < return_gear.LIMIT or forgotten.BASE <= idx < forgotten.LIMIT):
             continue
         if row["Type"] == "Box" or row["Localize"] not in labels:
@@ -148,6 +149,12 @@ def pools(path):
             put(key, common(category, low, high))
     for key, grade in ((164031, 25), (164034, 30), (164039, 20)):
         put(key, common(EQUIPMENT, grade), (30, special_weapon(grade)))
+    if festival.NEW_YEAR_BOX in by_id:
+        normal_s_plus=common(EQUIPMENT,30)
+        if not normal_s_plus or any(by_id[i]["Rarity"]!="Normal" or
+                                    not 26<=int(by_id[i]["Grade"])<=30 for i in normal_s_plus):
+            raise ValueError("Invalid New Year equipment pool")
+        put(festival.NEW_YEAR_BOX, normal_s_plus)
     for n, low, high in ((0, 5, 15), (5, 10, 20), (10, 10, 25), (11, 10, 25)):
         put(164040 + n, jewelry(low, high))
         put(164060 + n, select("Shard", low, high))
@@ -235,6 +242,11 @@ def pools(path):
         if key in by_id:
             put(key, targets)
     boxes.update(bridge_rewards.appraisals(by_id))
+    boxes.update(salvage.appraisals(by_id))
+    from expansion.field_parcel import CHESTS
+    for key, pool in CHESTS.items():
+        if key in by_id:
+            put(key, pool)
     return boxes, products
 
 
@@ -253,7 +265,9 @@ def draw(path, drop_idx, rng, product=None, *, inventory=()):
                 amount = rng.randint(3, 15)
             elif product in (126350, 126355, 126360, 126361, 126362, 126365, 126366, 126367):
                 amount = 3
-            if drop_idx in gear.REWOVEN and product is None:
+            if drop_idx in salvage.RELICS and product is None:
+                return salvage.prize(drop_idx,pool,inventory,rng)
+            if product is None and drop_idx in gear.REWOVEN:
                 pool = gear.choose_missing(pool, inventory)
             if drop_idx in gear.jewel_boxes(6) and product is None:
                 pool = gear.prefer_missing(pool, inventory)

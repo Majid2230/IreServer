@@ -1,0 +1,110 @@
+"""Offline deliveries. The client cannot choose the reward or its amount."""
+from copy import deepcopy
+from hashlib import sha256
+from hmac import compare_digest
+import random
+
+from . import world_rules
+
+STAMP = "field_parcel_1"
+CREDIT_STAMP = "shop_credit_1"
+CREDIT_CENTS = 50_000
+BUNDLE_STAMP = "field_bundle_1"
+BUNDLE_CENTS = 10_000
+BUNDLE_ITEMS = {160040: 5, 160101: 5, 98801: 5}
+_BUNDLE_VERIFIER = "912118c7cd7e1dee76b37d5a7e8e7bcc14a9b0878e283edd0869b1c89aa8c1b8"
+_CREDIT_VERIFIER = "7162362bf92650933d7d64112f11ff7b51f3006f2490fed99db9eabb407633ba"
+CONTENTS = {97761: 3, 97762: 1, 163076: 2, 163176: 2, 97203: 10}
+CHESTS = {163076: world_rules.RIFT_WEAPONS, 163176: world_rules.RIFT_ARMOR}
+_VERIFIER = "94955a725158bca9f12011ef2ed4f7d85cae16b211298b0286d998eeeefb8eab"
+
+
+def bake(tables, csvs):
+    # The ordinary portable boxes include other rarities and expedition sets.
+    # Give the two finale pools separate, portable stacks.
+    from . import gear
+    items = {row["Index"]: row for row in tables["Item"]}
+    rows = {int(row["Index"]): row for row in csvs["Item"]}
+    labels = {row["Keyword"] for row in tables["Localize_EN"]}
+    for idx, kind in ((163076, "Weapon"), (163176, "Armour")):
+        if idx in items or str(idx) in labels:
+            raise ValueError("Duplicate box ID")
+        pool = CHESTS[idx]
+        if len(pool) != len(set(pool)) or any(
+                rows[i]["Rarity"] != "OtherWorldly" or int(rows[i]["Grade"]) != 30
+                or rows[i]["Category"] != ("Armor" if kind == "Armour" else kind)
+                for i in pool):
+            raise ValueError("Unexpected finale reward")
+        item = deepcopy(items[idx-1])
+        item.update(Index=idx, Localize=str(idx), Rarity="OtherWorldly")
+        gear._emit(tables, csvs, rows[idx-1], item, "Rift " + kind + " Box",
+                   f"Appraise for one S+ MAX Otherworldly Rift {kind.lower()} from the NG+5 finale.", labels)
+
+
+def _claim_key(packet):
+    if set(packet) != {"profile", "character", "proof"}:
+        return None
+    proof = packet["proof"]
+    if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
+        return None
+    check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _BUNDLE_VERIFIER):
+        return BUNDLE_STAMP
+    if compare_digest(check, _CREDIT_VERIFIER):
+        return CREDIT_STAMP
+    if compare_digest(check, _VERIFIER):
+        return STAMP
+    return None
+
+
+def _fits(player, contents):
+    from player_db import _item_stack_limit
+    items = player["inventory"]
+    extra = 0
+    for idx, count in contents.items():
+        cap = _item_stack_limit(idx)
+        if cap < count:
+            raise ValueError("Incomplete item catalog")
+        # This mirrors add_item(whole_stack=True), including the lock check.
+        if not any(row["item_index"] == idx and not row.get("item_state")
+                   and not row.get("is_lock") and row["item_count"] + count <= cap for row in items):
+            extra += 1
+    return extra <= max(0, player["inven_index"] - len(items))
+
+
+def deliver(db, owner, player, packet):
+    """Commit the selected reward and its marker together inside PlayerDB.packet."""
+    from . import campaign_repair
+    key = _claim_key(packet)
+    if (not db._in_packet or type(packet.get("character")) is not int
+            or packet["character"] != player.get("character_sn") or key is None
+            or campaign_repair.KEY not in player or campaign_repair.GIFT not in player):
+        return "0"
+    # Check the auxiliary receipt too if a pre-delivery player file was restored.
+    if key in player or campaign_repair.received(db, owner, key):
+        return "2"
+    if key == CREDIT_STAMP:
+        from Shop_Handler import budget
+        total = budget.credit(player, CREDIT_CENTS)
+        player[CREDIT_STAMP] = True
+        campaign_repair.stage_receipt(db, owner, player)
+        return "4|" + budget.dollars(CREDIT_CENTS) + "|" + budget.dollars(total)
+    contents = BUNDLE_ITEMS if key == BUNDLE_STAMP else CONTENTS
+    if not _fits(player, contents):
+        return "3"
+    for idx, count in contents.items():
+        slot = db.add_item(owner, idx, count, whole_stack=True)
+        if not slot or slot["item_index"] != idx or slot["item_count"] < count:
+            raise ValueError("Incomplete delivery")
+    if key == BUNDLE_STAMP:
+        # Save the boxes, wallet credit and single-use marker in one packet.
+        from Shop_Handler import budget
+        total = budget.credit(player, BUNDLE_CENTS)
+        player[key] = True
+        result = "5|" + budget.dollars(BUNDLE_CENTS) + "|" + budget.dollars(total)
+    else:
+        # Store the two finale pairs now so selling one cannot reroll its mate.
+        player[key] = {str(idx): random.sample(pool, 2) for idx, pool in CHESTS.items()}
+        result = "1"
+    campaign_repair.stage_receipt(db, owner, player)
+    return result

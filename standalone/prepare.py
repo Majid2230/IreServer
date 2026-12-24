@@ -32,6 +32,12 @@ def prepare(base):
                 target = stage/source.relative_to(HERE/'overlay')
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
+        # Use one calendar for offer visibility, order history and cooldowns.
+        catalog = stage/'Shop_Handler/catalog.py'
+        original = catalog.read_text()
+        clock = 'def _now() -> int: return int(time.time())'
+        assert original.count(clock) == 1
+        catalog.write_text(original.replace(clock, 'from expansion.shop_clock import now as _now'))
         # Keep old save fields, never ship their discontinued menu or combat hooks.
         for pattern in ('expansion/Bridge*.cs','expansion/DespairSlot.cs',
                         'expansion/bridge_slot.py','expansion/bridge_floors.py',
@@ -56,7 +62,7 @@ def prepare(base):
         stage.rename(dest)
     # The bake command also writes a .solo-build marker. Clear obsolete generated
     # code here so changing the set of inputs cannot leave an old class behind.
-    baked = HERE/'baked68'
+    baked = HERE/'baked75'
     generated(baked)
     if baked.exists():
         shutil.rmtree(baked)

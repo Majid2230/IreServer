@@ -11,22 +11,25 @@ def package_id(quest_index, league):
     return 140000 + (league - 1) * 1000 + floor
 
 
-def grant(udid, quest_index, league):
+def grant(udid, quest_index, league,extra=()):
     """Give the exact item and amount shown by the client's PackageMgr."""
     package = package_id(quest_index, league)
+    entries=[dict(item_index=i,item_count=q) for i,q in extra]
     if not package:
-        return []
+        if not entries:return []
+        from . import encounters
+        return encounters.grant(udid,entries)
 
     # The builder only needs package_id and runs without a player database.
     from . import encounters
     from .quests_handler import _items_index
-    entries = _items_index.package_entries(package)
-    if len(entries) != 1:
+    package_items = _items_index.package_entries(package)
+    if len(package_items) != 1:
         return None
-    item = entries[0]
+    item = package_items[0]
     if (item["reward_type"] != "Item" or item["level_up"] or item["reward_amount"] <= 0
             or not _items_index.exists_in_items(item["item_index"])):
         return None
     # WebController (83106) calls InventoryMgr.AddItems with every changed
     # stack. Each slot must include the delta as well as the updated count.
-    return encounters.grant(udid, [dict(item_index=item["item_index"], item_count=item["reward_amount"])])
+    return encounters.grant(udid, entries+[dict(item_index=item["item_index"], item_count=item["reward_amount"])])

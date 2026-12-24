@@ -7,7 +7,7 @@ import os, json, time, threading, csv, zipfile, io, tempfile
 from contextlib import contextmanager
 from copy import deepcopy
 from bisect import bisect_right
-from expansion import progression
+from expansion import progression, shop_clock
 from functools import lru_cache
 from typing import Dict, Any, Iterable, Optional
 
@@ -251,7 +251,7 @@ class _AtomicFile:
 
 
 def _now() -> int:
-    return int(time.time())
+    return shop_clock.now()
 
 def _starter_bundle_for_player(p: Dict[str, Any]) -> list[int]:
     wtype = int(p.get("weapon_item_type", 0))
@@ -409,6 +409,16 @@ class PlayerDB:
         now = _now()
         with self.lock:
             p = self._get_or_create_player_nolock(key)
+            # Login runs in the same atomic transaction as the inventory
+            # grant. A failed write leaves both the history and claim intact.
+            if int(p.get("character_sn") or 0) > 0 and os.environ.get("IRE_EDITION_SOLO") == "1":
+                if not self._in_packet:
+                    with self.packet():
+                        return self.mark_login(key)
+                from expansion.campaign_repair import login
+                login(self, key, p)
+            from Shop_Handler import budget
+            budget.migrate(p)
             last = int(p.get("last_login", 0) or 0)
 
             first = last == 0 or now // 86400 > last // 86400
@@ -420,8 +430,6 @@ class PlayerDB:
                 counters["ad_count"] = 0
 
             p["last_login"] = now
-            from Shop_Handler import budget
-            budget.migrate(p)
             # Existing saves may have been read with template-only stats.
             # Persist compatible bonus lines and polish once for each item.
             from WorldUtilities.item_handler import initialize_endgame
@@ -457,12 +465,22 @@ class PlayerDB:
             self._maybe_reload()
             before = deepcopy(self.data)
             self._in_packet = True
+            self._festival_debits = {}
+            self._campaign_receipt = None
             try:
                 yield
                 self._in_packet = False
                 starts = _level_starts()
                 current = progression.active(starts)
                 for key, player in self.data["players"].items():
+                    if player.get('festival76',{}).get('bonus')==0:
+                        from expansion import festival
+                        # Direct purchases (sockets, recipes, rerolls) debit the
+                        # balance in place. A shop purchase can also return gems
+                        # in the same grant. Count the larger amount once.
+                        old=before["players"].get(key,{}).get("currency",{}).get("gem",0)
+                        cost=old-player.get("currency",{}).get("gem",old)
+                        festival.debit(player,max(cost,self._festival_debits.get(key,0)))
                     # Dormant profiles still have XP on the previous scale.
                     if current and player.get("xp_curve") != progression.CURVE:
                         continue
@@ -477,6 +495,14 @@ class PlayerDB:
                 raise
             finally:
                 self._in_packet = False
+                receipt, self._campaign_receipt = self._campaign_receipt, None
+            # Only publish after the player and inventory commit succeeded.
+            # A failed secondary write can be retried from the marker on login.
+            if receipt:
+                try:
+                    _AtomicFile.write(*receipt)
+                except OSError:
+                    pass
 
     def _new_character_sn(self):
         latest = max((int(p.get("character_sn", 0)) for p in self.data["players"].values()), default=0)
@@ -789,6 +815,9 @@ class PlayerDB:
             p = self._get_or_create_player_nolock(key)
             if int(p.get("character_sn", 0)) == 0:
                 p["character_sn"] = self._new_character_sn()
+                # Created after the campaign repair. Never compensate new games.
+                p["campaign_repair_69"] = {"new": True}
+                p["gem_gift_70"] = 0
                 # Do NOT grant starter items on create.
                 self._save()
             return p
@@ -821,6 +850,9 @@ class PlayerDB:
 
             if is_new:
                 p["character_sn"] = self._new_character_sn()
+                # Created after the campaign repair. Never compensate new games.
+                p["campaign_repair_69"] = {"new": True}
+                p["gem_gift_70"] = 0
                 # New player defaults here: skip tutorial entirely.
                 p["tutorial"] = {"skipped": True, "completed": True, "index": 0}
                 p.setdefault("flags", {})["is_today_first_login"] = True
@@ -847,7 +879,7 @@ class PlayerDB:
 
             self._save()
 
-    def add_item(self, udid: str, item_index: int, count: int = 1, equipped: bool = False) -> Dict[str, Any]:
+    def add_item(self, udid: str, item_index: int, count: int = 1, equipped: bool = False, *, whole_stack: bool = False) -> Dict[str, Any]:
         key = udid or "no-udid"
         try:
             idx = int(item_index)
@@ -883,6 +915,9 @@ class PlayerDB:
                         continue
                     current = int(slot.get("item_count", 0) or 0)
                     if current >= max_stack:
+                        continue
+                    # Appraisal replies can describe exactly one output slot.
+                    if whole_stack and (max_stack-current < remaining or slot.get("is_lock")):
                         continue
                     addable = min(remaining, max_stack - current)
                     if addable <= 0:
@@ -934,6 +969,9 @@ class PlayerDB:
         with self.lock:
             p = self._get_or_create_player_nolock(key)
             c = p["currency"]
+            if int(gem)<0 and self._in_packet:
+                paid=min(int(c["gem"]),-int(gem))
+                self._festival_debits[key]=self._festival_debits.get(key,0)+paid
             c["gem"]     = max(0, c["gem"] + int(gem))
             c["gold"]    = max(0, c["gold"] + int(gold))
             c["bone"]    = max(0, c["bone"] + int(bone))
@@ -1120,6 +1158,9 @@ class PlayerDB:
             p = self._get_or_create_player_nolock(udid or "no-udid")
             if int(p.get("character_sn", 0)) == 0:
                 p["character_sn"] = self._new_character_sn()
+                # Created after the campaign repair. Never compensate new games.
+                p["campaign_repair_69"] = {"new": True}
+                p["gem_gift_70"] = 0
                 # NOTE: leave inventory grant behavior as you prefer.
             self._save()
             self.normalize_progression(p)

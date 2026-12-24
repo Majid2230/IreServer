@@ -107,7 +107,7 @@ class ForgePackets(EncryptedBMNet):
         cls.items = catalog()
         super().setUpClass()
 
-    def test_hone_and_one_plus_from_mot_drops(self):
+    def test_hone_and_two_plus_from_mot_drops(self):
         from expansion import return_gear
         c = self.create()
         for rarity, (index, _, xp, price) in APEX.items():
@@ -129,8 +129,8 @@ class ForgePackets(EncryptedBMNet):
                     res = self.send(c, 80249, **req)
                     after = res["item_result"]
                     self.assertEqual((res["remain_gold"], after["transcendence_level"],
-                                      after["transcendence_exp"]), (0, 1, 0))
-                    self.assertEqual(int(self.items[j]["TranscendenceEXP"]), CURVES[index][0])
+                                      after["transcendence_exp"]), (0, 2, CURVES[index][0]))
+                    self.assertEqual(int(self.items[j]["TranscendenceEXP"]), 4 * CURVES[index][0])
                     self.assert_rejected(c, 80249, 306, **req)
 
     def test_saved_plus_60_advances_to_both_new_caps_and_reconnects(self):
@@ -152,11 +152,11 @@ class ForgePackets(EncryptedBMNet):
                 self.db._load()
                 before = self.inventory(c)[sn]
                 self.assertEqual(before["transcendence_level"], 60)
-                # One grade 30 sacrifice is 64 units. The first payment buys
-                # +61 for 61 units and retains three units toward +62.
+                # One grade 30 sacrifice is 128 units. The first payment buys
+                # +61 and +62 and retains five units toward +63.
                 unit_cost = int(self.items[ident]["TranscendenceGold"])
                 gold = self.db.get_currency("guest-A")["gold"]
-                count = (total - 60*61//2 * base + 64*base - 1) // (64*base)
+                count = (total - 60*61//2 * base + 128*base - 1) // (128*base)
                 for step in range(count):
                     gift = self.db.add_item("guest-A", ident)
                     res = self.send(c, 80249, item_main=before, item_material=[gift])
@@ -164,7 +164,7 @@ class ForgePackets(EncryptedBMNet):
                     self.assertEqual(res["remain_gold"], gold - (step + 1) * unit_cost)
                     if not step:
                         self.assertEqual((before["transcendence_level"], before["transcendence_exp"]),
-                                         (61, 3 * base))
+                                         (62, 5 * base))
                     if step + 1 < count:
                         self.assertLess(before["transcendence_level"], cap)
                 self.assertEqual((before["transcendence_level"], before["transcendence_exp"]), (cap, 0))

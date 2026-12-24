@@ -99,7 +99,8 @@ class Carving(EncryptedBMNet):
                 self.assert_rejected(self.c, 82325, 839, **args, compose_material=[dict(wrong, item_count=1)])
                 wound = dict(self.db.add_item("guest-A", 98763), item_count=1)
                 self.assert_rejected(self.c, 82325, 839, **args, compose_material=[material, wound])
-                material = self.db.add_item("guest-A", part, 8)
+                # Multi-boss battles can recover two or more identical parts.
+                material = self.db.add_item("guest-A", part, 9 - material["item_count"])
                 self.assertEqual(material["item_count"], 9)
                 result = self.send(self.c, 82325, **args, compose_material=[material, wound])["compose_result"]
                 self.assertEqual(result["item_index"], final+1)

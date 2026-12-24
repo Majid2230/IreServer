@@ -132,7 +132,7 @@ namespace Ire
             };
             if(target.Status!=null){
                 strike.staggered=target.Status.IsGroggy;
-                if(worn.root==3129600)
+                if(worn.root==3129600||worn.root==3230000||worn.root==3230120||worn.root==3230320)
                     for(int k=0;k<4;k++)strike.ailing|=target.Status.IsAbnormalActivate((AbnormalType)k);
             }
             last=target;hitAt=now;

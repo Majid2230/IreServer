@@ -47,6 +47,36 @@ namespace Ire {
             return used;
         }
 
+        // Keep fractions until the whole batch is summed. A 32-bit total
+        // in tenths overflows with a batch of fully transcended Chaos gear.
+        public static long FeedTenths(int amount, int completed, int partial) {
+            return 10L*amount + 9L*(completed + (long)partial);
+        }
+
+        public static void Transcend(List<InventoryData> materials, out int exp, out int gold) {
+            long tenths = 0;
+            gold = 0;
+            var system = SystemDataMgr.Instance;
+            foreach (var slot in materials) {
+                var item = system.ItemMgr.Find(slot.item_index, false);
+                int completed = 0;
+                if (item.TranscendenceIndex != 0) {
+                    var step = system.TranscendenceMgr.Find(item.TranscendenceIndex, slot.transcendence_level);
+                    if (step != null) completed = step.SumExp;
+                }
+                tenths += FeedTenths(item.TranscendenceEXP, completed, slot.transcendence_exp);
+                gold += item.TranscendenceGold;
+            }
+            exp = (int)(tenths / 10);
+        }
+
+        public static bool InvalidFeed(InventoryData slot) {
+            if (slot == null || slot.is_lock) return true;
+            var item = SystemDataMgr.Instance.ItemMgr.Find(slot.item_index, false);
+            return item == null || item.TranscendenceEXP <= 0 ||
+                   (item.Group != null && item.Group.StartsWith("MemoryOf"));
+        }
+
         public static int BridgeGold(SDataDespair floor) {
             int n=floor.QuestIndex-270000;
             return floor.RewardGold * (n>=1 && n<=50 && (n%5==0 || n==38)?2:1);

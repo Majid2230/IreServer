@@ -93,8 +93,9 @@ class ForgottenPackets(EncryptedBMNet):
     def test_no_generic_boxes_or_ordinary_rift_pickups(self):
         from WorldUtilities.item_handler_boxes import pools
         for table in pools(str(DATA / "SystemData_Item.csv")):
-            ids = {idx for weights in table.values() for _, pool in weights for idx in pool}
-            self.assertFalse(any(3200000 <= i < 3210000 for i in ids))
+            for box,weights in table.items():
+                special={i for _,pool in weights for i in pool if 3200000<=i<3210000}
+                self.assertEqual(special,{3201016} if box==97764 else set(),box)
         for q in rows("Quest"):
             drops = {int(i) for i in q["DropItems"].split(",") if i}
             self.assertFalse(any(3200000 <= i < 3210000 for i in drops), q["Index"])

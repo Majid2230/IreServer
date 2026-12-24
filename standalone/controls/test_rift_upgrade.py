@@ -1,4 +1,4 @@
-"""Resume paid Rifts across the 67 to 68 update and check all World Boss grades."""
+"""Resume paid Rifts across the 79 to 80 update and check all World Boss grades."""
 from collections import Counter
 import argparse
 import csv
@@ -64,7 +64,7 @@ def check(root, edition):
             req = dict(crack_index=card,crack_level=1)
             path = root / f'{card}.json'
             expected = (3,5,8,14,17,25)[depth-1]
-            if edition == 67:
+            if edition == 79:
                 reload(initial)
                 call(82005,crack_index=card,is_gem=True)
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
@@ -98,10 +98,14 @@ def check(root, edition):
             reload(path.read_bytes())
             old=profile(json.loads(path.read_bytes()))
             old_start=old['cracks']['active']['start']
+            # Restore the saved claim marker on a fresh test installation.
+            from expansion.campaign_repair import receipt_path
+            receipt_path(db,PROFILE).unlink(missing_ok=True)
             call(80001,**LOGIN)
             start=call(82009,**req)
             assert start['boss_data']==old_start['boss_data']
             assert account()['currency']['gem']==old['currency']['gem']
+            assert account()['gem_gift_70']==old['gem_gift_70']==0
             assert account()['cracks']['active']['sn']==old['cracks']['active']['sn']
             assert account()['battle']['expires']==old['battle']['expires']
             saved=[i for b in start['boss_data'] for i in b['drop_items']]
@@ -124,8 +128,8 @@ def check(root, edition):
             else:
                 assert finish(items, False)==totals(items)
             fresh+=1
-        if edition==67:
-            print('Edition 67 prepared 50 paid Rift saves.')
+        if edition==79:
+            print('Edition 79 prepared 50 paid Rift saves.')
         else:
             assert multi==6 and resumed==fresh==50
             print(f'PASS {resumed} paid Rift resumes with Klaus offerings, {fresh} new wins without bonus rolls landing, '
@@ -175,7 +179,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((67, args.previous), (68, args.candidate)):
+        for edition, apk in ((79, args.previous), (80, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

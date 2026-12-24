@@ -28,6 +28,12 @@ class ChaosForge(unittest.TestCase):
             if tier not in ('Mythical','Chaos'):
                 self.assertIsNone(arsenal.profile(index))
                 continue
+            if index in (97754,97755,97756,97764,97765,97766):
+                # Edition 72 high-rarity Memories and Relics have no combat slots.
+                self.assertEqual(item['Category'],self.items[97753]['Category'])
+                self.assertEqual(item['MaxSkillCount'],0)
+                self.assertIsNone(arsenal.profile(index))
+                continue
             expected={'Mythical':(4,4,3),'Chaos':(5,4,4)}[tier][item['Category']]
             self.assertEqual(item["MaxSkillCount"],expected)
             if item['Grade']>=26:self.assertEqual(item['MinSkillCount'],expected)
@@ -55,12 +61,12 @@ class ChaosForge(unittest.TestCase):
                     if item['Grade']<30:self.assertGreater(direct(self.items[index+1],plus,polish),value,(index,plus))
                     prev=value
         self.assertEqual(got,set(arsenal.WEAPONS))
-        self.assertEqual(len(got),510)
+        self.assertEqual(len(got),660)
         self.assertEqual(line,{'Chaos':12,'Mythical':20})
 
     def test_chaos_identities(self):
         profiles=[v for v in arsenal.PROFILE.values() if v[1]>=0]
-        self.assertEqual(len(set(profiles)),12)
+        self.assertEqual(len(set(profiles)),16)
         self.assertEqual(arsenal.profile(3139230),(0,1,0,3))
 
     def test_chaos_deathly_values(self):

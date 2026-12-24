@@ -91,7 +91,12 @@ namespace Ire
                 shield.SetPosition(j,chest+new Vector3(Mathf.Cos(a),Mathf.Sin(a*2)*.16f,Mathf.Sin(a))*1.37f);
             }
         }
+        internal static bool EchoLive(MonsterController actor){
+            var r=actor.GetComponent<ReturnEncounter>();
+            return r!=null && r.enabled && r.echo!=null;
+        }
         void Summon(float dt){
+            if(RiftDance.Busy(owner)){summon=Mathf.Max(1.8f,summon);return;}
             if(echo!=null){
                 view.Wide(.26f);
                 if(!echo.PlayEcho(dt,view))Dismiss();

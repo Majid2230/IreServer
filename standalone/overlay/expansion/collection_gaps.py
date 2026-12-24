@@ -56,6 +56,11 @@ def tracks():
     yield 741209, "Warrior's Cloak", 2, ("Classic_25000",), (25,)
 
 
+    from . import relic_gear
+    for index,(title,category,groups) in enumerate(relic_gear.groups(),742000):
+        yield index,title,category,groups,AWAKENED
+
+
 def pages(tables, csvs):
     used = {x['Index'] for x in tables['Collection']}
     for idx, title, category, groups, thresholds in tracks():

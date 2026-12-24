@@ -91,11 +91,14 @@ def price(point):
     qty = 2 if step in (2,5,7,9) and units == 5 else 1
     return 10*point*units, ingredient, qty
 
+CODEX_MAX = 13
+
+
 def complete(tables,csvs):
     rows={r['Keyword']:r for r in tables['Localize_EN']}
     rows['BONUSPASSIVEUPGRADE']['Contents']='Max. +10'
     rows['COLLECTIONBOOKBUFF']['Contents']='Codex Boost Lv {1} unlocks at {0} points.'
-    rows['COLLECTIONBOOKBUFFMAX']['Name']='Codex Boost Lv 9'
+    rows['COLLECTIONBOOKBUFFMAX']['Name']=f'Codex Boost Lv {CODEX_MAX}'
     for n in range(1,9):
         rows['Collect%d_Description'%n]['Contents']=f'{n*50} points to activate.'
     for r in tables['BonusPassiveUpgrade']:
@@ -104,21 +107,27 @@ def complete(tables,csvs):
     skills=tables['PlayerSkill']
     assert not any(r['Type']==308 for r in skills)
     previous=next(r for r in skills if r['Type']==307)
-    ninth=deepcopy(previous)
-    ninth.update(Type=308,Grade=9,MinValue=450,MaxValue=499)
-    values=ninth['Ability']['SkillValues']
-    for i in (0,1,4,7,8,9,10,16,17,18,19):
-        values[i]+=100 if i>=16 else 200
-    skills.append(ninth)
     prev=next(r for r in csvs['PlayerSkill'] if r['Type']=='Collect8')
-    new=dict(prev,Type='Collect9',Grade='9',MinValue='450',MaxValue='499')
-    for i,k in enumerate(list(prev)[6:46]):
-        assert int(prev[k])==previous['Ability']['SkillValues'][i],k
-        new[k]=str(int(values[i]))
-    csvs['PlayerSkill'].append(new)
-    for key in ('308','Collect9'):
-        text=rows['Collect8']['Contents'].replace('36%','38%').replace('26%','28%').replace('13%','14%')
-        assert key not in rows
-        tables['Localize_EN'].append(dict(Keyword=key,Name='Codex Boost Lv 9',Contents=text,
-                     Tooltip='[color #FFA500][Codex Boost Lv 9][/color]\n'+text))
-        tables['Localize_EN'].append(dict(Keyword=key+'_Description',Name='',Contents='450 points to activate.',Tooltip=''))
+    for n in range(9,CODEX_MAX+1):
+        kind = 299+n
+        skill=deepcopy(previous)
+        skill.update(Type=kind,Grade=n,MinValue=n*50,MaxValue=n*50+49)
+        values=skill['Ability']['SkillValues']
+        for i in (0,1,4,7,8,9,10,16,17,18,19):
+            values[i]+=(100 if i>=16 else 200)*(n-8)
+        skills.append(skill)
+        new=dict(prev,Type=f'Collect{n}',Grade=str(n),MinValue=str(n*50),MaxValue=str(n*50+49))
+        for i,k in enumerate(list(prev)[6:46]):
+            assert int(prev[k])==previous['Ability']['SkillValues'][i],k
+            new[k]=str(int(values[i]))
+        csvs['PlayerSkill'].append(new)
+        title=f'Codex Boost Lv {n}'
+        text=rows['Collect8']['Contents']
+        for original,i in ((36,0),(26,4),(13,16)):
+            text=text.replace(f'{original}%',f'{int(values[i])//100}%')
+        for key in (str(kind),f'Collect{n}'):
+            assert key not in rows
+            tables['Localize_EN'].append(dict(Keyword=key,Name=title,Contents=text,
+                         Tooltip=f'[color #FFA500][{title}][/color]\n'+text))
+            tables['Localize_EN'].append(dict(Keyword=key+'_Description',Name='',
+                                               Contents=f'{n*50} points to activate.',Tooltip=''))

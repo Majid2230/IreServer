@@ -61,7 +61,7 @@ class Relics(unittest.TestCase):
             if row['Category']=='Weapon' and row['Rarity'] in ('Mythical','Chaos'):
                 roots.add(row['Localize'])
         self.assertEqual(roots,set(labels))
-        self.assertEqual(len(set(labels.values())),34)
+        self.assertEqual(len(set(labels.values())),44)
 
     @unittest.skipUnless(find_spec('UnityPy'), 'Requires UnityPy')
     def test_baked_gear_and_price_ladder(self):
@@ -75,8 +75,8 @@ class Relics(unittest.TestCase):
         self.assertEqual(set(report['findings']) - {'mixed_channel_overlap'},set(),report)
         self.assertGreater(report['checks']['upgrade_pairs'],850_000)
         self.assertGreater(report['checks']['adjacent_tier_endpoints'],280000)
-        self.assertEqual(report['checks']['apex_vs_legendary'],69120)
-        self.assertEqual(report['checks']['chaos_vs_mythical'],25560)
+        self.assertEqual(report['checks']['apex_vs_legendary'],89520)
+        self.assertEqual(report['checks']['chaos_vs_mythical'],34080)
         self.assertEqual({t:r['cap'] for t,r in report['tiers'].items()},dict(
             Normal=40,OtherWorldly=50,Hero=55,Legendary=60,Mythical=65,Chaos=70))
 
@@ -157,9 +157,11 @@ class Probe {
             if(min<0||max>900||min==max||!signatures.Add(signature.ToString()))
                 throw new Exception("Flat, duplicate or uncapped effect "+id);
         }
-        if(signatures.Count!=34||Relics.Boost(900,true,3)!=1400||Relics.Boost(0,false,0)!=0||Relics.Ward(1,false,0)!=200||Relics.Ward(2,false,0)!=400||
+        if(signatures.Count!=44||Relics.Boost(900,true,3)!=1400||Relics.Boost(0,false,0)!=0||Relics.Ward(1,false,0)!=200||Relics.Ward(2,false,0)!=400||
            Relics.Ward(1,true,0)!=500||Relics.Ward(1,true,15)!=875)throw new Exception("set budget");
         for(int slot=0;slot<5;slot++){
+            for(int suit=3230400;suit<=3231400;suit+=200)
+                if(Relics.Suit(suit+slot*40+16,slot,suit+slot*40)!=suit)throw new Exception("relic family");
             if(Relics.Suit(55000+5000*slot,slot,55000+5000*slot)!=55000||
                 Relics.Suit(3048416+40*slot,slot,3048400+40*slot)!=3000210||
                 Relics.Suit(180071+slot,slot,180071+slot)!=180071)throw new Exception("set family");

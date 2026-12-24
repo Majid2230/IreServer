@@ -2,6 +2,60 @@ using UnityEngine;
 using BMNet;
 namespace Ire {
     public static class LastCampaign {
+        // The last two branches in the retail Rifthound, Shadow Soldier
+        // and Faint trees end at level 80. Above that they chase forever.
+        // Resolve only the actor's own level predicate, never the target's
+        // level or the actual level used for damage, defence and UI.
+        public static int DecisionLevel(MoveController actor) {
+            int level=actor.Level;
+            if(level<=80)return level;
+            var who=actor as MonsterController;
+            var q=GameMgr.game_data;
+            if(who==null||q==null||q.QuestLevel!=6||q.Index<20001||q.Index>20062)return level;
+            int slot=who.MonsterIndex;
+            int seat=slot-184000-(q.Index-20000)*10;
+            if(seat<2||seat>4)return level;
+            switch(RematchScore.Family(slot)){
+                case 505: case 506: case 507: case 601:
+                    if(!Gauntlet.Fighting())return 80;
+                    break;
+            }
+            return level;
+        }
+
+        // A prior run may have already opened Rift V and VI. Keep the
+        // server's unlocks separate from the replay's own completion ranks.
+        static int gates, generation;
+        static bool haveGates, refreshed;
+        public static void BeginLogin(){
+            generation++; gates=0; haveGates=false; refreshed=false;
+        }
+        public static bool HasCampaignCache(string key){
+            // Refresh the last build's locally cached stars on first camp.
+            if(!refreshed){refreshed=true;return false;}
+            return SaveDataMgr.ExistUserData(key);
+        }
+        public static void LoadGates(CampMgr camp){
+            if(!haveGates)camp.StartCoroutine(ReadGates(generation));
+        }
+        static System.Collections.IEnumerator ReadGates(int session){
+            string packet="{\"pid\":91542,\"packet\":{\"profile\":\""+LocalServices.Profile()+"\"}}";
+            using(var w=new WWW(LocalServices.Region,System.Text.Encoding.UTF8.GetBytes(packet))){
+                float end=Time.realtimeSinceStartup+8f;
+                while(!w.isDone && Time.realtimeSinceStartup<end)yield return null;
+                if(session!=generation||!w.isDone||!string.IsNullOrEmpty(w.error))yield break;
+                string[] parts=w.text.Split('|');
+                int mask;
+                if(parts.Length==5&&parts[0]=="41"&&int.TryParse(parts[4],out mask)&&mask>=0&&mask<=3){
+                    gates=mask; haveGates=true;
+                }
+            }
+        }
+        public static bool RiftGate(int index,int level){
+            return Util.IsClearedQuest(index,level) ||
+                (level==6&&((index==20035&&(gates&1)!=0)||(index==20063&&(gates&2)!=0)));
+        }
+
         // Only bind to a live edition-67 roster, never an older paid attempt,
         // a Challenge borrowing its scene, or a different chapter's objective.
         public static void Form(Mother room) {

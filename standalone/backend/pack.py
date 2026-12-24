@@ -16,7 +16,7 @@ def make(catalog, output, preview=False):
     catalog = catalog.resolve()
     patch = catalog / 'patch/Android/251'
     version = (patch/'0/bundle_version.txt').read_text()
-    if version != ('48' if preview else '68') or json.loads((catalog/'checks.json').read_text())['revision'] != int(version):
+    if version != ('48' if preview else '80') or json.loads((catalog/'checks.json').read_text())['revision'] != int(version):
         raise ValueError('Rebuild the full revision before making this archive')
     if not preview:
         with (catalog/'DB_Data/SystemData_Item.csv').open(encoding='utf-8-sig') as fh:
@@ -96,7 +96,7 @@ def make(catalog, output, preview=False):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('catalog', type=Path, help='Baked revision 68 root')
+    p.add_argument('catalog', type=Path, help='Baked revision 80 root')
     p.add_argument('--preview', action='store_true', help='Use revision 48 data for an internal boot test only')
     p.add_argument('--out', type=Path)
     args = p.parse_args()

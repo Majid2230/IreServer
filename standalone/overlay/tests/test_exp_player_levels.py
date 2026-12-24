@@ -245,6 +245,11 @@ class LevelMigration(EncryptedBMNet):
                 continue
             thresholds = {k: int(row[k]) for k in ("StartBuyExp", "EndBuyExp")}
             expected = dict(old[i], **thresholds)
+            if int(active)>=76 and row['Category'] in ('Money','Forge','Mileage') and row['BuyType'] in ('Gold','Gem','Mileage'):
+                discount=50 if row['Category']=='Mileage' else 80
+                price=(int(float(row['BuyPrice']))*discount+50)//100
+                self.assertEqual(int(row['EventBuyPrice']),price)
+                expected['EventBuyPrice']=float(price)
             if int(active) >= 53 and i in (125000, 125001):
                 expected["Sell"] = 0
                 self.assertEqual(int(row["Sell"]), 0)

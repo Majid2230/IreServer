@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from expansion import forge_slot
-from player_db import inventory_slot_table, inventory_tier_for_capacity, preset_prices
+from expansion import field_parcel, forge_slot, salvage
+from player_db import _item_stack_limit, inventory_slot_table, inventory_tier_for_capacity, preset_prices
 
 from .item_handler import (
     _add_exp_and_level,
@@ -428,15 +428,47 @@ def handle_get_item_in_box(udid: str, inven_sn: int, item_index: int) -> Dict[st
             return {"error_code": 306}
         if item_type_num_for_index(item_index) != 312:
             return {"error_code": 305}
-        drops, currency = roll_box_drop(item_index, 1, inventory=player["inventory"])
+        if not salvage.unlocked(player, item_index):
+            return {"error_code": 309}
+        if item_index in salvage.RELICS and slot["item_count"]>1:
+            # A stacked chest can require a free slot on either outcome.
+            # Reject before rolling so a full bag cannot force a split.
+            if len(player["inventory"]) >= player["inven_index"]:
+                return {"error_code":324}
+        reserved = None
+        if item_index in field_parcel.CHESTS:
+            record = player.get(field_parcel.STAMP)
+            if isinstance(record, dict):
+                reserved = record.get(str(item_index))
+        if reserved:
+            if not isinstance(reserved, list) or reserved[-1] not in field_parcel.CHESTS[item_index]:
+                return {"error_code": 305}
+            drops, currency = [(reserved[-1], 1)], {}
+        else:
+            drops, currency = roll_box_drop(item_index, 1, inventory=player["inventory"])
         if len(drops) != 1 or not _item_master(drops[0][0]):
             return {"error_code": 305}
         reward_index, count = drops[0]
+        if reward_index==item_index and item_index in salvage.RELICS:
+            # Client sets the spent stack to "left" first, then adds both
+            # units to the returned serial. A full stack must not split the
+            # reward across two serials or the client loses track of one.
+            assert count==2 and _item_stack_limit(item_index)>=count
+            left=db.consume_inventory_slot(udid,inven_sn,1)["remaining"]
+            won=db.add_item(udid,item_index,count,whole_stack=True)
+            return dict(_ok_base(),remain_gold=player["currency"]["gold"],
+                        get_item=_build_inventorydata(dict(won,get_item_count=count)),
+                        remain_item=_build_inventorydata(dict(slot,item_count=left,get_item_count=0)))
         error = _inventory_output_error(player, {reward_index: count}, [(slot, 1)])
         if error:
             return {"error_code": error}
         left = db.consume_inventory_slot(udid, inven_sn, 1)["remaining"]
         reward = grant_box_item(udid, reward_index, count)
+        if reserved:
+            reserved.pop()
+            if not reserved:
+                del record[str(item_index)]
+            db._save()
         cur = db.adjust_currency(udid, **currency) if currency else player["currency"]
         return dict(_ok_base(), remain_gold=cur["gold"],
                     get_item=_build_inventorydata(dict(reward, get_item_count=count)),

@@ -204,6 +204,9 @@ def bake(out,revision):
         if revision>=45:
             from expansion import forgotten
             forgotten.apply(tt,cc)
+        if revision>=73:
+            from expansion import relic_gear
+            relic_gear.apply(tt,cc)
         plus_levels.apply(tt,cc)
     rifts.apply(tt,cc)
     world.apply(tt,cc)
@@ -269,6 +272,12 @@ def bake(out,revision):
         from expansion import black_market, honing
         honing.bake(tt,cc)
         black_market.bake(tt,cc)
+    if revision >= 72:
+        from expansion import salvage
+        salvage.bake(tt,cc)
+    if revision >= 74:
+        from expansion import field_parcel
+        field_parcel.bake(tt,cc)
     if revision >= 65:
         rifts.reward_tables(tt, cc)
     # Ship the actual text displayed by this release, including the offline
@@ -279,7 +288,14 @@ def bake(out,revision):
         rifts.klaus_labels(active)
     if revision >= 67:
         from expansion import last_cycle
-        last_cycle.apply(tt,cc)
+        last_cycle.apply(tt,cc, balance_rifts=revision >= 71)
+        if revision >= 75:
+            from expansion import rift_pressure
+            rift_pressure.apply(tt, cc)
+        if revision >= 76:
+            from expansion import balance76, festival
+            balance76.apply(tt,cc)
+            festival.bake(tt,cc)
         active.update((r["Keyword"],r) for r in tt["Localize_EN"])
     if revision >= 16:
         # Both localization bundles and the server export share these rows.
@@ -306,6 +322,12 @@ def bake(out,revision):
             for key in ('Item','PremiumShop','Localize_EN'):
                 emit(Path(scratch)/f'SystemData_{key}.csv',cc[key])
             hidden = collection_gaps.link_items(tt, cc, Path(scratch))
+    if revision>=79:
+        # The guild bundle was previously copied from the static revision 8
+        # patch. Unity uses its own timers as soon as the summon is accepted.
+        from scripts.local_tables import guild
+        files['guild.10birds']=('GuildRaid',)
+        tt['GuildRaid']=guild('GuildRaid',solo_raid=True)
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
     if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])

@@ -179,7 +179,7 @@ class Inventory(EncryptedBMNet):
         res = self.send(c, 80249, item_main=main, item_material=[mat])
         self.assertEqual((res["remain_gold"], res["item_material"][0]["item_count"]), (0, 0))
         item = res["item_result"]
-        self.assertEqual((item["transcendence_level"], item["transcendence_exp"]), (1, 0))
+        self.assertEqual((item["transcendence_level"], item["transcendence_exp"]), (2, 2560))
         self.assert_rejected(c, 80249, 306, item_main=main, item_material=[mat])
 
     def test_polish_reforge_and_bonus_skill_persist_across_reads(self):
@@ -234,7 +234,7 @@ class Inventory(EncryptedBMNet):
         from WorldUtilities.item_handler import _item_master, _recipe_table
         from WorldUtilities.item_handler_recipes import generate
         recipes = _recipe_table()
-        self.assertEqual(sum(idx < 3_600_000 for idx in recipes), 3019)
+        self.assertEqual(sum(idx < 3_600_000 for idx in recipes), 3022)
         self.assertEqual(recipes, {row["Index"]: row for row in generate()})
         for row in recipes.values():
             self.assertIsNotNone(_item_master(row["ResultIndex"]))

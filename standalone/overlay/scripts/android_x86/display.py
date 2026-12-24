@@ -375,7 +375,7 @@ try:
             elif response.status == 200:
                 data = json.loads(raw)
                 if isinstance(data, dict):
-                    line = json.dumps([data["remaining_cents"], data["limit_cents"], data["reset_at"]])
+                    line = json.dumps([data["remaining_cents"], data["daily_cents"], data["seconds_left"]])
         except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError):
             client.close()
         print(line, flush=True)
@@ -395,10 +395,10 @@ def budget_text(line):
     if (not isinstance(values, list) or len(values) != 3
             or not all(type(value) is int for value in values)):
         return ""
-    cents, limit, reset = values
-    if not 0 <= cents <= limit or limit <= 0 or reset < 0:
+    cents, daily, seconds = values
+    if cents < 0 or daily != 4000 or not 0 < seconds <= 86400:
         return ""
-    return f"Virtual shop    ${cents // 100:,}.{cents % 100:02d} left / 72h allowance"
+    return f"Virtual shop    ${cents // 100:,}.{cents % 100:02d} banked / +$40 daily"
 
 
 class BudgetFeed:

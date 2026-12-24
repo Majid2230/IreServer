@@ -15,12 +15,13 @@ import sys
 DB = Path(__file__).resolve().parents[1] / "DB_Data"
 if __name__ == "__main__":
     sys.path.insert(0, str(DB.parent))
-from expansion import composition, gear, return_gear
+from expansion import composition, gear, return_gear, salvage
 
 # Named material conversions, matching the supplied item names and icons.
 # Counts include the main item. Only the three Mot fragment recipes omit
 # required quantities from the archived text. Use ten per box for those.
 EXCHANGES = {
+    **salvage.EXCHANGES,
     97200: (97201, 10), 97201: (97202, 7), 97202: (97203, 5),
     97250: (164300, 300), 97251: (164302, 700),
     97370: (160020, 10), 97371: (160021, 10), 97372: (160022, 10),

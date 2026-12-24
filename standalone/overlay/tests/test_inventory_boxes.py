@@ -27,8 +27,11 @@ class BoxAppraisal(EncryptedBMNet):
         from WorldUtilities.item_handler import roll_box_drop, roll_shop_box_drop
         names = {r["Keyword"] for r in rows("Localize_EN") if r["Name"]}
         self.assertEqual(set(self.boxes), {i for i, r in self.items.items() if r["Type"] == "Box"})
-        from expansion import gear
-        self.assertEqual(sum(i < gear.BASE for i in self.boxes), 171)
+        from expansion import gear, salvage
+        self.assertEqual(set(self.boxes) & set(salvage.RELICS), set(salvage.RELICS))
+        from expansion.field_parcel import CHESTS
+        self.assertTrue(set(CHESTS) <= self.boxes.keys())
+        self.assertEqual(sum(i < gear.BASE for i in self.boxes if i not in salvage.RELICS and i not in CHESTS), 172)
         if any(gear.BASE <= i < gear.LIMIT for i in self.items):
             self.assertEqual({i for i in self.boxes if gear.BASE <= i < gear.LIMIT},
                              set(gear.APPRAISALS))
@@ -41,7 +44,9 @@ class BoxAppraisal(EncryptedBMNet):
                     row = self.items[idx]
                     self.assertIn(row["Localize"], names, (key, idx))
                     self.assertTrue(row["IconName"], (key, idx))
-                    self.assertNotEqual(key, idx)
+                    if key==idx:
+                        self.assertIn((key,weight,pool),((97765,50,(97765,)),(97766,200,(97766,))))
+                        self.assertEqual(salvage.prize(key,pool,[],None),(key,2))
                     if "Dummy" in row["Prefab"]:
                         self.assertIn(key, range(164200, 164226, 5))  # explicitly broken recipe gear
         forge = [r for r in rows("PremiumShop") if r["RewardType"] == "Box"]
@@ -97,6 +102,11 @@ class BoxAppraisal(EncryptedBMNet):
                 if all(row[k] == target[k] for k in ("Type", "Group", "Localize")):
                     skipped.add(idx)
         for key, tiers in {**self.boxes, **self.products}.items():
+            if key in (163076, 163176):
+                from expansion.field_parcel import CHESTS
+                self.assertEqual(tiers, [(1000, CHESTS[key])])
+                self.assertTrue(all(self.items[i]["Grade"] == "30" for i in CHESTS[key]))
+                continue
             if key >= gear.BASE or key in range(164200, 164226, 5):
                 continue
             for _, pool in tiers:
@@ -188,15 +198,23 @@ class BoxAppraisal(EncryptedBMNet):
     def test_each_portable_box_appraises_over_the_encrypted_route(self):
         c = self.create()
         with self.db.packet():
-            self.db.get_player("guest-A")["inven_index"] = 1050
+            self.db.get_player("guest-A").update(inven_index=1050, exp_depths={"5": 1, "6": 1})
         for index in self.boxes:
             with self.subTest(box=index):
                 sn = self.db.add_item("guest-A", index)["inven_sn"]
                 opened = self.send(c, 80239, inven_sn=sn, item_index=index)
                 self.assertEqual(opened["remain_item"]["item_count"], 0)
                 prize = opened["get_item"]
-                self.assertEqual(prize["get_item_count"], 1)
-                self.assertIn(prize["item_index"], {int(r["Index"]) for r in self.candidates(index)})
+                candidates={int(r["Index"]) for r in self.candidates(index)}
+                if index in (97765,97766) and prize["item_index"]==index:
+                    self.assertEqual(prize["get_item_count"],2)
+                    self.assertIn(index,candidates)
+                else:
+                    self.assertEqual(prize["get_item_count"],1)
+                    if index in (97764,97765,97766):
+                        offsets=(10,) if index==97766 else (0,5,10)
+                        candidates={root+offset for root in candidates if root!=index for offset in offsets}
+                    self.assertIn(prize["item_index"],candidates)
 
     def test_grade_s_forge_persists_maximum_built_in_slots(self):
         c = self.create()

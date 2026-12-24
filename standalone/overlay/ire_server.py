@@ -235,10 +235,12 @@ def patch_handshake():
     udid = device or request.cookies.get("IREUD") or request.headers.get("X-Device-UID")
     if pid in (91525, 91546):
         return _text_resp("Retired activity", 410)
-    if pid in (91541, 91542, 91547) and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
+    if pid in (91541, 91542, 91547, 91548) and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
         # Existing private Wi-Fi relay only forwards the game handshake.
         # The board uses the same local profile and atomic save transaction.
-        if pid == 91541:
+        if pid == 91548:
+            from expansion import field_parcel
+        elif pid == 91541:
             from expansion.gauntlet import request_board
         elif pid == 91547:
             from expansion.forge_slot import request_board
@@ -254,6 +256,11 @@ def patch_handshake():
                 player = playerdb.data["players"].get(uid)
                 if not player or not player.get("character_sn"):
                     return _text_resp("Choose a character first", 409)
+                if pid == 91548:
+                    return _text_resp(field_parcel.deliver(playerdb, uid, player, packet))
+                if pid==91547 and packet.get("action")==0:
+                    from expansion import festival
+                    festival.sync(player)
                 playerdb.normalize_progression(player)
                 return _text_resp(request_board(player, packet, _unix_time()))
         except (TypeError, KeyError, ValueError, AmbiguousSoloSave):
@@ -299,6 +306,9 @@ def _run_action(account, pid, packet):
     previous_run = before.get("battle")
     if before:
         playerdb.normalize_progression(before)
+    from expansion import festival
+    # One trusted-clock snapshot per transaction, including a boundary tick.
+    remaining=festival.sync(before) if pid not in (82902,10007,80009) else None
     previous_exp = before.get("character_exp", 0)
     result = bmnet_handle(pid, packet, {"udid": account})
     if not isinstance(result, dict) or "error_code" not in result:
@@ -308,6 +318,7 @@ def _run_action(account, pid, packet):
     if result["error_code"] == 0:
         from WorldUtilities.postfriend_handler import apply_progress
         apply_progress(account, pid, packet, result, previous_run)
+        festival.camp(playerdb.data["players"].get(account,{}),pid,result,remaining)
     return result
 
 

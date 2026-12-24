@@ -47,6 +47,7 @@ class Endurance(unittest.TestCase):
         objects = {o.peek_name(): o for o in env.objects if o.type.name == 'MonoBehaviour'}
         def index(table, key='Index'):
             return {r[key]: r for r in objects['SystemData_'+table].read_typetree()['data']}
+        cls.revision=int(rev)
         cls.mobs = index('Monster')
         cls.items = index('Item')
         cls.skills = index('PlayerSkill', 'Type')
@@ -61,7 +62,7 @@ class Endurance(unittest.TestCase):
     def test_server_client_hp_and_break_meters(self):
         for idx, _ in balance48.schedule():
             actor = self.mobs[idx]
-            for k in CHANNELS + ('MaxHP', 'GroggyResist', 'Stability', 'DecStability'):
+            for k in CHANNELS + ('MaxHP', 'GroggyResist', 'Stability', 'DecStability', 'Force','AttackPower','ElementPower'):
                 value = actor[k] if k in actor else actor['Ability'][k]
                 self.assertEqual(value, int(self.csv[idx][k]), (idx, k))
         for idx, old_hp, old_break, old_decay in (
@@ -72,14 +73,17 @@ class Endurance(unittest.TestCase):
             actor = self.mobs[idx]
             self.assertAlmostEqual(actor['GroggyResist']/actor['MaxHP'], old_break/old_hp, places=5)
             recover = actor['Ability']['DecStability']*actor['MaxHP']
-            self.assertAlmostEqual(recover/(old_hp*old_decay), 1, delta=.01)
+            if self.revision>=75 and idx>=183500:
+                self.assertAlmostEqual(recover/(10000*actor['Ability']['Stability']), .085, delta=.008)
+            else:
+                self.assertAlmostEqual(recover/(old_hp*old_decay), 1, delta=.01)
         self.assertEqual(self.mobs[returns.SON]['GroggyResist'], 0)
 
     def test_groups_and_counter_paths(self):
         self.assertEqual(len(self.rooms), 28)
         self.assertEqual(sum(map(len, self.rooms.values())), 36)
         self.assertEqual(sum(self.mobs[i]['MaxHP'] for i in self.rooms[returns.MOT]), 4220964)
-        self.assertEqual(sum(self.mobs[i]['MaxHP'] for i in self.rooms[returns.MORGAN]), 3681600)
+        self.assertEqual(sum(self.mobs[i]['MaxHP'] for i in self.rooms[returns.MORGAN]), 2871648 if self.revision>=75 else 3681600)
         leader, *guards = (self.mobs[i] for i in self.rooms[returns.MORGAN])
         self.assertEqual(bosses.counters(leader)[0][0], 'DARKNESSELEMENTAL')
         for guard in guards:
@@ -150,6 +154,10 @@ class Endurance(unittest.TestCase):
                 level = 90 + 10*(d-4) + round(slot*10/(len(order)-1))
                 slow = self.direct_seconds(actors, PREVIOUS[d], level, 35+5*d)
                 fast = self.direct_seconds(actors, RERUN[d], 120, 40+5*d, True)
+                if self.revision>=75:
+                    # Account for the post-initialization EncounterHealth grant.
+                    slow*=1.2
+                    fast*=1.2
                 self.assertLess(slow, self.limits[card, 1] - 35, card)
                 self.assertTrue(25 < fast < slow, (card, fast, slow))
                 durations.append(fast)
