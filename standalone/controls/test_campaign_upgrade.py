@@ -460,6 +460,29 @@ def run(root, revision, previous):
             player['currency']['gem'] -= 1000
         if migrating:
             assert player.pop('campaign_repair_69') == {'amber':6,'rift_access':0}
+        if revision >= 81 and previous < 81:
+            # Check the exact scale for all four client fields, then remove
+            # only the increase before hashing against the older result.
+            from bisect import bisect_right
+            from player_db import _level_starts
+            starts = _level_starts()
+            rate = 4 if level == 6 else 3 if level == 5 else 2
+            assert result['remain_gold'] == player['currency']['gold']
+            assert result['remain_exp'] == player['character_exp']
+            assert player['character_level'] == bisect_right(starts,player['character_exp'])
+            for currency in ('gold', 'exp'):
+                delta = 0
+                for prefix in ('reward_', 'get_'):
+                    field = prefix + currency
+                    assert result[field] % rate == 0
+                    result[field] //= rate
+                    delta += result[field] * (rate-1)
+                result['remain_' + currency] -= delta
+                if currency == 'gold':
+                    player['currency']['gold'] -= delta
+                else:
+                    player['character_exp'] -= delta
+                    player['character_level'] = bisect_right(starts,player['character_exp'])
         if revision >= 62 and previous < 62:
             # Compare the old savings and all unchanged rewards byte-for-byte
             # after verifying and undoing only the two intentional differences.
@@ -542,12 +565,12 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79):
-            raise ValueError('Use Edition 51 through 79 as the previous APK')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80):
+            raise ValueError('Use Edition 51 through 80 as the previous APK')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if target != max(previous + 1, 57) and (previous, target) not in ((58, 60), (68, 70), (68, 71), (69, 71), (68, 72), (69, 72), (70, 72), (68, 73), (69, 73), (70, 73), (71, 73), (68, 74), (69, 74), (70, 74), (71, 74), (72, 74), (68, 75), (69, 75), (70, 75), (71, 75), (72, 75), (73, 75), (68, 76), (69, 76), (70, 76), (71, 76), (72, 76), (73, 76), (74, 76), (68, 77), (69, 77), (70, 77), (71, 77), (72, 77), (73, 77), (74, 77), (75, 77), (68, 78), (69, 78), (70, 78), (71, 78), (72, 78), (73, 78), (74, 78), (75, 78), (76, 78), (68, 79), (69, 79), (70, 79), (71, 79), (72, 79), (73, 79), (74, 79), (75, 79), (76, 79), (77, 79), (68, 80), (69, 80), (70, 80), (71, 80), (72, 80), (73, 80), (74, 80), (75, 80), (76, 80), (77, 80), (78, 80)):
+        if target != max(previous + 1, 57) and (previous, target) not in ((58, 60), (68, 70), (68, 71), (69, 71), (68, 72), (69, 72), (70, 72), (68, 73), (69, 73), (70, 73), (71, 73), (68, 74), (69, 74), (70, 74), (71, 74), (72, 74), (68, 75), (69, 75), (70, 75), (71, 75), (72, 75), (73, 75), (68, 76), (69, 76), (70, 76), (71, 76), (72, 76), (73, 76), (74, 76), (68, 77), (69, 77), (70, 77), (71, 77), (72, 77), (73, 77), (74, 77), (75, 77), (68, 78), (69, 78), (70, 78), (71, 78), (72, 78), (73, 78), (74, 78), (75, 78), (76, 78), (68, 79), (69, 79), (70, 79), (71, 79), (72, 79), (73, 79), (74, 79), (75, 79), (76, 79), (77, 79), (68, 80), (69, 80), (70, 80), (71, 80), (72, 80), (73, 80), (74, 80), (75, 80), (76, 80), (77, 80), (78, 80), (68, 81), (69, 81), (70, 81), (71, 81), (72, 81), (73, 81), (74, 81), (75, 81), (76, 81), (77, 81), (78, 81), (79, 81)):
             raise ValueError(f'Unsupported campaign upgrade test from {previous} to {target}')
         unpack(args.candidate, root / str(target), target)
         for revision in (previous, target):

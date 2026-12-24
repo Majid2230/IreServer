@@ -1,9 +1,9 @@
 """Cross-check Unity scene references against a built direct or ARM64 APK.
 
 Run with Python 3.11+, UnityPy 1.25.2 and the Map.cs used in the build:
-    python3 -B controls/check_scenes.py android/<file>.apk baked80/expansion/Map.cs
+    python3 -B controls/check_scenes.py android/<file>.apk baked81/expansion/Map.cs
 
-For a pre-build data check only, add --catalog baked80 to use new bundles
+For a pre-build data check only, add --catalog baked81 to use new bundles
 with an existing APK's unchanged Unity scenes. Does not execute the game.
 """
 import argparse
@@ -95,7 +95,26 @@ def scan(apk, read, scene_map):
     # Resolve every active card against the build list, including reused arenas.
     cards = {c['Index'] for c in bundle(resource, 'crack.10birds', 'Crack')['Crack']}
     world = {(r['Index'], r['BossGrade']) for r in bundle(resource, 'worldboss.10birds', 'WorldBoss')['WorldBoss']}
-    bridge = {(r['QuestIndex'], r['QuestLevel']) for r in bundle(resource, 'despair.10birds', 'Despair')['Despair']}
+    floors = bundle(resource, 'despair.10birds', 'Despair')['Despair']
+    bridge = {(r['QuestIndex'], r['QuestLevel']) for r in floors}
+    if int(revision) >= 81:
+        mines = bundle(resource, 'expedition.10birds', 'Expedition')['Expedition']
+        amounts = {r['Grade']:r['RewardAmount'] for r in mines if r['Index']==185010}
+        exp_csv = csv.DictReader(io.StringIO(read('DB_Data/SystemData_Expedition.csv').decode('utf-8-sig')))
+        paid = {int(r['Grade']):int(r['RewardAmount']) for r in exp_csv if r['Index']=='185010'}
+        require(amounts==paid and set(paid)==set(range(1,21)), 'Quarry preview and payout differ')
+        print('Checked all 20 Quarry grades against the service.')
+        require(len(floors)==len(bridge)==250, 'Missing Bridge floor')
+        for card in floors:
+            key = card['QuestIndex'],card['QuestLevel']
+            q = rows[key]
+            for field in ('RecommendAttack','RecommendDefense'):
+                tips = card[field]
+                require(tips==q[field]==server[key][field].split(','),('Bridge guide mismatch',key,field))
+                require(1<=len(tips)<=2 and all(names.get(s) for s in tips),('Bridge labels',key,field))
+            require(q['Monsters']==card['Monsters'] and q['EXP']==card['RewardEXP'] and
+                    q['Gold']==card['RewardGold'],('Bridge preview mismatch',key))
+        print('Checked all 250 Bridge guide cards against the Quest bundle and service.')
     dungeon = bundle(resource, 'dungeon.10birds', 'Dungeon')['Dungeon']
     headers = {d['Index'] for d in dungeon}
     require(world == {k for k, r in rows.items() if r['QuestType'] == 5}, 'World boss keys differ')

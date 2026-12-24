@@ -104,6 +104,11 @@ def _stats(s, mode, run):
                 aura=aura)
 
 
+# All four routes share the regular combat rate even when borrowing an
+# endgame arena. Keep original rounding on the Dawn aura and equipment.
+CLEAR_RATE = 2
+
+
 def _prize(mode, floor, aura):
     special = floor == LENGTH[mode] or mode == ABYSS and floor%5 == 0
     index = (98763, 96200, 97202, 98763)[mode] if special else (96200, 97202, 96200, 97202)[mode]
@@ -158,7 +163,7 @@ def request_board(player, packet, now):
         name,scene,mod = stage["name"],stage["scene"],MODS[stage["mod"]]
         stats = _stats(s,mode,run)
         gold, xp, items = _prize(mode,floor,aura)
-        loot = f"{gold} gold   /   " + " + ".join(f"{n} {LOOT[k]}" for k,n in items)
+        loot = f"{gold * CLEAR_RATE} gold   /   " + " + ".join(f"{n} {LOOT[k]}" for k,n in items)
     note = route.get("note","")
     if not unlocked: note = "Finish the campaign to unlock. Recommended level 100+."
     return "|".join(map(str,(s["seq"],mode,int(unlocked),TITLES[mode],route["best"],route["wins"],
@@ -258,7 +263,9 @@ def finish(uid, active, packet, win):
             return {"error_code":9999}
         if gold != base:
             bonuses = bonuses._replace(gold=bonuses.gold*2)
-        bonus_xp = bonuses.exp + q.subquest_exp(row,packet,xp)
+        bonus_xp = (bonuses.exp + q.subquest_exp(row,packet,xp)) * CLEAR_RATE
+        gold, xp = gold * CLEAR_RATE, xp * CLEAR_RATE
+        bonuses = bonuses._replace(gold=bonuses.gold * CLEAR_RATE)
         rank = q.quest_rank(row,dict(packet,quest=bits[:5]),0)
         prizes = [dict(inven_sn=0,item_index=i,item_type=q.util_item_type_num_for_index(i),item_count=n)
                   for i,n in items]

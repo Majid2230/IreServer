@@ -199,8 +199,8 @@ class Calendar(EncryptedBMNet):
             else:
                 win=self.rift()
                 q=quests.get_exact(175000,1)
-            self.assertEqual(win['reward_exp'],q['event_exp' if b<7 else 'exp'])
-            self.assertEqual(win['reward_gold'],2*q['event_gold' if b>=7 else 'gold'])
+            self.assertEqual(win['reward_exp'],2*q['event_exp' if b<7 else 'exp'])
+            self.assertEqual(win['reward_gold'],4*q['event_gold' if b>=7 else 'gold'])
 
     def test_campaign_and_lost_corridor(self):
         from QuestsHandlers.quests_handler import quests
@@ -221,5 +221,5 @@ class Calendar(EncryptedBMNet):
             expected=level_rewards({'character_level':p['character_level']},
                 dict(row,exp=row['event_exp' if b<7 else 'exp'],gold=row['event_gold' if b>=7 else 'gold']))
             win=self.send(self.c,clear[0],**clear[1])
-            self.assertEqual((win['reward_exp'],win['reward_gold']),(expected[0],expected[1]*2))
+            self.assertEqual((win['reward_exp'],win['reward_gold']),(expected[0]*2,expected[1]*4))
             self.assertEqual(self.p()[f.KEY]['wins'],0)

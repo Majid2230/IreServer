@@ -185,6 +185,7 @@ def bake(out,revision):
     (out/'.solo-build').touch()
     assert 9<=revision<100
     files=dict(FILES)
+    if revision>=81:files['expedition.10birds']=('Expedition',)
     if revision>=50:files['gamedata.10birds'] += ('NPC',)
     if revision>=46:
         files.update({'despair.10birds':('Despair','DespairRank'),'package.10birds':('Package',)})
@@ -297,6 +298,23 @@ def bake(out,revision):
             balance76.apply(tt,cc)
             festival.bake(tt,cc)
         active.update((r["Keyword"],r) for r in tt["Localize_EN"])
+    if revision >= 81:
+        from expansion import bridge_guide
+        bridge_guide.bake(tt, cc)
+        # The Quarry popup, regular collection, Collect All and raid offers
+        # read the same grade table. Keep the existing timers and prices.
+        mines = {r['Grade']: r for r in tt['Expedition'] if r['Index'] == 185010}
+        exported = {int(r['Grade']): r for r in cc['Expedition'] if r['Index'] == '185010'}
+        if not mines.keys() == exported.keys() == set(range(1, 21)):
+            raise ValueError('Unexpected Quarry grades')
+        for grade, row in mines.items():
+            orig = exported[grade]
+            if (row['Type'],row['RewardType'],orig['Type'],orig['RewardType']) != (2,1,'Mine','Gold'):
+                raise ValueError(('Unexpected Quarry payout',grade))
+            if row['RewardAmount'] != int(orig['RewardAmount']):
+                raise ValueError(('Different Quarry amounts',grade))
+            row['RewardAmount'] *= 2
+            orig['RewardAmount'] = str(row['RewardAmount'])
     if revision >= 16:
         # Both localization bundles and the server export share these rows.
         local_offers.update_descriptions(active)

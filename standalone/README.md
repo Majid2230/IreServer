@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 80
+# ire_slop · standalone Android edition 81
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -14,9 +14,23 @@ Everything needed for play lives in a single APK. A private game service starts 
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
 
-## Edition 80
+## Edition 81
 
-Install the APK for the architecture you already use over the existing app. Keep the app installed and its data intact. The version is `2.5.1-offline.80`, with Android build 218 for ARM64 and 217 for ARMv7 and x86. Existing characters retain their equipment, + levels, partial progress and Memories. There is no new reset or compensation grant.
+Install the APK for the architecture you already use over the existing app. Keep the app installed and its data intact. The version is `2.5.1-offline.81`, with Android build 220 for ARM64 and 219 for ARMv7 and x86. Existing characters retain their equipment, + levels, partial progress and Memories. There is no new reset or compensation grant.
+
+### Combat rewards and Bridge of Despair
+
+Gold and character XP for a win now scale from the Edition 80 amounts. Each fight uses a single multiplier after level penalties, event rates and individual bonuses have been rounded. Select the same difficulty and event for a direct comparison. The original character level cap still applies.
+
+| Where you win | Gold and character XP |
+| --- | --- |
+| NG+5 campaign and Rifts IV through VI | ×4 |
+| NG+4 campaign and Deepest Rift III | ×3 |
+| Campaign through NG+3, Deep Rift I, Deeper Rift II, World Bosses, Lost Corridor, Bridge of Despair and the four Challenges | ×2 |
+
+The Quarry pays twice as much gold at all 20 grades. Grade 1 gives 8,000 and grade 20 gives 281,600 per cycle. Timers and upgrade prices stay the same. Penitence now gives 300,000 gold on the first win of each eight-hour rotation. Repeating the fight can improve your time. Loot odds, milestone gifts, achievements, sales, shop prices and timers are unchanged.
+
+Bridge of Despair shows the attack that targets each enemy’s weakest defence and the defence that matches incoming damage. Physical means physical attack or defence, as indicated by the row. Gold league floor 8 lists both Lightning and Flame. On floors with an opponent whose equipment depends on the roster, both hints read “Varies”.
 
 ### Daily events
 
@@ -156,7 +170,7 @@ Install the APK over the matching Edition 66 build and keep app storage intact. 
 * Chapters 1–7 feature new patrols and returning bosses. 5-11 still protects Aker and the finale still uses Kerr. Chapter 7 pairs Lyrius with Pale Shadow, gives Mot mounted and unmounted forms and features a Night and Lightning duo.
 * Edition 67 introduced faster and delayed windups for returning bosses in Rift IV–VI. Edition 68 removes the closing sparks and changes the paired cut in Rift VI.
 * NG+5 doubles chapter first-clear quantities. The final chapter gives two different Otherworldly Rift weapons, two different armour pieces and 30 Refined Amber. Finite and seal missions share two distinct prize categories. A seal mission pays its pair once on success.
-* Penitence rotates every eight hours. The first victory pays 150,000 Gold and the rank-one prize is 20 Lesser Ambers by mail at rotation end. Repeat clears can improve your time and give no additional loot. Bridge of Despair resets every three days. Hunt seasons last seven days with daily opponents.
+* Penitence rotates every eight hours. The first victory pays 300,000 gold and the rank-one prize is 20 Lesser Ambers by mail at rotation end. Repeat clears can improve your time and give no additional loot. Bridge of Despair resets every three days. Hunt seasons last seven days with daily opponents.
 
 Run `python3 controls/measure_timing.py` and `python3 controls/measure_timing.py --stress` after preparing the build to check neutral dodge timing. These tests use the C# attack speeds and native animation events. They model contact onset and do not simulate overlapping bodies, camera occlusion or device-specific stalls.
 
@@ -228,7 +242,7 @@ New bosses start their next approach sooner and vary the rhythm of longer combos
 
 The Greater Falich tentacle attack now closes the first of five hits under the correct name. Normal Falich keeps four active windows. A redundant Witchdoll sound message is disabled and the working sound is retained. When a Faint chain or handle attack opens and closes between physics ticks, the client checks the actual closing pose against the hero and respects invulnerability.
 
-Campaign victories across six cycles, World Bosses, Rifts, Lost Corridor runs, Bridge boss floors and Challenge boss rounds pay double clear gold. The game rounds the original gold bonus before doubling it. This change leaves XP, gems, regular loot rolls and non-boss Challenge rounds alone.
+Edition 62 doubled clear gold for campaign victories, World Bosses, Rifts, Lost Corridor runs, Bridge boss floors and Challenge boss rounds. Edition 81 uses that bonus when calculating the previous payout.
 
 ### Forge
 
@@ -432,11 +446,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-80-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-81-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked80/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked81/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -447,21 +461,21 @@ Use the matching final file under `android/ire_slop-80-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-80-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-80-arm64-v8a.apk baked80/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-80-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-81-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-81-arm64-v8a.apk baked81/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-81-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 79 to 80 or a supported earlier pair, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 80 to 81, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-79-arm64-v8a.apk android/ire_slop-80-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-79-arm64-v8a.apk android/ire_slop-80-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-79-arm64-v8a.apk android/ire_slop-80-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-80-arm64-v8a.apk android/ire_slop-81-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-80-arm64-v8a.apk android/ire_slop-81-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-80-arm64-v8a.apk android/ire_slop-81-arm64-v8a.apk
 ```
 
-The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades.
+The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades. It compares gold, XP and skill bonuses across both releases for those fights and all 250 Bridge floors, including repeat claims.
 
-The Lost Corridor upgrade test opens 60 paid attempts in Edition 75 and resumes them in Edition 76. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 60 paid attempts in Edition 80 and resumes them in Edition 81. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

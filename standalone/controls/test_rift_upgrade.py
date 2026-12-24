@@ -1,4 +1,4 @@
-"""Resume paid Rifts across the 79 to 80 update and check all World Boss grades."""
+"""Resume paid Rifts across the 80 to 81 update and check all World Boss grades and Bridge floors."""
 from collections import Counter
 import argparse
 import csv
@@ -49,6 +49,21 @@ def check(root, edition):
         save.write_bytes(data)
         db._load()
 
+    # Compare actual packets and player deltas with the previous release.
+    prior = root / 'battle-receipts.json'
+    receipts = {} if edition == 80 else json.loads(prior.read_text())
+    def record(key, ratio, pid, **fields):
+        before = account()['character_exp'], account()['currency']['gold']
+        result = call(pid, **fields)
+        values = [result[k] for k in ('reward_exp','get_exp','reward_gold','get_gold')]
+        assert result['remain_exp'] == account()['character_exp'] == before[0]+sum(values[:2])
+        assert result['remain_gold'] == account()['currency']['gold'] == before[1]+sum(values[2:])
+        if edition == 80:
+            receipts[key] = values
+        else:
+            assert values == [n*ratio for n in receipts[key]], (key, ratio, receipts[key], values)
+        return result
+
     with patch('time.time',return_value=1797343200):
         call(80101,character_name='RiftQA',weapon_item_type=1,device_type=2)
         call(80001,**LOGIN)
@@ -64,12 +79,14 @@ def check(root, edition):
             req = dict(crack_index=card,crack_level=1)
             path = root / f'{card}.json'
             expected = (3,5,8,14,17,25)[depth-1]
-            if edition == 79:
+            if edition == 80:
                 reload(initial)
                 call(82005,crack_index=card,is_gem=True)
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
                     call(82009,**req)
                 path.write_bytes(save.read_bytes())
+                record(str(card),1,82015,items_drop=[],recovery_use_count=0,
+                       add_reward_exp=23,add_reward_gold=19,add_reward_item=100)
                 continue
 
             def finish(picks, force_bonus):
@@ -80,7 +97,8 @@ def check(root, edition):
                 def draw(scale):
                     return (4 if force_bonus else 5) if scale==100 else scale-1
                 with patch.object(rifts, 'randrange', side_effect=draw) as rolls:
-                    result = call(82015,items_drop=picks,recovery_use_count=0,add_reward_item=100)
+                    result = record(str(card),(2,2,3,4,4,4)[depth-1],82015,items_drop=picks,
+                                    recovery_use_count=0,add_reward_exp=23,add_reward_gold=19,add_reward_item=100)
                     assert sum(c.args==(100,) for c in rolls.call_args_list)==1
                 gained = totals(result['get_items_drop'])+totals(result['get_quest_Items'])
                 offerings = sum(gained[i] for i in (97600,97601,97602))
@@ -128,44 +146,69 @@ def check(root, edition):
             else:
                 assert finish(items, False)==totals(items)
             fresh+=1
-        if edition==79:
-            print('Edition 79 prepared 50 paid Rift saves.')
+        if edition==80:
+            print('Edition 80 prepared 50 paid Rift saves.')
         else:
             assert multi==6 and resumed==fresh==50
             print(f'PASS {resumed} paid Rift resumes with Klaus offerings, {fresh} new wins without bonus rolls landing, '
                   f'{multi} multi-actor rooms and {missed} missed pickups recovered. '
                   'No duplicate grants, lost charges or save resets.')
 
-            from QuestsHandlers.quests_bosscrack_handler import _ensure_worldboss_state
-            from expansion import rifts
-            with (source/'DB_Data/SystemData_WorldBoss.csv').open(encoding='utf-8-sig') as f:
-                grades = [(int(r['Index']), int(r['BossGrade'])) for r in csv.DictReader(f)]
-            assert len(set(grades)) == len(grades) == 197
-            tokens = [token for _,token in rifts.KLAUS]
-            for ix,(boss,grade) in enumerate(grades):
+        from QuestsHandlers.quests_bosscrack_handler import _ensure_worldboss_state
+        from expansion import rifts
+        with (source/'DB_Data/SystemData_WorldBoss.csv').open(encoding='utf-8-sig') as f:
+            grades = [(int(r['Index']), int(r['BossGrade'])) for r in csv.DictReader(f)]
+        assert len(set(grades)) == len(grades) == 197
+        tokens = [token for _,token in rifts.KLAUS]
+        for ix,(boss,grade) in enumerate(grades):
+            reload(initial)
+            with db.packet():
+                state = _ensure_worldboss_state(PROFILE,boss)
+                state.update(grade=grade,top=grade)
+                db.set_currency(PROFILE,bone=20000)
+            start = call(82704,boss_index=boss,boss_grade=grade)
+            picks = [i for actor in start['boss_data'] for i in actor['drop_items']]
+            assert not set(totals(picks)).intersection(tokens)
+            pending = save.read_bytes()
+            for n in (4,5):
+                reload(pending)
+                before = totals(account()['inventory'])
+                with patch.object(rifts,'randrange',return_value=n) as roll, \
+                        patch.object(rifts,'choice',side_effect=lambda pool:pool[ix%3]):
+                    win = record(f'{boss}-{grade}',2,82710,items_drop=picks,
+                                 add_reward_item=23,add_reward_gold=19)
+                    roll.assert_called_once_with(100)
+                bonus = totals(win['get_quest_Items'])
+                assert [bonus[i] for i in tokens] == [int(n==4 and j==ix%3) for j in range(3)]
+                assert totals(win['get_items_drop']) == totals(picks)
+                assert totals(win['total_remain_items'],'get_item_count') == totals(picks)+bonus
+                call(82710,9997,items_drop=picks)
+                db._load()
+                assert totals(account()['inventory']) == before+totals(picks)+bonus
+        # The same guide is read by the info button and the active floor.
+        # Exercise every actual floor and check its clear packet, including
+        # boss floors, Corrupt opponents, and a duplicate result after saving.
+        for league in range(1, 6):
+            for index in range(270001, 270051):
                 reload(initial)
                 with db.packet():
-                    state = _ensure_worldboss_state(PROFILE,boss)
-                    state.update(grade=grade,top=grade)
-                    db.set_currency(PROFILE,bone=20000)
-                start = call(82704,boss_index=boss,boss_grade=grade)
-                picks = [i for actor in start['boss_data'] for i in actor['drop_items']]
-                assert not set(totals(picks)).intersection(tokens)
-                pending = save.read_bytes()
-                for n in (4,5):
-                    reload(pending)
-                    before = totals(account()['inventory'])
-                    with patch.object(rifts,'randrange',return_value=n) as roll, \
-                            patch.object(rifts,'choice',side_effect=lambda pool:pool[ix%3]):
-                        win = call(82710,items_drop=picks)
-                        roll.assert_called_once_with(100)
-                    bonus = totals(win['get_quest_Items'])
-                    assert [bonus[i] for i in tokens] == [int(n==4 and j==ix%3) for j in range(3)]
-                    assert totals(win['get_items_drop']) == totals(picks)
-                    assert totals(win['total_remain_items'],'get_item_count') == totals(picks)+bonus
-                    call(82710,9997,items_drop=picks)
-                    db._load()
-                    assert totals(account()['inventory']) == before+totals(picks)+bonus
+                    account()['quests']['cleared_map']['20032:1']=True
+                    account()['despair']=dict(league=league,floor=index-270001,points=1,
+                                               tries=0,resets=0,day=1797343200//86400)
+                call(83103,despair_index=index,despair_lev=league)
+                fields = dict(despair_index=index,despair_level=league,clear_rank=1,
+                              add_reward_exp=23,add_reward_gold=19)
+                win = record(f'bridge-{index}-{league}',2,83105,**fields)
+                call(83105,9997,**fields)
+                db._load()
+                assert account()['character_exp']==win['remain_exp']
+                assert account()['currency']['gold']==win['remain_gold']
+                assert account()['despair']['floor']==index-270000
+        if edition==80:
+            assert len(receipts)==497
+            prior.write_text(json.dumps(receipts))
+        else:
+            print('Matched all 50 Rift, 197 World Boss and 250 Bridge XP and gold receipts against Edition 80, including skill bonuses.')
             print(f'PASS {len(grades)} grades across {len(set(b for b,_ in grades))} World Bosses. '
                   'Confirmed both bonus outcomes, unchanged pickups and one payment per victory.')
 
@@ -179,7 +222,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((79, args.previous), (80, args.candidate)):
+        for edition, apk in ((80, args.previous), (81, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

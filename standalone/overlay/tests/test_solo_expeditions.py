@@ -66,6 +66,26 @@ class SoloExpeditions(EncryptedBMNet):
         self.assertEqual(self.names[82215], "Req_ExpeditionCompleteAll")
         self.enum_packet(82215)
 
+    def test_quarry_all_grades_collect_once_and_keep_cooldown(self):
+        self.clear(20012)
+        self.tasks()
+        self.db.set_currency("guest-A",gold=0)
+        original=(4000,8800,12800,18400,24000,29600,36000,43200,50400,57600,
+                  65600,73600,81600,88800,96800,104800,113600,122400,131200,140800)
+        for grade,amount in enumerate(original,1):
+            cycle=1200+grade*600
+            with self.db.packet():
+                state = self.db.get_player("guest-A")["exped_state"]
+                state["levels"]["2"]=grade
+                state["last_collect"]["2"]=self.clock.return_value-cycle
+            with self.subTest(grade=grade):
+                before=self.profile(self.c)["character_gold"]
+                result=self.send(self.c, 82205,index=MINE)
+                self.assertEqual(result["get_gold"],amount*2)
+                self.assertEqual(self.profile(self.c)["character_gold"],before+amount*2)
+                self.assertEqual(self.tasks()[MINE]["remain_sec"],cycle)
+                self.assert_rejected(self.c,82205,1007,index=MINE)
+
     def test_bulk_collect_follows_world_unlocks_and_survives_reload(self):
         self.db.set_currency("guest-A", gold=0, bone=0)
         visible = set()
@@ -81,7 +101,7 @@ class SoloExpeditions(EncryptedBMNet):
             self.assertEqual(set(tasks), visible)
             self.assertTrue(all(t["remain_sec"] == t["total_sec"] for t in tasks.values()))
             profile = self.profile(self.c)
-            self.assertEqual(profile["character_gold"], 4000 if MINE in visible else 0)
+            self.assertEqual(profile["character_gold"], 8000 if MINE in visible else 0)
             self.assertEqual(profile["character_bone"], 21 if CATACOMB in visible else 0)
             self.assertEqual(225 in self.buffs(), TEMPLE in visible)
             self.assertIn(101, self.buffs())
@@ -93,7 +113,7 @@ class SoloExpeditions(EncryptedBMNet):
             self.assertEqual(self.save.read_bytes(), before)
         self.clock.return_value += 1800
         self.complete_all()
-        self.assertEqual(self.profile(self.c)["character_gold"], 8000)
+        self.assertEqual(self.profile(self.c)["character_gold"], 16000)
         self.assertEqual(self.profile(self.c)["character_bone"], 21)
         self.assertNotIn(225, self.buffs())
         self.assertEqual(self.tasks()[TEMPLE]["remain_sec"], 1800)
@@ -128,7 +148,7 @@ class SoloExpeditions(EncryptedBMNet):
         self.assertEqual(set(self.tasks()), {MINE, CATACOMB, ECHO})
         self.db.set_currency("guest-A", gold=0, bone=0)
         self.complete_all()
-        self.assertEqual(self.profile(self.c)["character_gold"], 8800)
+        self.assertEqual(self.profile(self.c)["character_gold"], 17600)
         self.assertEqual(self.profile(self.c)["character_bone"], 21)
         self.assertEqual(self.tasks()[MINE]["remain_sec"], 2400)
         self.assertFalse(set(self.tasks()) & {TEMPLE, REFINERY})
@@ -271,7 +291,7 @@ class SoloExpeditions(EncryptedBMNet):
             for key in ("event_type", "event_status", "event_remind_sec"):
                 self.assertEqual(event[key], camp[key])
             self.assertEqual(self.tasks()[MINE]["remain_sec"], 1800 - elapsed)
-        self.assertEqual(self.send(self.c, 82205, index=MINE)["get_gold"], 4000)
+        self.assertEqual(self.send(self.c, 82205, index=MINE)["get_gold"], 8000)
 
     def test_restored_production_for_each_mine_catacomb_and_refinery_grade(self):
         self.clear(20047)

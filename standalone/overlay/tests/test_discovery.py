@@ -139,7 +139,7 @@ class Discovery(EncryptedBMNet):
         self.send(self.c, 83103, despair_index=270001, despair_lev=1)
         result = self.send(self.c, 83105, despair_index=270001, despair_level=1, clear_rank=2,
                            add_reward_exp=100, add_reward_gold=5)
-        self.assertEqual((result["get_exp"], result["get_gold"]), (32, 2))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (64, 4))
         sn = self.send(self.c, 80551)["salvation_data"][0]["character_sn"]
         self.send(self.c, 80555, quest_index=29707, quest_level=1, target_character_sn=sn, use_bone=5)
         won = self.send(self.c, 80559, add_reward_exp=100)

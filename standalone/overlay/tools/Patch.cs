@@ -355,21 +355,40 @@ class Patch
            slots.Create(OpCodes.Call,Link("ForgePreview.ShowIngredient")),
            slots.Create(OpCodes.Brtrue,original),slots.Create(OpCodes.Ret));
 
-        // Scale the already floored number, preserving Unity float rounding
-        // and the choice between normal and event gold in every preview.
+        // Keep the exact quest used for the level check. Inject after the
+        // zero-penalty branch rejoins, so full XP is scaled too.
         foreach(string type in new[]{"QuestGuide","DungeonGuide","WorldBossSection","CrackSection","CrackReward"}){
             var view=app.GetType("Ire."+type).Methods.Single(m=>m.HasBody &&
                 m.Body.Instructions.Any(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="Gold"));
             var il=view.Body.GetILProcessor();
-            var gold=view.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="Gold");
-            var rounded=view.Body.Instructions.SkipWhile(i=>i!=gold).First(i=>i.Operand is MethodReference &&
-                ((MethodReference)i.Operand).Name=="Floor");
-            At(il,rounded.Next,il.Create(OpCodes.Ldc_R4,2f),il.Create(OpCodes.Mul));
+            var body=view.Body.Instructions;
+            var level=body.Single(i=>i.OpCode==OpCodes.Ldfld &&
+                ((FieldReference)i.Operand).Name=="RecommendLevel" && i.Next.Operand is MethodReference &&
+                ((MethodReference)i.Next.Operand).Name=="GetPlayerLevelRevise");
+            var quest=new VariableDefinition(app.GetType("Ire.SDataQuest"));
+            view.Body.Variables.Add(quest);
+            At(il,level,il.Create(OpCodes.Dup),il.Create(OpCodes.Stloc,quest));
+            foreach(var field in new[]{"EXP","Gold"}){
+                var read=body.Single(i=>i.OpCode==OpCodes.Ldfld &&
+                    ((FieldReference)i.Operand).FullName=="System.Int32 Ire.SDataQuest::"+field);
+                var formatted=body.SkipWhile(i=>i!=read).First(i=>i.Operand is MethodReference &&
+                    ((MethodReference)i.Operand).Name=="ConvertNumberForm");
+                if(!body.SkipWhile(i=>i!=read).TakeWhile(i=>i!=formatted).Any(i=>i.Operand is MethodReference &&
+                    ((MethodReference)i.Operand).Name=="Floor"))throw new Exception("Review rounding in "+type);
+                var suffix=field=="EXP"?"XP":"Gold";
+                At(il,formatted,il.Create(OpCodes.Ldloc,quest),il.Create(OpCodes.Call,Link("ForgePreview.Clear"+suffix)));
+                if(type=="CrackReward"){
+                    read.OpCode=OpCodes.Call;
+                    read.Operand=Link("ForgePreview.Rift"+suffix);
+                }
+            }
         }
         var bridge=Method("DespairGuide","Init");
-        var read=bridge.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="RewardGold");
-        read.OpCode=OpCodes.Call;
-        read.Operand=Link("ForgePreview.BridgeGold");
+        foreach(var field in new[]{"RewardGold","RewardEXP"}){
+            var read=bridge.Body.Instructions.Single(i=>i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name==field);
+            read.OpCode=OpCodes.Call;
+            read.Operand=Link("ForgePreview."+ (field=="RewardEXP"?"BridgeXP":"BridgeGold"));
+        }
     }
 
     static void Workshop()

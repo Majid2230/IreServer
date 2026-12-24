@@ -39,14 +39,14 @@ class SoloRewardSkills(EncryptedBMNet):
         before = self.profile(c)
         result = self.send(c, 80403, add_reward_exp=200, add_reward_gold=100,
                            add_reward_bone=100, killedCorrupts=[123456])
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (5, 82))
-        self.assertEqual((result["get_exp"], result["get_gold"], result["get_bone"]), (3, 24, 0))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (10, 164))
+        self.assertEqual((result["get_exp"], result["get_gold"], result["get_bone"]), (6, 48, 0))
         self.db._load()
         c, _ = self.login("guest-A")
         player = self.profile(c)
         self.assertEqual(player["character_bone"], before["character_bone"])
-        self.assertEqual(player["character_gold"], before["character_gold"] + 106)
-        self.assertEqual(player["character_exp"], before["character_exp"] + 8)
+        self.assertEqual(player["character_gold"], before["character_gold"] + 212)
+        self.assertEqual(player["character_exp"], before["character_exp"] + 16)
         self.assert_rejected(c, 80403, 9997, add_reward_exp=200)
 
     def test_atone_rolls_once_per_unique_defeated_enemy_from_saved_scene(self):
@@ -83,15 +83,15 @@ class SoloRewardSkills(EncryptedBMNet):
         self.assert_rejected(c, 82710, 9999, add_reward_item=201)
         self.assert_rejected(c, 82710, 9999, add_reward_gold=101)
         win = self.send(c, 82710, add_reward_item=200, add_reward_gold=100)
-        self.assertEqual((win["reward_exp"], win["reward_gold"]), (151, 602))
-        self.assertEqual((win["get_exp"], win["get_gold"]), (90, 180))
+        self.assertEqual((win["reward_exp"], win["reward_gold"]), (302, 1204))
+        self.assertEqual((win["get_exp"], win["get_gold"]), (180, 360))
         self.send(c, 82005, crack_index=175000, is_gem=True)
         self.send(c, 82009, crack_index=175000, crack_level=1)
         self.assert_rejected(c, 82015, 9999, add_reward_item=101)
         self.assert_rejected(c, 82015, 9999, add_reward_exp=201)
         result = self.send(c, 82015, add_reward_exp=200, add_reward_gold=100)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (665, 1560))
-        self.assertEqual((result["get_exp"], result["get_gold"]), (399, 468))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (1330, 3120))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (798, 936))
         self.assert_rejected(c, 82015, 9997, add_reward_exp=200)
 
     def test_archive_keeps_flat_awards_and_original_field_names(self):

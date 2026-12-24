@@ -1,8 +1,12 @@
-# ire_slop · Edition 80
+# ire_slop · Edition 81
 
-[Download Edition 80](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.80) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 81](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.81) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+Edition 81 fixes [Bridge of Despair recommendations](standalone/#combat-rewards-and-bridge-of-despair) for all 50 floors in each league. The guide shows which damage to use and which to defend against. A Corrupt opponent’s gear can change, so its recommendations read “Varies”.
+
+Compared with Edition 80, gold and character XP increase to **4× in NG+5 and Rifts IV–VI**, **3× in NG+4 and Rift III**, and **2× in other battles**. The Quarry produces twice as much gold. Your first Penitence win in each eight-hour rotation pays 300,000 gold.
 
 Edition 80 rotates [six seasonal events](standalone/#daily-events) every 24 hours. On 20% of days, two events run together and each eligible win counts toward both. You can summon [Mot in Guild Raid](standalone/#guild-raid) every eight hours.
 
@@ -26,7 +30,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.80/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.81/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

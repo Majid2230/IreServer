@@ -351,7 +351,8 @@ def handle_success_worldboss(udid, packet):
     slots = encounters.grant(udid, drops + bonus_items)
     _guild_fame(player, quest)
     extra_exp = bonuses.exp + subquest_exp(quest, packet, reward_exp)
-    reward_gold, extra_gold = reward_skills.clear_gold(reward_gold, bonuses.gold, encounters.solo())
+    reward_exp, extra_exp, reward_gold, extra_gold = reward_skills.payout(
+        quest, reward_exp, extra_exp, reward_gold, bonuses.gold, encounters.solo())
     cur = db.adjust_currency(udid, gold=reward_gold + extra_gold)
     exp = _add_character_exp(udid, reward_exp + extra_exp)
     db._save()
@@ -1146,7 +1147,8 @@ def handle_success_crack(udid, crack_ref=None, extra=None):
     _guild_fame(player, quest)
 
     extra_exp = bonuses.exp + subquest_exp(quest, request, reward_exp)
-    reward_gold, extra_gold = reward_skills.clear_gold(reward_gold, bonuses.gold, encounters.solo())
+    reward_exp, extra_exp, reward_gold, extra_gold = reward_skills.payout(
+        quest, reward_exp, extra_exp, reward_gold, bonuses.gold, encounters.solo(), depth=depth)
     balance = db.adjust_currency(udid, gold=reward_gold + extra_gold)
     experience = _add_character_exp(udid, reward_exp + extra_exp)
     rank = max(2, 5 - sum(bool(v) for v in request.get("quest") or []))

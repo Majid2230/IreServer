@@ -1115,7 +1115,8 @@ def handle_success_quest(udid: str,
     if bonuses is None or min(bonuses) < 0:
         return {"error_code": 9999}
     get_exp = bonuses.exp + subquest_exp(row, ex, reward_exp)
-    reward_gold, get_gold = reward_skills.clear_gold(reward_gold, bonuses.gold, encounters.solo())
+    reward_exp, get_exp, reward_gold, get_gold = reward_skills.payout(
+        row, reward_exp, get_exp, reward_gold, bonuses.gold, encounters.solo())
     get_bone = bonuses.bone
     ach_updates_in = ex.get("achieve_update_datas") or []
     revived = active.get("revives_used") or player.get("battle", {}).get("revived_before_resume")

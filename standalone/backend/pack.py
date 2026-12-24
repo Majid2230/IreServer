@@ -16,7 +16,7 @@ def make(catalog, output, preview=False):
     catalog = catalog.resolve()
     patch = catalog / 'patch/Android/251'
     version = (patch/'0/bundle_version.txt').read_text()
-    if version != ('48' if preview else '80') or json.loads((catalog/'checks.json').read_text())['revision'] != int(version):
+    if version != ('48' if preview else '81') or json.loads((catalog/'checks.json').read_text())['revision'] != int(version):
         raise ValueError('Rebuild the full revision before making this archive')
     if not preview:
         with (catalog/'DB_Data/SystemData_Item.csv').open(encoding='utf-8-sig') as fh:
@@ -71,12 +71,12 @@ def make(catalog, output, preview=False):
     add(dungeon, (catalog/dungeon).read_bytes())
     add('patch/Android/251/0/bundle_version.txt', version.encode())
     bundles = {}
-    # Include the base expedition table, the only unmodified build-251 dependency.
+    # Old previews use the original expedition table. The release must ship its tuned Quarry.
     scope = {}
     exec(entries['client_check.py'], scope)
     for name in (*scope['CORE'], *scope['MODES'], 'localize.fallback'):
         path = patch/version/name
-        if not path.is_file() and name == 'expedition.10birds':
+        if not path.is_file() and name == 'expedition.10birds' and int(version) < 81:
             path = catalog/'Bundles/Android/251/251'/name
         data = path.read_bytes()
         if not scope['unity_header'](data[:128], len(data)):
@@ -96,7 +96,7 @@ def make(catalog, output, preview=False):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('catalog', type=Path, help='Baked revision 80 root')
+    p.add_argument('catalog', type=Path, help='Baked revision 81 root')
     p.add_argument('--preview', action='store_true', help='Use revision 48 data for an internal boot test only')
     p.add_argument('--out', type=Path)
     args = p.parse_args()

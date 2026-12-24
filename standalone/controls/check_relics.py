@@ -1,4 +1,4 @@
-"""Sample a trusted Edition 80 APK's actual loot code in a disposable directory."""
+"""Sample a trusted Edition 81 APK's actual loot code in a disposable directory."""
 from collections import Counter
 import csv
 import json
@@ -12,10 +12,10 @@ from test_campaign_upgrade import unpack
 
 
 def sample(apk, base, n=100000):
-    old, source=base/'79', base/'80'
-    unpack(apk,source,80)
+    old, source=base/'80', base/'81'
+    unpack(apk,source,81)
     if len(sys.argv)>2:
-        unpack(Path(sys.argv[2]).resolve(),old,79)
+        unpack(Path(sys.argv[2]).resolve(),old,80)
     os.chdir(source)
     sys.path.insert(0,str(source))
     for k in list(os.environ):
@@ -49,12 +49,35 @@ def sample(apk, base, n=100000):
         assert len(boxed[0][1])==125
         assert all(rows[i]['Rarity']=='Normal' and int(rows[i]['Grade'])==26 for i in boxed[0][1])
         print('PASS 125 Normal S+ items in the dedicated New Year box')
-        for name in ('Monster', 'Quest', 'WorldBoss', 'Crack', 'GuildRaid', 'GuildRaidReward'):
+        for name in ('Monster', 'WorldBoss', 'Crack', 'GuildRaid', 'GuildRaidReward'):
             rel='DB_Data/SystemData_'+name+'.csv'
             assert (old/rel).read_bytes()==(source/rel).read_bytes(),name
+        def expeditions(root):
+            with (root/'DB_Data/SystemData_Expedition.csv').open(encoding='utf-8-sig') as f:
+                return list(csv.DictReader(f))
+        for prev, now in zip(expeditions(old),expeditions(source),strict=True):
+            if prev['Index']=='185010':
+                prev['RewardAmount']=str(2*int(prev['RewardAmount']))
+            assert prev==now,(prev,now)
+        print('Verified double Quarry gold and unchanged prices, timers and other facilities.')
+        def quests(root):
+            with (root/'DB_Data/SystemData_Quest.csv').open(encoding='utf-8-sig') as f:
+                return list(csv.DictReader(f))
+        changed=0
+        for previous,current in zip(quests(old),quests(source),strict=True):
+            if previous['QuestType']=='Despair':
+                changed+=1
+                for field in ('RecommendAttack','RecommendDefense'):
+                    assert current[field] and '0' not in current[field]
+                    previous[field]=current[field]
+            if previous['QuestType']=='BloodMemory':
+                assert int(current['Gold'])==2*int(previous['Gold'])==300000
+                previous['Gold']=current['Gold']
+            assert previous==current,(previous,current)
+        assert changed==250
         oldbook,book=(json.loads((p/'DB_Data/SystemData_Collection.json').read_text()) for p in (old,source))
         assert len(oldbook)==699 and book==oldbook
-        print('Original items and 699 Codex grades preserved. All encounter tables unchanged.',len(before),len(rows))
+        print('Original items and 699 Codex grades preserved. Enemy and loot tables preserved. Checked Bridge guides and Penitence amounts.',len(before),len(rows))
     def check(k,N,prob):
         assert abs(k-prob*N)<=6*math.sqrt(N*prob*(1-prob))+1,(k,N,prob)
     random.seed(7301)

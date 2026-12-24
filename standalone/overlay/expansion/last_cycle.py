@@ -431,10 +431,10 @@ def apply(tables, csvs, *, balance_rifts=False):
     for d in (tables,csvs):
         for q in d['Quest']:
             if 177000<=int(q['Index'])<=177009:
-                q['Gold']=150000 if d is tables else '150000'
+                q['Gold']=300000 if d is tables else '300000'
     for key in ('BLOODMEMORY','BLOODMEMORYCLEARREWARD','BLOODMEMORYREWARD','187290','187318','DESPAIRRESET','Tip_023','Tip_064'):
         item=labels[key]
         for field in ('Name','Contents','Tooltip'):
             item[field]=item[field].replace('2 weeks','7 days').replace('every week','every 3 days').replace('weekly score','season score').replace('first attempt','first victory')
-    labels['BLOODMEMORY']['Contents']+='\nA new fight opens every 8 hours. Win once for 150,000 Gold. First place receives 20 Lesser Ambers by mail.'
+    labels['BLOODMEMORY']['Contents']+='\nA new fight opens every 8 hours. Win once for 300,000 Gold. First place receives 20 Lesser Ambers by mail.'
     labels['Tip_023']['Contents']='Penitence rotates every 8 hours. Only the first victory pays Gold.'

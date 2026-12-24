@@ -106,9 +106,9 @@ class GroupedDungeons(EncryptedBMNet):
                     self.assertEqual(self.player()["currency"]["gold"], 0)
                 result = self.send(self.c, 82814, dungeon_index=group, dungeon_level=grade, quest=[True] * 3)
                 self.assertEqual(result["clear_rank"], 2)
-                self.assertEqual(result["reward_exp"], int(quest["EXP"]))
-                self.assertEqual(result["reward_gold"], 2 * int(quest["Gold"]))
-                self.assertEqual(result["remain_gold"], 2 * int(quest["Gold"]))
+                self.assertEqual(result["reward_exp"], 2 * int(quest["EXP"]))
+                self.assertEqual(result["reward_gold"], 4 * int(quest["Gold"]))
+                self.assertEqual(result["remain_gold"], 4 * int(quest["Gold"]))
                 fame += int(quest["Earn_GuildFame"])
         self.reload()
         self.assertNotIn(serial, self.inventory(self.c))
@@ -259,8 +259,8 @@ class GroupedDungeons(EncryptedBMNet):
         forged = drops + [dict(drops[0], item_count=999)]
         self.assert_rejected(self.c, 82814, 306, **dict(clear, items_drop=forged))
         result = self.send(self.c, 82814, **clear)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (5040, 11520))
-        self.assertEqual((result["remain_exp"], result["remain_gold"]), (self.xp[63] + 5070, 11622))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (10080, 23040))
+        self.assertEqual((result["remain_exp"], result["remain_gold"]), (self.xp[63] + 10140, 23244))
         self.assertEqual(result["get_bone"], 0)
         awarded = Counter()
         for slot in result["get_items_drop"]:

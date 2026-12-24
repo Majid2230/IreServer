@@ -14,6 +14,15 @@ class VerifyRelease
  static void Main() {
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
+  foreach(string type in new[]{"QuestGuide","DungeonGuide","WorldBossSection","CrackSection","CrackReward"}) {
+     var calls=game.GetType("Ire."+type).Methods.Where(m=>m.HasBody).SelectMany(m=>Calls(m)).ToList();
+     foreach(string name in new[]{"ClearXP","ClearGold"})
+        Assert(calls.Count(x=>x.Contains("ForgePreview::"+name+"("))==1, type+" "+name);
+     if(type=="CrackReward")foreach(string name in new[]{"RiftXP","RiftGold"})
+        Assert(calls.Count(x=>x.Contains("ForgePreview::"+name+"("))==1, type+" "+name);
+  }
+  foreach(string name in new[]{"BridgeXP","BridgeGold"})
+    Assert(Calls(Method(game,"DespairGuide","Init",3)).Count(x=>x.Contains("ForgePreview::"+name+"("))==1, name);
   Assert(Calls(Method(game,"WebController","SuccessDungeon",3)).Count(c=>c.Contains("DungeonLoot::Receipt"))==1 &&
          Calls(Method(game,"WebController","SuccessCrack",3)).Count(c=>c.Contains("DungeonLoot::RiftReceipt"))==1 &&
          Calls(Method(game,"WebController","SuccessQuest",3)).Count(c=>c.Contains("DungeonLoot::CampaignReceipt"))==1 &&

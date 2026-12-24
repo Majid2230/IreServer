@@ -45,9 +45,34 @@ def bonuses(packet, reward_exp, reward_gold, *, world_boss=False, active=None):
                    _atone(active, packet.get("killedCorrupts"), atone), discovery * 50)
 
 
-def clear_gold(base, extra, eligible=True):
-    """Scale exactly once after level adjustments and equipment rounding."""
-    return (2 * base, 2 * extra) if eligible else (base, extra)
+class Payout(NamedTuple):
+    exp: int
+    extra_exp: int
+    gold: int
+    extra_gold: int
+
+
+def multiplier(row, *, depth=0):
+    """Only the actual campaign cycle or the summoned card determines the tier."""
+    if row["quest_type"] in ("Normal", "Storyquest"):
+        return {5: 3, 6: 4}.get(row["level"], 2)
+    if row["quest_type"] == "TimeSpaceCrack":
+        if depth < 1:
+            raise ValueError("Missing Rift difficulty")
+        return 4 if depth >= 4 else 3 if depth == 3 else 2
+    return 2
+
+
+def payout(row, xp, extra_xp, gold, extra_gold, solo, *, depth=0):
+    """Scale the prior result after event, level, skill and objective rounding.
+    Keep existing campaign/boss gold, including the Bridge boss floor bonus.
+    No multipliers apply to flat archival packets or to inventory and currencies.
+    """
+    if not solo:
+        return Payout(xp, extra_xp, gold, extra_gold)
+    factor = multiplier(row, depth=depth)
+    old_gold = 1 if row["quest_type"] == "Despair" and not bridge_boss(row["index"]) else 2
+    return Payout(xp*factor, extra_xp*factor, gold*old_gold*factor, extra_gold*old_gold*factor)
 
 
 def bridge_boss(index):

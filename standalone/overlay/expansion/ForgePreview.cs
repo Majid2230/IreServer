@@ -77,9 +77,45 @@ namespace Ire {
                    (item.Group != null && item.Group.StartsWith("MemoryOf"));
         }
 
+        // Apply the new rate to the *rounded* Edition 80 amount. The native
+        // level penalty and event selection have already run before formatting.
+        public static int CombatRate(SDataQuest quest) {
+            if (quest.QuestType==QuestType.Normal || quest.QuestType==QuestType.Storyquest)
+                return quest.QuestLevel==6 ? 4 : quest.QuestLevel==5 ? 3 : 2;
+            if (quest.QuestType==QuestType.TimeSpaceCrack) {
+                int depth=EditionMap.RiftDepth(quest.Index);
+                return depth>=4 ? 4 : depth==3 ? 3 : 2;
+            }
+            return 2;
+        }
+
+        public static float ClearXP(float rounded, SDataQuest quest) {
+            return rounded * CombatRate(quest);
+        }
+
+        public static float ClearGold(float rounded, SDataQuest quest) {
+            return rounded * 2 * CombatRate(quest);
+        }
+
+        // The separate Rift reward popup used the non-event columns even
+        // when the selection screen and the settlement used an event.
+        public static int RiftXP(SDataQuest q) {
+            return Player.Instance.StatusRunningEvent==1 && Player.Instance.EventRunning==5
+                && q.EventExp>0 ? q.EventExp : q.EXP;
+        }
+
+        public static int RiftGold(SDataQuest q) {
+            return Player.Instance.StatusRunningEvent==1 && Player.Instance.EventRunning==9
+                && q.EventGold>0 ? q.EventGold : q.Gold;
+        }
+
+        public static int BridgeXP(SDataDespair floor) {
+            return floor.RewardEXP * 2;
+        }
+
         public static int BridgeGold(SDataDespair floor) {
             int n=floor.QuestIndex-270000;
-            return floor.RewardGold * (n>=1 && n<=50 && (n%5==0 || n==38)?2:1);
+            return floor.RewardGold * (n>=1 && n<=50 && (n%5==0 || n==38)?4:2);
         }
     }
 }

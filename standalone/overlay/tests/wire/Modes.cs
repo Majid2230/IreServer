@@ -272,7 +272,7 @@ partial class Modes {
     void Plunder(Modes other) {
         var found = Send<Res_GetPlunderTarget>(new Req_GetPlunderTarget {expedition_index=185010});
         var defender = found.target_list.Single();
-        Check(defender.character_sn == other.sn && defender.total_product == 4000, "mine");
+        Check(defender.character_sn == other.sn && defender.total_product == 8000, "mine");
         var mine = Send<Res_PlunderCreate>(new Req_PlunderCreate {expedition_index=185010, target_character_sn=defender.character_sn});
         var symbol = mine.object_data.Single();
         Check(symbol.index == 19900 && symbol.spawner_type == SpawnerType.Object &&
@@ -281,7 +281,7 @@ partial class Modes {
         Check(plunder.isplunder && plunder.get_count == defender.total_product, "mine payout");
         other.Send<Res_PlunderCreate>(new Req_PlunderCreate {expedition_index=185010, target_character_sn=sn, is_retake=true});
         var retake = other.Send<Res_PlunderSuccess>(new Req_PlunderSuccess {quest=objectives});
-        Check(!retake.isplunder && retake.get_count == 2000, "retake");
+        Check(!retake.isplunder && retake.get_count == 4000, "retake");
         var collected = Send<Res_PlunderAttackerEnd>(new Req_PlunderAttackerEnd {expedition_index=185010});
         Check(collected.get_count + retake.get_count == plunder.get_count, "shared payout");
         var eco = Send<Res_ExpeditionEnd>(new Req_ExpeditionEnd {index=185040});

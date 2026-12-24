@@ -79,7 +79,10 @@ class SoloBossProgression(EncryptedBMNet):
             amount = int(quest[field])
             return int(c_float(amount + c_float(amount * revise).value).value)
 
-        return label("EXP"), 2 * label("Gold")
+        depths = {int(r['Index']): int(r['Difficulty']) for r in rows('Crack')}
+        depth = depths.get(int(quest['Index']), 0)
+        rate = 4 if depth >= 4 else 3 if depth == 3 else 2
+        return rate * label("EXP"), 2 * rate * label("Gold")
 
     def test_prowler_level_63_matches_guide_before_skill_bonuses(self):
         with self.db.packet():
@@ -90,12 +93,12 @@ class SoloBossProgression(EncryptedBMNet):
         self.assertEqual(self.profile(self.c)["character_level"], 63)
         self.send(self.c, 82704, boss_index=176000, boss_grade=1)
         result = self.send(self.c, 82710, add_reward_item=50, add_reward_gold=11)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (30, 120))
-        self.assertEqual((result["get_exp"], result["get_gold"]), (4, 2))
-        self.assertEqual((result["remain_exp"], result["remain_gold"]), (self.start_exp[62] + 34, 122))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (60, 240))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (8, 4))
+        self.assertEqual((result["remain_exp"], result["remain_gold"]), (self.start_exp[62] + 68, 244))
         self.reload()
         profile = self.profile(self.c)
-        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[62] + 34, 122))
+        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[62] + 68, 244))
         self.assert_rejected(self.c, 82710, 9997)
 
     def test_rift_uses_unity_single_precision_floor(self):
@@ -107,11 +110,11 @@ class SoloBossProgression(EncryptedBMNet):
         self.send(self.c, 82005, crack_index=175000, is_gem=True)
         self.send(self.c, 82009, crack_index=175000, crack_level=1)
         result = self.send(self.c, 82015, add_reward_exp=3, add_reward_gold=4)
-        self.assertEqual((result["reward_exp"], result["reward_gold"]), (265, 622))
-        self.assertEqual((result["get_exp"], result["get_gold"]), (2, 6))
+        self.assertEqual((result["reward_exp"], result["reward_gold"]), (530, 1244))
+        self.assertEqual((result["get_exp"], result["get_gold"]), (4, 12))
         self.reload()
         profile = self.profile(self.c)
-        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[44] + 267, 628))
+        self.assertEqual((profile["character_exp"], profile["character_gold"]), (self.start_exp[44] + 534, 1256))
         self.assert_rejected(self.c, 82015, 9997)
 
     def test_level_adjustment_threshold_and_legacy_profile(self):
