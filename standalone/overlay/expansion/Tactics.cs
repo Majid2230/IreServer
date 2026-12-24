@@ -48,6 +48,11 @@ namespace Ire
             if(lastLength>=4&&probe.beats>=4)weight-=10;
             if(Family(m)==family)weight-=streak>=2?12:1;
             if(shape==lastShape)weight-=4;
+            // Prefer the rig's real contact cards when the hero actually is
+            // within reach. Keep phase leads, warden parity and deck variety.
+            if(probe.melee&&bearing.sqrMagnitude<=11.56f&&family!=0)
+                weight+=6;
+            if(!probe.melee&&family!=0&&streak>=2)weight-=6;
             if(pace*lastTempo<0)weight+=2;
             if(context==Intent.Neutral)return weight;
             bool inReach=probe.Hits(bearing);

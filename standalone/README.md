@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 81
+# ire_slop · standalone Android edition 82
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -14,9 +14,21 @@ Everything needed for play lives in a single APK. A private game service starts 
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
 
-## Edition 81
+## Edition 82
 
-Install the APK for the architecture you already use over the existing app. Keep the app installed and its data intact. The version is `2.5.1-offline.81`, with Android build 220 for ARM64 and 219 for ARMv7 and x86. Existing characters retain their equipment, + levels, partial progress and Memories. There is no new reset or compensation grant.
+Install the same architecture over your existing copy and choose **Update**. Version `2.5.1-offline.82` uses Android build 222 for ARM64 and 221 for ARMv7 and x86. The bundled game tables still use revision 81. This update preserves progress.
+
+### A thank-you for playing
+
+Sorry for the issues in recent builds. Each new or returning offline account gets **1,000,000 gold, 2,000 gems and 30 Memory II** once, automatically on entering the game. In the Forge, 100 Memory II make one Relic II for Otherworldly equipment.
+
+If the materials cannot fit in an unlocked stack, the game leaves one slot free for battle loot. Make two free inventory slots and reopen Ire to collect any pending Memories. You keep the gold and gems in the meantime. Reopening or updating over the same saved account does not repeat the reward. Keep the app and its data installed.
+
+### New boss attacks
+
+The 31 custom fighters have 512 moves in their rotations, including 374 combos. A sword fighter has at most two moves that use projectiles. Some attacks share choreography across fighters. Watch for a planted foot or a change of facing before the next hit. Quick return strikes continue toward the previous target, so a sidestep can avoid the follow-up. Longer chains leave a recovery opening.
+
+## Edition 81
 
 ### Combat rewards and Bridge of Despair
 
@@ -446,7 +458,7 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-81-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-82-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
@@ -461,9 +473,9 @@ Use the matching final file under `android/ire_slop-81-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-81-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-81-arm64-v8a.apk baked81/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-81-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-82-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-82-arm64-v8a.apk baked81/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-82-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.

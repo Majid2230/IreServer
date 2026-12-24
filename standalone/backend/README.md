@@ -15,8 +15,8 @@ From the backend directory, after preparing the source tree in `../src` and baki
 ```sh
 python3 -B pack.py ../baked81
 python3 -B test_offline.py
-python3 -B check_package.py ../android/ire_slop-81-x86.apk
-python3 -B ../controls/check_campaign.py ../android/ire_slop-81-x86.apk
+python3 -B check_package.py ../android/ire_slop-82-x86.apk
+python3 -B ../controls/check_campaign.py ../android/ire_slop-82-x86.apk
 ```
 
 The packaging script creates `release/ire-data.zip`. Include that ZIP unchanged and package `ire_offline.py` as the Android Python entry point. Never copy the build directory into the application. The selected archive contains only runtime Python sources, gameplay tables, the active patch revision and the original expedition data needed by this version.

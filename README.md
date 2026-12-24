@@ -1,8 +1,12 @@
-# ire_slop · Edition 81
+# ire_slop · Edition 82
 
-[Download Edition 81](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.81) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 82](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.82) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+Edition 82 [reworks the attacks of 31 custom fighters](standalone/#new-boss-attacks). Swordsmen use one or two projectile moves each. Watch their stance between strikes to spot the next opening.
+
+As an apology for recent issues, each account automatically receives **1,000,000 gold, 2,000 gems and 30 Memory II** once. [How to collect the gift](standalone/#a-thank-you-for-playing).
 
 Edition 81 fixes [Bridge of Despair recommendations](standalone/#combat-rewards-and-bridge-of-despair) for all 50 floors in each league. The guide shows which damage to use and which to defend against. A Corrupt opponent’s gear can change, so its recommendations read “Varies”.
 
@@ -30,7 +34,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.81/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.82/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

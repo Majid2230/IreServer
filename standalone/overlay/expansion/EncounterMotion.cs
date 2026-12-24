@@ -49,6 +49,8 @@ namespace Ire
         float timer,rest,oldRadius,oldHeight;
         Vector3 oldCenter;
         CharacterController capsule;
+        readonly Choreography passage=new Choreography();
+        int nextPassage,passageSide;
         readonly BladeWindow leftSwing=new BladeWindow(),rightSwing=new BladeWindow();
         int contactSides;
         Vector3 contactLeft,contactRight;
@@ -63,7 +65,7 @@ namespace Ire
             swing.Add(timer,tip,Vector3.Lerp(tip,StrokeBase(side),ContactFraction));
         }
         void SampleContacts(){
-            if(!plan.melee||trial.active||timer<plan.warning-.25f||timer>plan.warning)return;
+            if(!plan.melee||trial.active||timer<Mathf.Max(plan.warning*.34f,plan.warning-.25f)||timer>plan.warning)return;
             if(DualContact||strokes.Lead<0)SampleHand(leftSwing,-1);
             if(DualContact||strokes.Lead>0)SampleHand(rightSwing,1);
         }
@@ -155,8 +157,10 @@ namespace Ire
             ResetContacts();
             pursuingMark=false;
             TakeRoute();
+            passage.active=false;nextPassage=0;passageSide=1;
             tactics.Reset();
             int id=actor.MonsterIndex;
+            passage.Reset(id^Time.frameCount^(queen?379:0));
             difficulty=StrikePlan.Difficulty(design,id);
             prelude=actor.MonsterIndex>=182000 && actor.MonsterIndex<182003;
             OpenExchange();
@@ -188,6 +192,7 @@ namespace Ire
             driven=true;
         }
         void ReleaseEncounter(){
+            EndPassage();
             ResetContacts();
             driven=false;casting=deliver=false;
             if(dance!=null) dance.Holding=dance.Direct=false;
@@ -257,11 +262,20 @@ namespace Ire
             ResetContacts();
             casting=deliver=false;
             Hold(false);warningRenderer.enabled=false;
+            bool acted=passage.active;
+            if(acted)EndPassage();
             bool extra=trial.active;
             if(extra){trial.Reset();HideLights();}
             extended=connected=false;
             // A cancelled attack goes back into its own warden's deck.
             // Repeated interrupts should never restart the same opener.
+            if(acted){
+                // No tactics card was drawn. A parry, interruption or missed
+                // route grants recovery and cannot replay the same charge.
+                if(finished)turn++;
+                stepLength=rest=finished?(passage.selection==0?.43f:.30f):.61f;
+                return;
+            }
             if(pairedStrike){pairedStrike=false;stepLength=rest=.61f;return;}
             if(!finished&&!extra)tactics.Interrupt();
             if(!finished||extra){stepLength=rest=finished?.43f:.54f;return;}
@@ -269,6 +283,75 @@ namespace Ire
             turn++;
             stepLength=rest=Interval();
             FollowThrough(plan.prey);
+        }
+        bool resumePassageAgent;
+        void EndPassage(){
+            passage.active=false;
+            if(resumePassageAgent&&walker!=null&&!walker.enabled&&actor!=null&&actor.gameObject.activeInHierarchy){
+                NavMeshHit hit;
+                if(NavMesh.SamplePosition(actor.CachedTransform.position,out hit,.42f,-1)){
+                    walker.enabled=true;
+                    if(walker.isOnNavMesh)walker.Stop();
+                }
+            }
+            resumePassageAgent=false;
+        }
+        bool UseScores(){
+            return !prelude&&actor.MonsterIndex<350000&&!chapterClock.Pending&&
+                !JointWindow()&&fracture.lost==0&&capsule!=null&&capsule.enabled;
+        }
+        bool TryPassage(Vector3 feet,Vector3 target){
+            float range=(feet-target).magnitude;
+            if(!UseScores()||!Choreography.MayBegin(turn,nextPassage,false,false,false,false,range))return false;
+            passage.Begin(design,queen,passageSide,feet,target);
+            var reason=turn>=2?exchange.Pick(range):Exchange.Answer.None;
+            passage.Draw(chapter,difficulty,range,reason==Exchange.Answer.Delay,
+                reason==Exchange.Answer.Reach,reason==Exchange.Answer.Repel);
+            passageSide=-passageSide;
+            if(PassageBeat(0,feet,target))return true;
+            // Curves can graze an obstacle in small rooms. Never warp. Fall
+            // back to a stock, planted attack for one exchange.
+            passage.active=false;
+            nextPassage=turn+1;
+            return false;
+        }
+        bool PassageBeat(int beat,Vector3 feet,Vector3 target){
+            if(!passage.Prepare(plan,beat,chapter,feet,target))return false;
+            if(plan.melee){
+                // Trace the curved approach on the walkable surface. No warp,
+                // wall crossing, or snapping the endpoint onto a lower floor.
+                if(pursuit==null)pursuit=new NavMeshPath();
+                if(!NavMesh.CalculatePath(feet,passage.end,-1,pursuit)||
+                    pursuit.status!=NavMeshPathStatus.PathComplete)return false;
+                for(int i=1;i<=8;i++){
+                    Vector3 point=passage.At(i/8f);
+                    NavMeshHit hit;
+                    if(!NavMesh.SamplePosition(point,out hit,.43f,-1))return false;
+                    Vector3 sample=hit.position;
+                    if((sample-point).sqrMagnitude>.13f || !Util.IsOnGround(sample))return false;
+                }
+            }else if(!fill)return false;
+            pursuingMark=false;
+            ResetContacts();StopRoute();Hold(true);
+            // The 2.5.1 agent has no nextPosition setter. Hand position to
+            // the stock CharacterController for the duration of the sequence.
+            if(walker!=null&&walker.enabled){walker.enabled=false;resumePassageAgent=true;}
+            hand=passage.hand;
+            if(design==12)SeparateCourtHits();
+            casting=true;landed=deliver=false;timer=0;beatClock=new BeatClock();struck=false;
+            newStroke=true;warningRenderer.enabled=false;variant=hand>0?0:1;
+            return true;
+        }
+        bool FollowPassage(Vector3 feet){
+            if(!plan.melee)return (feet-passage.start).sqrMagnitude<.64f;
+            if(capsule==null||!capsule.enabled)return false;
+            float a=Mathf.Clamp01(timer/plan.warning);
+            Vector3 step=passage.At(a)-feet;step.y=0;
+            if(step.sqrMagnitude>2.25f)return false;
+            if(step.sqrMagnitude>.000001f){
+                capsule.Move(step-Y*.035f);
+            }
+            return passage.OnCourse(actor.CachedTransform.position,a);
         }
         void StartBeat(Move move,int beat,Vector3 p,Vector3 t){
             pursuingMark=false;
@@ -306,7 +389,7 @@ namespace Ire
             if(heldForPose){heldForPose=false;Hold(false);}
             if(chapter!=phase && !casting){
                 pursuingMark=false;
-                chapter=phase;turn=0;nextTrial=chapter+1;
+                chapter=phase;turn=0;nextTrial=chapter+1;nextPassage=0;
                 ShadeVenue();
                 stepLength=rest=.23f;
             }
@@ -351,34 +434,40 @@ namespace Ire
                 if(PairAttack(tgt))return;
                 if(!queen)OpenVenue(src,tgt); // One room, one floor.
                 if(TryTrial(src)){StartBeat(Move.Point,0,src,tgt);}
-                else {
+                else if(UseScores()&&(src-tgt).sqrMagnitude>6.85f*6.85f&&rest>-1.2f){
+                    Pursue(dt,src,tgt,true);return;
+                }
+                else if(!TryPassage(src,tgt)){
                 // Parity is tied to the active skeleton even after a phase shift.
                 Move move=tactics.Choose(design,chapter,DeckTurn,queen,tgt-src,anchored,difficulty);
                 move=fracture.Available(design,move,turn);
                 float limit=StrikePlan.ContactRange(design);
                 if(StrikePlan.CloseMove(move) && (tgt-src).sqrMagnitude>limit*limit){
-                    if(rest>-(prelude?.76f:.65f-.014f*difficulty)){Pursue(dt,src,tgt,true);return;}
+                    if(rest>-(prelude?.76f:1.27f-.012f*difficulty)){Pursue(dt,src,tgt,true);return;}
                     // The hero is kiting a committed melee choice. Keep that
                     // attack in reserve if possible and use a telegraphed ranged
                     // option without stealing the other warden's turn.
                     move=fracture.Available(design,tactics.AtRange(design,queen,DeckTurn),turn);
-                    if(StrikePlan.CloseMove(move))move=Move.Sluice;
+                    if(StrikePlan.CloseMove(move)){Pursue(dt,src,tgt,true);return;}
                 }
                 // Some nominal ranged moves leave the whole far lane safe.
                 // Keep the two chapter leads, then test the actual snapshot.
                 else if(turn>=2 && (tgt-src).sqrMagnitude>5.65f*5.65f && !tactics.CanReach(move)){
                     move=fracture.Available(design,tactics.AtRange(design,queen,DeckTurn),turn);
-                    if(StrikePlan.CloseMove(move))move=Move.Sluice;
+                    if(StrikePlan.CloseMove(move)){Pursue(dt,src,tgt,true);return;}
                 }
                 StartBeat(move,0,src,tgt);
                 }
             }else{
-                if((plan.origin-src).sqrMagnitude>2.25f){Leave(false);return;}
+                if(!passage.active&&(plan.origin-src).sqrMagnitude>2.25f){Leave(false);return;}
                 Hold(true);
                 bool visible=plan.power==0?Camera.main!=null:OnScreen();
                 var cue=beatClock.Advance(dt,plan.warning,visible);
                 timer=beatClock.Time;
                 if(cue==BeatClock.Event.Cancel){Leave(false);return;}
+                if(passage.active && !landed && !FollowPassage(src)){
+                    Leave(false);return;
+                }
                 if(trial.active&&!landed){
                     var hero=gm.LocalPlayer;
                     if(hero==null||hero.HP==null||!hero.HP.IsAlive){Leave(false);return;}
@@ -398,10 +487,14 @@ namespace Ire
                     landed=true;deliver=plan.power>0;timer=plan.warning;
                 }
                 if(timer>=plan.warning+plan.recovery){
-                    if(chapterClock.Pending && !trial.active){
+                    if(passage.active){
+                        if(chapterClock.Pending||plan.beat+1>=plan.beats||JointWindow()||
+                            !PassageBeat(plan.beat+1,src,tgt)){Leave(true);return;}
+                    }
+                    else if(chapterClock.Pending && !trial.active){
                         Leave(true);return;
                     }
-                    if(plan.beat+1>=plan.beats){
+                    else if(plan.beat+1>=plan.beats){
                         // A stationary dodge of a short string can draw a
                         // delayed follow-up. Never chain into an earned
                         // opening, through a handoff, or from a landed hit.
@@ -415,7 +508,7 @@ namespace Ire
             }
             body.rotation=Quaternion.Slerp(body.rotation,Quaternion.LookRotation(plan.forward),
                                             Ease((timer+.008f)/.33f));
-            run=0;
+            if(!passage.active)run=0;
             float t=timer-plan.warning;
             float draw=Ease(timer/(plan.warning*.67f));
             float contact=Ease((t+.22f)/.22f);
@@ -454,15 +547,16 @@ namespace Ire
             else if(chapter==0 && turn==0 && plan.beat==0 && !trial.active && !extended)
                 rate=Mathf.Min(rate,3800);
             bool counter=!trial.active && plan.melee;
+            bool canStagger=counter&&!plan.Link&&(!passage.active||plan.beat+1==plan.beats);
             // Keep a physical contact meaningful on an elemental boss.
             // Convert the same pre-mitigation budget, without modifying
             // the actor or any cached damage data used by other moves.
             if(counter)rate=StrikePlan.ContactRate(rate,actor.GetAttackPower(),actor.GetElementPower());
             var data=new SDataAffect{
-                Name=trial.active?"Rite"+trial.kind:"Rift"+plan.kind,Type=AffectType.Damage,NumDot=1,
+                Name=passage.active?"Footwork"+passage.rig+"."+passage.selection:trial.active?"Rite"+trial.kind:"Rift"+plan.kind,Type=AffectType.Damage,NumDot=1,
                 AttackRate=rate,ElementRate=counter?0:rate,AbnormalRate=counter?0:1600,
                 // A first hit must not lock the player into its return.
-                Force=counter&&!plan.Link?240:0,Hitanistep=counter&&!plan.Link?1:0,
+                Force=canStagger?240:0,Hitanistep=canStagger?1:0,
                 Defensible=true,GuardAttackLevel=counter?3:1,Parryable=counter,Fatal=false,HoldTime=0,
                 EffectName=string.Empty,EffectDummyName=string.Empty
             };
@@ -505,7 +599,7 @@ namespace Ire
                 contactSides|=sides;
                 hits++;connected=true;
             }
-            UnityEngine.Debug.Log("[Ire] impact "+actor.MonsterIndex+" "+(trial.active?trial.kind.ToString():plan.kind.ToString())+" "+(plan.beat+1)+"/"+plan.beats+" hits "+hits+" frames "+beatClock.Frames);
+            UnityEngine.Debug.Log("[Ire] impact "+actor.MonsterIndex+" "+(passage.active?data.Name+" "+plan.motion:trial.active?trial.kind.ToString():plan.kind.ToString())+" "+(plan.beat+1)+"/"+plan.beats+" hits "+hits+" frames "+beatClock.Frames);
         }
     }
 }

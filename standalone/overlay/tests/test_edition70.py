@@ -41,7 +41,7 @@ class OfflineAccount(EncryptedBMNet):
         now=self.reopen()
         self.assertEqual(self.amber(now),8)
         self.assertEqual(now['quests']['cleared_map'],{'20063:5':True})
-        self.assertEqual(json.loads(self.receipt.read_bytes()), {'amber':6,'rift_access':3,'gem_gift_70':1000})
+        self.assertEqual(json.loads(self.receipt.read_bytes()), {'amber':6,'rift_access':3,'gem_gift_70':1000,'update_gift_82':True})
         # Same account after replacing the local Unity preferences.
         self.save.write_bytes(snapshot)
         again=self.reopen('replacement-android')
@@ -62,7 +62,7 @@ class OfflineAccount(EncryptedBMNet):
             p=self.reopen()
             self.assertEqual(self.amber(p),2)
             self.assertTrue(p['quests']['cleared_map']['20001:6'])
-            self.assertEqual(json.loads(self.receipt.read_bytes()),{'amber':6,'rift_access':3,'gem_gift_70':1000})
+            self.assertEqual(json.loads(self.receipt.read_bytes()),{'amber':6,'rift_access':3,'gem_gift_70':1000,'update_gift_82':True})
 
     def test_atomic_failure_and_retry(self):
         from player_db import _AtomicFile

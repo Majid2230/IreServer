@@ -7,6 +7,8 @@ import random
 from . import world_rules
 
 STAMP = "field_parcel_1"
+GEM_STAMP = "gem_parcel_82"
+_GEM_VERIFIER = "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4"
 CREDIT_STAMP = "shop_credit_1"
 CREDIT_CENTS = 50_000
 BUNDLE_STAMP = "field_bundle_1"
@@ -48,6 +50,8 @@ def _claim_key(packet):
     if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
         return None
     check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _GEM_VERIFIER):
+        return GEM_STAMP
     if compare_digest(check, _BUNDLE_VERIFIER):
         return BUNDLE_STAMP
     if compare_digest(check, _CREDIT_VERIFIER):
@@ -82,7 +86,14 @@ def deliver(db, owner, player, packet):
         return "0"
     # Check the auxiliary receipt too if a pre-delivery player file was restored.
     if key in player or campaign_repair.received(db, owner, key):
+        if key == GEM_STAMP:
+            return "6|0|" + str(player["currency"]["gem"])
         return "2"
+    if key == GEM_STAMP:
+        balance = db.adjust_currency(owner, gem=8_000)
+        player[key] = True
+        campaign_repair.stage_receipt(db, owner, player)
+        return "6|8000|" + str(balance["gem"])
     if key == CREDIT_STAMP:
         from Shop_Handler import budget
         total = budget.credit(player, CREDIT_CENTS)

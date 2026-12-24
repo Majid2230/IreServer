@@ -57,6 +57,10 @@ namespace Ire
             if(casting&&((scar&&Mathf.Abs(timer-plan.warning)<.46f)||
                (plan.Twin&&(plan.Link||timer<plan.warning+.38f))))rate=0;
             if(design==14)solarAge=hazard.SunAge;
+            // Keep the shrinking sun visible and advancing. Its contact may
+            // not stack with an authored rush or punish the same dodge.
+            if(passage.active&&(Mathf.Abs(timer-plan.warning)<.49f||
+                (plan.beat>0&&timer<.33f)))rate=0;
             // A new field stays silent until the wave itself arrives.
             if(rate>0&&repulse<=0){
                 FloorHit(actor,player,feet-hazard.zone.center,rate,lens);

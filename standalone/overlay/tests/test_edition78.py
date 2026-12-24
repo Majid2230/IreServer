@@ -131,7 +131,7 @@ class DailyGifts(EncryptedBMNet):
         # Isolate the Christmas guarantee from the independent random Klaus roll.
         self.enterContext(patch('expansion.rifts.klaus_bonus',return_value=None))
         self.select(2,0)
-        self.db.add_item('guest-A',97751,70)
+        self.db.add_item('guest-A',97751,40)  # 30 in the update, 30 from Christmas
         received=[]
         for n in range(1,16):
             drops=self.win()

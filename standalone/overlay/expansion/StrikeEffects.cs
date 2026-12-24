@@ -447,6 +447,30 @@ namespace Ire
                 }break;}
             }
         }
+        // Ranged travel is reserved for deliberate casts. A tremor starts
+        // at the floor. Sparks creep along its fissures before the impact.
+        static bool Thrown(StrikePlan.Move move){
+            switch(move){
+                case StrikePlan.Move.CoalSpit:case StrikePlan.Move.BlueShard:
+                case StrikePlan.Move.NeedleRain:case StrikePlan.Move.Fletching:
+                case StrikePlan.Move.EmberRain:return true;
+                default:return false;
+            }
+        }
+        void GroundTrace(StrikeZone z,Color tint,float u){
+            float heat=Ease(Mathf.Clamp01(u));
+            if(heat<=.01f)return;
+            int count=z.Lane?7:z.halfAngle<180?8:14;
+            for(int j=0;j<count;j++){
+                float k=(j+.55f)/count;
+                float leaf=.16f+.82f*Mathf.Abs(Mathf.Sin(j*53.36f+plan.beat));
+                float across=z.Lane?leaf:k;
+                float radial=z.Lane?k:.32f+.59f*leaf;
+                Vector3 a=z.Point(across,radial)-plan.origin+Y*.07f;
+                Vector3 b=a+Y*(heat*(.09f+.27f*leaf))+z.Right*(.09f*(leaf-.5f));
+                RayFX(a,b,.048f*heat,.012f*heat,Opacity(tint,heat*.91f),Opacity(tint,.12f*heat));
+            }
+        }
         void DrawAttackFX(){
             if(!casting||!fill||plan.power<=0||plan.count<1||transition>0||broken.Active||
                groggyWeight>0||death>0||courtFrozen||gm==null||gm.IsSuspend||Camera.main==null){
@@ -464,7 +488,7 @@ namespace Ire
             float dt=timer-plan.warning;
             if(timer<previousTime||timer-previousTime>.17f)trailCount=0;
             previousTime=timer;
-            if(newStroke){trailCount=0;newStroke=false;}
+            if(newStroke){trailCount=0;newStroke=false;shotReleased=false;}
             trailCount=Mathf.Min(history,trailCount+1);
             for(int j=trailCount-1;j>0;j--)times[j]=times[j-1];
             times[0]=timer;
@@ -504,13 +528,25 @@ namespace Ire
                     StrikeZone z=plan.zones[i];
                     Vector3 center=z.center-plan.origin;
                     bool plunge=!z.Lane&&z.halfAngle>=180&&z.inner<=0;
-                    if(plan.spell!=Spell.None)SummonFX(z,style,i,dt);
-                    else if(u>0&&dt<.17f){
+                    if(passage.Throwing){
+                        // Latch the wrist in plan space at release so the
+                        // projectile is independent of the arm's recovery.
+                        if(!landed)GroundTrace(z,tint,u*.84f);
+                        if(u>0&&dt<.17f){
+                            if(!shotReleased){releaseSocket=start;shotReleased=true;}
+                            FlightFX(releaseSocket,ReleasePoint(z),style,u,i,intensity,
+                                passage.key.field==Choreography.Field.Lob);
+                        }
+                    }
+                    else if(plan.spell!=Spell.None)SummonFX(z,style,i,dt);
+                    else if(!trial.active&&!passage.active&&Thrown(plan.kind)&&u>0&&dt<.17f){
                         Vector3 end=ReleasePoint(z);
                         FlightFX(start,end,style,u,i,intensity,overhead||plunge);
                     }
+                    else if(!landed&&u>0)GroundTrace(z,tint,u);
                     if(landed&&dt>=0&&dt<.35f){
-                        Discharge(z,style,dt);
+                        if(passage.Throwing||plan.spell!=Spell.None||Thrown(plan.kind))Discharge(z,style,dt);
+                        else GroundTrace(z,tint,1f-dt/.35f);
                         Eruption(z,center,style,dt,i,plan.count>=3?5:5+style.rays);
                     }
                 }
@@ -522,6 +558,7 @@ namespace Ire
             sweepMesh.RecalculateBounds();
             sweepDraw.enabled=drawn>0;
         }
-        bool newStroke;
+        Vector3 releaseSocket;
+        bool shotReleased,newStroke;
     }
 }
