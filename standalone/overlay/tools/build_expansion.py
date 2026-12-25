@@ -298,6 +298,12 @@ def bake(out,revision):
             balance76.apply(tt,cc)
             festival.bake(tt,cc)
         active.update((r["Keyword"],r) for r in tt["Localize_EN"])
+    if revision >= 86:
+        from expansion import balance86
+        balance86.apply(tt, cc)
+    if revision >= 87:
+        from expansion import balance87
+        balance87.apply(tt, cc)
     if revision >= 81:
         from expansion import bridge_guide
         bridge_guide.bake(tt, cc)

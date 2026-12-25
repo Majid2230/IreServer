@@ -36,6 +36,7 @@ namespace Ire {
         public bool IsSuspend;
     }
     public class TimeCrackMgr:GameMgr{}
+    public class WorldBossMgr:GameMgr{}
     public class GuildRaidMgr:GameMgr{}
     public static class Attire {public static GameMgr CurrentGame;}
     class CheckPressure {
@@ -83,6 +84,22 @@ namespace Ire {
                     }
                 }
             }
+            fight.Index=175502;
+            foreach(int id in new[]{181000,181014,181012,181018}){
+                UnityEngine.Time.time++;
+                mob.MonsterIndex=id;
+                h.block=true;Test(apply(50000)==50000);h.block=false;
+                h.IsDot=true;Test(apply(50000)==50000);h.IsDot=false;
+                h.miss=true;Test(apply(50000)==50000);h.miss=false;
+                float one=apply(50000);
+                Test(one>9500&&one<=hero.HP.maxHealth*.51f);
+                mob.MonsterIndex=id==181018?181012:181018;
+                Test(one+apply(50000)<=hero.HP.maxHealth*.671f);
+            }
+            foreach(int id in new[]{181015,181016,181017,181019,179053}){
+                mob.MonsterIndex=id;Test(apply(50000)==50000);
+            }
+            UnityEngine.Time.time++;
             fight.Index=175412;mob.MonsterIndex=183532;
             float group=apply(50000);mob.MonsterIndex=183592;group+=apply(50000);
             mob.MonsterIndex=183593;group+=apply(50000);
@@ -90,6 +107,30 @@ namespace Ire {
             Attire.CurrentGame=new GuildRaidMgr{LocalPlayer=hero};
             fight.Index=175508;mob.MonsterIndex=183548;
             Test(apply(50000)>9500&&apply(50000)<11000);
+            GameMgr.game_data=Attire.CurrentGame=new WorldBossMgr{LocalPlayer=hero};
+            for(int series=0;series<4;series++){
+                bool hunt=series==3;
+                int last=hunt?12:15;
+                int first=hunt?182900:181100+20*series;
+                GameMgr.game_data.Index=176050+10*series;
+                float previous=0;
+                for(int g=1;g<=last;g++){
+                    UnityEngine.Time.time++;
+                    mob.MonsterIndex=first+g;
+                    Test(apply(10)==10);
+                    UnityEngine.Time.time++;
+                    float peak=apply(2000000);
+                    Test(peak>previous && peak<=hero.HP.maxHealth*.541f);
+                    previous=peak;
+                    Test(peak+apply(90000)<=hero.HP.maxHealth*.701f);
+                    h.block=true;Test(apply(70000)==70000);h.block=false;
+                    h.IsDot=true;Test(apply(70000)==70000);h.IsDot=false;
+                    h.miss=true;Test(apply(70000)==70000);h.miss=false;
+                }
+                mob.MonsterIndex=first+last+1;Test(apply(99000)==99000);
+            }
+            mob.MonsterIndex=182912;GameMgr.game_data.Index=176000;
+            Test(apply(99000)==99000);
             Console.WriteLine("PASS "+n+" checks on armour response, single and simultaneous impacts, immunity, groups and isolation");
         }
     }

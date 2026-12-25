@@ -1,8 +1,12 @@
-# ire_slop · Edition 85
+# ire_slop · Edition 87
 
-[Download Edition 85](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.85) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 87](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.87) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+[Edition 87](standalone/#edition-87) rebalances Rifts IV–VI, all 12 bounties and all 15 grades of the Salt Collector, Mother of Coals and Keeper of Noon. Bounty victories now guarantee Amber. The First Hunter awards three Refined Ambers at grade 12.
+
+**Instant Echo Replay** collects ordinary enemy materials at 85% per unit. Each eligible boss has a 25% chance to give a break reward. Gear, chests, gold, XP, guaranteed rewards and live autoplay keep their existing rules.
 
 At **Echo’s Relic**, choose two hours of autoplay or [save replays](standalone/#echo-replay) for campaign stages, Lost Corridor expeditions, World Bosses and Rifts. One charge fills all nine pools. The free charge returns every 12 hours. Paid charges cost **200 gems**, then **500**, then **2,000 each** until the next reset. Both options share the same price progression.
 
@@ -38,7 +42,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.85/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.87/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

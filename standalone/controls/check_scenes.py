@@ -1,9 +1,9 @@
 """Cross-check Unity scene references against a built direct or ARM64 APK.
 
 Run with Python 3.11+, UnityPy 1.25.2 and the Map.cs used in the build:
-    python3 -B controls/check_scenes.py android/<file>.apk baked81/expansion/Map.cs
+    python3 -B controls/check_scenes.py android/<file>.apk baked87/expansion/Map.cs
 
-For a pre-build data check only, add --catalog baked81 to use new bundles
+For a pre-build data check only, add --catalog baked87 to use new bundles
 with an existing APK's unchanged Unity scenes. Does not execute the game.
 """
 import argparse

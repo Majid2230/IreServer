@@ -539,8 +539,8 @@ namespace Ire
             if(gm==null||gm.IsSuspend||gm.Players==null||!actor.HP.IsAlive)return;
             CastHazard();
             int rate=plan.power;
-            if(!prelude && !trial.active && gm is TimeCrackMgr)
-                rate=RiftBalance.Finisher(actor.MonsterIndex,rate,plan.beat,plan.beats,chapter);
+            if(!prelude && gm is TimeCrackMgr)
+                rate=RiftBalance.ImpactRate(actor.MonsterIndex,rate,plan.beat,plan.beats,chapter,plan.warning,trial.active);
             if(prelude)rate/=3;
             // Cap only the opening blow, including the two Throne leads.
             // Later blows, ripostes and phase transitions keep their weight.

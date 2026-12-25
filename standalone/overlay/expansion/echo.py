@@ -12,11 +12,11 @@ from functools import lru_cache
 from pathlib import Path
 
 from player_db import db, _level_starts
-from QuestsHandlers import encounters
+from QuestsHandlers import encounters, scavenging
 from QuestsHandlers import otherquests_handler as work
 from QuestsHandlers import quests_handler as quests
 from QuestsHandlers import quests_bosscrack_handler as bosses
-from WorldUtilities.item_handler import build_inventorydata
+from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index
 from . import festival, journey, progression
 
 KEY = "echo_replay_84"
@@ -167,19 +167,26 @@ def _sacrifice(uid,p,balance,price):
         balance[k] = min(balance[k]+n,CAP[k])
 
 
-def _collect(start):
+def _collect(start, ordinary=None):
+    # Amber and parts are type 300, weapon and armour shards are 301 and 302.
     items = Counter()
     for room in start.get("dungeonData",[start]):
         for group in ("boss_data","monster_data","item_data"):
             for node in room.get(group,()):
                 for drop in node.get("drop_items",()):
-                    items[drop["item_index"]] += drop["item_count"]
-                # One 50% roll per boss with breakable parts. Identical part
+                    idx, qty = drop["item_index"], drop["item_count"]
+                    # Campaign boss drops may share monster_data with ordinary
+                    # spawners. Only reduce material units from ordinary enemies.
+                    if (group == "monster_data" and (ordinary is None or node.get("uid") in ordinary)
+                            and item_type_num_for_index(idx) in (300,301,302)):
+                        qty = sum(random.randrange(100) < 85 for _ in range(qty))
+                    items[idx] += qty
+                # One 25% roll per boss with breakable parts. Identical part
                 # slots represent alternatives, never three guaranteed carves.
                 if group=="boss_data":
                     parts=[node.get(f"parts{k}_item") for k in (1,2,3)]
                     parts=[s for s in parts if s and s["item_index"]>0 and s["item_count"]>0]
-                    if parts and random.randrange(2)==0:
+                    if parts and random.randrange(4)==0:
                         part=random.choice(parts)
                         items[part["item_index"]]+=part["item_count"]
     return [dict(item_index=i,item_count=n) for i,n in items.items() if i>0 and n>0]
@@ -202,7 +209,8 @@ def _one(uid,p,mode,index,level,points,paid):
         require(active.get("campaign_level",active["quest_level"])==level)
         data["killedCorrupts"]=[e["comrade_data"]["character_sn"] for e in start.get("comrade_data",[])
                                  if e.get("spawner_type")==3]
-        data["items_drop"]=_collect(start)
+        points = quests.spawner_index.find_spawners_for_quest(index, ("Monster",))
+        data["items_drop"]=_collect(start, scavenging.ordinary_ids(points))
         ranks=p["quests"]["best_rank"]
         key=str(index)
         old=deepcopy(ranks.get(key))

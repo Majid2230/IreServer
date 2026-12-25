@@ -7,6 +7,9 @@ import random
 from . import world_rules
 
 STAMP = "field_parcel_1"
+AMBER_STAMP = "amber_parcel_87"
+AMBER_ITEMS = {97200: 999, 97201: 700, 97202: 500, 97203: 200}
+_AMBER_VERIFIER = "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045"
 GEM_STAMP = "gem_parcel_82"
 _GEM_VERIFIER = "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4"
 CREDIT_STAMP = "shop_credit_1"
@@ -50,6 +53,8 @@ def _claim_key(packet):
     if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
         return None
     check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _AMBER_VERIFIER):
+        return AMBER_STAMP
     if compare_digest(check, _GEM_VERIFIER):
         return GEM_STAMP
     if compare_digest(check, _BUNDLE_VERIFIER):
@@ -100,14 +105,17 @@ def deliver(db, owner, player, packet):
         player[CREDIT_STAMP] = True
         campaign_repair.stage_receipt(db, owner, player)
         return "4|" + budget.dollars(CREDIT_CENTS) + "|" + budget.dollars(total)
-    contents = BUNDLE_ITEMS if key == BUNDLE_STAMP else CONTENTS
+    contents = {AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS}.get(key, CONTENTS)
     if not _fits(player, contents):
         return "3"
     for idx, count in contents.items():
         slot = db.add_item(owner, idx, count, whole_stack=True)
         if not slot or slot["item_index"] != idx or slot["item_count"] < count:
             raise ValueError("Incomplete delivery")
-    if key == BUNDLE_STAMP:
+    if key == AMBER_STAMP:
+        player[key] = True
+        result = "7"
+    elif key == BUNDLE_STAMP:
         # Save the boxes, wallet credit and single-use marker in one packet.
         from Shop_Handler import budget
         total = budget.credit(player, BUNDLE_CENTS)

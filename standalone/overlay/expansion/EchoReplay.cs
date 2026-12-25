@@ -314,7 +314,7 @@ namespace Ire {
                 if(Btn(642,432,263,54,"Back",amber))Close();
                 return;
             }
-            Text(54,139,855,51,"Each victory rolls rewards separately. No first clears, grade progress or perfect clears.",18,muted);
+            Text(54,139,855,51,"85% of enemy materials. 25% break chance per boss. Full gear and chest rolls.\nNo first clears, grade progress or perfect clears.",18,muted);
             int[] choices={1,5,10,limit};
             for(int i=0;i<4;i++)if(Btn(54+147*i,208,136,61,i==3?"Max  "+limit:choices[i].ToString(),count==choices[i]?jade:amber,choices[i]<=limit))count=choices[i];
             if(Btn(670,208,65,61,"-",amber,count>1))count--;

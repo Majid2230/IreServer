@@ -126,7 +126,8 @@ namespace Ire
             {
                 proof = Digest(hash, "ire/offline/input/1/" + text.Trim().ToLowerInvariant());
                 string check = Digest(hash, "ire/offline/verify/1/" + proof);
-                if (check != "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4" &&
+                if (check != "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045" &&
+                    check != "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4" &&
                     check != "912118c7cd7e1dee76b37d5a7e8e7bcc14a9b0878e283edd0869b1c89aa8c1b8" &&
                     check != "94955a725158bca9f12011ef2ed4f7d85cae16b211298b0286d998eeeefb8eab" &&
                     check != "7162362bf92650933d7d64112f11ff7b51f3006f2490fed99db9eabb407633ba") return false;
@@ -183,9 +184,10 @@ namespace Ire
                     DeliveryNotice("+" + amounts[1] + " shop credit. Balance " + amounts[2]);
                 else DeliveryNotice("Check your virtual shop balance.");
             }
-            else if (result == "1" || result == "2" || result.StartsWith("5|"))
+            else if (result == "1" || result == "7" || result == "2" || result.StartsWith("5|"))
             {
                 string notice = result == "2" ? "Already claimed." : "Rewards added to inventory.";
+                if (result == "7") notice = "Amber delivered. C x999, B x700, A x500, S x200.";
                 if (result.StartsWith("5|"))
                 {
                     string[] amounts = result.Split('|');
