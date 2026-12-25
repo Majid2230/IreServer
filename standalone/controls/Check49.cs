@@ -14,6 +14,18 @@ class VerifyRelease
  static void Main() {
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
+  foreach(var spec in new[]{"CampMgr Start 0 Camp","GateOfEcoTaskViewer GetReward 0 Offer",
+        "QuestGuide Init 1 Stage","DungeonGuide Init 2 DungeonStage","WorldBossSection Init 0 Statue",
+        "CrackSection ViewCrackInfo 1 Rift","CrackSection RefreshCrackInfo 1 Rift"}){
+     var bits=spec.Split(' ');
+     var hook=Method(game,bits[0],bits[1],int.Parse(bits[2]));
+     Assert(Calls(hook).Any(x=>x.Contains("EchoReplay::"+bits[3]+"(")),spec);
+  }
+  Assert(Calls(Method(game,"GateOfEcoTaskViewer","GetReward",0)).Count(x=>x.Contains("EchoReplay::RechargePrice("))==2,
+         "Both native Echo price branches must use the shared quote");
+  Assert(Calls(Method(game,"GateOfEcoTaskViewer","GetReward",0)).Any(x=>x.Contains("EndExpedition(")),
+         "Original Echo autoplay missing");
+  Console.WriteLine("Verified Echo choice, six camp/guide hooks and native autoplay.");
   foreach(string type in new[]{"QuestGuide","DungeonGuide","WorldBossSection","CrackSection","CrackReward"}) {
      var calls=game.GetType("Ire."+type).Methods.Where(m=>m.HasBody).SelectMany(m=>Calls(m)).ToList();
      foreach(string name in new[]{"ClearXP","ClearGold"})
@@ -43,6 +55,20 @@ class VerifyRelease
       i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_Level");
   Assert(gate.Next.OpCode==OpCodes.Ldc_I4_0, "Offline input must work before level 20");
   var ext=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
+  // Keep the three high-level Rift actors on their original attack trees.
+  // Only the attacker's own level in BM_Determine may be substituted.
+  var brain=game.GetType("BehaviorDesigner.Runtime.Tasks.BM_Determine").Methods.Single(m=>m.Name=="CanExecute");
+  var decision=brain.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+         ((MethodReference)i.Operand).FullName=="System.Int32 Ire.LastCampaign::DecisionLevel(Ire.MoveController)");
+  Assert(decision.OpCode==OpCodes.Call && decision.Previous.OpCode==OpCodes.Ldfld &&
+         ((FieldReference)decision.Previous.Operand).Name=="aiController","Wrong attack decision owner");
+  var levelChecks=Method(ext,"LastCampaign","DecisionLevel",1).Body.Instructions;
+  foreach(int value in new[]{175305,183505,183507,80})
+    Assert(levelChecks.Any(i=>(i.OpCode==OpCodes.Ldc_I4||i.OpCode==OpCodes.Ldc_I4_S) &&
+           Convert.ToInt32(i.Operand)==value),"Drowned Three decision boundary "+value);
+  Assert(ext.GetType("Ire.DrownedPack")==null && ext.GetType("Ire.Watch83")==null,
+         "The release must use the native tree without forced commands or QA controls");
+  Console.WriteLine("Verified the Drowned Three attack decision hook and release isolation.");
   int scanned=0;
   foreach(var m in new[]{game,ext})foreach(var t in m.GetTypes()) {
     Assert(!t.FullName.Contains("PracticeHP")&&!t.FullName.Contains("EclipsePanel"),"Dev type "+t.Name);

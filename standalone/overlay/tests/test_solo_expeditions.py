@@ -260,11 +260,11 @@ class SoloExpeditions(EncryptedBMNet):
         self.assert_rejected(self.c, 82205, 1007, index=MINE)
 
     def test_echo_price_resets_on_facility_clock_and_paid_time_is_retained(self):
-        self.db.set_currency("guest-A", gem=360)
+        self.db.set_currency("guest-A", gem=2900)
         self.assert_rejected(self.c, 82217, 851)
         free = self.send(self.c, 82205, index=ECHO)["get_buff"]["remain_sec"]
         self.clock.return_value += 43199
-        for i, gems in enumerate((310, 220, 50), 1):
+        for i, gems in enumerate((2700, 2200, 200), 1):
             buy = self.send(self.c, 82217)
             self.assertEqual(buy["remain_gem"], gems)
             self.assertEqual(buy["eco_expedition"], i)

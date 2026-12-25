@@ -235,6 +235,28 @@ def patch_handshake():
     udid = device or request.cookies.get("IREUD") or request.headers.get("X-Device-UID")
     if pid in (91525, 91546):
         return _text_resp("Retired activity", 410)
+    if pid == 91549 and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
+        from expansion import echo
+        try:
+            with playerdb.packet():
+                profile = packet.get("profile")
+                if not isinstance(profile, str) or not 0 < len(profile) <= 128 or not profile.isprintable():
+                    raise ValueError("Invalid Echo profile")
+                uid = owner(profile)
+                player = playerdb.data["players"].get(uid)
+                if not player or not player.get("character_sn"):
+                    raise ValueError("Character required")
+                reply = echo.request(uid, player, packet)
+                if packet["action"]:
+                    _rift_reply = None
+                return _text_resp(reply)
+        except echo.Refused as exc:
+            return _text_resp("E|" + str(exc))
+        except (TypeError, KeyError, ValueError, IndexError, OverflowError, AmbiguousSoloSave):
+            return _text_resp("E|Refresh Echo and try again.")
+        except Exception:
+            app.logger.exception("Echo could not commit")
+            return _text_resp("E|Echo unavailable. Reopen to check your balance.")
     if pid in (91541, 91542, 91547, 91548) and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
         # Existing private Wi-Fi relay only forwards the game handshake.
         # The board uses the same local profile and atomic save transaction.

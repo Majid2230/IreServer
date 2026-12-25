@@ -11,8 +11,14 @@ namespace Ire {
             if(level<=80)return level;
             var who=actor as MonsterController;
             var q=GameMgr.game_data;
-            if(who==null||q==null||q.QuestLevel!=6||q.Index<20001||q.Index>20062)return level;
+            if(who==null||q==null)return level;
             int slot=who.MonsterIndex;
+            // The Drowned Three use the same solo trees at levels 176–178.
+            // Limit just BM_Determine's self-level lookup, for these three
+            // actors in this room. Keep the full level for every combat roll.
+            if(q.Index==175305 && slot>=183505 && slot<=183507 && !Gauntlet.Fighting())
+                return 80;
+            if(q.QuestLevel!=6||q.Index<20001||q.Index>20062)return level;
             int seat=slot-184000-(q.Index-20000)*10;
             if(seat<2||seat>4)return level;
             switch(RematchScore.Family(slot)){

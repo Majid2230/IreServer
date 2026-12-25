@@ -634,6 +634,38 @@ class Patch
             noticeIL.Emit(OpCodes.Ret);
         }
         Attach(Method("CampMgr","Start",0),"Journey.Camp",true);
+        Attach(Method("CampMgr","Start",0),"EchoReplay.Camp",true);
+        Attach(Method("QuestGuide","Init",1),"EchoReplay.Stage",true);
+        Attach(Method("DungeonGuide","Init",2),"EchoReplay.DungeonStage",true);
+        Attach(Method("WorldBossSection","Init",0),"EchoReplay.Statue",true);
+        Attach(Method("CrackSection","ViewCrackInfo",1),"EchoReplay.Rift",true);
+        Attach(Method("CrackSection","RefreshCrackInfo",1),"EchoReplay.Rift",true);
+        {
+            var get=Method("GateOfEcoTaskViewer","GetReward",0);
+            // Both native confirmations read UpgradeGem. Replace the original
+            // linear surcharge expression but keep the native number formatter.
+            var echoGems=get.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ldfld &&
+                ((FieldReference)i.Operand).Name=="UpgradeGem").ToArray();
+            if(echoGems.Length!=2)throw new Exception("Echo cost branches changed");
+            foreach(var tierField in echoGems){
+                var conversion=tierField.Next;
+                while(conversion!=null && conversion.OpCode!=OpCodes.Conv_R4)
+                    conversion=conversion.Next;
+                if(conversion==null || !(conversion.Next.Operand is MethodReference) ||
+                    ((MethodReference)conversion.Next.Operand).Name!="ConvertNumberForm")
+                    throw new Exception("Unexpected Echo price formatter");
+                for(var step=tierField.Next;step!=conversion;step=step.Next){
+                    step.OpCode=OpCodes.Nop;
+                    step.Operand=null;
+                }
+                tierField.OpCode=OpCodes.Call;
+                tierField.Operand=Link("EchoReplay.RechargePrice");
+            }
+            var hook=get.Body.GetILProcessor();
+            var first=get.Body.Instructions.First();
+            At(hook,first,hook.Create(OpCodes.Ldarg_0),hook.Create(OpCodes.Call,Link("EchoReplay.Offer")),
+               hook.Create(OpCodes.Brfalse,first),hook.Create(OpCodes.Ret));
+        }
         Attach(Method("CampMgr","Start",0),"Gauntlet.Camp",true);
         Attach(Method("GameMgr","Start",0),"Journey.StartRun",false);
         var setup=Method("QuestHUD","Start",0);

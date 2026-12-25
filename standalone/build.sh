@@ -25,9 +25,9 @@ if [[ ! -f runtime/deps/chaquopy_java-17.2.0.jar ]]; then python3 -B runtime/acq
 direct_build() {
     python3 -B runtime/build.py "$1"
     python3 -B android/assemble.py "$1"
-    python3 -B backend/check_package.py "android/ire_slop-82-$1.apk"
-    python3 -B controls/check_scenes.py "android/ire_slop-82-$1.apk" baked81/expansion/Map.cs
-    python3 -B controls/check_campaign.py "android/ire_slop-82-$1.apk"
+    python3 -B backend/check_package.py "android/ire_slop-85-$1.apk"
+    python3 -B controls/check_scenes.py "android/ire_slop-85-$1.apk" baked81/expansion/Map.cs
+    python3 -B controls/check_campaign.py "android/ire_slop-85-$1.apk"
 }
 if [[ "$mode" = all || "$mode" = x86 ]]; then direct_build x86; fi
 if [[ "$mode" != x86 ]]; then direct_build armeabi-v7a; fi
@@ -43,8 +43,8 @@ if [[ "$mode" = all || "$mode" = arm64-v8a ]]; then
     bash port/host/build.sh
     python3 -B port/deps-build/verify_jni.py
     python3 -B port/assemble_host.py
-    python3 -B port/host/review/check.py android/ire_slop-82-arm64-v8a.apk
-    python3 -B backend/check_package.py android/ire_slop-82-arm64-v8a.apk
-    python3 -B controls/check_scenes.py android/ire_slop-82-arm64-v8a.apk baked81/expansion/Map.cs
-    python3 -B controls/check_campaign.py android/ire_slop-82-arm64-v8a.apk
+    python3 -B port/host/review/check.py android/ire_slop-85-arm64-v8a.apk
+    python3 -B backend/check_package.py android/ire_slop-85-arm64-v8a.apk
+    python3 -B controls/check_scenes.py android/ire_slop-85-arm64-v8a.apk baked81/expansion/Map.cs
+    python3 -B controls/check_campaign.py android/ire_slop-85-arm64-v8a.apk
 fi

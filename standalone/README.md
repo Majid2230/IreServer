@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 82
+# ire_slop · standalone Android edition 85
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,39 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 85
+
+Echo’s Relic still grants one free charge every 12 hours. Within that period the first paid charge costs **200 gems**, the second **500 gems**, and all subsequent charges **2,000 gems each**. Autoplay and replay sacrifices share the same purchase count. Switching between them or updating the app preserves your current tier and saved replays.
+
+Install over the same architecture to keep your progress. The Android codes are 227 for the two 32-bit builds and 228 for ARM64 compatibility.
+
+## Edition 84
+
+Choose **Update** over the installed app of the same architecture to keep local progress. The Android codes are 225 for the two 32-bit builds and 226 for ARM64 compatibility.
+
+### Echo Replay
+
+At **Echo's Relic**, take the usual two hours of autoplay or sacrifice one charge to add every allowance below. The free charge returns after twelve hours. Paid charges use the existing gem price shown before confirmation. Each balance holds three grants, never expires and stops independently at its cap. The confirmation shows the actual amounts that will fit.
+
+| Pool | Per charge | Eligibility | Entry for each replay |
+| --- | ---: | --- | --- |
+| Campaign | 50 | Clear all 63 stages of the selected NG cycle | No extra cost |
+| Lost Corridor | 6 | Win all three rooms of the selected expedition in one run | One unlocked expedition key |
+| World Boss | 10 | Win against that exact boss at the selected grade | Normal Bones, including seasonal pricing |
+| Rift I through VI | 10 / 5 / 3 / 1 / 1 / 1 | Win every encounter in the selected depth | Matching offering or Rift Shards, with a valid paid summon used first |
+
+Select a stage or boss, tap **Echo Replay**, review the count and entry total, then confirm. Each pool is shared across its eligible encounters. For example, five Rifthounds, two Shadow Soldiers and three Faints spend the ten Rift I uses. A single batch covers one encounter up to one grant. Unspent uses stay available for other encounters. The game never buys a missing entry with gems.
+
+The game rolls each victory separately with normal gear, Discovery, gold, experience, event and bonus rules. An eligible boss gets one 50% break-part roll. Replays earn no first clears, perfect ranks or World Boss promotions. The final World Boss grade still has its three-win limit, shared with manual clears. Suspended fights must be finished or abandoned through the normal menu. The game stops before an unaffordable run, a dungeon grade change or an inventory overflow. A lost response can be retried without repeating the purchase or victories.
+
+Older saves keep recorded victories. Older Lost Corridor records cannot reliably distinguish an attempt from a completed three-room run. Each expedition needs a recorded victory in this edition to unlock replay.
+
+## Edition 83
+
+Install the same architecture over the existing app and choose **Update** to keep your save. Version `2.5.1-offline.83` uses Android build 224 for ARM64 and 223 for ARMv7 and x86. It preserves paid Rift entries, the original timer and rolled loot. An active timer can still expire.
+
+In Rift IV, **The Drowned Three** could keep walking or stand still instead of starting attacks. Rifthound, Shadow Soldier and The Faint now use the attack choices available at level 80, the upper limit in their original decision trees. They keep their full combat levels of 178, 176 and 178 respectively. Their own AI controls movement, attacks and phase changes. The old timer that forced an attack when a boss looked idle has been removed. This fix applies only to this encounter.
 
 ## Edition 82
 
@@ -458,7 +491,7 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-82-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-85-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
@@ -473,9 +506,9 @@ Use the matching final file under `android/ire_slop-82-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-82-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-82-arm64-v8a.apk baked81/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-82-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-85-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-85-arm64-v8a.apk baked81/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-85-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.

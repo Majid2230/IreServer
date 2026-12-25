@@ -215,7 +215,7 @@ def cancel_unaffordable_boss(udid):
     db.adjust_currency(udid, bone=receipt["bone"])
 
 
-def handle_create_worldboss(udid, boss_index=0, grade=0):
+def handle_create_worldboss(udid, boss_index=0, grade=0, *, replay=False):
     from .otherquests_handler import get_character_buffs
 
     st = _ensure_worldboss_state(udid, boss_index)
@@ -246,6 +246,8 @@ def handle_create_worldboss(udid, boss_index=0, grade=0):
             return dict(st["start"], remain_bone=db.get_currency(udid)["bone"],
                         character_buff=get_character_buffs(udid))
         return st["start"]
+    if replay and level not in st.get("cleared", ()):
+        return {"error_code": 403}
     if (index, level + 1) not in worldboss.by_grade and st["clear_count"] >= 3:
         return {"error_code": 403}
     from expansion.honing import TIMED
@@ -298,7 +300,7 @@ def _clear_bonuses(packet, reward_exp, reward_gold, *, world_boss=False):
                                  max(0, int(packet.get("add_reward_gold", 0))))
 
 
-def handle_success_worldboss(udid, packet):
+def handle_success_worldboss(udid, packet, *, replay=False):
     st = _ensure_worldboss_state(udid)
     if not st["active"]:
         return {"error_code": 9997}
@@ -329,12 +331,17 @@ def handle_success_worldboss(udid, packet):
     revived = st.get("revives_used") or player.get("battle", {}).get("revived_before_resume")
     rank = quest_rank(quest, packet, revived)
     encounters.end(player)
-    st["clear_count"] += 1
+    # Echo cannot promote a boss. At the final grade the counter instead
+    # tracks the three-entry limit, shared by manual and replay victories.
+    if not replay or (index,grade+1) not in worldboss.by_grade:
+        st["clear_count"] += 1
     first = grade not in st.setdefault("cleared", [])
+    if replay and first:
+        return {"error_code": 403}
     if first:
         st["cleared"].append(grade)
     level_up = gem = 0
-    if st["clear_count"] >= row["levelup_clear_count"] and (index, grade+1) in worldboss.by_grade:
+    if not replay and st["clear_count"] >= row["levelup_clear_count"] and (index, grade+1) in worldboss.by_grade:
         st.update(grade=grade+1, clear_count=0, tries=0)
         level_up = 1
         if st["grade"] > st["top"]:

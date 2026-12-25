@@ -55,9 +55,10 @@ namespace Ire
                 dialog.exp.Text="MAX";dialog.progress.Value=1;
             }
         }
+        public static bool Showing {get{return current!=null&&current.open;}}
         public static bool Blocked(){
             return (current!=null&&current.open)||Time.realtimeSinceStartup<guard||
-                Gauntlet.Active()||BonusForge.Blocked();
+                Gauntlet.Active()||BonusForge.Blocked()||EchoReplay.Blocked();
         }
         static Journey Attach(Component owner){
             var ui=owner.GetComponent<Journey>();

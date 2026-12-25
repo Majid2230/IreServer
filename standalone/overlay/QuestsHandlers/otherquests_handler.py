@@ -7,6 +7,7 @@ from WorldUtilities.item_handler import build_inventorydata, _build_itemdata, it
 from WorldUtilities.item_handler_part3 import collection_buff
 from . import encounters, reward_skills, discovery, scavenging
 from .objectives import quest_rank
+from expansion.echo_prices import echo_price
 from .quests_handler import (
     quests,
     _collect_cleared_map,
@@ -370,6 +371,8 @@ def _finish_dungeon_session(udid: str, meta: Dict[str, Any], success: bool) -> T
         used_try = int(session.get("try_count", 1) or 1)
         runs = st.setdefault("runs", {})
         rec = runs.setdefault(str(int(meta["index"])), {"try_count": 1, "last_play_ts": 0})
+        if success and meta["index"] in _DUNGEON_GROUPS:
+            rec["cleared"] = True
         rec["last_play_ts"] = now
         if wait <= 0:
             rec["try_count"] = 1
@@ -856,11 +859,17 @@ def handle_dungeon_use_consumable(udid: str, use_type: int = 0, trade_type: int 
 # =============================================================================
 # Expedition handlers (server-only state in p['exped_state'])
 # =============================================================================
+def _eco_now():
+    # Echo purchases and free charges share the persisted Android uptime clock.
+    from expansion import shop_clock
+    return shop_clock.now()
+
+
 def expedition_task(udid, row):
     from .plunder import defender_status
     status, name = defender_status(udid, row)
     st = _ensure_exped_state(udid)
-    now = _now()
+    now = _eco_now() if row["type"] == 5 else _now()
     last = st["last_collect"].get(str(row["type"]), 0)
     return {
         "expedition_index": row["index"], "expedition_level": row["grade"],
@@ -924,7 +933,7 @@ def handle_expedition_end(udid, exp_type):
     _, items = _grant_expedition_reward(udid, row)
     if items:
         items[0]["get_item_count"] = row["reward_amount"]
-    _ensure_exped_state(udid)["last_collect"][str(row["type"])] = _now()
+    _ensure_exped_state(udid)["last_collect"][str(row["type"])] = _eco_now() if row["type"] == 5 else _now()
     db._save()
     return _expedition_reply(udid, row, before, items)
 
@@ -971,7 +980,7 @@ def handle_expedition_complete_all(udid):
 def eco_purchases(udid):
     st = _ensure_exped_state(udid)
     row = _current_expedition(udid, 5)
-    if not row or st["last_collect"].get("5", 0) + row["play_time"] <= _now():
+    if not row or st["last_collect"].get("5", 0) + row["play_time"] <= _eco_now():
         return 0
     return st.get("eco_purchases", 0)
 
@@ -984,7 +993,7 @@ def handle_ecobuff_buy(udid):
         return {"error_code": 851}
     st = _ensure_exped_state(udid)
     bought = eco_purchases(udid)
-    price = row["upgrade_gem"] + 40 * max(0, 2 * bought - 1)
+    price = echo_price(bought)
     if db.get_currency(udid)["gem"] < price:
         return {"error_code": 302}
     cur = db.adjust_currency(udid, gem=-price)

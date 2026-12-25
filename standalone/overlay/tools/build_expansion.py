@@ -301,6 +301,11 @@ def bake(out,revision):
     if revision >= 81:
         from expansion import bridge_guide
         bridge_guide.bake(tt, cc)
+        from expansion.echo_prices import echo_price
+        echo_row, = (r for r in tt['Expedition'] if r['Index'] == 185040)
+        echo_csv, = (r for r in cc['Expedition'] if r['Index'] == '185040')
+        echo_row['UpgradeGem'] = echo_price(0)
+        echo_csv['UpgradeGem'] = str(echo_price(0))
         # The Quarry popup, regular collection, Collect All and raid offers
         # read the same grade table. Keep the existing timers and prices.
         mines = {r['Grade']: r for r in tt['Expedition'] if r['Index'] == 185010}
@@ -356,6 +361,16 @@ def bake(out,revision):
         else:emit(out/'DB_Data'/f'SystemData_{k}.csv',rows)
     (out/'DB_Data/SystemData_Recipe.json').write_text(json.dumps(tt['Recipe'],ensure_ascii=False))
     emit(out/'inventorydata/SystemData_Item.csv',cc['Item'])
+    if revision >= 81:
+        # Derive positive XP, gold, Discovery and Atone points from the exact shipped
+        # Unity lookup. Shards use slot zero, equipment can contribute three skills.
+        rewards = {}
+        for item in tt['Item']:
+            skills = item['Lookup']['SkillPoints'][:1 if item['Category'] == 4 else 3]
+            points = [sum(s['Value'] for s in skills if s['Type']==i and s['Value']>0) for i in range(26,30)]
+            if any(points):
+                rewards[str(item['Index'])] = points
+        (out/'DB_Data/Android251_Replay.json').write_text(json.dumps(rewards,sort_keys=True))
     fields=['Index','BonusAttackPower','BonusElementPower','BonusAbnormalPower']
     emit(out/'inventorydata/SystemData_ItemBonus.csv',[dict(Index=x['Index'],**{k:x['Lookup'][k]for k in fields[1:]})for x in tt['Item']])
     if revision >= 29:

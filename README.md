@@ -1,8 +1,12 @@
-# ire_slop · Edition 82
+# ire_slop · Edition 85
 
-[Download Edition 82](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.82) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 85](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.85) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+At **Echo’s Relic**, choose two hours of autoplay or [save replays](standalone/#echo-replay) for campaign stages, Lost Corridor expeditions, World Bosses and Rifts. One charge fills all nine pools. The free charge returns every 12 hours. Paid charges cost **200 gems**, then **500**, then **2,000 each** until the next reset. Both options share the same price progression.
+
+Edition 85 also includes the [Rift IV fix for The Drowned Three](standalone/#edition-83). Rifthound, Shadow Soldier and The Faint can attack again at their full combat levels.
 
 Edition 82 [reworks the attacks of 31 custom fighters](standalone/#new-boss-attacks). Swordsmen use one or two projectile moves each. Watch their stance between strikes to spot the next opening.
 
@@ -34,7 +38,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.82/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.85/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 
