@@ -304,6 +304,12 @@ def bake(out,revision):
     if revision >= 87:
         from expansion import balance87
         balance87.apply(tt, cc)
+    if revision >= 88:
+        active['COMMUNITY']['Name'] = 'Events'
+        for slot, rank in enumerate(('C', 'B', 'A', 'S')):
+            label = active[str(98850 + 5 * slot)]
+            label['Contents'] = label['Tooltip'] = (
+                f'Appraise for one Normal {rank}-rank item. 40% weapon, 60% armour.')
     if revision >= 81:
         from expansion import bridge_guide
         bridge_guide.bake(tt, cc)

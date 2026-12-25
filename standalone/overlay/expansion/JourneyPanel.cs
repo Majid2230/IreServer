@@ -92,6 +92,7 @@ namespace Ire
             }
         }
         void Panel(){
+            if(game==null&&tab==4){EventBook();return;}
             Box(-1500,-1500,3960,3570,new Color(0,0,0,.83f));
             Box(12,9,936,552,bronze);Box(14,11,932,548,shell);
             if(game!=null)Text(47,30,580,57,"Battle report",30,gold);

@@ -90,6 +90,33 @@ def sync(p):
     _calendar(f,cycle)
     return max(1,min(PERIOD,f['start']+(cycle+1)*PERIOD-now))
 
+def _klaus_rotation(p):
+    # Read the same unlocks at preview and payout, including retained NG+5.
+    from .rifts import KLAUS
+    from QuestsHandlers.quests_bosscrack_handler import cracks, _can_enter
+    return [item for index,item in KLAUS if cracks.get(index) and _can_enter(p,cracks.get(index))]
+
+
+def _klaus_prize(rotation, completed):
+    # An offering earned before the first unlock can be kept for later.
+    options = rotation or (97600,)
+    return options[completed % len(options)]
+
+
+def _progress(p, f):
+    held = {98790: 0, 98791: 0}
+    for stack in p.get('inventory', ()):
+        item = stack['item_index']
+        if item in held:
+            held[item] += stack['item_count']
+    details = dict(ire_pumpkins=held[98791], ire_pouches=held[98790])
+    if 2 in (f['theme'], f['other']):
+        rotation = _klaus_rotation(p)
+        details.update(ire_klaus=_klaus_prize(rotation, f['wins']//5),
+                       ire_klaus_unlocked=len(rotation))
+    return details
+
+
 def camp(p,pid,result,remaining=None):
     if pid not in (82507,82501,82900):
         return
@@ -101,7 +128,8 @@ def camp(p,pid,result,remaining=None):
     result.update(event_type=f['bonus'],event_status=1,event_remind_sec=remaining)
     if pid==82507:
         f['view']=f['bonus']
-        result.update(ire_theme=f['theme'],ire_other=f['other'],ire_wins=f['wins'],ire_spent=f['spent'])
+        result.update(_progress(p, f))
+        result.update(ire_day=f['cycle'],ire_theme=f['theme'],ire_other=f['other'],ire_wins=f['wins'],ire_spent=f['spent'])
 
 def snapshot(p):
     f=p.get(KEY)
@@ -187,10 +215,7 @@ def _season_reward(p,theme,n,rewards):
     if theme in (0,1):
         rewards.append((98791-theme,10))
     elif theme==2 and n%5==0:
-        from .rifts import KLAUS
-        from QuestsHandlers.quests_bosscrack_handler import cracks,_can_enter
-        picks=[item for index,item in KLAUS if cracks.get(index) and _can_enter(p,cracks.get(index))]
-        rewards.append(((picks or [97600])[(n//5-1)%max(1,len(picks))],1))
+        rewards.append((_klaus_prize(_klaus_rotation(p), n//5-1), 1))
     if n==(10 if theme in (0,2) else 5):
         for item,qty in GIFTS[theme]:
             _mail(p,item,qty,THEMES[theme],currency="gold" if theme==3 else "gem")

@@ -7,6 +7,10 @@ import random
 from . import world_rules
 
 STAMP = "field_parcel_1"
+WINTER_STAMP = "winter_parcel_88"
+WINTER_ITEMS = {163025: 6, 163125: 6, 98860: 5, 98865: 5}
+WINTER_GEMS, WINTER_GOLD = 3_000, 1_000_000
+_WINTER_VERIFIER = "4619a7e34a26b45901c826df989587d4f3b0b20d57873053bc0da22f21172e26"
 AMBER_STAMP = "amber_parcel_87"
 AMBER_ITEMS = {97200: 999, 97201: 700, 97202: 500, 97203: 200}
 _AMBER_VERIFIER = "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045"
@@ -53,6 +57,8 @@ def _claim_key(packet):
     if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
         return None
     check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _WINTER_VERIFIER):
+        return WINTER_STAMP
     if compare_digest(check, _AMBER_VERIFIER):
         return AMBER_STAMP
     if compare_digest(check, _GEM_VERIFIER):
@@ -81,6 +87,11 @@ def _fits(player, contents):
     return extra <= max(0, player["inven_index"] - len(items))
 
 
+def _winter_reply(currency, granted):
+    # Replay the saved balances if a successful response was interrupted.
+    return f"8|{int(granted)}|{currency['gem']}|{currency['gold']}"
+
+
 def deliver(db, owner, player, packet):
     """Commit the selected reward and its marker together inside PlayerDB.packet."""
     from . import campaign_repair
@@ -91,6 +102,8 @@ def deliver(db, owner, player, packet):
         return "0"
     # Check the auxiliary receipt too if a pre-delivery player file was restored.
     if key in player or campaign_repair.received(db, owner, key):
+        if key == WINTER_STAMP:
+            return _winter_reply(player["currency"], False)
         if key == GEM_STAMP:
             return "6|0|" + str(player["currency"]["gem"])
         return "2"
@@ -105,14 +118,24 @@ def deliver(db, owner, player, packet):
         player[CREDIT_STAMP] = True
         campaign_repair.stage_receipt(db, owner, player)
         return "4|" + budget.dollars(CREDIT_CENTS) + "|" + budget.dollars(total)
-    contents = {AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS}.get(key, CONTENTS)
+    if key == WINTER_STAMP:
+        # Both counters are signed Int32 fields in the Unity client.
+        if (player["currency"]["gold"] > 2147483647 - WINTER_GOLD or
+                player["currency"]["gem"] > 2147483647 - WINTER_GEMS):
+            return "9"
+    contents = {AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS,
+                WINTER_STAMP: WINTER_ITEMS}.get(key, CONTENTS)
     if not _fits(player, contents):
         return "3"
     for idx, count in contents.items():
         slot = db.add_item(owner, idx, count, whole_stack=True)
         if not slot or slot["item_index"] != idx or slot["item_count"] < count:
             raise ValueError("Incomplete delivery")
-    if key == AMBER_STAMP:
+    if key == WINTER_STAMP:
+        currency = db.adjust_currency(owner, gem=WINTER_GEMS, gold=WINTER_GOLD)
+        player[key] = True
+        result = _winter_reply(currency, True)
+    elif key == AMBER_STAMP:
         player[key] = True
         result = "7"
     elif key == BUNDLE_STAMP:

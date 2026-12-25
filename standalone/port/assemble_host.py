@@ -8,14 +8,14 @@ import build, sign
 sign.signer[0]=here/'deps-build/jdk/Contents/Home/bin/java'
 abi='arm64-v8a'
 guest=here/'ire-game.apk'
-dest=root/'android/ire_slop-87-arm64-v8a.apk'
+dest=root/'android/ire_slop-88-arm64-v8a.apk'
 overlay=root/'runtime/release'/abi
 wrapper=here/'deps-build/runtime'
 target='dev.armbat.OfflineActivity'
 original='com.unity3d.player.UnityPlayerActivity'
 manifest=(root/'android/AndroidManifest.xml').read_text().replace(original,target)
 manifest=manifest.replace('minSdkVersion="24"','minSdkVersion="31"').replace('targetSdkVersion="28"','targetSdkVersion="35"')
-manifest=manifest.replace('android:versionCode="231"','android:versionCode="232"').replace('</application>','''    <uses-library android:name="org.apache.http.legacy" android:required="false"/>
+manifest=manifest.replace('android:versionCode="233"','android:versionCode="234"').replace('</application>','''    <uses-library android:name="org.apache.http.legacy" android:required="false"/>
         <meta-data android:name="armbat.container" android:value="1"/>
     </application>''')
 def sha(path):

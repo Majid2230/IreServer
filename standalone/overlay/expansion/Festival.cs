@@ -17,24 +17,41 @@ namespace Ire
         [Serializable]
         public sealed class Details
         {
-            public int ire_theme=-1,ire_wins,ire_spent,ire_other=-1;
+            public int ire_day,ire_theme=-1,ire_wins,ire_spent,ire_other=-1;
+            public int ire_pumpkins,ire_pouches,ire_klaus,ire_klaus_unlocked;
+            public int event_remind_sec,event_type,event_status;
         }
         static Details state=new Details();
+        static float received;
+        internal static Details Current {get{return state;}}
+        internal static int Remaining {
+            get{return Math.Max(0,state.event_remind_sec-(int)(Time.realtimeSinceStartup-received));}
+        }
         static dfControl lastPanel;
         static float normalHeight;
+        static Action<object> updateNotice;
+        static CampMgr noticeOwner;
         static int ticket;
+        public static void Refresh(CampMgr owner){
+            if(owner!=null && WebController.Instance!=null && owner==noticeOwner && updateNotice!=null)
+                WebController.Instance.GetCampData(updateNotice);
+        }
         static bool resume;
         public static void Resume(){resume=true;}
+        public static void Release(CampMgr owner){
+            if(owner!=null && owner==noticeOwner){noticeOwner=null;updateNotice=null;ticket++;}
+        }
         public static void Read(PurePacket packet){
             // Leave the native Res_Campzone decoder and its 14 tags intact.
             state=JsonHelper.Deserialize<Details>(packet.packet) ?? new Details();
+            received=Time.realtimeSinceStartup;
             resume=false;
         }
         public static string Objective(int theme,int wins){
             switch(theme){
             case 0:return "Halloween  +10 Pumpkins"+(wins<10?"  Cloak "+wins+"/10":"");
             case 1:return "Chuseok  +10 Pouches  •  Compose 100";
-            case 2:return "Christmas  Klaus "+(wins%5)+"/5"+(wins<10?"  Memory II "+wins+"/10":"");
+            case 2:return "Christmas   "+wins+" wins   Klaus in "+(5-wins%5);
             case 3:return "New Year  300k + Normal S+ "+Progress(wins);
             case 4:return "Lunar New Year  Amber & Feronia "+Progress(wins);
             case 5:return "Anniversary  1,250 gems "+Progress(wins);
@@ -49,6 +66,8 @@ namespace Ire
             return String.Format("{0:00}:{1:00}:{2:00}",seconds/3600,seconds/60%60,seconds%60);
         }
         public static IEnumerator Notice(CampMgr camp,Action<object> refresh){
+            noticeOwner=camp;
+            updateNotice=refresh;
             int stamp=++ticket;
             Player player=Player.Instance;
             if(camp==null||player==null||player.StatusRunningEvent!=1||player.SecRunningEvent<=0)yield break;
@@ -88,10 +107,10 @@ namespace Ire
                 }
                 if(last!=left){
                     player.SecRunningEvent=last=left;
-                    const string sources="Rifts / World Bosses / New Bridge floors";
+                    const string sources="Open Events for goals and rewards";
                     if(other.Length>0){
                         // Both goals count for the full day. Keep both visible.
-                        string detail=left%12<10?bonus:"Rifts / World Bosses / Bridge";
+                        string detail=left%12<10?bonus:"See Events for details";
                         label.Text=goal+"\n"+other+"\n"+detail+"   "+TimeLeft(left);
                     }else{
                         string line=left%10<7?goal:sources;

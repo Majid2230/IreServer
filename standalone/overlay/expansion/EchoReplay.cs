@@ -178,6 +178,9 @@ namespace Ire {
                     });
                     while(!done&&Time.realtimeSinceStartup<deadline)yield return null;
                 }
+                // Boss replays stay in camp. Read the settled wins, offerings
+                // and tokens once per batch, after the normal inventory sync.
+                if(ready && (mode==3 || mode==4))Festival.Refresh(camp);
                 if(!ready)note="Rewards saved. Reopen the game to refresh inventory.";
                 while(Time.realtimeSinceStartup-start<1.6f)yield return null;
             }

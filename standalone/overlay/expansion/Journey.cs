@@ -78,6 +78,7 @@ namespace Ire
             open=false;
             guard=Time.realtimeSinceStartup+.18f;
         }
+        void OnDestroy(){Festival.Release(camp);}
         void OnDisable(){Relics.Dismiss();open=false;waiting=false;}
         void Update(){
             if(current!=this||!open)return;

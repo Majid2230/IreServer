@@ -126,7 +126,8 @@ namespace Ire
             {
                 proof = Digest(hash, "ire/offline/input/1/" + text.Trim().ToLowerInvariant());
                 string check = Digest(hash, "ire/offline/verify/1/" + proof);
-                if (check != "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045" &&
+                if (check != "4619a7e34a26b45901c826df989587d4f3b0b20d57873053bc0da22f21172e26" &&
+                    check != "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045" &&
                     check != "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4" &&
                     check != "912118c7cd7e1dee76b37d5a7e8e7bcc14a9b0878e283edd0869b1c89aa8c1b8" &&
                     check != "94955a725158bca9f12011ef2ed4f7d85cae16b211298b0286d998eeeefb8eab" &&
@@ -164,7 +165,28 @@ namespace Ire
             }
             pendingUntil = 0f;
             if (web == null || web.character_sn != character) yield break;
-            if (result.StartsWith("6|"))
+            if (result.StartsWith("8|"))
+            {
+                string[] values = result.Split('|');
+                int gems, gold;
+                if (values.Length != 4 || (values[1] != "1" && values[1] != "0") ||
+                    !Int32.TryParse(values[2], out gems) || gems < 0 ||
+                    !Int32.TryParse(values[3], out gold) || gold < 0)
+                {
+                    DeliveryNotice("Check your inventory and balance.");
+                    yield break;
+                }
+                Player.Instance.Gem = gems;
+                Player.Instance.Gold = gold;
+                if (CampMgr.Instance != null) CampMgr.Instance.SetPlayerData();
+                web.GetInventory(delegate(object unused) {
+                    if (web != null && web.character_sn == character)
+                        DeliveryNotice(values[1] == "0" ? "Already claimed." :
+                            "+3,000 gems, 1,000,000 gold and 22 boxes.");
+                });
+            }
+            else if (result == "9") DeliveryNotice("Spend some gold or gems first, then try again.");
+            else if (result.StartsWith("6|"))
             {
                 string[] amounts = result.Split('|');
                 int total;
@@ -335,6 +357,11 @@ namespace Ire
         public static void Temple(Action<object> callback)
         {
             WebController.Instance.AdsForTemple(callback);
+        }
+
+        public static void Events()
+        {
+            Journey.OpenEvents();
         }
 
         public static void Guide()

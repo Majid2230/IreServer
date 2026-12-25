@@ -57,7 +57,7 @@ for f,k,*a in s['records']:
    cs+=f'Sample({f},{k},{blend},{skip},{i},183547);\n'
 cs+='}}'
 
-src=home.parent/'baked87'/'expansion'
+src=home.parent/'baked88'/'expansion'
 with tempfile.TemporaryDirectory(dir=home) as tmp:
  Path(tmp,'SampleTiming.cs').write_text(cs)
  res=subprocess.check_output(['docker','run','--rm','--network','none','--read-only','--tmpfs','/tmp:rw,size=30m','--cap-drop','ALL','-v',tmp+':/test:ro','-v',str(src)+':/src:ro','-w','/tmp',os.environ.get('IRE_MONO_IMAGE','ire-standalone-mono:49'),'sh','-ec','mcs -out:Time.exe /test/SampleTiming.cs /src/RematchScore.cs && mono Time.exe'],text=True)

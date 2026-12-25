@@ -14,6 +14,13 @@ class VerifyRelease
  static void Main() {
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
+  Assert(!Calls(Method(game,"CampMgr","Start",0)).Any(x=>x.Contains("get_IsViewCafe")),"Automatic Forum on login");
+  Assert(Calls(Method(game,"CampMgr","ViewCommunity",0)).Any(x=>x.Contains("Community::ViewSection(")) &&
+     Calls(Method(game,"Community","ViewSection",0)).Any(x=>x.Contains("CampMgr::FadeIn(")) &&
+     Calls(Method(game,"Community","ViewSection",0)).Any(x=>x.Contains("GameCore::ShowNaverCafeHome(")) &&
+     Calls(Method(game,"GameCore","ShowNaverCafeHome",0)).SequenceEqual(
+       new[]{"System.Void Ire.LocalServices::Events()"}),"Forum must open Events and restore camp");
+  Assert(Calls(Method(game,"CampMgr","ViewGuide",0)).Any(x=>x.Contains("LocalServices::Guide(")),"Missing guide");
   foreach(var spec in new[]{"CampMgr Start 0 Camp","GateOfEcoTaskViewer GetReward 0 Offer",
         "QuestGuide Init 1 Stage","DungeonGuide Init 2 DungeonStage","WorldBossSection Init 0 Statue",
         "CrackSection ViewCrackInfo 1 Rift","CrackSection RefreshCrackInfo 1 Rift"}){
@@ -55,6 +62,11 @@ class VerifyRelease
       i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="get_Level");
   Assert(gate.Next.OpCode==OpCodes.Ldc_I4_0, "Offline input must work before level 20");
   var ext=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
+  Assert(Calls(Method(ext,"Journey","OpenEvents",0)).Any(x=>x.Contains("Festival::Refresh(")),
+         "Events must refresh when opened");
+  Assert(ext.GetType("Ire.EchoReplay").NestedTypes.Where(t=>t.Name.StartsWith("<Submit>"))
+       .SelectMany(t=>t.Methods).Where(m=>m.Name=="MoveNext").Any(m=>Calls(m).Any(x=>x.Contains("Festival::Refresh("))),
+         "Echo Replay must refresh the event banner after boss wins");
   // Keep the three high-level Rift actors on their original attack trees.
   // Only the attacker's own level in BM_Determine may be substituted.
   var brain=game.GetType("BehaviorDesigner.Runtime.Tasks.BM_Determine").Methods.Single(m=>m.Name=="CanExecute");

@@ -194,6 +194,19 @@ public static class LocalPlatform
 
         void CampUI()
         {
+            // Don't enqueue the retired community popup on login. Keep the
+            // manual section's transition back to camp, including its fade.
+            var cafe = Method("CampMgr","Start").Body.Instructions.Single(i =>
+                i.Operand is MethodReference && ((MethodReference)i.Operand).FullName ==
+                    "System.Boolean Ire.Player::get_IsViewCafe()");
+            if (cafe.Previous.OpCode != OpCodes.Call ||
+                ((MethodReference)cafe.Previous.Operand).FullName != "Ire.Player Ire.Player::get_Instance()" ||
+                cafe.Next.OpCode != OpCodes.Brtrue)
+                throw new InvalidOperationException("Unexpected community startup sequence");
+            cafe.Previous.OpCode = OpCodes.Nop;
+            cafe.Previous.Operand = null;
+            cafe.OpCode = OpCodes.Ldc_I4_1;
+            cafe.Operand = null;
             var m = Method("CampMgr", "Awake");
             var il = m.Body.GetILProcessor();
             foreach (var ret in m.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToArray())
@@ -306,7 +319,7 @@ public static class LocalPlatform
                 "EnterOpenChannel", "EnterGroupChannel", "QueryChannelList", "LeaveChannel");
             Unavailable("Option", "OnPickerOpen");
             Bind("GameCore", "OpenArticle", "Guide");
-            Bind("GameCore", "ShowNaverCafeHome", "Guide");
+            Bind("GameCore", "ShowNaverCafeHome", "Events");
             Bind("CampMgr", "ViewGuide", "Guide");
             Bind("CampMgr", "ViewNotice", "Guide");
             Bind("CampMgr", "GameCenter", "LocalOnly");
