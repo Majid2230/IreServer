@@ -130,6 +130,27 @@ class Patch
         add.OpCode=OpCodes.Call;
         add.Operand=Link("ForgottenEffects.ApplyAction");
     }
+    static void Ballista()
+    {
+        var fire=Method("ShootableController","Fire",0);
+        var f=fire.Body.Instructions;
+        var create=f.Single(i=>i.Operand is MethodReference && ((MethodReference)i.Operand).Name=="CreateAction");
+        var lockOn=app.GetType("Ire.MoveController").Fields.Single(x=>x.Name=="targetController");
+        if(f[0].OpCode!=OpCodes.Ldarg_0 || f[1].OpCode!=OpCodes.Ldnull ||
+           f[2].OpCode!=OpCodes.Stfld || f[2].Operand!=lockOn || create.Next.OpCode!=OpCodes.Stloc_0)
+            throw new Exception("Review ShootableController.Fire");
+        var il=fire.Body.GetILProcessor();
+        // Only a boss ballista delays the clear until the projectile has its heading.
+        At(il,f[0],il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Call,Link("Siege.Hold")),
+           il.Create(OpCodes.Brtrue,f[3]));
+        At(il,create.Next.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldnull),il.Create(OpCodes.Stfld,lockOn));
+        var shot=Method("ShotAction","Init",3);
+        var position=shot.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Void UnityEngine.Transform::set_position(UnityEngine.Vector3)");
+        il=shot.Body.GetILProcessor();
+        At(il,position.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldarg_1),
+           il.Create(OpCodes.Ldarg_2),il.Create(OpCodes.Call,Link("Siege.Aim")));
+    }
     static void CombatEffects()
     {
         var death=Method("MoveController","OnDie",1);
@@ -254,6 +275,9 @@ class Patch
             il.Create(OpCodes.Ldloc,calc.Body.Variables[1]),il.Create(OpCodes.Ldloc,calc.Body.Variables[5]),il.Create(OpCodes.Add),
             il.Create(OpCodes.Ldloc,calc.Body.Variables[4]),il.Create(OpCodes.Ldloc,calc.Body.Variables[8]),il.Create(OpCodes.Add));
         floor.Operand=Link("CampaignDamage.Scale");
+        At(il,floor.Next,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,target),
+            il.Create(OpCodes.Call,Link("Siege.Damage")));
+        Ballista();
 
         // Keep the protected damage field private to the existing game class.
         // Finalize it once, after equipment modifiers and untouchable checks,
@@ -816,6 +840,51 @@ class Patch
             ctor.Operand=Link("RiftAttempt."+verb);
         }
     }
+    static void ShardDisplay() {
+        // Only replace the former points loop. Keep native socket display,
+        // item selection, confirmation, cost checks and network sends intact.
+        var panel=Method("EnchantConfirm","SetEnchantData",1);
+        var code=panel.Body.Instructions;
+        var il=panel.Body.GetILProcessor();
+        var target=panel.DeclaringType.Fields.Single(f=>f.Name=="target_item");
+        var start=code.Single(i=>i.OpCode==OpCodes.Newobj &&
+            ((MethodReference)i.Operand).DeclaringType.FullName=="System.Collections.Generic.Dictionary`2<BMNet.SkillType,System.Int32>");
+        var end=code.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).Name=="GetEnumerator" &&
+            ((MethodReference)i.Operand).DeclaringType.FullName=="System.Collections.Generic.Dictionary`2<BMNet.SkillType,System.Int32>").Previous;
+        if(start.Next.OpCode!=OpCodes.Stloc_3||end.OpCode!=OpCodes.Ldloc_3||end.Offset<=start.Offset)
+            throw new InvalidOperationException("Unexpected Imbue points loop");
+        for(var ins=start.Next;ins!=end;) {
+            var next=ins.Next;
+            il.Remove(ins);
+            ins=next;
+        }
+        start.OpCode=OpCodes.Ldarg_0;
+        start.Operand=null;
+        At(il,end,il.Create(OpCodes.Ldfld,target),il.Create(OpCodes.Call,Link("ShardPreview.Active")),il.Create(OpCodes.Stloc_3));
+        var add=Method("EnchantConfirm","AddShard",1);
+        il=add.Body.GetILProcessor();
+        var send=add.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Void Ire.Popup::SetData(System.String[])");
+        if(send.Previous.OpCode!=OpCodes.Stelem_Ref||add.Body.Variables[1].VariableType.FullName!="Ire.SDataItem")
+            throw new InvalidOperationException("Unexpected Imbue prompt");
+        At(il,send.Previous,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,target),
+            il.Create(OpCodes.Ldloc_1),il.Create(OpCodes.Call,Link("ShardPreview.Prompt")));
+        var tab=Method("SkillTabControl","SetScrollData",2);
+        il=tab.Body.GetILProcessor();
+        var labels=tab.Body.Instructions.Where(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Void dfLabel::set_Text(System.String)").ToArray();
+        if(labels.Length!=4 || tab.Body.Variables[1].VariableType.FullName!="Ire.SDataSkill" ||
+            tab.Body.Variables[2].VariableType.FullName!="System.Int32")
+            throw new InvalidOperationException("Unexpected Skills panel");
+        foreach(var label in labels) {
+            At(il,label,il.Create(OpCodes.Ldloc_1),il.Create(OpCodes.Ldloc_2),
+               il.Create(label==labels[0]?OpCodes.Ldc_I4_1:OpCodes.Ldc_I4_0));
+            label.OpCode=OpCodes.Call;
+            label.Operand=Link("ShardPreview.Row");
+        }
+    }
+
     static void PowerHooks()
     {
         var id=app.GetType("Ire.SDataItem").Fields.Single(f=>f.Name=="Index");
@@ -1161,6 +1230,7 @@ class Patch
             At(display48,filter48,display48.Create(OpCodes.Ldloc,list48),display48.Create(OpCodes.Ldarg_0),
                 display48.Create(OpCodes.Ldfld,points48),display48.Create(OpCodes.Call,Link("Attire.Adapt")));
         }
+        ShardDisplay();
         var bonus48=Method("AbilityCalculator","GetSkillAbility",2);
         var limit48=bonus48.Body.GetILProcessor();
         foreach(var exit in bonus48.Body.Instructions.Where(x=>x.OpCode==OpCodes.Ret).ToArray()){

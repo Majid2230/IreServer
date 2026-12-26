@@ -1266,7 +1266,11 @@ def _consume_materials(udid, materials):
 def _socket_state(slot):
     """The isfree flag records a built-in socket, regardless of its contents."""
     info = _item_master(slot["item_index"]) if slot else None
-    if not info or not info["LimitShardSlot"]:
+    # The Imbue panel displays max(owned sockets, unlock limit). Rings,
+    # bracelets and necklaces may have native sockets but no paid unlocks.
+    # Both purchase handlers still check LimitShardSlot before charging.
+    if (not info or info["Category"] not in ("Weapon", "Armor", "Accessory")
+            or not (info["LimitShardSlot"] or info["MinShardSlot"] or info["MaxShardSlot"])):
         return None, [], 0
     _ensure_sockets(slot, info["MinShardSlot"])
     sockets = slot["items_socket"]

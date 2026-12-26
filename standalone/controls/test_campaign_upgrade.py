@@ -565,8 +565,8 @@ def main():
         root = Path(temp).resolve()
         with ZipFile(args.previous) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             previous = int(data.read('patch/Android/251/0/bundle_version.txt'))
-        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 86, 87):
-            raise ValueError('Use a previous APK with data revision 51 through 81, 86 or 87')
+        if previous not in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 86, 87, 88):
+            raise ValueError('Use a previous APK with data revision 51 through 81, 86, 87 or 88')
         unpack(args.previous, root / str(previous), previous)
         with ZipFile(args.candidate) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
             target = int(data.read('patch/Android/251/0/bundle_version.txt'))

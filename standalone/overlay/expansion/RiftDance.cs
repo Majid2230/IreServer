@@ -14,6 +14,8 @@ namespace Ire {
         Material glow;
         LineRenderer left,right;
         bool tried;
+        public bool Following {get;private set;}
+        public bool Chaining(int state){return borrowed && !transition && expected==state;}
         public bool Enraged {get;private set;}
 
         public static void Bind(MonsterController who){
@@ -39,7 +41,7 @@ namespace Ire {
         void Release(){
             bool resume=borrowed;
             if(resume && !transition && expected!=RiftPatterns.Wake)cooldown=Mathf.Max(3.25f,cooldown);
-            borrowed=transition=seen=false;remaining=expected=0; age=0;
+            Following=borrowed=transition=seen=false;remaining=expected=0; age=0;
             if(resume && actor!=null && actor.MonsterIndex==id && actor.isActiveAndEnabled &&
                actor.HP!=null && actor.HP.IsAlive && actor.behaviorTree!=null && actor.behaviorTree.IsPaused)
                 actor.behaviorTree.resumeBehavior(false);
@@ -149,8 +151,9 @@ namespace Ire {
                 // Don't cut active frames or interrupt a native exit. Let
                 // the finisher recover in full for a punish opportunity.
                 if(blend){Release();return;}
-                if(remaining!=0 && state.normalizedTime*beat.Duration>=beat.RecoverAt+.17f){
+                if(remaining!=0 && state.normalizedTime*beat.Duration>=beat.RecoverAt+.03f){
                     if(face.sqrMagnitude>144||!gm.LocalPlayer.IsTargetable()){Release();return;}
+                    Following=true;
                     StartClip(RiftPatterns.Next(id,ref remaining),face);
                 }
                 return;

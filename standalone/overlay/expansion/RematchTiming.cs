@@ -57,7 +57,11 @@ namespace Ire {
             bool blend=anim.IsInTransition(0);
             var state=blend?anim.GetNextAnimatorStateInfo(0):anim.GetCurrentAnimatorStateInfo(0);
             var plan=RematchScore.Plan(family,state.fullPathHash).ForActor(slot);
-            if(slot<184000)plan=RiftScore.Shape(slot,state.fullPathHash,plan,dance!=null && dance.Enraged);
+            if(slot<184000){
+                plan=RiftScore.Shape(slot,state.fullPathHash,plan,dance!=null && dance.Enraged);
+                bool sequence=dance!=null && dance.Chaining(state.fullPathHash);
+                plan=RiftScore.Pace(slot,state.fullPathHash,plan,sequence,sequence && dance.Following);
+            }
             float elapsed=state.normalizedTime*plan.Duration;
             if(attack!=state.fullPathHash || elapsed+.001f<previous || (blend&&!wasBlending)){
                 active=plan.Enter(elapsed);

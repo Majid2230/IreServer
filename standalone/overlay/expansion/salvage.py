@@ -2,16 +2,11 @@
 from copy import deepcopy
 from functools import lru_cache
 
-# One amount for each reinforcement step of A and S. S+ is always Memory
-# unless this armour has a dedicated thread exchange.
-RIFT_SHARDS = {
-    "Legendary": ((15, 16, 17, 18, 20), (21, 22, 23, 24, 25)),
-    "Mythical":  ((25, 26, 27, 28, 30), (31, 33, 35, 37, 40)),
-    "Chaos":     ((40, 42, 45, 47, 50), (51, 54, 58, 61, 65)),
-}
+RELIC_TIERS = ("Legendary", "Mythical", "Chaos")
 MEMORY = {"Normal": 97751, "OtherWorldly": 97752, "Hero": 97753,
           "Legendary": 97754, "Mythical": 97755, "Chaos": 97756}
-COUNTS = (2, 4, 6, 8, 20)
+NORMAL_COUNTS = (2, 4, 6, 8, 20)  # Common gear still has the Memory II ladder.
+MEMORIES_BY_RANK = {1: 1, 2: 5, 3: 20}  # A, S, S+ for Memories III through VII.
 FEED = (5, 4, 3, 2)  # B, A, S, S+
 # Memory -> Relic. Price follows four times the material sell price.
 EXCHANGES = {97754:(97764,100), 97755:(97765,100), 97756:(97766,100)}
@@ -44,7 +39,7 @@ def _catalog(by_id):
         for level in range(gear.WORLD_FIRST,16):
             live.update(gear.world_gear(slot,level))
     live.update(root+16 for root,*_ in relic_gear.pieces())
-    result = {t:[] for t in RIFT_SHARDS}
+    result = {t:[] for t in RELIC_TIERS}
     for i,r in by_id.items():
         if (r["Category"] not in ("Weapon","Armor") or r["Rarity"] not in result
                 or int(r["Grade"])!=16 or (i>=gear.BASE and i not in live)
@@ -96,6 +91,14 @@ def prize(box,pool,inventory,rng):
     raise ValueError("Invalid Relic rank")
 
 
+def _memory_description(origin, numeral, num=100, required=None):
+    a, s, plus = (MEMORIES_BY_RANK[i] for i in (1, 2, 3))
+    gate = f"Clear Rift {required}. " if required else ""
+    return (f"Disassemble {origin} weapons or armour.\r\n"
+            f"A gives {a}, S gives {s}, S+ gives {plus} at any level.\r\n"
+            f"{gate}Compose {num} for Relic {numeral}.")
+
+
 def _new_items(tables,csvs,items,rows):
     from . import gear
     emitted = {x["Keyword"] for x in tables["Localize_EN"]}
@@ -110,7 +113,7 @@ def _new_items(tables,csvs,items,rows):
         material.update(Index=mat, Localize=str(mat), Rarity=rarity,
                         SellPrice=50*ordinal, ComposeIndex=500000+mat)
         gear._emit(tables,csvs,rows[97753],material,"Memory "+numeral,
-                   f"From S+ {origin} equipment. Clear Rift {required} and compose {num} for Relic {numeral}.",emitted)
+                   _memory_description(origin, numeral, num, required),emitted)
         reward=deepcopy(items[97763])
         reward.update(Index=box, Localize=str(box), Rarity=rarity, SellPrice=1500*ordinal)
         odds = ", ".join(f"{w/10:g}% {t or 'two Relic '+numeral}" for w,t in weights)
@@ -138,19 +141,20 @@ def bake(tables,csvs):
         tier=item["Rarity"]
         if rank==0 or item["DisassembleRewardIndex"]+100 in gear.REWOVEN:
             continue
-        if rank==3:
-            reward,count=MEMORY[tier],COUNTS[step]
-        elif tier in RIFT_SHARDS:
-            reward,count=96200,RIFT_SHARDS[tier][rank-1][step]
-        elif tier=="OtherWorldly" and not item["Disassemble"]:
-            # Returning Klaus, Dainn and Bloodwed sets lacked the base OW recipe.
-            reward,count=96200,((6,6,6,7,7),(7,8,8,8,9))[rank-1][step]
+        if tier == "Normal":
+            if rank != 3:
+                continue
+            count = NORMAL_COUNTS[step]
         else:
-            continue
+            count = MEMORIES_BY_RANK[rank]
+        reward = MEMORY[tier]
         item.update(Disassemble=1, DisassemblePrice=0, DisassembleRewardIndex=reward,
                     DisassembleRewardAmount=count)
         row.update(Disassemble="1", DisassemblePrice="0", DisassembleFixRewardIndex=str(reward),
                    DisassembleFixRewardAmount=str(count), DisassembleRandomRewardIndex="0")
     _new_items(tables,csvs,items,rows)
     labels = {v["Keyword"]:v for v in tables["Localize_EN"]}
+    for tier, origin, numeral in (("OtherWorldly","Otherworldly","III"), ("Hero","Heroic","IV")):
+        desc = _memory_description(origin, numeral)
+        labels[str(MEMORY[tier])].update(Contents=desc, Tooltip=f"Memory {numeral}\r\n{desc}")
     labels["TRANSCENDENCEMENU"]["Contents"] = "Use B or higher gear.\r\nKeep 90% of + EXP."

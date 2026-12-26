@@ -2,6 +2,107 @@
 // action (including projectiles) and final cleanup delimit the protected span.
 namespace Ire {
  public static class RiftScore {
+    // These are the ends of the final body, movement, weapon or shot
+    // events plus a buffer, taken from the original 2.5.1 clips. Unknown
+    // states and short tails retain their original timing.
+    static float RecoveryStart(int id,int state){
+        switch(id){
+        case 183505: // Rifthound
+            switch(state){
+            case 957770038:return 2.93058f; // Skill4
+            case 1309759904:return 5.14236f; // Skill5
+            case -1485636459:return 2.09149f; // Skill3
+            case -1176119011:return 3.30717f; // Attack_1_1
+            case 552372391:return 2.01867f; // Attack_1_2
+            }
+            break;
+        case 183506: // ShadowSoldier
+            switch(state){
+            case -1485636459:return 3.42000f; // Skill3
+            case 957770038:return 1.71833f; // Skill4
+            case -686290918:return 1.37900f; // Skill6
+            case -1150098905:return 1.71000f; // Attack_1
+            }
+            break;
+        case 183507: // Faint
+            switch(state){
+            case -797586429:return 2.64191f; // Skill2
+            case -1485636459:return 3.52869f; // Skill3
+            case -686290918:return 5.43476f; // Skill6
+            case -504847919:return 2.87617f; // Attack_01_1
+            }
+            break;
+        case 183532: // Morgan
+            switch(state){
+            case 1232903609:return 3.00600f; // Skill1
+            case -797586429:return 3.52834f; // Skill2
+            case 957770038:return 2.12667f; // Skill4
+            case -504847919:return 1.82400f; // Attack_01_1
+            }
+            break;
+        case 183545: // Vidar
+            switch(state){
+            case -797586429:return 3.70949f; // Skill2
+            case 957770038:return 6.07475f; // Skill4
+            case -686290918:return 2.24500f; // Skill6
+            case 1309759904:return 2.35320f; // Skill5
+            }
+            break;
+        case 183546: // DestroyerOverwatch
+            switch(state){
+            case -1146919100:return 3.01334f; // Attack_2_1
+            case 1232903609:return 1.54363f; // Skill1
+            }
+            break;
+        case 183590: // FalseGodHorse
+            switch(state){
+            case 1232903609:return 2.37530f; // Skill1
+            case 1309759904:return 3.20407f; // Skill5
+            case -797586429:return 2.19660f; // Skill2
+            }
+            break;
+        case 183591: // Lyrius
+            switch(state){
+            case 1232903609:return 6.81433f; // Skill1
+            case -504847919:return 1.46667f; // Attack_01_1
+            case -475127928:return 1.38524f; // Attack_02_1
+            }
+            break;
+        case 183592: // LostKnightSword
+            switch(state){
+            case -2057648119:return 2.28584f; // Skill4(N)
+            case 1665565554:return 2.97853f; // Skill1(G)
+            case -1299957701:return 1.75567f; // Skill1(N)
+            case -1607362603:return 3.47680f; // Skill2(N)
+            }
+            break;
+        case 183593: // LostKnightHalberd
+            switch(state){
+            case 1665565554:return 1.99666f; // Skill1(G)
+            case 1911762076:return 3.93360f; // Skill2(G)
+            case -1607362603:return 3.48200f; // Skill2(N)
+            case -1299957701:return 1.75567f; // Skill1(N)
+            }
+            break;
+        }
+        return 0f;
+    }
+    public static RematchBeat Pace(int id,int state,RematchBeat b,bool sequence,bool follow){
+        if(id<183505||id>183593||b.Duration<=0f)return b;
+        if(sequence){
+            // Keep the opener and the punish window on the finisher.
+            // Enter still enforces the contact budget on shortened entries.
+            if(follow && b.Contact>=.90f)
+                b.Rate=System.Math.Max(b.Rate,System.Math.Min(1.60f,System.Math.Max(1.23f,b.Rate*1.32f)));
+            return b;
+        }
+        float start=b.RecoverAt>0f?b.RecoverAt:RecoveryStart(id,state);
+        if(start>0f && start>=b.Contact+.14f && b.Duration-start>.48f){
+            b.RecoverAt=start;
+            b.RecoveryRate=System.Math.Max(b.RecoveryRate, b.Duration-start>1.25f?1.46f:1.32f);
+        }
+        return b;
+    }
     public static bool Pursue(int id){
         return id==183513||id==183525||id==183526||id==183527||id==183547;
     }

@@ -1,4 +1,4 @@
-"""Resume paid Rifts across the 87 to 88 update and check all World Boss grades and Bridge floors."""
+"""Resume paid Rifts across the 88 to 89 update and check all World Boss grades and Bridge floors."""
 from collections import Counter
 import argparse
 import csv
@@ -51,14 +51,14 @@ def check(root, edition):
 
     # Compare actual packets and player deltas with the previous release.
     prior = root / 'battle-receipts.json'
-    receipts = {} if edition == 87 else json.loads(prior.read_text())
+    receipts = {} if edition == 88 else json.loads(prior.read_text())
     def record(key, ratio, pid, **fields):
         before = account()['character_exp'], account()['currency']['gold']
         result = call(pid, **fields)
         values = [result[k] for k in ('reward_exp','get_exp','reward_gold','get_gold')]
         assert result['remain_exp'] == account()['character_exp'] == before[0]+sum(values[:2])
         assert result['remain_gold'] == account()['currency']['gold'] == before[1]+sum(values[2:])
-        if edition == 87:
+        if edition == 88:
             receipts[key] = values
         elif str(key).startswith('176080-'):
             # Bounties use their own reward schedule. This fixture is level 1
@@ -86,7 +86,7 @@ def check(root, edition):
             req = dict(crack_index=card,crack_level=1)
             path = root / f'{card}.json'
             expected = (3,5,8,14,17,25)[depth-1]
-            if edition == 87:
+            if edition == 88:
                 reload(initial)
                 call(82005,crack_index=card,is_gem=True)
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
@@ -153,8 +153,8 @@ def check(root, edition):
             else:
                 assert finish(items, False)==totals(items)
             fresh+=1
-        if edition==87:
-            print('Edition 87 prepared 50 paid Rift saves.')
+        if edition==88:
+            print('Edition 88 prepared 50 paid Rift saves.')
         else:
             assert multi==6 and resumed==fresh==50
             print(f'PASS {resumed} paid Rift resumes with Klaus offerings, {fresh} new wins without bonus rolls landing, '
@@ -186,7 +186,7 @@ def check(root, edition):
                                  add_reward_item=23,add_reward_gold=19)
                     roll.assert_called_once_with(100)
                 bonus = totals(win['get_quest_Items'])
-                if edition==88 and boss==176080:
+                if edition==89 and boss==176080:
                     band,step=divmod(grade-1,3)
                     assert bonus[97200+band]==(2,3,2,1)[band]+step
                 assert [bonus[i] for i in tokens] == [int(n==4 and j==ix%3) for j in range(3)]
@@ -214,11 +214,11 @@ def check(root, edition):
                 assert account()['character_exp']==win['remain_exp']
                 assert account()['currency']['gold']==win['remain_gold']
                 assert account()['despair']['floor']==index-270000
-        if edition==87:
+        if edition==88:
             assert len(receipts)==497
             prior.write_text(json.dumps(receipts))
         else:
-            print('Matched 50 Rift, 197 World Boss and 250 Bridge receipts against Edition 87. Verified 12 bounty payouts, skill bonuses and guaranteed Amber.')
+            print('Matched 50 Rift, 197 World Boss and 250 Bridge receipts against Edition 88. Verified 12 bounty payouts, skill bonuses and guaranteed Amber.')
             print(f'PASS {len(grades)} grades across {len(set(b for b,_ in grades))} World Bosses. '
                   'Confirmed both bonus outcomes, unchanged pickups and one payment per victory.')
 
@@ -232,7 +232,7 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((87, args.previous), (88, args.candidate)):
+        for edition, apk in ((88, args.previous), (89, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()
