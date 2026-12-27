@@ -8,6 +8,13 @@ MEMORY = {"Normal": 97751, "OtherWorldly": 97752, "Hero": 97753,
 NORMAL_COUNTS = (2, 4, 6, 8, 20)  # Common gear still has the Memory II ladder.
 MEMORIES_BY_RANK = {1: 1, 2: 5, 3: 20}  # A, S, S+ for Memories III through VII.
 FEED = (5, 4, 3, 2)  # B, A, S, S+
+REINFORCEMENT_PERCENT = (100, 105, 110, 117, 125)
+
+
+def sacrifice_xp(original, rank, step):
+    # One rounding at bake time. Unity and the service use this exact value.
+    # Earned + XP is recovered separately and never gets this multiplier.
+    return (original * FEED[rank] * REINFORCEMENT_PERCENT[step] + 50) // 100
 # Memory -> Relic. Price follows four times the material sell price.
 EXCHANGES = {97754:(97764,100), 97755:(97765,100), 97756:(97766,100)}
 # Required win, display rarity, outcomes in thousandths. None awards two
@@ -136,7 +143,7 @@ def bake(tables,csvs):
         if item["Category"] not in (0,1) or grade<11 or row["Group"].startswith("MemoryOf"):
             continue
         rank,step=divmod(grade-11,5)
-        item["TranscendenceEXP"] *= FEED[rank]
+        item["TranscendenceEXP"] = sacrifice_xp(item["TranscendenceEXP"], rank, step)
         row["TranscendenceEXP"] = str(item["TranscendenceEXP"])
         tier=item["Rarity"]
         if rank==0 or item["DisassembleRewardIndex"]+100 in gear.REWOVEN:
@@ -157,4 +164,4 @@ def bake(tables,csvs):
     for tier, origin, numeral in (("OtherWorldly","Otherworldly","III"), ("Hero","Heroic","IV")):
         desc = _memory_description(origin, numeral)
         labels[str(MEMORY[tier])].update(Contents=desc, Tooltip=f"Memory {numeral}\r\n{desc}")
-    labels["TRANSCENDENCEMENU"]["Contents"] = "Use B or higher gear.\r\nKeep 90% of + EXP."
+    labels["TRANSCENDENCEMENU"]["Contents"] = "B+ gear. MAX adds 25%.\r\nKeep 90% of + EXP."

@@ -152,11 +152,11 @@ class ForgePackets(EncryptedBMNet):
                 self.db._load()
                 before = self.inventory(c)[sn]
                 self.assertEqual(before["transcendence_level"], 60)
-                # One grade 30 sacrifice is 128 units. The first payment buys
-                # +61 and +62 and retains five units toward +63.
+                # One grade 30 sacrifice is 160 units with the MAX bonus. The first payment buys
+                # +61 and +62 and retains 37 units toward +63.
                 unit_cost = int(self.items[ident]["TranscendenceGold"])
                 gold = self.db.get_currency("guest-A")["gold"]
-                count = (total - 60*61//2 * base + 128*base - 1) // (128*base)
+                count = (total - 60*61//2 * base + 160*base - 1) // (160*base)
                 for step in range(count):
                     gift = self.db.add_item("guest-A", ident)
                     res = self.send(c, 80249, item_main=before, item_material=[gift])
@@ -164,7 +164,7 @@ class ForgePackets(EncryptedBMNet):
                     self.assertEqual(res["remain_gold"], gold - (step + 1) * unit_cost)
                     if not step:
                         self.assertEqual((before["transcendence_level"], before["transcendence_exp"]),
-                                         (62, 5 * base))
+                                         (62, 37 * base))
                     if step + 1 < count:
                         self.assertLess(before["transcendence_level"], cap)
                 self.assertEqual((before["transcendence_level"], before["transcendence_exp"]), (cap, 0))

@@ -161,7 +161,8 @@ class Relics73(EncryptedBMNet):
                         self.assertEqual(after-before,20)
                         continue
                     spare=self.db.add_item('guest-A',root+grade+4)
-                    recipe=((97202,6),(98762,1)) if grade==16 else ((97203,3),(98763,1))
+                    tier = {'Mythical':4, 'Chaos':5}[self.rows[root+grade]['Rarity']]
+                    recipe=((97202,6*tier),(98762,tier)) if grade==16 else ((97203,3*tier),(98763,tier))
                     materials=[dict(self.db.add_item('guest-A',j,k),item_count=k) for j,k in recipe]
                     made=self.send(self.c,82325,compose_main=maxed,compose_sub=[spare],
                                    compose_material=materials)['compose_result']

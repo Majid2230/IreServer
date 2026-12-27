@@ -263,7 +263,8 @@ class SoloExpeditions(EncryptedBMNet):
         self.db.set_currency("guest-A", gem=2900)
         self.assert_rejected(self.c, 82217, 851)
         free = self.send(self.c, 82205, index=ECHO)["get_buff"]["remain_sec"]
-        self.clock.return_value += 43199
+        self.assertEqual(self.tasks()[ECHO]["total_sec"], 21600)
+        self.clock.return_value += 21599
         for i, gems in enumerate((2700, 2200, 200), 1):
             buy = self.send(self.c, 82217)
             self.assertEqual(buy["remain_gem"], gems)

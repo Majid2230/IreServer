@@ -292,8 +292,8 @@ class ExpansionEquipment(EncryptedBMNet):
                                 level_point=0,ugr_stone=[stone])["upgrade_item"]
             self.assertEqual(current["item_index"], start+4)
             extra = self.db.add_item("guest-A",start+4)
-            part = self.db.add_item("guest-A",3160020 + profile,6)
-            wound = self.db.add_item("guest-A",98762)
+            part = self.db.add_item("guest-A",3160020 + profile,18)
+            wound = self.db.add_item("guest-A",98762,5)
             result = self.send(c,82325,compose_main=current,compose_sub=[extra],
                                compose_material=[part,wound])["compose_result"]
             self.assertEqual((result["item_index"], result["inven_sn"]), (start+5,slot["inven_sn"]))

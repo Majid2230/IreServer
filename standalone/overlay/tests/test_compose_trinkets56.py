@@ -16,14 +16,14 @@ from test_server import EncryptedBMNet
 PROMOTION = {
     5:  (4, None, 0),
     10: (4, None, 0),
-    15: (3, 97201, 3),
-    20: (3, 97202, 6),
-    25: (3, 97203, 3),
+    15: (3, 97201, 2),
+    20: (3, 97202, 3),
+    25: (3, 97203, 2),
     30: (2, 97203, 2),
 }
 
 
-SHARD_PROMOTION = {**PROMOTION, 25: (3, 97203, 9)}
+SHARD_PROMOTION = {**PROMOTION, 15: (3, 97201, 3), 20: (3, 97202, 6), 25: (3, 97203, 9)}
 
 
 class TrinketCatalog(unittest.TestCase):

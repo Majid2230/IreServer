@@ -65,10 +65,28 @@ def part_for(idx, row, by_key, by_group):
     return by_group.get(group) or NAMED.get(group) or ARMOR_PARTS.get(group.split("_")[0])
 
 
-# Primary ingredient only. The Wound is a separate, single catalyst.
-# S+ MAX converts rarity instead of raising rank. The original table points
-# at missing recipes, so its price in materials is an offline reconstruction.
+# Promotion costs. Rarity follows the actual piece in the main slot, even
+# when the ingredient comes from an earlier version of the same boss.
 UNITS = {10: 1, 15: 3, 20: 6, 25: 9, 30: 2}
+# Amber scales are in halves and boss parts in quarters. Round upward.
+# Store Wounds as whole units because every equipment recipe needs at least one.
+#                     Amber / 2, part / 4, Wounds
+PROMOTION = {
+    "Normal":         (1,  2, 1),
+    "OtherWorldly":   (2,  4, 1),
+    "Hero":           (4,  5, 2),
+    "Legendary":      (6,  6, 3),
+    "Mythical":       (8,  7, 4),
+    "Chaos":          (10, 12, 5),
+}
+
+
+def promotion_cost(rarity, rank, boss):
+    amber, parts, wounds = PROMOTION[rarity]
+    if boss:
+        return (UNITS[rank] * parts + 3) // 4, wounds
+    base = 3 if rank == 25 else UNITS[rank]
+    return (base * amber + 1) // 2, wounds
 
 
 def requirements(idx, row, families_by_key):
@@ -87,17 +105,18 @@ def requirements(idx, row, families_by_key):
     count = UNITS[rank]
     amber = 97200 + tier
     part = part_for(idx, row, *families_by_key) if category in ("Weapon", "Armor") else None
-    # S MAX equipment uses three Refined Ambers. Boss parts and socket
-    # shards retain the original nine-unit cost at this rank.
-    if rank == 25 and not part and category != "Shard":
-        count = 3
+    # S+ rarity conversions, skill shards and four-piece recipes keep
+    # their previous ingredients. A normal accessory has no Wound slot.
+    wounds = 1
+    if rank != 30 and category != "Shard":
+        count, wounds = promotion_cost(row["Rarity"], rank, bool(part))
     materials = [dict(Index=part or amber, Value=count)]
     if category in ("Accessory", "Shard"):
         return materials
     if rank == 30 and part:
         # Boss equipment keeps its two parts alongside the Refined Amber.
         materials.append(dict(Index=amber, Value=count))
-    materials.append(dict(Index=98760 + tier, Value=1))
+    materials.append(dict(Index=98760 + tier, Value=wounds))
     return materials
 
 

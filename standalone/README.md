@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 89
+# ire_slop · standalone Android edition 90
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,22 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 90
+
+### Echo's Relic
+
+Both buttons are available at the same relic. **Auto Play** adds two hours of live combat assistance. Its free charge returns six hours after collection. **Echo Replay** refills all nine pools once per game day at the same reset as daily attendance. Each mode has a separate timer and price. Extra charges in each mode cost **200 gems**, **500 gems**, then **2,000 gems each**. A paid charge leaves the free reset time in place. Check the two countdowns at the relic.
+
+Saved replays and existing Auto Play time carry over. The previous facility timer and purchases stay with Auto Play for the remainder of its six-hour window. The first daily Replay refill is available on update. Each pool stores up to three refills. Full pools stay full. Unused daily claims do not accumulate.
+
+### Equipment
+
+Compose counts now depend on the rarity of the main item. Chaos boss equipment costs three times as many boss parts as Otherworldly equipment. An A → S promotion takes 18 parts and 5 Blood of the Wound. S → S+ takes 27 parts and 5 Tears of the Wound. See [Forge](#forge) for the full table.
+
+A MAX weapon or armour piece supplies 25% more base Transcendence EXP than a level 1 piece of the same rank and rarity. Disassembly still awards the same Memories at every reinforcement level.
+
+Select **Update** over the same APK type to keep the local save. Edition 90 uses Android version code 238 for ARM64 compatibility and 237 for either 32-bit build.
 
 ## Edition 89
 
@@ -57,7 +73,7 @@ Install over the matching architecture to retain progress. Use Android build 230
 
 ## Edition 85
 
-Echo’s Relic still grants one free charge every 12 hours. Within that period the first paid charge costs **200 gems**, the second **500 gems**, and all subsequent charges **2,000 gems each**. Autoplay and replay sacrifices share the same purchase count. Switching between them or updating the app preserves your current tier and saved replays.
+Edition 85 introduced paid charges at 200, 500 and 2,000 gems. Edition 90 separates the two modes and their reset times.
 
 Install over the same architecture to keep your progress. The Android codes are 227 for the two 32-bit builds and 228 for ARM64 compatibility.
 
@@ -67,7 +83,7 @@ Choose **Update** over the installed app of the same architecture to keep local 
 
 ### Echo Replay
 
-At **Echo's Relic**, take the usual two hours of autoplay or sacrifice one charge to add every allowance below. The free charge returns after twelve hours. Paid charges use the existing gem price shown before confirmation. Each balance holds three grants, never expires and stops independently at its cap. The confirmation shows the actual amounts that will fit.
+At **Echo's Relic**, choose **Refill Replay** to add the amounts below. Each balance holds three grants, never expires and stops independently at its cap. Check the preview to see how many will fit. You can use Auto Play separately.
 
 | Pool | Per charge | Eligibility | Entry for each replay |
 | --- | ---: | --- | --- |
@@ -156,11 +172,17 @@ Sacrificing an eligible item gives more base EXP. The multiplier depends on the 
 | --- | ---: | ---: | ---: | ---: |
 | Base EXP compared with Edition 71 | ×5 | ×4 | ×3 | ×2 |
 
-On top of the base EXP, 90% of the sacrificed items’ earned + EXP carries over, including progress toward the next level. The game rounds down once per batch. Excess EXP at the cap is lost. A fresh Chaos weapon takes 20 untranscended S+ MAX Chaos weapons to reach +70. Check the preview before accepting a large batch.
+The reinforcement level of the sacrificed B, A, S or S+ weapon or armour piece increases its base Transcendence EXP.
+
+| Level | 1 | 2 | 3 | 4 | MAX |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Extra base EXP | 0% | 5% | 10% | 17% | 25% |
+
+The game rounds the base EXP for each item. Separately, 90% of earned + EXP carries over, including progress toward the next level, rounded down once per batch. Excess EXP at the cap is lost. A fresh Chaos weapon takes 16 S+ MAX Chaos weapons or 20 level 1 S+ Chaos weapons to reach +70 when the sacrifices have no existing + EXP.
 
 ### Disassembly
 
-In Edition 89, the rank of eligible weapons and armour determines how many Memories you get, regardless of reinforcement. S+ MAX gives the same 20 Memories as a new S+ piece.
+Since Edition 89, the rank of eligible weapons and armour determines how many Memories you get, regardless of reinforcement. S+ MAX gives the same 20 Memories as a new S+ piece.
 
 | Rarity | Memory | A | S | S+ |
 | --- | --- | --- | --- | --- |
@@ -334,18 +356,30 @@ Edition 62 doubled clear gold for campaign victories, World Bosses, Rifts, Lost 
 
 ### Forge
 
-**Compose** uses the following costs on both the item panel and the offline service. A weapon or armour piece uses the Amber in the table or the matching boss part. Each also uses one Wound catalyst. The first four steps below take a second MAX piece of the same category and rank.
+**Compose** uses the rarity of the main item. For weapons and armour, follow the recipe shown in the Forge. Each promotion below requires either Amber or the matching boss part, plus Wound materials, a second MAX piece of the same category and rank, and gold.
 
-| Promotion | Amber for regular gear | Parts for boss gear | Wound |
-| --- | --- | --- | --- |
-| C → B | 1 Lesser | 1 | 1 Fragment |
-| B → A | 3 Amber | 3 | 1 Crystal |
-| A → S | 6 Greater | 6 | 1 Blood |
-| S → S+ | 3 Refined | 9 | 1 Tear |
+| Rarity | C → B | B → A | A → S | S → S+ | Wounds per step |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Amber recipes** | **Lesser** | **Amber** | **Greater** | **Refined** | |
+| Normal | 1 | 2 | 3 | 2 | 1 |
+| Otherworldly | 1 | 3 | 6 | 3 | 1 |
+| Heroic | 2 | 6 | 12 | 6 | 2 |
+| Legendary | — | — | 18 | 9 | 3 |
+| Mythical | — | — | 24 | 12 | 4 |
+| Chaos | — | — | 30 | 15 | 5 |
+| **Boss part recipes** | | | | | |
+| Normal | 1 | 2 | 3 | 5 | 1 |
+| Otherworldly | 1 | 3 | 6 | 9 | 1 |
+| Heroic | 2 | 4 | 8 | 12 | 2 |
+| Legendary | — | — | 9 | 14 | 3 |
+| Mythical | — | — | 11 | 16 | 4 |
+| Chaos | — | — | 18 | 27 | 5 |
 
-D → C still takes two MAX pieces. Converting eligible normal S+ MAX gear to Otherworldly takes one main item, two Refined Ambers and one Tear. Gear tied to a boss also needs two of its parts. The source client identifies the conversion, but its matching recipe rows are missing. These material quantities are reconstructed.
+The Wound material changes from Fragment at C → B to Crystal at B → A, Blood at A → S and Tear at S → S+. From A to S+, one Chaos piece using boss parts costs 45 parts, 5 Blood and 5 Tears along with the normal MAX pieces and gold. Five such pieces take 225 parts in total. Some Chaos armour uses the Amber recipes.
 
-Accessories and skill shards use four pieces at D and C. B and A upgrades use three pieces and 3 or 6 Amber respectively. S → S+ uses three pieces plus 3 Refined Ambers for accessories or 9 for skill shards. At S+ they take two pieces and two Refined Ambers. Three identical Otherworldly skill shards still make one Heroic shard.
+D → C still takes two MAX pieces. Converting eligible normal S+ MAX gear to Otherworldly takes one main item, two Refined Ambers and one Tear. Gear tied to a boss also needs two of its parts. The source client identifies the conversion. The material quantities are reconstructed.
+
+Accessories and skill shards use four pieces at D and C. B, A and S upgrades use three pieces with Amber, Greater Amber and Refined Amber respectively. Normal accessories require 2, 3 and 2 of those materials. Skill shards require 3, 6 and 9. An S+ conversion takes two pieces and two Refined Ambers. Three identical Otherworldly skill shards still make one Heroic shard.
 
 **Hone and other upgrades**
 
@@ -534,11 +568,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-89-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-90-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked89/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked90/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -549,21 +583,21 @@ Use the matching final file under `android/ire_slop-89-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-89-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-89-arm64-v8a.apk baked89/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-89-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-90-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-90-arm64-v8a.apk baked90/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-90-arm64-v8a.apk
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 88 to 89, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 89 to 90, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-88-arm64-v8a.apk android/ire_slop-89-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-88-arm64-v8a.apk android/ire_slop-89-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-88-arm64-v8a.apk android/ire_slop-89-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-89-arm64-v8a.apk android/ire_slop-90-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-89-arm64-v8a.apk android/ire_slop-90-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-89-arm64-v8a.apk android/ire_slop-90-arm64-v8a.apk
 ```
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades. It checks the 12 bounty grades against the new reward schedule. It compares gold, XP and skill bonuses across releases for the remaining fights and all 250 Bridge floors, including repeat claims.
 
-The Lost Corridor upgrade test opens 60 paid attempts in Edition 88 and resumes them in Edition 89. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 60 paid attempts in Edition 89 and resumes them in Edition 90. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

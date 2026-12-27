@@ -23,7 +23,8 @@ namespace Ire {
         GateOfEcoTaskViewer gate;
         int mode,id,level,preset,slot,count,limit,page,price,item,action;
         long revision,ticket,character;
-        float confirmAt;
+        float confirmAt,quotedAt;
+        int autoWait,replayWait,autoPrice,quotedGems;
         bool riftUpdated;
         bool open,busy,confirm,refresh,overflow,unknown;
         string title="",error="",note="",progress="",packet="";
@@ -76,8 +77,8 @@ namespace Ire {
             if(current!=null&&d!=null)current.Bind(g,g.crackInfo,4,d.Index,1,g.quest_name.Text);
         }
         public static int RechargePrice(SDataExpedition facility){
-            // Prefer the exact quote shown when choosing how to use this charge.
-            if(native && current!=null && current.mode==0 && current.price>0)return current.price;
+            // Only the Auto Play price belongs in the native confirmation.
+            if(native && current!=null && current.mode==0 && current.autoPrice>0)return current.autoPrice;
             // The tutorial can enter the original popup directly.
             int paid=Player.Instance.BuyEco;
             return paid<=0?facility.UpgradeGem:paid==1?500:2000;
@@ -129,7 +130,20 @@ namespace Ire {
             }
         }
         void Update(){
-            if(open&&!busy&&Gamepad.BackKey())Close();
+            if(!open||busy)return;
+            if(Gamepad.BackKey()){Close();return;}
+            // At a reset, replace the quote and clear any pending confirmation.
+            if(mode==0&&action==0&&error==""&&Expired())Begin();
+        }
+        int Elapsed(){return Math.Max(0,(int)(Time.realtimeSinceStartup-quotedAt));}
+        bool Expired(){
+            int age=Elapsed();
+            return (autoWait>0&&age>=autoWait)||(replayWait>0&&age>=replayWait);
+        }
+        string FreeIn(int seconds,string ready){
+            if(seconds==0)return ready;
+            int left=Math.Max(0,seconds-Elapsed());
+            return "Free in "+(left/3600).ToString("00")+":"+((left/60)%60).ToString("00")+":"+(left%60).ToString("00");
         }
         void Send(int a){
             if(busy)return;
@@ -153,7 +167,7 @@ namespace Ire {
             try{
                 string[] r=reply.Split('|');
                 if(r[0]=="E"&&r.Length>1)error=r[1];
-                else if(r[0]=="V"&&r.Length==13&&action==0)Quote(r);
+                else if(r[0]=="V"&&r.Length==(mode==0?16:13)&&action==0)Quote(r);
                 else if(r[0]=="R"&&r.Length==16&&action!=0){Receipt(r);sync=mode!=0;}
                 else throw new FormatException();
             }catch(Exception e){
@@ -194,8 +208,12 @@ namespace Ire {
             revision=long.Parse(v[1]);Balances(v[2]);slot=int.Parse(v[3]);price=int.Parse(v[4]);
             item=int.Parse(v[5]);ticket=long.Parse(v[6]);limit=int.Parse(v[7]);note=v[8];overflow=v[10]=="1";
             if(mode==0){
+                quotedGems=int.Parse(v[11]);
                 Player.Instance.BuyEco=int.Parse(v[12]);
-                if(limit==0&&note=="")note="Not enough gems for another charge.";
+                autoWait=int.Parse(v[13]);replayWait=int.Parse(v[14]);autoPrice=int.Parse(v[15]);
+                quotedAt=Time.realtimeSinceStartup;
+                if(gate!=null&&gate.Task!=null)gate.Task.remain_sec=autoWait;
+                if(limit==0&&note=="")note="Not enough gems to refill Echo Replay.";
             }
             if(mode==4&&v[9]!="")foreach(string key in v[9].Split(','))lines.Add(Title(key));
         }
@@ -204,12 +222,7 @@ namespace Ire {
             var p=Player.Instance;
             p.Gold=int.Parse(v[10]);p.EXP=long.Parse(v[11]);p.Bone=int.Parse(v[12]);p.Gem=int.Parse(v[13]);
             p.BuyEco=int.Parse(v[15]);
-            if(mode==0){
-                if(gate!=null&&gate.Task!=null){
-                    gate.Task.remain_sec=int.Parse(v[14]);
-                    camp.tasksMgr.SetExpedition(gate.Task);
-                }
-            }else{
+            if(mode!=0){
                 refresh=true;count=int.Parse(v[3]);
                 progress=count+" cleared     +"+long.Parse(v[4]).ToString("N0")+" gold     +"+long.Parse(v[5]).ToString("N0")+" XP";
                 if(v[6]!="0")progress+="     "+v[6]+" Bones";
@@ -271,20 +284,29 @@ namespace Ire {
                 }
             }
         }
+        static string Cost(int cost){return cost==0?"Free":cost.ToString("N0")+" gems";}
         void Relic(){
-            string cost=price==0?"Free charge":price.ToString("N0")+" gems";
-            Text(54,76,855,46,action==1?"Replays saved. Choose a cleared encounter to spend them.":cost+"     /     Use one charge to fill all nine pools. Replays never expire.",20,ivory);
+            Text(54,76,855,46,action==1?"Replays saved. Choose a cleared encounter to spend them.":"Echo Replay     /     One refill adds the amounts shown. Stored replays never expire.",19,ivory);
             Grid();
             if(action==1){
-                Text(54,360,850,50,"Normal entry costs still apply. Each Rift depth shares one pool across all its bosses.",17,amber);
+                Text(54,360,850,50,"Your Auto Play time and price are unchanged. Normal entry costs still apply.",18,amber);
                 if(Btn(640,431,265,58,"Done",jade))Close();
                 return;
             }
-            Text(54,352,850,55,note!=""?note:overflow?"Storage limit reached in some pools. Only the amounts shown will be added.":"Paid charges cost 200, 500, then 2,000 gems each until the 12-hour reset.",18,note!=""||overflow?red:muted);
-            if(Btn(54,429,355,62,"Autoplay   /   2 hours",amber,limit>0)){
+            bool canAuto=gate!=null&&gate.Task!=null&&gate.Task.expedition_status==0&&quotedGems>=autoPrice;
+            string tip=note!=""?note:overflow?"Some pools are nearly full. Only the amounts shown will be added.":
+                "Each mode has its own prices. Extra charges cost 200, then 500, then 2,000 gems each.";
+            Text(54,348,850,38,tip,17,note!=""||overflow?red:muted);
+            Text(54,387,406,35,quotedGems<autoPrice?"Not enough gems for Auto Play":FreeIn(autoWait,"Free every 6 hours"),18,quotedGems<autoPrice?red:amber,TextAnchor.MiddleCenter);
+            Text(477,387,428,35,FreeIn(replayWait,"Free once a day"),18,jade,TextAnchor.MiddleCenter);
+            if(Btn(54,425,406,66,"Auto Play  2h    /    "+Cost(autoPrice),amber,canAuto&&!Expired())){
+                // GetReward chooses free or paid via the native task clock.
+                // Restore the server quote if the map timer drifted while open.
+                gate.Task.remain_sec=Math.Max(0,autoWait-Elapsed());
                 Close();native=true;try{gate.GetReward();}finally{native=false;}
+                return;
             }
-            if(Btn(430,429,474,62,(confirm?"Confirm sacrifice":"Sacrifice for replays")+"    /    "+cost,jade,note==""&&limit>0)){
+            if(Btn(477,425,428,66,(confirm?"Confirm refill":"Refill Replay")+"    /    "+Cost(price),jade,note==""&&limit>0&&!Expired())){
                 if(!confirm){confirm=true;confirmAt=Time.realtimeSinceStartup+.32f;}else if(Time.realtimeSinceStartup>=confirmAt)Send(1);
             }
         }

@@ -860,7 +860,7 @@ def handle_dungeon_use_consumable(udid: str, use_type: int = 0, trade_type: int 
 # Expedition handlers (server-only state in p['exped_state'])
 # =============================================================================
 def _eco_now():
-    # Echo purchases and free charges share the persisted Android uptime clock.
+    # Both Echo timers use the persisted Android clock, independently of wall time.
     from expansion import shop_clock
     return shop_clock.now()
 
@@ -977,22 +977,32 @@ def handle_expedition_complete_all(udid):
     return _ok()
 
 
+def autoplay_offer(player, now):
+    """Read the native facility without changing the daily replay allowance."""
+    st = player.get("exped_state", {})
+    last = st.get("last_collect", {}).get("5", 0)
+    wait = max(0, last + exped.get(5, 1)["play_time"] - now) if last else 0
+    return wait, st.get("eco_purchases", 0) if wait else 0
+
+
 def eco_purchases(udid):
-    st = _ensure_exped_state(udid)
-    row = _current_expedition(udid, 5)
-    if not row or st["last_collect"].get("5", 0) + row["play_time"] <= _eco_now():
-        return 0
-    return st.get("eco_purchases", 0)
+    return autoplay_offer(db.get_player(udid), _eco_now())[1]
 
 
 def handle_ecobuff_buy(udid):
     # GateOfEcoTaskViewer.GetReward selects 82205 when ready. Otherwise
     # BUYECOBUFF states a two-hour extension and a price reset at cooldown.
     row = _current_expedition(udid, 5)
-    if not row or not expedition_task(udid, row)["remain_sec"]:
+    if not row or not _expedition_open(udid, row):
+        return {"error_code": 403}
+    task = expedition_task(udid, row)
+    if task["expedition_status"]:
+        return {"error_code": 1013}
+    if not task["remain_sec"]:
         return {"error_code": 851}
+    # Price and eligibility come from the same instant, even at the boundary.
     st = _ensure_exped_state(udid)
-    bought = eco_purchases(udid)
+    bought = st.get("eco_purchases", 0)
     price = echo_price(bought)
     if db.get_currency(udid)["gem"] < price:
         return {"error_code": 302}

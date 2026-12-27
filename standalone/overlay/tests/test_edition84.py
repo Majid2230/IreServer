@@ -16,6 +16,9 @@ class EchoReplay(EncryptedBMNet):
         from expansion import echo
         from player_db import _level_starts
         self.e=echo
+        # Begin at midday so a test run cannot straddle attendance reset.
+        self.echo_clock=self.enterContext(patch.object(echo.work,'_eco_now',
+                                                       return_value=20500*86400+43200))
         self.levels=_level_starts()
         with self.db.packet():
             p=self.player()
@@ -80,7 +83,8 @@ class EchoReplay(EncryptedBMNet):
         first=self.post(a)
         self.assertEqual(first[0],'R',first)
         self.assertEqual(tuple(map(int,first[2].split(','))),e.GRANT)
-        self.assertGreater(int(first[14]),43190)
+        self.assertEqual(first[14:],['0','0'])
+        self.assertEqual(self.view()[13:],['0','43200','0'])
         self.db._load()
         self.assertEqual(first[:14],self.post(a)[:14])
         for cost in (200,500):
@@ -95,22 +99,26 @@ class EchoReplay(EncryptedBMNet):
         self.assertEqual(self.player()['currency']['gem'],2300)
         self.reject(a)
 
-    def test_02_autoplay_and_sacrifice_share_charge(self):
-        e=self.e
+    def test_02_autoplay_and_refill_independent(self):
         free=self.order()
-        with self.db.packet():
-            result=e.work.handle_expedition_end('guest-A',185040)
-            self.assertEqual(result['error_code'],0)
-        self.reject(free)
+        self.assertEqual(self.view()[13:],['0','0','0'])
+        result=self.send(self.c,82205,index=185040)
+        self.assertEqual(result['task']['remain_sec'],21600)
+        self.assertEqual(result['get_buff']['remain_sec'],7200)
+        self.assertEqual(self.view()[13:],['21600','0','200'])
+        self.assertEqual(self.post(free)[7],'0')
         self.assertEqual(self.view()[4],'200')
-        self.play()
+        self.assertEqual(self.view()[13:],['21600','43200','200'])
+        self.assertEqual(self.send(self.c,82217)['remain_gem'],4800)
+        self.assertEqual(self.view()[4],'200')
+        self.assertEqual(self.view()[13:],['21600','43200','500'])
+        self.assertEqual(self.play()[7],'-200')
         self.assertEqual(self.view()[4],'500')
-        with patch.object(e.work,'_eco_now',return_value=e.work._eco_now()+43203):
-            self.assertEqual(self.view()[4],'0')
-            self.assertEqual(self.play()[7],'0')
+        self.assertEqual(self.view()[15],'500')
 
     def test_paid_tiers_survive_reload_and_mixed_uses(self):
         self.play()
+        self.send(self.c,82205,index=185040)
         order=self.order()
         self.assertEqual(order['price'],200)
         self.reject(dict(order,price=50))
@@ -119,34 +127,135 @@ class EchoReplay(EncryptedBMNet):
         self.assertEqual(self.post(order)[:14],paid[:14])
         self.assertEqual(self.player()['currency']['gem'],4800)
         self.assertEqual(self.view()[4],'500')
-        self.assertEqual(self.send(self.c,82217)['remain_gem'],4300)
-        self.assertEqual(self.view()[4],'2000')
-        self.assertEqual(self.play()[7],'-2000')
+        self.assertEqual(self.send(self.c,82217)['remain_gem'],4600)
+        self.assertEqual(self.view()[4],'500')
+        self.assertEqual(self.play()[7],'-500')
         self.db._load()
         self.assertEqual(self.view()[4],'2000')
-        self.assertEqual(self.send(self.c,82217)['remain_gem'],300)
-        self.assertEqual(self.view()[4],'2000')
+        self.assertEqual(self.send(self.c,82217)['remain_gem'],3600)
+        self.assertEqual(self.view()[15],'2000')
+        # Full Replay storage cannot prevent buying Auto Play.
+        self.assertEqual(self.send(self.c,82217)['remain_gem'],1600)
         self.assert_rejected(self.c,82217,302)
         self.play(1,20001,1)
         self.reject(self.order())
-        self.assertEqual(self.player()['currency']['gem'],300)
-        self.assertEqual(self.player()['exped_state']['eco_purchases'],4)
+        self.assertEqual(self.player()['currency']['gem'],1600)
+        self.assertEqual(self.player()['exped_state']['eco_purchases'],3)
+        self.assertEqual(self.player()[self.e.KEY]['replay_paid'],2)
 
     def test_old_price_during_cooldown_and_exact_reset(self):
+        self.echo_clock.return_value=20500*86400+86398
         self.play()
-        start=self.player()['exped_state']['last_collect']['5']
-        with self.db.packet():
-            self.player()['exped_state']['eco_purchases']=1
+        self.play()
+        self.send(self.c,82205,index=185040)
+        self.send(self.c,82217)
         self.db._load()
-        with patch.object(self.e.work,'_eco_now',return_value=start+43199):
-            order=self.order()
-            self.assertEqual(order['price'],500)
-            self.reject(dict(order,price=90))
-        with patch.object(self.e.work,'_eco_now',return_value=start+43200):
-            self.reject(order)
-            self.assertEqual(self.play()[7],'0')
-            self.assertEqual(self.view()[4],'200')
-            self.assertEqual(self.player()['currency']['gem'],5000)
+        self.echo_clock.return_value+=1
+        order=self.order()
+        self.assertEqual(order['price'],500)
+        self.assertEqual(self.view()[13:],['21599','1','500'])
+        self.reject(dict(order,price=90))
+        self.echo_clock.return_value+=1
+        self.reject(order)
+        self.assertEqual(self.view()[13:],['21598','0','500'])
+        self.assertEqual(self.play()[7],'0')
+        self.assertEqual(self.view()[4],'200')
+        self.assertEqual(self.view()[13:],['21598','86400','500'])
+        self.assertEqual(self.player()['currency']['gem'],4600)
+
+    def test_six_hour_boundary_and_collect_all_leave_daily_price_intact(self):
+        self.play()
+        self.play()
+        self.send(self.c,82205,index=185040)
+        self.send(self.c,82217)
+        self.send(self.c,82217)
+        self.echo_clock.return_value+=21599
+        self.assertEqual(self.view()[13:],['1','21601','2000'])
+        self.assert_rejected(self.c,82205,1007,index=185040)
+        self.echo_clock.return_value+=1
+        self.assertEqual(self.view()[13:],['0','21600','0'])
+        self.assert_rejected(self.c,82217,851)
+        self.assertEqual(self.send(self.c,82501)['eco_expedition'],0)
+        before=deepcopy(self.player()[self.e.KEY])
+        with self.db.packet():
+            self.e.checked(self.e.work.handle_expedition_complete_all('guest-A'))
+        self.assertEqual(self.player()[self.e.KEY],before)
+        self.assertEqual(self.view()[13:],['21600','21600','200'])
+        self.assertEqual(self.view()[4],'500')
+
+    def test_upgrade_preserves_legacy_allowances_and_autoplay(self):
+        # Edition 89 saved a single counter. It stays with the native facility.
+        uses=[19,2,10,8,4,1,0,1,1]
+        st=self.e.work._ensure_exped_state('guest-A')
+        with self.db.packet():
+            self.player()[self.e.KEY]=dict(uses=uses[:],revision=12)
+            st['last_collect']['5']=self.echo_clock.return_value-3600
+            st['eco_purchases']=2
+            st['buffs']['eco_end_ts']=int(time.time())+14000
+        self.db._load()
+        old=deepcopy(self.player()['exped_state'])
+        view=self.view()
+        self.assertEqual(view[1],'12')
+        self.assertEqual(list(map(int,view[2].split(','))),uses)
+        self.assertEqual(view[4],'0')
+        self.assertEqual(view[13:],['18000','0','2000'])
+        self.assertEqual(self.play()[7],'0')
+        self.assertEqual(self.player()['exped_state'],old)
+        self.assertEqual(self.player()[self.e.KEY]['uses'],[x+y for x,y in zip(uses,self.e.GRANT)])
+        self.echo_clock.return_value+=18000
+        self.assertEqual(self.view()[13:],['0','25200','0'])
+        self.assertEqual(self.view()[4],'200')
+
+    def test_full_pools_and_missed_days_never_consume_free_refill(self):
+        for _ in range(3):
+            self.play()
+        self.echo_clock.return_value+=5*86400
+        self.assertEqual(self.view()[4],'0')
+        self.assertIn("full",self.view()[8])
+        self.reject(self.order())
+        self.send(self.c,82205,index=185040)
+        self.play(1,20001,1,n=5)
+        self.assertEqual(self.play()[7],'0')
+        self.assertEqual(self.view()[4],'200')
+        self.assertEqual(self.view()[15],'200')
+        self.assertEqual(tuple(self.player()[self.e.KEY]['uses']),self.e.CAP)
+
+    def test_replay_price_stays_capped_and_auto_can_be_free_with_no_gems(self):
+        with self.db.packet():
+            self.player()['currency']['gem']=6700
+        for price in (0,200,500,2000,2000,2000):
+            self.assertEqual(self.view()[4],str(price))
+            self.assertEqual(int(self.play()[7]),-price)
+            self.play(1,20001,1)
+        self.assertEqual(self.view()[4],'2000')
+        self.assertEqual(self.view()[7],'0')
+        self.assertEqual(self.view()[15],'0')
+        self.assertEqual(self.player()['currency']['gem'],0)
+        self.send(self.c,82205,index=185040)
+        self.assert_rejected(self.c,82217,302)
+        self.reject(self.order())
+        self.assertEqual(self.player()[self.e.KEY]['replay_paid'],5)
+
+    def test_autoplay_spending_all_funds_does_not_block_free_replay(self):
+        with self.db.packet():
+            self.player()['currency']['gem']=200
+        self.send(self.c,82205,index=185040)
+        self.assertEqual(self.send(self.c,82217)['remain_gem'],0)
+        self.assertEqual(self.view()[15],'500')
+        self.assertEqual(self.view()[7],'1')
+        self.assertEqual(self.play()[7],'0')
+        self.assertEqual(self.view()[15],'500')
+
+    def test_unity_echo_time_and_text_match_server(self):
+        from test_exp_plus import unity_rows
+        task,=(r for r in unity_rows('expedition.10birds','Expedition') if r['Index']==185040)
+        self.assertEqual((task['PlayTime'],task['UpgradeGem']),(21600,200))
+        self.assertEqual(self.e.work.exped.get(5,1)['play_time'],task['PlayTime'])
+        for name in ('localize.en','localize.fallback'):
+            labels={r['Keyword']:r['Contents'] for r in unity_rows(name,'Localize_EN')}
+            self.assertIn("six hours",labels['187150'])
+            self.assertIn("Auto Play",labels['BUYECOBUFF'])
+            self.assertIn("2,000",labels['187155'])
 
     def test_03_campaign_entire_cycle_and_no_firsts(self):
         self.play()
@@ -444,21 +553,20 @@ class EchoReplay(EncryptedBMNet):
             self.reject(self.order(4,cards[-1]))
         self.assertEqual(self.view()[2],'50,6,10,0,0,0,0,0,0')
 
-    def test_20_paid_price_and_native_autoplay_after_sacrifice(self):
+    def test_20_native_autoplay_preserves_pending_replay_quote(self):
         self.play()
-        w=self.e.work
         a=self.order()
         self.assertEqual(a['price'],200)
-        with self.db.packet():
-            self.e.checked(w.handle_ecobuff_buy('guest-A'))
-        self.reject(a)
-        self.assertEqual(self.view()[4],'500')
+        self.assert_rejected(self.c,82217,851)
+        self.send(self.c,82205,index=185040)
+        self.send(self.c,82217)
         expiry=self.player()['exped_state']['buffs']['eco_end_ts']
-        self.play()
+        self.assertEqual(self.post(a)[7],'-200')
         self.assertEqual(self.player()['exped_state']['buffs']['eco_end_ts'],expiry)
-        self.assertEqual(self.player()['currency']['gem'],4300)
+        self.assertEqual(self.player()['currency']['gem'],4600)
         self.assertEqual(self.view()[2],'100,12,20,20,10,6,2,2,2')
-        self.assertEqual(self.view()[4],'2000')
+        self.assertEqual(self.view()[4],'500')
+        self.assertEqual(self.view()[15],'500')
 
     def test_21_grade_advance_by_hand_but_not_by_replay(self):
         self.play()

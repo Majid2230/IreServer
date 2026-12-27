@@ -313,11 +313,25 @@ def bake(out,revision):
     if revision >= 81:
         from expansion import bridge_guide
         bridge_guide.bake(tt, cc)
-        from expansion.echo_prices import echo_price
+        from expansion.echo_prices import AUTOPLAY_INTERVAL, echo_price
         echo_row, = (r for r in tt['Expedition'] if r['Index'] == 185040)
         echo_csv, = (r for r in cc['Expedition'] if r['Index'] == '185040')
         echo_row['UpgradeGem'] = echo_price(0)
         echo_csv['UpgradeGem'] = str(echo_price(0))
+        echo_row['PlayTime'] = AUTOPLAY_INTERVAL
+        echo_csv['PlayTime'] = str(AUTOPLAY_INTERVAL)
+        active['BUYECOBUFF']['Contents'] = (
+            "Add [color #FFA500]2 hours of Auto Play[/color]?\r\n"
+            "Unused time carries over. The next free Auto Play resets its price.\r\n"
+            "Echo Replay has a separate daily charge.")
+        active['187150']['Contents'] = (
+            "[color #000000][color #FFD700]Echo's Relic[/color]\r\n"
+            "Auto Play fights for you for two hours. Claim it free every six hours.\r\n"
+            "Echo Replay adds instant clears once a day. It has its own timer and gem prices.[/color]")
+        active['187155']['Contents'] = (
+            "[color #000000][color #FFD700]Echo's Relic[/color]\r\n"
+            "Extra charges in each mode cost 200, then 500, then 2,000 gems each.\r\n"
+            "This Auto Play charge is free. It adds two hours to any time left.[/color]")
         # The Quarry popup, regular collection, Collect All and raid offers
         # read the same grade table. Keep the existing timers and prices.
         mines = {r['Grade']: r for r in tt['Expedition'] if r['Index'] == 185010}

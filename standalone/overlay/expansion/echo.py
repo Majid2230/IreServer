@@ -18,12 +18,13 @@ from QuestsHandlers import quests_handler as quests
 from QuestsHandlers import quests_bosscrack_handler as bosses
 from WorldUtilities.item_handler import build_inventorydata, item_type_num_for_index
 from . import festival, journey, progression
+from .echo_prices import REPLAY_DAY, echo_price
 
 KEY = "echo_replay_84"
 GRANT = (50, 6, 10, 10, 5, 3, 1, 1, 1)
 CAP = tuple(n*3 for n in GRANT)
 RELIC, CAMPAIGN, DUNGEON, WORLD, RIFT = range(5)
-VIEW, SACRIFICE, PLAY = range(3)
+VIEW, REFILL, PLAY = range(3)
 FIELDS = ("character","action","mode","index","level","preset","count","revision","price","ticket")
 
 
@@ -77,7 +78,17 @@ def skills(p, preset):
     return tuple(min(x,y) for x,y in zip(pts,(200,100,100,100)))
 
 
-def _quote(uid,p,mode,index,level):
+def _replay_offer(state, now):
+    # Old saves keep every balance and receipt. The former facility timer and
+    # counter stay with Auto Play. A missing day means a free daily refill.
+    day = now // REPLAY_DAY
+    claimed = state.get("replay_day", -1)
+    if claimed < day:
+        return 0, 0
+    return echo_price(state.get("replay_paid", 0)), (claimed+1)*REPLAY_DAY-now
+
+
+def _quote(uid,p,mode,index,level,now):
     # Return the balance index, price per use, entry item, prepaid serial, lock and missing encounters.
     slot,price,item,ticket,reason,missing = -1,0,0,0,"",[]
     if mode == RELIC:
@@ -87,8 +98,7 @@ def _quote(uid,p,mode,index,level):
         task = work.expedition_task(uid,row)
         if task["expedition_status"]:
             reason = "Recover Echo's Relic first."
-        if task["remain_sec"]:
-            price = work.echo_price(work.eco_purchases(uid))
+        price, _ = _replay_offer(p[KEY], now)
     elif mode == CAMPAIGN:
         require(20001 <= index <= 20063 and 1 <= level <= 6 and quests.quests.get_exact(index,level))
         slot = 0
@@ -151,18 +161,15 @@ def _balance(p,mode,item,price,ticket,uses):
     return uses
 
 
-def _sacrifice(uid,p,balance,price):
+def _refill(uid,p,balance,price,now):
     require(tuple(balance)!=CAP, "Every allowance is full. Use some replays first.")
-    st = work._ensure_exped_state(uid)
+    state = p[KEY]
     if price:
-        bought=work.eco_purchases(uid)
-        require(price==work.echo_price(bought))
         require(p["currency"]["gem"]>=price, "Not enough gems.")
         db.adjust_currency(uid,gem=-price)
-        st["eco_purchases"] = bought+1
+        state["replay_paid"] = state.get("replay_paid",0)+1
     else:
-        st["last_collect"]["5"] = work._eco_now()
-        st["eco_purchases"] = 0
+        state.update(replay_day=now//REPLAY_DAY, replay_paid=0)
     for k,n in enumerate(GRANT):
         balance[k] = min(balance[k]+n,CAP[k])
 
@@ -313,12 +320,12 @@ def request(uid,p,packet):
     require(journey.local() and db._in_packet)
     require(set(packet)==set(FIELDS)|{"profile"} and all(type(packet[k]) is int for k in FIELDS))
     char,act,mode,index,level,preset,n,rev,cost,paid=(packet[k] for k in FIELDS)
-    require(0<char==p["character_sn"] and act in (VIEW,SACRIFICE,PLAY))
+    require(0<char==p["character_sn"] and act in (VIEW,REFILL,PLAY))
     require(0<=mode<=RIFT and 1<=index<=999999 and 1<=level<=255)
     require(-1<=preset<100 and rev>=0 and paid>=0 and cost>=0)
     require(mode!=RELIC or preset==-1)
     require((act==VIEW and n==rev==cost==paid==0) or
-            (act==SACRIFICE and mode==RELIC and n==1) or
+            (act==REFILL and mode==RELIC and n==1) or
             (act==PLAY and mode!=RELIC and 1<=n<=max(GRANT)))
     db.normalize_progression(p)
     battle=p.get("battle")
@@ -334,7 +341,8 @@ def request(uid,p,packet):
             return _receipt(p,state["report"])
         require(rev==state["revision"],"Echo balance changed. Reopen to refresh.")
     festival.sync(p)
-    slot,price,item,ticket,reason,missing=_quote(uid,p,mode,index,level)
+    now=work._eco_now()
+    slot,price,item,ticket,reason,missing=_quote(uid,p,mode,index,level,now)
     balance=state["uses"]
     uses=1 if slot<0 else min(GRANT[slot],balance[slot])
     limit=_balance(p,mode,item,price,ticket,uses)
@@ -348,25 +356,33 @@ def request(uid,p,packet):
             reason="All replay allowances are full."
         elif mode!=RELIC and not reason:
             if not uses:
-                reason="Sacrifice a charge at Echo's Relic for more replays."
+                reason="Refill Echo Replay at Echo's Relic."
             elif not limit:
                 reason=("Not enough Bones." if mode==WORLD else "No unlocked expedition keys." if mode==DUNGEON else "Not enough unlocked offerings.")
             elif len(p["inventory"])>=p["inven_index"]:
                 reason="Inventory full. Clear some space."
         clipped=int(mode==RELIC and any(v+g>cap for v,g,cap in zip(balance,GRANT,CAP)))
-        return "|".join(map(str,["V",state["revision"],_numbers(balance),slot,price,item,ticket,limit,
-                reason,_numbers(missing),clipped,p["currency"]["gem"],work.eco_purchases(uid)]))
+        # Only the relic panel needs both clocks. The last two receipt
+        # fields and the native world packet always describe Auto Play.
+        auto_wait,auto_paid = work.autoplay_offer(p,now)
+        fields=["V",state["revision"],_numbers(balance),slot,price,item,ticket,limit,
+                reason,_numbers(missing),clipped,p["currency"]["gem"],auto_paid]
+        if mode==RELIC:
+            _,replay_wait = _replay_offer(state,now)
+            auto_price = echo_price(auto_paid) if auto_wait else 0
+            fields.extend((auto_wait,replay_wait,auto_price))
+        return "|".join(map(str,fields))
     require(not reason,reason)
     require((cost,paid)==(price,ticket),"Entry or price changed. Reopen Echo.")
     require(n<=limit,"Check your Echo balance and entry costs.")
     exp=p["character_exp"]
     start=p["currency"].copy()
-    if act==SACRIFICE:
-        _sacrifice(uid,p,balance,price)
+    if act==REFILL:
+        _refill(uid,p,balance,price,now)
         played,earned,reason=0,{},''
     else:
         played,earned,reason=_batch(uid,p,slot,mode,index,level,preset,n,ticket)
-    require(p["currency"]["gem"]==start["gem"]-(price if act==SACRIFICE else 0),
+    require(p["currency"]["gem"]==start["gem"]-(price if act==REFILL else 0),
             "Unexpected gem change. No replays or entries spent.")
     if mode==WORLD:
         require(start["bone"]-p["currency"]["bone"]==price*played)
@@ -380,6 +396,4 @@ def request(uid,p,packet):
 def _receipt(p,report):
     return "|".join(map(str,["R",p[KEY]["revision"],_numbers(p[KEY]["uses"]),*report,
                     p["currency"]["gold"],p["character_exp"],p["currency"]["bone"],p["currency"]["gem"],
-                    max(0,p.get("exped_state",{}).get("last_collect",{}).get("5",0)
-                       +work.exped.get(5,1)["play_time"]-work._eco_now()),
-                    p.get("exped_state",{}).get("eco_purchases",0)]))
+                    *work.autoplay_offer(p,work._eco_now())]))

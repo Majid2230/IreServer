@@ -86,10 +86,13 @@ class Carving(EncryptedBMNet):
                 required = {j:part for j in loot}
                 for m,idx in {175305:((6,97303),(7,97306)),175405:((6,97312),)}.get(card,()):
                     required.update({j:idx for j in gear.main_gear(d,m)+gear.bonus_gear(d,m,gear.BONUS_TIERS[d][0])})
+                costs = {"Normal":(5,1), "OtherWorldly":(9,1), "Hero":(12,2),
+                         "Legendary":(14,3), "Mythical":(16,4), "Chaos":(27,5)}
                 for j in required:
                     final = j//40*40+25
                     rec = self.recipes[int(self.items[final]["ComposeIndex"])]
-                    self.assertEqual(rec["Materials"], [dict(Index=required[j], Value=9), dict(Index=98763, Value=1)])
+                    units, wounds = costs[self.items[final]["Rarity"]]
+                    self.assertEqual(rec["Materials"], [dict(Index=required[j], Value=units), dict(Index=98763, Value=wounds)])
                     self.assertEqual(rec["ResultIndex"], final+1)
                 final = loot[-1]//40*40+25
                 main_item = self.db.add_item("guest-A", final)
@@ -97,11 +100,12 @@ class Carving(EncryptedBMNet):
                 args = dict(compose_main=main_item, compose_sub=[spare])
                 wrong = self.db.add_item("guest-A", 97200)
                 self.assert_rejected(self.c, 82325, 839, **args, compose_material=[dict(wrong, item_count=1)])
-                wound = dict(self.db.add_item("guest-A", 98763), item_count=1)
+                units, wounds = costs[self.items[final]["Rarity"]]
+                wound = dict(self.db.add_item("guest-A", 98763, wounds), item_count=wounds)
                 self.assert_rejected(self.c, 82325, 839, **args, compose_material=[material, wound])
                 # Multi-boss battles can recover two or more identical parts.
-                material = self.db.add_item("guest-A", part, 9 - material["item_count"])
-                self.assertEqual(material["item_count"], 9)
+                material = self.db.add_item("guest-A", part, units - material["item_count"])
+                self.assertEqual(material["item_count"], units)
                 result = self.send(self.c, 82325, **args, compose_material=[material, wound])["compose_result"]
                 self.assertEqual(result["item_index"], final+1)
                 self.assertEqual(result["inven_sn"], main_item["inven_sn"])
