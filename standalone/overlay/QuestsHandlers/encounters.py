@@ -62,7 +62,7 @@ def level_rewards(player, row):
         return row["exp"], row["gold"]
     from expansion import festival
     row=festival.rewards(player,row)
-    gap = min(16, max(0, player["character_level"] - row["recommend_level"] - 3))
+    gap = min(16, max(0, min(player["character_level"], 120) - row["recommend_level"] - 3))
     if not gap:
         return row["exp"], row["gold"]
 

@@ -1,4 +1,4 @@
-"""Run both packaged services on throwaway profiles at all 20 dungeon grades."""
+"""Run both packaged services on throwaway profiles at all 20 original dungeon grades."""
 from collections import Counter
 import argparse
 import csv
@@ -36,7 +36,7 @@ def check(root, edition):
     with (source/'DB_Data/SystemData_Player.csv').open(encoding='utf-8-sig') as file:
         xp = {int(r['Level']): int(r['Start_Exp']) for r in csv.DictReader(file)}
     with patch('time.time', return_value=1797343200):
-        if edition == 89:
+        if edition < 92:
             call(80101, character_name='CorridorQA', weapon_item_type=1, device_type=2)
             call(80001, **LOGIN)
             initial = save.read_bytes()
@@ -45,7 +45,7 @@ def check(root, edition):
             for grade in range(1, 21):
                 record = root / f'{route}-{grade}.json'
                 start = dict(dungeon_index=route, dungeon_lev=grade, buy_type='Gem')
-                if edition == 89:
+                if edition < 92:
                     save.write_bytes(initial)
                     db._load()
                     with db.packet():
@@ -90,7 +90,13 @@ if __name__ == '__main__':
         parser.error('Run without -O so assertions are enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for edition, apk in ((89, args.previous), (90, args.candidate)):
+        from io import BytesIO
+        from zipfile import ZipFile
+        with ZipFile(args.previous) as apk, ZipFile(BytesIO(apk.read("assets/ire-data.zip"))) as data:
+            previous = int(data.read("patch/Android/251/0/bundle_version.txt"))
+        if previous not in (90, 91):
+            parser.error("Supply an Edition 90 or 91 APK as the previous release")
+        for edition, apk in ((previous, args.previous), (92, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

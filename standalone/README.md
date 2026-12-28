@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 90
+# ire_slop · standalone Android edition 92
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,36 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 92
+
+Install as an update to the matching APK type. The ARM64 compatibility build uses version code 245. The two direct 32-bit builds use 244. Keep the installed app and its data in place.
+
+### Levels and Lost Corridor
+
+Levels 120 to 130 cost 8 million XP, 130 to 140 cost 20 million and 140 to 150 cost 50 million. Level 150 starts at 84,545,821 total XP. Each level above 120 adds 20 base HP, reaching 13,000. The attack multiplier rises gradually to 1.05 for physical and elemental damage. Combat uses level 120 for player resistance penetration and reward penalties stop increasing there. Stamina, recovery, status resistances and skill limits stay at their previous values.
+
+All three routes use the same grade bands. Regular rank odds apply to an equipment slot on a final boss or a Sunken Knight armour roll. The order in the middle columns is B, A, S, S+. Amber weights are Lesser, standard, Greater. The Amber and shard quantities cover the two ordinary rooms.
+
+| Levels | Grade | Equipment % | Shards % | Shards | Amber | Amber % | Refined Amber per clear |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 121–130 | 21 | 60 / 39 / 1 / 0 | 60 / 38 / 2 / 0 | 10–14 | 30 | 50 / 40 / 10 | 1% |
+| 131–140 | 22 | 10 / 85 / 4 / 1 | 25 / 70 / 5 / 0 | 12–16 | 35 | 45 / 40 / 15 | 3% |
+| 141–150 | 23 | 0 / 87 / 10 / 3 | 0 / 90 / 8 / 2 | 14–18 | 40 | 40 / 40 / 20 | 5% |
+
+The final boss rolls one, two or three items at 60%, 30% and 10%. The bonus has a 1% chance at Grade 21 and a 5% chance at Grades 22 and 23 to make an existing equipment slot at least S. Grade 23 also has a separate 3% chance to upgrade a slot to S+. A clear can win at most one upgrade. The odds account for material-only boss drops. The upgrade preserves any stronger result and the existing item count. Each Sunken Knight still rolls 40% armour, 50% two fragments or 10% two Greater Amber. Discovery and optional parts can add to final totals.
+
+At victory in Grades 21–23 the game recovers missing ordinary Amber and equipment shards from the saved enemy rolls. This leaves personal equipment, chest pickups, fragments and optional break rewards separate. Echo Replay collects all ordinary drops in Grades 21–23. Grades 1–20 retain their 85% rule. A paid attempt stores its enemies, loot and Refined Amber roll on entry. Echo batches stop at grade changes and charge only completed runs.
+
+### Facilities and raids
+
+Six upgrades open at levels 125, 130, 135, 140, 145 and 150. Each price uses 125%, 150%, 180%, 215%, 255% or 300% of the previous edition's last paid step. The final Quarry pays 1,000,000 gold every 6 hours, the Smelter pays 100 Lesser Amber every 10 hours and the Catacomb pays 500 Bones every 8 hours. At the matching grade, each successful raid pays the same amount up front and once more on collection after the timer.
+
+## Edition 91
+
+Select **Update** over the same APK type to keep your local save. The changes below are included in the Edition 92 release.
+
+Disassembly now previews Memories, matching MAX reinforcement shards and any set Thread. Check the [payouts](#disassembly) before you confirm. The new amounts apply to items you already own. Past disassemblies stay settled.
 
 ## Edition 90
 
@@ -61,7 +91,7 @@ Select **Update** over the same APK type. Edition 88 uses Android version code 2
 
 The 12 bounties now progress from early hunts to a fight beyond Rift VI. Each clear awards Amber. The Salt Collector, Mother of Coals and Keeper of Noon have new stat curves across all 15 grades.
 
-Instant Echo Replay collects each ordinary enemy material at 85% and rolls once per eligible boss for a 25% chance of a break reward. Equipment, chests, currency, experience and guaranteed rewards use the standard rolls. Live autoplay is unchanged.
+Echo Replay collects all ordinary enemy materials in Lost Corridor Grades 21–23. At earlier grades the chance is 85% per unit. Each eligible boss has a 25% chance to give one break reward. Equipment, chests, currency, experience and guaranteed rewards use the standard rolls. Live autoplay is unchanged.
 
 Install over the matching architecture to retain progress. Use Android build 232 for ARM64 compatibility or 231 for either 32-bit build.
 
@@ -94,7 +124,7 @@ At **Echo's Relic**, choose **Refill Replay** to add the amounts below. Each bal
 
 Select a stage or boss, tap **Echo Replay**, review the count and entry total, then confirm. Each pool is shared across its eligible encounters. For example, five Rifthounds, two Shadow Soldiers and three Faints spend the ten Rift I uses. A single batch covers one encounter up to one grant. Unspent uses stay available for other encounters. The game never buys a missing entry with gems.
 
-The game rolls each victory separately with normal gear, Discovery, gold, experience, event and bonus rules. Edition 87 gives each eligible boss one 25% break-part roll and collects ordinary enemy materials at 85% per unit. Replays earn no first clears, perfect ranks or World Boss promotions. The final World Boss grade still has its three-win limit, shared with manual clears. Suspended fights must be finished or abandoned through the normal menu. The game stops before an unaffordable run, a dungeon grade change or an inventory overflow. A lost response can be retried without repeating the purchase or victories.
+The game rolls each victory separately with normal gear, Discovery, gold, experience, event and bonus rules. Each eligible boss has one 25% break-part roll. Echo collects all ordinary enemy materials in Lost Corridor Grades 21–23 and 85% per unit in earlier grades. Replays earn no first clears, perfect ranks or World Boss promotions. The final World Boss grade still has its three-win limit, shared with manual clears. Suspended fights must be finished or abandoned through the normal menu. The game stops before an unaffordable run, a dungeon grade change or an inventory overflow. A lost response can be retried without repeating the purchase or victories.
 
 Older saves keep recorded victories. Older Lost Corridor records cannot reliably distinguish an attempt from a completed three-room run. Each expedition needs a recorded victory in this edition to unlock replay.
 
@@ -182,17 +212,18 @@ The game rounds the base EXP for each item. Separately, 90% of earned + EXP carr
 
 ### Disassembly
 
-Since Edition 89, the rank of eligible weapons and armour determines how many Memories you get, regardless of reinforcement. S+ MAX gives the same 20 Memories as a new S+ piece.
+Weapons and armour give the same number of Memories from level 1 through MAX. Fully reinforce the piece within its rank to also receive the matching Weapon Shard or Armour Shard. The + level has no effect.
 
-| Rarity | Memory | A | S | S+ |
-| --- | --- | --- | --- | --- |
-| Otherworldly | III | 1 | 5 | 20 |
-| Heroic | IV | 1 | 5 | 20 |
-| Legendary | V | 1 | 5 | 20 |
-| Mythical | VI | 1 | 5 | 20 |
-| Chaos | VII | 1 | 5 | 20 |
+| Rarity | Memory | A | S | S+ | Extra at A MAX | Extra at S MAX | Extra at S+ MAX |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | II | 1 | 5 | 20 | 2 | 3 | 4 |
+| Otherworldly | III | 1 | 5 | 20 | 4 | 6 | 8 |
+| Heroic | IV | 1 | 20 | 20 | 6 | 9 | 12 |
+| Legendary | V | 1 | 20 | 20 | 50 | 50 | 50 |
+| Mythical | VI | 20 | 20 | 20 | 100 | 100 | 100 |
+| Chaos | VII | 20 | 20 | 20 | 200 | 200 | 200 |
 
-Normal S+ equipment still gives 2, 4, 6, 8 or 20 Memory II as reinforcement increases. The six special Thread sets keep their matching Thread. Accessory recipes are unchanged.
+Each of the six special armour sets also grants one matching Thread. The old Memory I pieces, D through B ranks, accessories and skill shards keep their existing rules. A full bag that cannot hold the entire payout leaves the equipment untouched.
 
 ### Relics
 
@@ -450,7 +481,7 @@ Each weapon comes from the current stage and cycle, at Normal rarity and the fir
 
 ### Lost Corridor
 
-The three routes share the same equipment rank rules. Morgan, Eastern Advocate and Rector each keep their own gear pools. A boss still rolls one, two or three items at 60%, 30% and 10%. The table applies only when that roll awards equipment. Each piece uses the player's level at entry.
+For levels 121–150, see the [Grades 21–23 tables](#levels-and-lost-corridor). The following rules cover levels 1–120. All three routes share the same equipment rank rules. Morgan, Eastern Advocate and Rector each keep their own gear pools. A boss still rolls one, two or three items at 60%, 30% and 10%. The table applies only when that roll awards equipment. Each piece uses the player's level at entry.
 
 | Player level | D | C | B | A |
 | --- | --- | --- | --- | --- |
@@ -572,7 +603,7 @@ Use the matching final file under `android/ire_slop-90-<ABI>.apk`. The build cre
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked90/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked92/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -583,21 +614,29 @@ Use the matching final file under `android/ire_slop-90-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-90-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-90-arm64-v8a.apk baked90/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-90-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-92-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-92-arm64-v8a.apk baked92/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-92-arm64-v8a.apk
+python3 -B controls/test_echo92_parity.py android/ire_slop-92-arm64-v8a.apk
+for grade in 21 22 23
+do
+    for route in 215000 215010 215020
+    do
+        python3 -B controls/verify_endgame.py "$grade" "$route" 100000
+    done
+done
 ```
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 89 to 90, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 90 or 91 to 92, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-89-arm64-v8a.apk android/ire_slop-90-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-89-arm64-v8a.apk android/ire_slop-90-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-89-arm64-v8a.apk android/ire_slop-90-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-90-arm64-v8a.apk android/ire_slop-92-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-90-arm64-v8a.apk android/ire_slop-92-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-90-arm64-v8a.apk android/ire_slop-92-arm64-v8a.apk
 ```
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades. It checks the 12 bounty grades against the new reward schedule. It compares gold, XP and skill bonuses across releases for the remaining fights and all 250 Bridge floors, including repeat claims.
 
-The Lost Corridor upgrade test opens 60 paid attempts in Edition 89 and resumes them in Edition 90. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 60 paid attempts in the earlier edition and resumes them in Edition 92. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

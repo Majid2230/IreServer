@@ -13,7 +13,7 @@ def repair_routes(tables):
     # DungeonGuide ignores a link's difficulty and calls Util.GetDungeonGrade.
     # Build scripts can omit Player. The supplied character table ends at 90.
     level_cap = max((row["Level"] for row in tables.get("Player", ())), default=90)
-    grade_cap = (level_cap - 1) // 6 + 1
+    grade_cap = (level_cap - 1) // 6 + 1 if level_cap <= 120 else min(23, 21 + (level_cap-121)//10)
     scenes = {row["Index"] for row in tables["Dungeon"] if row["QuestIndex"] == [row["Index"]]}
     drops = defaultdict(set)
     for row in tables["Quest"]:

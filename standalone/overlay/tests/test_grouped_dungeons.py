@@ -75,13 +75,13 @@ class GroupedDungeons(EncryptedBMNet):
 
     def test_all_three_queues_and_all_player_grades(self):
         self.send(self.c, 84105, guild_name="Solstice", emblem=1)
-        grades = (max(self.xp)-1)//6+1
+        grades = 23 if max(self.xp)==150 else (max(self.xp)-1)//6+1
         serial = self.db.add_item("guest-A", KEY, grades*3)["inven_sn"]
         keys, fame = grades*3, 0
         for group in GROUPS:
             scenes = [group + n for n in (1, 2, 3)]
             for grade in range(1, grades+1):
-                self.unlock(level=6 * grade - 5)
+                self.unlock(level=6 * grade - 5 if grade<=20 else 121+10*(grade-21))
                 reply = self.start(group, grade, "Item")
                 keys -= 1
                 self.assertEqual(reply["item_data"]["item_count"], keys)

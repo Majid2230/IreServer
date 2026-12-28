@@ -43,13 +43,13 @@ class CollectionRoutes(unittest.TestCase):
             self.assertEqual(original[51200], ["215010_0"])
             self.assertEqual(original[50200], ["215000_0"])
         cap=max(r["Level"] for r in tables["Player"])
-        self.assertIn(cap,(90,120))
+        self.assertIn(cap,(90,120,150))
         self.assertEqual(sorted(r["Index"] for r in tables["Dungeon"]), list(SCENES))
         by_scene = {(q["Index"], q["QuestLevel"]): q for q in tables["Quest"] if q["QuestType"] == 9}
         eligible = {}
         for index in SCENES:
             # Every playable grade/scene exists, including the final grade.
-            quests = [by_scene[index, grade] for grade in range(1, cap//6+1)]
+            quests = [by_scene[index, grade] for grade in range(1, (23 if cap==150 else cap//6)+1)]
             self.assertTrue(all(q["Scene"] and q["Scene"] != "None" for q in quests))
             eligible[index] = {i for q in quests for i in q["DropItems"] if i}
 

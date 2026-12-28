@@ -14,6 +14,18 @@ class VerifyRelease
  static void Main() {
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
+  var endgame=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
+  Assert(Calls(Method(endgame,"EchoReplay","Item",1)).Count(x=>x.Contains("Util::GetItemGradeString("))==2,"Echo gear and shard grades");
+  var rates=Method(endgame,"EchoReplay","Battle",0).Body.Instructions.Where(i=>i.OpCode==OpCodes.Ldstr).Select(i=>(string)i.Operand).ToArray();
+  Assert(rates.Contains("100%") && rates.Contains("85%"),"Missing Echo material rate");
+  var capHits=Calls(Method(game,"Affect_Damage","CalculateDamage",0));
+  Assert(capHits.Count(x=>x.Contains("Endgame::AttackLevel("))==12 &&
+    capHits.Count(x=>x.Contains("Endgame::Physical("))==1 &&
+    capHits.Any(x=>x.Contains("SoloWorkshop::Elements(")), "Level 150 damage hooks");
+  Assert(Calls(Method(game,"Util","GetDungeonGrade",0)).Any(x=>x.Contains("Endgame::Grade(")) &&
+    Calls(Method(game,"Util","GetPlayerLevelRevise",1)).Any(x=>x.Contains("Endgame::RewardLevel(")), "Level 150 grade hooks");
+  var capElements=Calls(Method(ModuleDefinition.ReadModule("/out/IreExpansion.dll"),"SoloWorkshop","Elements",2));
+  Assert(capElements.Any(x=>x.Contains("Endgame::Growth(")) && capElements.Any(x=>x.Contains("Endgame::AttackLevel(")), "Element scaling");
   Assert(!Calls(Method(game,"CampMgr","Start",0)).Any(x=>x.Contains("get_IsViewCafe")),"Automatic Forum on login");
   Assert(Calls(Method(game,"CampMgr","ViewCommunity",0)).Any(x=>x.Contains("Community::ViewSection(")) &&
      Calls(Method(game,"Community","ViewSection",0)).Any(x=>x.Contains("CampMgr::FadeIn(")) &&

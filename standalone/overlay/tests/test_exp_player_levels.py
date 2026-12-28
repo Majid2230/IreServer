@@ -13,15 +13,15 @@ class Progression(unittest.TestCase):
             self.rows=[{k:int(v) for k,v in row.items()} for row in csv.DictReader(f)]
         self.cap=len(self.rows)
         self.revision = int((ROOT/'patch/Android/251/0/bundle_version.txt').read_text().strip())
-        self.assertEqual(self.cap, 120 if self.revision >= 24 else 90)
+        self.assertEqual(self.cap, 150 if self.revision>=92 else 120 if self.revision >= 24 else 90)
 
     def test_xp_ranges_dungeons_and_status(self):
         starts=[r['Start_Exp'] for r in self.rows]
         if self.revision >= 26:
-            self.assertEqual((starts[89], starts[-1]), (2105821, 6545821))
+            self.assertEqual((starts[89], starts[119]), (2105821, 6545821))
             costs = [right-left for left, right in zip(starts, starts[1:])]
             self.assertEqual(costs[88:91], [86097, 90000, 94000])
-            for a, b in zip(costs[48:], costs[49:]):
+            for a, b in zip(costs[48:118], costs[49:119]):
                 self.assertTrue(a < b <= a * 1.05, (a, b))
         else:
             self.assertEqual(starts[89],186831456)
@@ -36,11 +36,11 @@ class Progression(unittest.TestCase):
                 if lv >= (50 if self.revision >= 26 else 90):
                     self.assertEqual(starts[lv]-r["Start_Exp"],progression.cost(lv))
             if lv>90:
-                self.assertEqual(r['Max_HP'],400+100*lv)
+                self.assertEqual(r['Max_HP'],400+100*min(120,lv)+20*max(0,lv-120))
                 self.assertLess(r['ExplosionResist'],12400)
-                self.assertEqual(r['StunResist'],6050+100*(lv-90))
+                self.assertEqual(r['StunResist'],6050+100*(min(lv,120)-90))
         self.assertEqual(bisect_right(starts,10**10),self.cap)
-        self.assertEqual((self.cap-1)//6+1,20 if self.cap==120 else 15)
+        self.assertEqual(progression.dungeon_grade(self.cap),{90:15,120:20,150:23}[self.cap])
 
     @unittest.skipUnless(find_spec('UnityPy'),'Requires UnityPy')
     def test_actual_android_tables(self):
@@ -71,8 +71,8 @@ class CapReceipts(EncryptedBMNet):
         super().setUp()
         self.enterContext(patch.dict(os.environ,IRE_SOLO='1',IRE_CAMPAIGN_GRACE_SECONDS='0'))
         from player_db import _level_starts
-        if len(_level_starts())!=120:
-            self.skipTest('Requires the level-120 catalog')
+        if len(_level_starts())!=progression.CAP:
+            self.skipTest('Requires the expanded catalog')
         self.cap=_level_starts()[-1]
         self.c=self.create()
         with self.db.packet():
@@ -95,7 +95,7 @@ class CapReceipts(EncryptedBMNet):
             self.assertEqual(out['get_items_drop'],drops)
             self.db._load()
             self.c,_=self.login('guest-A')
-            self.assertEqual(self.profile(self.c)['character_level'],120)
+            self.assertEqual(self.profile(self.c)['character_level'],progression.CAP)
             self.assertEqual(self.profile(self.c)['character_exp'],self.cap+1)
 
     def test_exp_item_is_not_wasted_at_cap(self):
@@ -164,8 +164,8 @@ class LevelMigration(EncryptedBMNet):
     def test_cap_overflow_and_old_90_cap_cannot_promote(self):
         for level, xp, expected in ((90, 186831456 + 1234, self.starts[89]+1234),
                                     (90, 200000000, self.starts[90]-1),
-                                    (120, 191271456, self.starts[-1]),
-                                    (120, 900000000, self.starts[-1]+1)):
+                                    (120, 191271456, self.starts[119]),
+                                    (120, 900000000, self.starts[119]+1)):
             with self.subTest(level=level, xp=xp):
                 self.imported(level, xp)
                 client, _ = self.login("guest-A")

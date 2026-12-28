@@ -291,6 +291,14 @@ def handle_disassemble_item(udid, items):
                 return {"error_code": 830}
             cost += row["price"] * count
             rewards[row["reward_idx"]] += row["reward_amount"] * count
+            # Grade, category and reward are all from the saved item and catalog.
+            item = _item_master(source["item_index"])
+            if not item:
+                return {"error_code": 830}
+            for idx, amount in salvage.extras(row["reward_idx"], item["Category"], item["Grade"]):
+                if not _item_master(idx):
+                    return {"error_code": 830}
+                rewards[idx] += amount * count
         if p["currency"]["gold"] < cost:
             return {"error_code": 303}
         # Disassembly returns a list of slots. Plan using the space freed

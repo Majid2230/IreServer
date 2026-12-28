@@ -1,9 +1,9 @@
 """Cross-check Unity scene references against a built direct or ARM64 APK.
 
 Run with Python 3.11+, UnityPy 1.25.2 and the Map.cs used in the build:
-    python3 -B controls/check_scenes.py android/<file>.apk baked90/expansion/Map.cs
+    python3 -B controls/check_scenes.py android/<file>.apk baked92/expansion/Map.cs
 
-For a pre-build data check only, add --catalog baked90 to use new bundles
+For a pre-build data check only, add --catalog baked92 to use new bundles
 with an existing APK's unchanged Unity scenes. Does not execute the game.
 """
 import argparse
@@ -99,11 +99,30 @@ def scan(apk, read, scene_map):
     bridge = {(r['QuestIndex'], r['QuestLevel']) for r in floors}
     if int(revision) >= 81:
         mines = bundle(resource, 'expedition.10birds', 'Expedition')['Expedition']
-        amounts = {r['Grade']:r['RewardAmount'] for r in mines if r['Index']==185010}
-        exp_csv = csv.DictReader(io.StringIO(read('DB_Data/SystemData_Expedition.csv').decode('utf-8-sig')))
-        paid = {int(r['Grade']):int(r['RewardAmount']) for r in exp_csv if r['Index']=='185010'}
-        require(amounts==paid and set(paid)==set(range(1,21)), 'Quarry preview and payout differ')
-        print('Checked all 20 Quarry grades against the service.')
+        fields=('RequireLevel','RewardAmount','PlayTime','UpgradeGold','UpgradeGem')
+        exp_csv = list(csv.DictReader(io.StringIO(read('DB_Data/SystemData_Expedition.csv').decode('utf-8-sig'))))
+        for idx,old in [(185010,20),(185020,19),(185030,17)]:
+            cap=old+6 if int(revision)>=92 else old
+            amounts={r['Grade']:tuple(int(r[k]) for k in fields) for r in mines if r['Index']==idx}
+            paid={int(r['Grade']):tuple(int(r[k]) for k in fields) for r in exp_csv if int(r['Index'])==idx}
+            require(amounts==paid and set(paid)==set(range(1,cap+1)), ('Facility preview and payout differ',idx))
+            print('Checked',cap,'facility grades against the service for',idx)
+        if int(revision)>=92:
+            require(players==set(range(1,151)), 'Player levels')
+            levels=list(csv.DictReader(io.StringIO(read('DB_Data/SystemData_Player.csv').decode('utf-8-sig'))))
+            for hero,line in zip(data['Player'],levels,strict=True):
+                for k in ('Level','Max_HP','Max_ST','Max_ST_Recover','Start_Exp','End_Exp'):
+                    require(hero[k]==int(line[k]),('Player preview mismatch',k,line['Level']))
+            for g in (21,22,23):
+                for group in (215000,215010,215020):
+                    for n in (1,2,3):
+                        key=(group+n,g)
+                        q=rows[key]
+                        require(q['DropItems']==list(map(int,server[key]['DropItems'].split(','))),('Dungeon preview',key))
+                        require(q['Monsters']==list(map(int,server[key]['Monsters'].split(','))),('Dungeon roster',key))
+                        for m in q['Monsters']:
+                            if m: require(names[str(m)]==names[str(mobs[m]['Localize'])],('Dungeon name',m))
+            print('Checked 150 player rows and 27 dungeon rosters, names and rewards.')
         require(len(floors)==len(bridge)==250, 'Missing Bridge floor')
         for card in floors:
             key = card['QuestIndex'],card['QuestLevel']

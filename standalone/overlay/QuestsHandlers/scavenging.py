@@ -1,5 +1,8 @@
 """Offline pickup odds. The client supplies item definitions without enemy weights."""
 from random import Random, choice, randrange
+from fractions import Fraction
+from math import comb
+from functools import lru_cache
 
 
 # Absolute chances per stage. Grade is the first upgrade step in each rank.
@@ -155,6 +158,82 @@ def campaign_materials(actors, points, row, catalog, entry):
             carrier["drop_items"].append(entry(idx))
 
 
+# Grades 21–23 are paid three-room routes. Rank numbers are first
+# reinforcement steps, except shard IDs which use each rank's last step.
+# Rows are B, A, S, S+. All weights are per item.
+EQUIPMENT = {21:(60,39,1,0), 22:(10,85,4,1), 23:(0,87,10,3)}
+SHARDS = {21:(60,38,2,0), 22:(25,70,5,0), 23:(0,90,8,2)}
+AMBER = {21:(50,40,10), 22:(45,40,15), 23:(40,40,20)}
+BONUS = {21:(1,0), 22:(5,0), 23:(5,3)}
+REFINED = {21:1, 22:3, 23:5}
+
+
+def _rank(weights, rng):
+    pick = rng.randrange(100)
+    for step, weight in enumerate(weights):
+        if pick < weight:
+            return step
+        pick -= weight
+    raise ValueError("Short rank table")
+
+
+def refined_amber(grade):
+    return _dungeon.randrange(100) < REFINED[grade]
+
+
+@lru_cache(maxsize=16)
+def _promotion_weights(grade, total, materials):
+    # The unchanged boss pool samples 1/2/3 items without replacement at
+    # 60/30/10. Preserve material-only clears. Adjust for eligibility so
+    # the S and S+ opportunities are absolute percentages per paid clear.
+    tickets = sum(w * (1-Fraction(comb(materials,k),comb(total,k)))
+                  for k,w in enumerate((60,30,10),1))
+    s, plus = BONUS[grade]
+    if tickets < s+plus:
+        raise ValueError("Insufficient eligible equipment")
+    return s*tickets.denominator, plus*tickets.denominator, tickets.numerator
+
+
+def promotion(grade, total, materials):
+    s, plus, size = _promotion_weights(grade, total, materials)
+    draw = _dungeon.randrange(size)
+    return 3 if draw < plus else 2 if draw < plus+s else 0
+
+
+def high_dungeon_gear(row, bosses, base, catalog, entry):
+    # Draw the family from Grade 20's existing category pool, then rank
+    # every equipment slot individually. Never add an extra boss item.
+    grade = row["level"]
+    slots = [(actor, j) for actor in bosses for j, drop in enumerate(actor["drop_items"])
+             if catalog.info(drop["item_index"])["category"] in ("Armor","Weapon")]
+    if not slots:
+        return
+    pool = base["drop_items"]
+    materials = sum(catalog.info(i)["category"] not in ("Armor","Weapon") for i in pool)
+    bonus = promotion(grade,len(pool),materials)
+    chosen = _dungeon.randrange(len(slots)) if bonus else -1
+    available = set(row["drop_items"])
+    used = set()
+    for pos, (actor, slot) in enumerate(slots):
+        idx = actor["drop_items"][slot]["item_index"]
+        item = catalog.info(idx)
+        rank = _rank(EQUIPMENT[grade],_dungeon)
+        if pos == chosen:
+            rank = max(rank, bonus)
+        target = 11 + 5*rank
+        won = idx + target - int(item["grade"])
+        if won in used:
+            # Two base ranks of one family can both resolve to the same ID.
+            # Keep the rolled grade and slot category without double-counting.
+            won = _dungeon.choice([i for i in row["drop_items"] if i not in used
+                                   and catalog.info(i)["category"] == item["category"]
+                                   and int(catalog.info(i)["grade"]) == target])
+        if won not in available:
+            raise ValueError(("Missing expedition rank",idx,won))
+        used.add(won)
+        actor["drop_items"][slot] = entry(won)
+
+
 def dungeon_rank_weights(level):
     # D, C, B, A. UI grade increases every six player levels.
     if level <= 5:
@@ -222,16 +301,20 @@ def dungeon_materials(actors, points, row, entry):
         raise ValueError("Missing expedition patrol")
     amber = expedition_ambers(row)
     weights = {1:(100,), 2:(75,25), 3:(60,35,5)}[len(amber)]
+    grade=row["level"]
+    if grade in AMBER:
+        weights = AMBER[grade]
     _materials.shuffle(guards)
     # Stacks on one carrier always have the same ID, including in small maps.
-    count = 12 if room == 1 else 13
+    count = (12 if room == 1 else 13) if grade <= 20 else (25+5*(grade-20)+room-1)//2
     carriers = min(len(guards), count, _materials.randint(7,10))
     for j,item in enumerate(_materials.choices(amber, weights, k=carriers)):
         guards[j]["drop_items"].append(entry(item, count//carriers + int(j<count%carriers)))
-    shard_count = _materials.randint(4,6)
+    shard_count = _materials.randint(4,6) + max(0, grade-20)
     for j in range(shard_count):
         family = _materials.choice((97002,97102))
-        guards[(carriers+j)%len(guards)]["drop_items"].append(entry(family + 5*(len(amber)-1)))
+        rank = 2 + _rank(SHARDS[grade], _materials) if grade in SHARDS else len(amber)-1
+        guards[(carriers+j)%len(guards)]["drop_items"].append(entry(family + 5*rank))
 
 
 def personal_drops(actors, points, row, catalog, entry):
@@ -247,6 +330,12 @@ def personal_drops(actors, points, row, catalog, entry):
             mob["drop_items"]=[entry(97353 if roll < 65 else amber, 2)]
         elif roll >= 40:
             mob["drop_items"]=[entry(97351 if roll < 90 else amber, 2)]
+        elif row["level"] in EQUIPMENT:
+            rank = _rank(EQUIPMENT[row["level"]],_dungeon)
+            piece = 56510 + _dungeon.randrange(5)*5000 + 5*rank
+            if piece not in row["drop_items"]:
+                raise ValueError("Missing Sunken Knight armour")
+            mob["drop_items"]=[entry(piece)]
         else:
             items=[i for i in row["drop_items"] if 56500 <= i <= 76515 and (i-56500)%5000 in (0,5,10,15)]
             if not items:

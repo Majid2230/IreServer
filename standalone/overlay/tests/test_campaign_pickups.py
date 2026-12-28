@@ -106,7 +106,7 @@ class SoloPickups(EncryptedBMNet):
                 self.assertEqual(count > 0, bool(guards))
                 self.assertLessEqual(count, 4)
 
-    def test_rank_a_campaign_weapons_disassemble_to_one_matching_shard(self):
+    def test_rank_a_campaign_weapons_disassemble_to_one_memory_ii(self):
         from expansion import vanilla_world, world_rules
         from QuestsHandlers import scavenging
         from QuestsHandlers.quests_handler import _items_index, quests, worldboss
@@ -131,6 +131,7 @@ class SoloPickups(EncryptedBMNet):
         # Roll the first percentile of the A band, then select each eligible
         # weapon in turn without injecting any items into the inventory.
         self.enterContext(patch.object(scavenging, "randrange", return_value=65 if window else 95))
+        before = sum(v["item_count"] for v in self.inventory(self.client).values() if v["item_index"] == 97751)
         for weapon, index in sources.items():
             with self.subTest(weapon=weapon, stage=index):
                 def select(pool):
@@ -151,11 +152,11 @@ class SoloPickups(EncryptedBMNet):
                 drop, = [d for d in result["get_items_drop"] if d["item_index"]==weapon]
                 self.assertEqual((drop["item_index"], drop["item_count"]), (weapon, 1))
                 slot, = [v for v in self.inventory(self.client).values() if v["item_index"] == weapon]
-                shard, = self.send(self.client, 82321, items=[slot])["items_get"]
-                self.assertEqual((shard["item_index"], shard["get_item_count"]), (97017, 1))
+                memory, = self.send(self.client, 82321, items=[slot])["items_get"]
+                self.assertEqual((memory["item_index"], memory["get_item_count"]), (97751, 1))
         inventory = self.inventory(self.client)
-        self.assertEqual(sum(v["item_count"] for v in inventory.values() if v["item_index"] == 97017),
-                         len(sources))
+        self.assertEqual(sum(v["item_count"] for v in inventory.values() if v["item_index"] == 97751),
+                         before + len(sources))
 
     def test_picked_shards_stack_reload_and_reinforce_the_correct_slot(self):
         from QuestsHandlers import scavenging

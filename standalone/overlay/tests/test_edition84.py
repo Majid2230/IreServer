@@ -23,7 +23,7 @@ class EchoReplay(EncryptedBMNet):
         with self.db.packet():
             p=self.player()
             self.sn=p['character_sn']
-            p['character_exp']=self.levels[-1]
+            p['character_exp']=self.levels[119]  # legacy Grade 20 fixture
             p['quests']['cleared_map']={f'{i}:{l}':True for i in range(20000,20064) for l in range(1,7)}
             p['currency'].update(gem=5000,bone=10000)
             p['inven_index']=1000
@@ -462,7 +462,7 @@ class EchoReplay(EncryptedBMNet):
         base=deepcopy(self.player())
         total=Counter()
         targets=[(1,i,l) for l in range(1,7) for i in range(20001,20064)]
-        targets+=[(2,i,l) for i in (215000,215010,215020) for l in range(1,21)]
+        targets+=[(2,i,l) for i in (215000,215010,215020) for l in range(1,24)]
         targets+=[(3,i,l) for i,l in sorted(e.bosses.worldboss.by_grade)]
         targets+=[(4,i,1) for i in sorted(e.bosses.cracks.by_index)]
         with self.db.packet():
@@ -471,8 +471,8 @@ class EchoReplay(EncryptedBMNet):
                     p=deepcopy(base)
                     self.db.data['players']['guest-A']=p
                     if m==2:
-                        p['character_exp']=self.levels[(l-1)*6]
-                        p['character_level']=6*l-5
+                        p['character_level']=6*l-5 if l<=20 else 121+(l-21)*10
+                        p['character_exp']=self.levels[p['character_level']-1]
                     elif m==3:
                         p['world_bosses'][str(i)]=self.boss(i,l)
                     elif m==4:
@@ -489,7 +489,7 @@ class EchoReplay(EncryptedBMNet):
                     self.assertEqual(p[e.KEY]['uses'][int(q[3])],e.GRANT[int(q[3])]-1)
                     self.assertFalse(p.get('battle'))
                     total[m]+=1
-        self.assertEqual(dict(total),{1:378,2:60,3:197,4:50})
+        self.assertEqual(dict(total),{1:378,2:69,3:197,4:50})
 
     def test_16_disk_failure_rolls_back_both_actions(self):
         from player_db import _AtomicFile
@@ -516,6 +516,19 @@ class EchoReplay(EncryptedBMNet):
         self.assertEqual(self.items(97400),keys-1)
         self.reject(self.packet(2,215000,1))
         self.assertEqual(self.view(2,215000,2)[8],'')
+
+    def test_endgame_echo_level_boundaries(self):
+        self.play()
+        for level,grade in [(120,20),(130,21),(140,22)]:
+            with self.db.packet():
+                self.player()['character_exp']=self.levels[level]-1
+            keys=self.items(97400)
+            r=self.play_partial(2,215000,grade,n=2)
+            self.assertEqual(int(r[3]),1)
+            self.assertIn('grade',r[9])
+            self.assertEqual(self.items(97400),keys-1)
+            self.reject(self.packet(2,215000,grade))
+            self.assertEqual(self.view(2,215000,grade+1)[8],'')
 
     def test_18_prelude_cost_and_no_second_unlock(self):
         self.play()

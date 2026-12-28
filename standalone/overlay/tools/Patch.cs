@@ -245,6 +245,34 @@ class Patch
         foreach(var gate in gates)gate.Operand=Link("LastCampaign.RiftGate");
     }
 
+    static void EndgameLevels()
+    {
+        var grade=Method("Util","GetDungeonGrade",0);
+        var il=grade.Body.GetILProcessor();
+        var level=grade.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).Name=="get_Level");
+        while(level.Next!=null)il.Remove(level.Next);
+        il.Emit(OpCodes.Call,Link("Endgame.Grade"));
+        il.Emit(OpCodes.Ret);
+        var revise=Method("Util","GetPlayerLevelRevise",1);
+        il=revise.Body.GetILProcessor();
+        level=revise.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).Name=="get_Level");
+        il.InsertAfter(level,il.Create(OpCodes.Call,Link("Endgame.RewardLevel")));
+        var damage=Method("Affect_Damage","CalculateDamage",0);
+        var levels=damage.Body.Instructions.Where(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).FullName=="System.Int32 Ire.MoveController::get_Level()").ToArray();
+        if(levels.Length!=12) throw new Exception("Review native combat levels: "+levels.Length);
+        foreach(var read in levels){
+            read.OpCode=OpCodes.Call;
+            read.Operand=Link("Endgame.AttackLevel");
+        }
+        var physical=damage.Body.Instructions.Single(i=>i.Operand is MethodReference &&
+            ((MethodReference)i.Operand).Name=="GetAttackPower");
+        physical.OpCode=OpCodes.Call;
+        physical.Operand=Link("Endgame.Physical");
+    }
+
     static void CampaignHits()
     {
         // Android 251 stores raw and resisted physical/elemental damage
@@ -335,6 +363,45 @@ class Patch
         load.OpCode=OpCodes.Ldloc; load.Operand=label;
         text.OpCode=OpCodes.Nop; text.Operand=null;
     }
+    static void Salvage()
+    {
+        var draw = Method("DisassembleConfirm","SetReward",0);
+        var instructions = draw.Body.Instructions;
+        var il = draw.Body.GetILProcessor();
+        var selected = instructions.Single(i=>i.OpCode==OpCodes.Callvirt &&
+            ((MethodReference)i.Operand).Name=="get_IsDisassemble");
+        var skip = selected.Next;
+        var end = skip.Operand as Instruction;
+        var item = instructions.First(i=>i.OpCode==OpCodes.Callvirt &&
+            ((MethodReference)i.Operand).Name=="get_ItemData");
+        var total = item.Previous.Previous;
+        if (skip.OpCode!=OpCodes.Brfalse || end==null || total.OpCode!=OpCodes.Ldloc_2 ||
+            draw.Body.Variables[2].VariableType.FullName!=Link("SalvagePreview.Add").Parameters[0].ParameterType.FullName ||
+            item.Previous.OpCode!=OpCodes.Ldloc_S || item.Offset>=end.Offset ||
+            !instructions.Any(i=>i.Offset>item.Offset && i.Offset<end.Offset &&
+                i.OpCode==OpCodes.Ldfld && ((FieldReference)i.Operand).Name=="DisassembleRewardAmount"))
+            throw new Exception("Review disassembly dictionary or selected item");
+        // Replace the one-reward accumulator. All native selection, scroll,
+        // popup and inventory response paths stay in use.
+        var start = skip.Next;
+        At(il,start,il.Create(OpCodes.Ldloc_2),
+           il.Create(OpCodes.Ldloc,(VariableDefinition)item.Previous.Operand),
+           il.Create(OpCodes.Callvirt,(MethodReference)item.Operand),
+           il.Create(OpCodes.Call,Link("SalvagePreview.Add")));
+        for(var p=start; p!=end;) {
+            var next=p.Next;
+            il.Remove(p);
+            p=next;
+        }
+
+        var view = Method("DisassembleConfirm","ViewInfo",1);
+        var v = view.Body.GetILProcessor();
+        var first = view.Body.Instructions.First();
+        At(v,first,v.Create(OpCodes.Ldarg_1),v.Create(OpCodes.Box,view.GenericParameters.Single()),
+           v.Create(OpCodes.Call,Link("SalvagePreview.ViewReward")),
+           v.Create(OpCodes.Brfalse,first),v.Create(OpCodes.Ret));
+    }
+
     static void ForgeAndGold()
     {
         var tc=Method("TranscendenceConfirm","SetUpgradeData");
@@ -417,6 +484,7 @@ class Patch
 
     static void Workshop()
     {
+        Salvage();
         ForgeAndGold();
         Attach(Method("Shop","OnBuyItem"), "LocalServices.Bought", false);
         var purchase = Method("PremiumShopPopup","SetData");
@@ -1189,6 +1257,7 @@ class Patch
         ShortBodyWindows();
         CombatEffects();
         Workshop();
+        EndgameLevels();
         var forge=Method("Barracks","ReforgingItem",0);
         var gate47=forge.Body.GetILProcessor();
         var start47=forge.Body.Instructions.First();

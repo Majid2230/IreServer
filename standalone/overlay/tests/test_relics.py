@@ -91,10 +91,10 @@ class Relics(unittest.TestCase):
             with (ROOT/f'DB_Data/SystemData_{table}.csv').open(encoding='utf-8-sig') as stream:
                 return list(csv.DictReader(stream))
         levels=[int(v['Level']) for v in rows('Player')]
-        self.assertEqual(levels,list(range(1,121)))
+        self.assertEqual(levels,list(range(1,151)))
         foes=[v for v in rows('Monster') if 181000<=int(v['Index'])<181015]
         channels=['FireResist','WindResist','ElectronicResist','DarknessResist','DefensePower']
-        factors=[[throughput(lv,max(int(v[k]) for v in foes)) for lv in levels] for k in channels]
+        factors=[[throughput(min(120,lv),max(int(v[k]) for v in foes))*(1+max(0,lv-120)/600) for lv in levels] for k in channels]
         caps={r['Index']:r['Level'] for r in unity_rows('inventorydata.10birds','Transcendence') if not r['Exp']}
         caps[0]=0
         self.assertEqual(POWER_CAP,334)

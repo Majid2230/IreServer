@@ -377,8 +377,13 @@ def bake(out,revision):
         from scripts.local_tables import guild
         files['guild.10birds']=('GuildRaid',)
         tt['GuildRaid']=guild('GuildRaid',solo_raid=True)
+    if revision >= 92:
+        from expansion import endgame92
+        endgame92.bake(tt, cc)
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
+    if revision >= 91:
+        (out/'expansion/SalvageTable.cs').write_text(salvage.preview_code())
     if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])
     for k,rows in cc.items():
         if k=='Collection':

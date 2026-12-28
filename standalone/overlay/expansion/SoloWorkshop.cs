@@ -43,8 +43,9 @@ namespace Ire {
         }
         public static float Elements(MoveController who,MoveController target){
             int id=Weapon(who);
-            if(id==0 || PowerMap.Secondary(id)<0)return who.GetElementPower();
-            return ElementsFor(id,who.Ability,who.Level,target);
+            float raw = id==0 || PowerMap.Secondary(id)<0 ? who.GetElementPower()
+                : ElementsFor(id,who.Ability,Endgame.AttackLevel(who),target);
+            return who is PlayerController ? raw*Endgame.Growth(who.Level) : raw;
         }
         // CalculateDamage still applies the primary resistance and move's
         // ElementRate once. Compensate only for the other element. The primary

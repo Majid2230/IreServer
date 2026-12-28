@@ -241,7 +241,9 @@ class ExpansionEquipment(EncryptedBMNet):
                 self.db.add_item("guest-A",ident+i)
             clones = [self.db.add_item("guest-A",pieces[0]) for i in range(3)]
             result = self.send(c,82321,items=clones)
-            thread, = result["items_get"]
+            thread, memories = result["items_get"]
+            memory = 97755 if self.expansion[pieces[0]]["Rarity"] == "Mythical" else 97756
+            self.assertEqual((memories["item_index"], memories["get_item_count"]), (memory, 60))
             self.assertEqual((thread["item_index"],thread["item_count"]),(box-100,3))
             made = self.send(c,82325,compose_main=dict(thread,item_count=1),
                              compose_material=[dict(thread,item_count=2)])["compose_result"]

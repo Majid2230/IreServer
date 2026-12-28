@@ -151,7 +151,7 @@ class SoloDungeons(EncryptedBMNet):
                     self.assertEqual(item["item_count"], 1)
 
     def test_every_dungeon_and_grade(self):
-        self.assertIn(max(self.levels), (90,120))
+        self.assertIn(max(self.levels), (90,120,150))
         self.send(self.c, 84105, guild_name="Solstice", emblem=1)
         self.unlocked()
         keys = self.db.add_item("guest-A", 97400, 180)["inven_sn"]

@@ -324,4 +324,4 @@ class SoloExpeditions(EncryptedBMNet):
             self.clock.return_value += 1
             self.assertEqual(self.tasks()[index]["remain_sec"], 0)
             checks += 1
-        self.assertEqual(checks, 20 + 19 + 17)
+        self.assertEqual(checks, 26 + 25 + 23)

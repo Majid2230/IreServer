@@ -8,6 +8,7 @@ from WorldUtilities.item_handler_part3 import collection_buff
 from . import encounters, reward_skills, discovery, scavenging
 from .objectives import quest_rank
 from expansion.echo_prices import echo_price
+from expansion.progression import dungeon_grade
 from .quests_handler import (
     quests,
     _collect_cleared_map,
@@ -396,11 +397,11 @@ def _dungeon_enemies(row):
         # The first area's guide reuses campaign portraits. Their dungeon
         # models use the 13000 and 13050 series with the same resources.
         base = {10000: 13000, 10600: 13050}.get(int(token), int(token))
-        monster = monsters.get(base + level - 1)
+        monster = monsters.get(base if level > 20 else base + level - 1)
         portrait = monsters.get(int(token))
         if not monster or not portrait or monster["resource"] != portrait["resource"]:
             return {}
-        expected = 6 * level + int(not monster["resource"].startswith("Normal/"))
+        expected = (126 + 10*(level-21) if level > 20 else 6*level) + int(not monster["resource"].startswith("Normal/"))
         if monster["level"] != expected:
             return {}
         name = monster["name"]
@@ -418,6 +419,9 @@ def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[s
         row = quests.get_exact(quest_idx, dungeon_level)
         if not row or row["quest_type"] != "Dungeon":
             return []
+        # Preview tables include the new tiers, shards and rare clear Amber.
+        # Keep the original family/material draw and the original break items.
+        base = quests.get_exact(quest_idx, 20) if dungeon_level > 20 else row
         variants = _dungeon_enemies(row)
         monsters, boxes, bosses = [], [], []
         seen = {}
@@ -447,17 +451,20 @@ def _build_dungeon_info(meta: Dict[str, Any], dungeon_level: int) -> List[Dict[s
             seen[name] = ordinal + 1
             enemy = choices[ordinal % len(choices)]
             if kind == "Boss":
-                drops = _drop_items_for_row(row)
+                drops = _drop_items_for_row(base)
                 if not drops:
                     return []
-                parts = _monster_part_itemdatas(enemy, row["drop_items"], breakable=True)
+                parts = _monster_part_itemdatas(enemy, base["drop_items"], breakable=True)
                 bosses.append(dict(uid=point["guid"], spawner_type=2, index=enemy, drop_items=drops,
                                    parts1_item=parts[0], parts2_item=parts[1], parts3_item=parts[2]))
             else:
                 monsters.append(dict(uid=point["guid"], spawner_type=1, index=enemy, drop_items=[]))
         _limit_boss_pickups(bosses)
         if encounters.solo():
-            scavenging.rank_dungeon_equipment(row, bosses, _items_index, _itemdata_entry)
+            if dungeon_level > 20:
+                scavenging.high_dungeon_gear(row, bosses, base, _items_index, _itemdata_entry)
+            else:
+                scavenging.rank_dungeon_equipment(row, bosses, _items_index, _itemdata_entry)
             scavenging.dungeon_materials(monsters, points, row, _itemdata_entry)
             scavenging.personal_drops(monsters, points, row, _items_index, _itemdata_entry)
         info.append(dict(dungeon_sn=meta["index"] * 100 + room_number, dungeon_index=quest_idx,
@@ -525,7 +532,7 @@ def handle_dungeon_get_list(udid: str) -> Dict[str, Any]:
     if encounters.solo():
         player = db.get_player(udid)
         session = state["session"]
-        grade = (player["character_level"] - 1) // 6 + 1  # Util.GetDungeonGrade
+        grade = dungeon_grade(player["character_level"])  # Util.GetDungeonGrade
         if (session.get("start") and session.get("dungeon_level") == grade
                 and session.get("buy_type") in (REVIVE_TRADE_GEM, REVIVE_TRADE_ITEM)):
             # DungeonGuide checks affordability before sending CreateDungeon.
@@ -562,15 +569,24 @@ def _dungeon_loot(info):
                                     for key in ("boss_data", "monster_data", "item_data")))
 
 
-def _recover_boss_roll(session, pickups):
-    """Cover a late death pickup from the paid run, without rolling again.
+# Endgame patrol stacks have a guaranteed per-clear budget. Unity can change
+# rooms before an out-of-range drop reaches the character. Account for every
+# enemy source of these IDs together because the client merges matching IDs.
+_PATROL_STACKS = frozenset((97012,97017,97022,97027,97112,97117,97122,97127,
+                             97200,97201,97202))
 
-    The client handles same-ID overlaps with a carve or earlier Amber.
-    Use the boss quantity as a floor for completely absent IDs.
-    Only the ordinary BossSpawner drops are guaranteed on a successful clear.
-    """
+
+def _recover_boss_roll(session, pickups):
+    """Settle missing paid drops once, before optional Discovery and Refined Amber."""
     rooms = (session.get("start") or {}).get("dungeonData") or ()
-    actors = (boss for room in rooms for boss in room.get("boss_data") or ())
+    actors = [boss for room in rooms for boss in room.get("boss_data") or ()]
+    if (session.get("active_index") in _DUNGEON_GROUPS and
+            session.get("dungeon_level") in scavenging.EQUIPMENT and len(rooms)==3):
+        # Use the actual paid roll, never templates or maximum possible drops.
+        # Keep chests, personal gear, fragments and optional breaks separate.
+        stacks = [drop for room in rooms for actor in room.get("monster_data") or ()
+                  for drop in actor.get("drop_items") or () if drop["item_index"] in _PATROL_STACKS]
+        actors.append({"drop_items":stacks})
     return recover_boss_drops(session, pickups, actors)
 
 
@@ -668,7 +684,11 @@ def handle_dungeon_create(udid: str, dungeon_index: int, dungeon_level: int = 1,
         cleared = _collect_cleared_map(player["quests"])
         if not any(cleared.get(f"{quest['prev_index']}:{level}") for level in range(quest["prev_level"], 7)):
             return {"error_code": 403}
-        if dungeon_index in _DUNGEON_GROUPS and dungeon_level != (player["character_level"] - 1) // 6 + 1:
+        # Legacy room IDs remain available for old receipts. The new grades
+        # always cost a full three-room clear, including when using Echo.
+        if dungeon_level > 20 and dungeon_index not in _DUNGEON_GROUPS:
+            return {"error_code": 401}
+        if dungeon_index in _DUNGEON_GROUPS and dungeon_level != dungeon_grade(player["character_level"]):
             return {"error_code": 401}
         if buy_type not in (REVIVE_TRADE_GEM, REVIVE_TRADE_ITEM):
             return {"error_code": 9999}
@@ -706,7 +726,11 @@ def handle_dungeon_create(udid: str, dungeon_index: int, dungeon_level: int = 1,
         "remain_bone": int(cur.get("bone", 0)),
         "character_buff": get_character_buffs(udid),
     })
-    _ensure_dungeon_state(udid)["session"].update(start=out, loot=_dungeon_loot(info))
+    session = _ensure_dungeon_state(udid)["session"]
+    session.update(start=out, loot=_dungeon_loot(info))
+    if dungeon_level > 20 and dungeon_index in _DUNGEON_GROUPS:
+        # Keep this out of the submitted pickup budget and Discovery pool.
+        session["refined_amber"] = scavenging.refined_amber(dungeon_level)
     db._save()
     return out
 
@@ -743,6 +767,8 @@ def handle_dungeon_success(udid: str, payload: Dict[str, Any]) -> Dict[str, Any]
         extra_exp, extra_gold, extra_bone = bonuses.exp, bonuses.gold, 0
         pickups = _recover_boss_roll(session, pickups)
         pickups = pickups + discovery.rewards(bonuses.discovery_bp, session.get("loot"))
+        if session.get("refined_amber") and dungeon_index in _DUNGEON_GROUPS:
+            pickups.append(dict(inven_sn=0, item_type=300, item_index=97203, item_count=1))
         from .quests_bosscrack_handler import _guild_fame
         _guild_fame(player, row)
     else:

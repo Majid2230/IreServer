@@ -1,8 +1,12 @@
-# ire_slop · Edition 90
+# ire_slop · Edition 92
 
-[Download Edition 90](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.90) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 92](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.92) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+[Edition 92](standalone/#edition-92) raises the level cap to **150**. All three Lost Corridor expeditions gain Grades 21–23. At level 141, Grade 23 opens with 40 ordinary Amber per clear, 14–18 Forge shards and A, S or S+ equipment. [See the rank chances and bonus rolls](standalone/#levels-and-lost-corridor).
+
+The Quarry, Smelter and Catacomb each gain six [facility upgrades](standalone/#facilities-and-raids). Disassembly now previews [Memory, shard and Thread rewards](standalone/#disassembly) before you confirm.
 
 [Edition 90](standalone/#edition-90) gives **Auto Play** and **Echo Replay** separate free charges and gem prices. At Echo’s Relic, Auto Play adds two hours every six hours. Replay adds one refill per game day. In each mode, extra charges cost 200 gems, 500 gems, then 2,000 gems each. See [replay allowances and entry costs](standalone/#echo-replay).
 

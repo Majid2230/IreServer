@@ -40,7 +40,7 @@ class Rotation(unittest.TestCase):
                         self.assertEqual(actual['exp'],row['event_exp' if b==3+n else 'exp'])
                         self.assertEqual(actual['gold'],row['event_gold' if b==7+n else 'gold'])
                     count+=1
-                self.assertEqual(count,819)
+                self.assertEqual(count,819+27)
             with (ROOT/'DB_Data/SystemData_WorldBoss.csv').open(encoding='utf-8-sig') as src:
                 for r in csv.DictReader(src):
                     row={'start_price':int(r['StartPrice']),'event_start_price':int(r['EventStartPrice'])}

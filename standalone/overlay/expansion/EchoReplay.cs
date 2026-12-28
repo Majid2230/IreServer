@@ -254,6 +254,8 @@ namespace Ire {
                 var d=SystemDataMgr.Instance.ItemMgr.Find(index,false);
                 if(d!=null){
                     string grade=(int)d.Category<=2?(d.Rarity=="OtherWorldly"?"Otherworldly":d.Rarity)+" "+Util.GetItemGradeString(d.Grade,0)+"   ":"";
+                    if ((index>=97002 && index<=97027 || index>=97102 && index<=97127) && index%5==2)
+                        grade=Util.GetItemGradeString(d.Grade,0)+"   ";
                     return grade+Title(d.Localize);
                 }
             }catch{}
@@ -339,7 +341,8 @@ namespace Ire {
                 if(Btn(642,432,263,54,"Back",amber))Close();
                 return;
             }
-            Text(54,139,855,51,"85% of enemy materials. 25% break chance per boss. Full gear and chest rolls.\nNo first clears, grade progress or perfect clears.",18,muted);
+            string rate=mode==2 && level>=21?"100%":"85%";
+            Text(54,139,855,51,rate+" of enemy materials. 25% break chance per boss. Full gear and chest rolls.\nNo first clears, grade progress or perfect clears.",18,muted);
             int[] choices={1,5,10,limit};
             for(int i=0;i<4;i++)if(Btn(54+147*i,208,136,61,i==3?"Max  "+limit:choices[i].ToString(),count==choices[i]?jade:amber,choices[i]<=limit))count=choices[i];
             if(Btn(670,208,65,61,"-",amber,count>1))count--;

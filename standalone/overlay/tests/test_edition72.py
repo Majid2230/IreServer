@@ -41,26 +41,26 @@ class Forge72(EncryptedBMNet):
             if row["DisassembleRewardIndex"] + 100 in gear.REWOVEN:
                 expected = row["DisassembleRewardIndex"], 1
                 thread[expected[0]] += 1
-            elif rarity != "Normal":
-                expected = memory[rarity], (1 if grade <= 20 else 5 if grade <= 25 else 20)
-                checks.add((rarity, item["Category"], grade))
-            elif grade >= 26:
-                expected = memory[rarity], [2,4,6,8,20][grade-26]
-                checks.add((rarity, item["Category"], grade))
             else:
-                continue
+                amounts = ((20,20,20) if rarity in ("Mythical","Chaos") else
+                           (1,20,20) if rarity in ("Hero","Legendary") else (1,5,20))
+                expected = memory[rarity], amounts[(grade-16)//5]
+                checks.add((rarity, item["Category"], grade))
             server = _disassemble_entry(idx)
             self.assertTrue(row["Disassemble"] and server["allowed"], idx)
             self.assertEqual((row["DisassembleRewardIndex"],row["DisassembleRewardAmount"]), expected, idx)
             self.assertEqual((server["reward_idx"],server["reward_amount"]), expected, idx)
         self.assertEqual(thread, Counter({i-100:75 for i in gear.REWOVEN}))
         self.assertEqual(checks, {(r,c,g) for r in memory for c in ("Armor","Weapon")
-                                  for g in range(26 if r=="Normal" else 16,31)})
+                                  for g in range(16,31)})
 
     def test_rank_only_disassembly_payments(self):
         # Exercise actual disassembly requests, including both ends of each rank.
-        materials = dict(OtherWorldly=97752, Hero=97753, Legendary=97754,
+        materials = dict(Normal=97751, OtherWorldly=97752, Hero=97753, Legendary=97754,
                          Mythical=97755, Chaos=97756)
+        self.db.get_player("guest-A")["inven_index"] = 200
+        bonus = dict(Normal=(2,3,4), OtherWorldly=(4,6,8), Hero=(6,9,12),
+                     Legendary=(50,)*3, Mythical=(100,)*3, Chaos=(200,)*3)
         sample = {}
         for idx, row in self.rows.items():
             if (row["Rarity"] in materials and row["Category"] in ("Weapon","Armor")
@@ -69,12 +69,21 @@ class Forge72(EncryptedBMNet):
                 sample.setdefault((row["Rarity"],row["Category"],int(row["Grade"])), idx)
         for rarity, mat in materials.items():
             for category in ("Weapon","Armor"):
-                for grade, amount in enumerate([1]*5+[5]*5+[20]*5,16):
+                for grade in range(16,31):
+                    amount = 20 if grade>=26 or mat>=97755 or (grade>=21 and mat>=97753) else 5 if grade>=21 else 1
                     idx = sample[rarity,category,grade]
                     with self.subTest(idx=idx,grade=grade):
                         piece = self.give(idx)
-                        reward, = self.send(self.c,82321,items=[piece])["items_get"]
-                        self.assertEqual((reward["item_index"],reward["get_item_count"]),(mat,amount))
+                        result = self.send(self.c,82321,items=[piece])
+                        totals = Counter()
+                        for r in result["items_get"]:
+                            totals[r["item_index"]] += r["get_item_count"]
+                        expected = {mat: amount}
+                        if grade in (20,25,30):
+                            shard = (97017 if category=="Weapon" else 97117) + grade-20
+                            expected[shard] = bonus[rarity][(grade-20)//5]
+                        self.assertEqual(totals, expected)
+                        self.assertEqual(result["remain_gold"], 200_000_000)
 
     def test_new_recipes_and_both_localizations(self):
         from WorldUtilities.item_handler import _recipe_table
@@ -88,9 +97,10 @@ class Forge72(EncryptedBMNet):
                 self.assertEqual(record["Materials"],[dict(Index=idx,Value=99)])
         for bundle in ("localize.en","localize.fallback"):
             labels = {r["Keyword"]:r for r in unity_rows(bundle,"Localize_EN")}
-            for index in range(97752,97757):
+            for index in range(97751,97757):
                 for field in ("Contents","Tooltip"):
-                    self.assertIn("A gives 1, S gives 5, S+ gives 20",labels[str(index)][field])
+                    a, s = 20 if index>=97755 else 1, 20 if index>=97753 else 5
+                    self.assertIn(f"A gives {a}, S gives {s}, S+ gives 20", labels[str(index)][field])
             for index, label in enumerate(("V","VI","VII"),97754):
                 self.assertEqual(labels[str(index)]["Name"], "Memory "+label)
                 self.assertEqual(labels[str(index+10)]["Name"], "Relic "+label)
@@ -169,10 +179,10 @@ class Forge72(EncryptedBMNet):
         batch=[self.give(i) for i in (930015,3126425,3134820,armour)]
         result=self.send(self.c,82321,items=batch)
         self.assertEqual({r["item_index"]:r["get_item_count"] for r in result["items_get"]},
-                         {97754:1,97755:5,97756:1,3090350:1})
+                         {97754:1,97755:40,97756:20,3090350:1,97022:100,97017:200,97127:100})
 
     def test_salvage_overflow_reports_each_stack_and_spends_once(self):
-        for idx,material,count in ((930029,97754,20),(3134826,97756,20)):
+        for idx,material,count in ((930028,97754,20),(3134826,97756,20)):
             old=self.give(material,990)
             spare=self.give(idx)
             with self.db.packet():

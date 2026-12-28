@@ -108,7 +108,7 @@ def _quote(uid,p,mode,index,level,now):
             reason = f"Finish this campaign cycle first. {63-len(missing)} / 63 cleared."
     elif mode == DUNGEON:
         require(index in work._DUNGEON_GROUPS and work.dungeons.get(index))
-        require(level == (p["character_level"]-1)//6+1, "Your dungeon grade changed. Reopen the dungeon.")
+        require(level == progression.dungeon_grade(p["character_level"]), "Your dungeon grade changed. Reopen the dungeon.")
         slot,price,item = 1,1,work.DUNGEON_KEY
         if not p.get("dungeon_state",{}).get("runs",{}).get(str(index),{}).get("cleared"):
             reason = "Win this three-room expedition once to unlock Echo Replay."
@@ -231,7 +231,9 @@ def _one(uid,p,mode,index,level,points,paid):
     elif mode==DUNGEON:
         start=checked(work.handle_dungeon_create(uid,index,level,work.REVIVE_TRADE_ITEM))
         require(len(start["dungeonData"])==3)
-        data.update(dungeon_index=index,dungeon_level=level,items_drop=_collect(start))
+        # The three endgame grades collect the full paid material budget.
+        data.update(dungeon_index=index,dungeon_level=level,
+                    items_drop=_collect(start, ordinary=() if level>20 else None))
         result=checked(work.handle_dungeon_success(uid,data))
     elif mode==WORLD:
         prior=p.get("current_boss")
@@ -281,7 +283,7 @@ def _batch(uid,p,slot,mode,index,level,preset,count,ticket):
         if len(p["inventory"])>=p["inven_index"]:
             reason="Inventory full. Clear some space."
             break
-        if mode==DUNGEON and (p["character_level"]-1)//6+1 != level:
+        if mode==DUNGEON and progression.dungeon_grade(p["character_level"]) != level:
             reason="New dungeon grade reached. Reopen the dungeon."
             break
         # A run may roll more than one equipment piece or split a stack. Roll
