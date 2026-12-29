@@ -339,18 +339,18 @@ class SoloBossProgression(EncryptedBMNet):
                 drop = actors[-1]["parts3_item"]
                 finish = self.send(self.c, 84193, helper=[], attack_damage=damage, items_drop=[drop])
                 self.assertEqual(finish["total_damage"], (i + 1) * damage)
-                self.assertEqual(finish["total_remain_items"][0]["get_item_count"], 1)
+                self.assertEqual(finish["total_remain_items"][0]["get_item_count"], level)
                 self.assert_rejected(self.c, 84193, 1057, attack_damage=damage)
             self.assertEqual(self.send(self.c, 84181)["raid_type"], 2)
             self.assert_rejected(self.c, 84185, 1058, **req)
             item = self.send(self.c, 84195, **req)["reward_item"]
-            self.assertEqual((item["item_index"], item["get_item_count"]), (160040, 5))
+            self.assertEqual((item["item_index"], item["get_item_count"]), (160040, (5,8,15)[level-1]))
             self.reload()
             self.assert_rejected(self.c, 84195, 1056, **req)
             self.send(self.c, 84185, **req)
             self.assert_rejected(self.c, 84183, 1051, **req)
             self.clock.return_value += 28800
-        self.assertEqual(self.send(self.c, 84103)["fame"], 25 + 150)
+        self.assertEqual(self.send(self.c, 84103)["fame"], 25 + 50 + 100 + 200)
 
     def test_superseded_raid_disconnect_and_event_expiration(self):
         self.donate()

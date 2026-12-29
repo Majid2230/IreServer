@@ -5,17 +5,70 @@ HP pool. The dispatcher holds db.packet() across each operation.
 """
 from bisect import bisect_right
 from functools import lru_cache
+import random
 
 from player_db import _item_stack_limit, _level_starts
 from QuestsHandlers import encounters
 from QuestsHandlers.otherquests_handler import get_character_buffs
 from QuestsHandlers.quests_bosscrack_handler import _empty_itemdata, _itemdata_entry, _limit_boss_pickups
 from QuestsHandlers.quests_handler import spawner_index
-from QuestsHandlers.raid_rules import MOT, MOT_PERIOD, guild_rows
+from QuestsHandlers.raid_rules import MOT, MOT_PERIOD, MOT_PRIZES, guild_rows
 from .guilds import MEMBER, OFFICER, error, ok
 from .item_handler import build_inventorydata
 
 PLAY, SUCCESS, FAIL = 1, 2, 3
+
+# Chests, tribute, Deathly Set box percent, identical in the preview and settlement.
+MOT_BOXES = (160020, 160021, 160022)
+
+
+def _record_mot(raid, session, record, row, credited):
+    """Credit actual raid HP once. A large last strike cannot change earlier work."""
+    maximum = row["TotalHealthPoint"]
+    actual = min(credited, max(0, maximum-raid["damage"]))
+    step = session["mot_step"]
+    damage = record.setdefault("mot_damage", [0, 0, 0])
+    damage[step-1] += actual
+    if actual+raid["damage"] < maximum:
+        return
+    # Old saves lack a breakdown. Unknown past damage counts only toward Step 1.
+    earned = 3 if 2*damage[2] >= maximum else 2 if 2*sum(damage[1:]) >= maximum else 1
+    _chests, _tribute, chance = MOT_PRIZES[earned]
+    record["mot_earned"] = earned
+    record["mot_bonus"] = (random.choice(MOT_BOXES) if chance and
+                           random.randrange(100) < chance else 0)
+
+
+def _bonus_mail(player, record, now):
+    if record.get("mot_bonus") in MOT_BOXES:
+        from expansion.books import _mail
+        _mail(player, record["mot_bonus"], 1, now, "Mot Deathly Set")
+
+
+def preview(player, packet):
+    """Read-only preview for the native difficulty picker and single-item result panel."""
+    from .guilds import visible_guilds
+    if (set(packet) != {"profile", "character", "step", "action"} or
+            any(type(packet[k]) is not int for k in ("step", "action", "character")) or
+            packet["action"] != 0 or packet["character"] != player["character_sn"]):
+        raise ValueError("Invalid Mot request")
+    guild = visible_guilds(player).get(str(player.get("guild_sn",0)))
+    if not guild:
+        raise ValueError("Guild required")
+    step = packet["step"]
+    raid = guild.get("raid", {})
+    if step in MOT_PRIZES:
+        chests, fame, chance = MOT_PRIZES[step]
+        return f"P|{step}|{chests}|{fame}|{chance}"
+    if step!=0 or raid.get("index")!=MOT or raid.get("status")!=SUCCESS:
+        return "N"
+    record = raid["players"].get(str(player["character_sn"]), {})
+    earned = record.get("mot_earned")
+    if earned not in MOT_PRIZES:
+        return "N"  # Keep the original panel for an old completed raid.
+    count, fame, _chance = MOT_PRIZES[earned]
+    return f"R|{earned}|{count}|{fame}|{record.get('mot_bonus',0)}"
+
 
 
 @lru_cache(maxsize=2)
@@ -186,14 +239,15 @@ def create(udid, guild, raid, req, row, record, me, now, player):
 
     # The 251 scene contains a mounted phase and a second, dismounted phase.
     # SystemData_Monster lists three consecutive grades per phase.
+    quantity = row["Difficulty"] if solo and raid["index"] == MOT else 1
     actors = []
     for phase, (name, first) in enumerate((("[Boss] HorseRider", 179900), ("[Boss] Falsegod", 179903))):
         if name not in bosses:
             return error(9995)
-        loot = [_itemdata_entry(idx) for idx in row["DropItems"][phase::2]]
+        loot = [_itemdata_entry(idx, quantity) for idx in row["DropItems"][phase::2]]
         # Only the dismounted model has three breakable part rolls. Each
         # pickup must resolve to a real item in DropItem.PickUp.
-        parts = [_itemdata_entry(idx) for idx in row["DropItems"]] if phase else [_empty_itemdata()] * 3
+        parts = [_itemdata_entry(idx, quantity) for idx in row["DropItems"]] if phase else [_empty_itemdata()] * 3
         if len(parts) != 3:
             return error(9995)
         actors.append(dict(uid=bosses[name], spawner_type=2, index=first + row["Difficulty"] - 1,
@@ -218,6 +272,8 @@ def create(udid, guild, raid, req, row, record, me, now, player):
         battle = dict(index=raid["index"], level=row["Difficulty"], limit_time=timer)
         encounters.begin(player, "raid", battle, until=raid["expires"])
         session.update(solo=True, start=stage, until=player["battle"]["expires"])
+        if raid["index"] == MOT:
+            session["mot_step"] = row["Difficulty"]
     return stage
 
 
@@ -252,6 +308,8 @@ def finish(udid, guild, raid, req, row, record, now):
     total = record.get("total_damage", record["attack"]) + damage
     if session.get("solo"):
         record["total_damage"] = min(2147483647, total)
+    if session.get("solo") and raid["index"] == MOT and "mot_step" in session:
+        _record_mot(raid, session, record, row, credited)
     record["attack"] += credited
     del record["session"]
     raid["damage"] = min(row["TotalHealthPoint"], raid["damage"] + credited)
@@ -285,6 +343,9 @@ def _award_chests(player, index, count):
 def _prize(raid, record, reward):
     if raid["status"] != SUCCESS or record["attack"] < reward["RewardCondition_Group5"]:
         return None
+    if raid["index"] == MOT and record.get("mot_earned") in MOT_PRIZES:
+        count, fame, _chance = MOT_PRIZES[record["mot_earned"]]
+        return reward["RewardItemIndex_Group1"], count, fame
     group = next(i for i in range(1, 6) if points(record) >= reward[f"RewardCondition_Group{i}"])
     return (reward[f"RewardItemIndex_Group{group}"], reward[f"RewardItemAmount_Group{group}"],
             reward[f"RewardGuildFame_Group{group}"])
@@ -301,6 +362,7 @@ def _settle_mot(guild, raid, reward, me, player, now):
         from expansion.books import _mail
         item, count, fame = prize
         _mail(player, item, count, now, "Mot Guild Raid")
+        _bonus_mail(player, record, now)
         guild["members"][me]["contribution"] += fame
         record["claimed"] = True
 
@@ -376,6 +438,7 @@ def handle(pid, req, udid, guild, players, me, now, directory):
         result = _award_chests(player, item, count)
         if result["error_code"]:
             return result
+        _bonus_mail(player, record, now)
         guild["members"][me]["contribution"] += fame
         record["claimed"] = True
         return result

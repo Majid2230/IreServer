@@ -266,8 +266,8 @@ class EchoReplay(EncryptedBMNet):
             p['tutorial']['index']=123
         self.assertIn('62 / 63',self.view(1,20001,6)[8])
         self.reject(self.order(1,20001,6))
-        r=self.play(1,20001,1,n=50)
-        self.assertEqual(r[2],'0,6,10,10,5,3,1,1,1')
+        r=self.play(1,20001,1,n=100)
+        self.assertEqual(r[2],'0,7,20,15,10,5,3,2,1')
         self.assertGreater(int(r[4]),0)
         self.assertEqual(r[7],'0')
         self.assertEqual(self.player()['quests']['best_rank']['20001'],{'1':2})
@@ -287,8 +287,8 @@ class EchoReplay(EncryptedBMNet):
             self.assertIn(1,self.player()['world_bosses'][str(boss)]['cleared'])
             price=int(self.view(3,boss,1)[4])
             pre=self.player()['currency'].copy()
-            result=self.play(3,boss,1,n=5)
-            self.assertEqual(int(result[6]),-price*5)
+            result=self.play(3,boss,1,n=10)
+            self.assertEqual(int(result[6]),-price*10)
             st=self.player()['world_bosses'][str(boss)]
             self.assertEqual((st['grade'],st['clear_count'],st['cleared']),(1,1,[1]))
             self.assertEqual(self.player()['currency']['gem'],pre['gem'])
@@ -298,17 +298,17 @@ class EchoReplay(EncryptedBMNet):
             self.reject(self.order(3,boss,2))
         self.assertEqual(self.view(3,176060,2)[2].split(',')[2],'0')
 
-    def test_05_rift_shared_pool_five_two_three(self):
+    def test_05_rift_shared_pool_eight_three_four(self):
         self.play()
-        for i,n in enumerate((5,2,3)):
+        for i,n in enumerate((8,3,4)):
             key=97510+i*3
             start=self.items(key)
             result=self.play(4,175000+i,n=n)
             self.assertEqual(self.items(key),start-n)
             self.assertEqual(result[7],'0')
-        self.assertEqual(result[2],'50,6,10,0,5,3,1,1,1')
+        self.assertEqual(result[2],'100,7,20,0,10,5,3,2,1')
         self.reject(self.order(4,175001))
-        self.play(4,175300)
+        self.play(4,175300,n=3)
         self.reject(self.order(4,175300))
 
     def test_06_dungeon_requires_real_victory_across_three_rooms(self):
@@ -323,8 +323,8 @@ class EchoReplay(EncryptedBMNet):
         self.reject(self.order(2,215010,20))
         self.reject(self.packet(2,215000,19))
         before=self.items(97400)
-        self.play(2,215000,20,n=6)
-        self.assertEqual(self.items(97400),before-6)
+        self.play(2,215000,20,n=7)
+        self.assertEqual(self.items(97400),before-7)
 
     def test_07_missing_rift_and_distinct_depths(self):
         self.play()
@@ -372,7 +372,7 @@ class EchoReplay(EncryptedBMNet):
     def test_10_bad_requests_and_profiles(self):
         self.play()
         a=self.order(1,20001)
-        for change in (dict(count=51),dict(count=-1),dict(count=True),dict(count=1.0),
+        for change in (dict(count=101),dict(count=-1),dict(count=True),dict(count=1.0),
                 dict(action=1),dict(index=20000),dict(index=20064),dict(index=175000),
                 dict(mode=5),dict(preset=90),dict(level=7),dict(character=self.sn+1),
                 dict(revision=-1),dict(price=12),dict(ticket=9),dict(items_drop=[]),
@@ -388,7 +388,7 @@ class EchoReplay(EncryptedBMNet):
         a=self.order(4,175000,n=4)
         repeat(a)
         self.assertEqual(self.items(97510),16)
-        self.assertEqual(self.view()[2].split(',')[3],'6')
+        self.assertEqual(self.view()[2].split(',')[3],'11')
         self.reject(dict(a,count=5))
         self.play(1,20003)
         self.reject(a)
@@ -417,7 +417,7 @@ class EchoReplay(EncryptedBMNet):
         self.assertEqual(r[3],'1')
         self.assertTrue(r[9])
         self.assertEqual(self.items(97510),19)
-        self.assertEqual(self.view()[2].split(',')[3],'9')
+        self.assertEqual(self.view()[2].split(',')[3],'14')
         self.assertEqual(self.player()['inven_index'],1000)
 
     def play_partial(self,*args,n):
@@ -488,6 +488,14 @@ class EchoReplay(EncryptedBMNet):
                     self.assertEqual(int(r[12]),p['currency']['bone'])
                     self.assertEqual(p[e.KEY]['uses'][int(q[3])],e.GRANT[int(q[3])]-1)
                     self.assertFalse(p.get('battle'))
+                    if m==1:
+                        from WorldUtilities.item_handler import item_type_num_for_index
+                        self.assertEqual(r[6],'0')
+                        for pair in r[8].split(','):
+                            if pair:
+                                item=int(pair.split(':')[0])
+                                self.assertTrue(item in (96200,97200,97201,97202,97203)
+                                                or item_type_num_for_index(item) in (301,302))
                     total[m]+=1
         self.assertEqual(dict(total),{1:378,2:69,3:197,4:50})
 
@@ -559,12 +567,12 @@ class EchoReplay(EncryptedBMNet):
             with self.db.packet():
                 self.player()['boss_marks'][key]={'wins':1,'badges':1}
                 row=e.bosses.cracks.get(cards[0])
-                self.db.add_item('guest-A',row['offering_index'],row['offering_amount']*10)
+                self.db.add_item('guest-A',row['offering_index'],row['offering_amount']*e.GRANT[depth+2])
             n=e.GRANT[depth+2]
             r=self.play(4,cards[0],n=n)
             self.assertEqual(r[2].split(',')[depth+2],'0')
             self.reject(self.order(4,cards[-1]))
-        self.assertEqual(self.view()[2],'50,6,10,0,0,0,0,0,0')
+        self.assertEqual(self.view()[2],'100,7,20,0,0,0,0,0,0')
 
     def test_20_native_autoplay_preserves_pending_replay_quote(self):
         self.play()
@@ -577,7 +585,7 @@ class EchoReplay(EncryptedBMNet):
         self.assertEqual(self.post(a)[7],'-200')
         self.assertEqual(self.player()['exped_state']['buffs']['eco_end_ts'],expiry)
         self.assertEqual(self.player()['currency']['gem'],4600)
-        self.assertEqual(self.view()[2],'100,12,20,20,10,6,2,2,2')
+        self.assertEqual(self.view()[2],'200,14,40,30,20,10,6,4,2')
         self.assertEqual(self.view()[4],'500')
         self.assertEqual(self.view()[15],'500')
 
@@ -674,7 +682,7 @@ class EchoReplay(EncryptedBMNet):
         self.assertIn('fully cleared',self.view(3,boss,maximum)[8])
         self.reject(self.order(3,boss,maximum))
         self.assertEqual(self.player()['world_bosses'][str(boss)]['clear_count'],3)
-        self.assertEqual(self.view()[2].split(',')[2],'8')
+        self.assertEqual(self.view()[2].split(',')[2],'18')
 
     def test_27_failed_expedition_and_missing_summon_are_not_wins(self):
         self.play()
@@ -689,3 +697,77 @@ class EchoReplay(EncryptedBMNet):
         self.reject(self.order(2,215010,20))
         self.assertIn('three-room',self.view(2,215010,20)[8])
         self.assertEqual(self.items(97400),19)
+
+    def test_94_refill_caps_original_wallet_and_final_world_limit(self):
+        self.assertEqual(self.e.GRANT,(100,7,20,15,10,5,3,2,1))
+        self.assertEqual(self.e.CAP,(300,21,60,45,30,15,9,6,3))
+        old=[150,18,30,30,15,9,3,3,3]
+        with self.db.packet():
+            self.player()[self.e.KEY]=dict(uses=old[:],revision=6)
+        self.db._load()
+        self.assertEqual(list(map(int,self.view()[2].split(','))),old)
+        self.play()
+        expected=[min(a+b,c) for a,b,c in zip(old,self.e.GRANT,self.e.CAP)]
+        self.assertEqual(self.player()[self.e.KEY]['uses'],expected)
+        self.assertEqual(self.view(3,176050,1)[7],'20')
+        self.reject(self.order(3,176050,1,n=21))
+        cost=int(self.view(3,176050,1)[4])
+        outcome=self.play(3,176050,1,n=20)
+        self.assertEqual(int(outcome[6]),-20*cost)
+
+    def test_94_campaign_recovery_discovery_no_equipment_and_manual_unchanged(self):
+        # Force a weapon, armour, forge materials, offerings and bonus health items
+        # through the recovery path. An extra request field must not enable a replay.
+        q=self.e.quests
+        self.play()
+        before=Counter()
+        for item in self.player()['inventory']:
+            before[item["item_index"]]+=item["item_count"]
+        products=[30005,55005,97201,97002,97102,96200,97510,98762]
+        def victory(*,auto):
+            p=self.player()
+            self.e.checked(q.handle_create_quest("guest-A",20001,1))
+            p['quests']['active']['boss_drop']=products
+            with patch.object(q.discovery,'randrange',return_value=0),patch.object(q.discovery,'randint',return_value=3):
+                return self.e.checked(q.handle_success_quest("guest-A",20001,quest_level=1,
+                    extra=dict(add_reward_item=100,items_drop=[],echo_replay=not auto), echo_replay=auto))
+        with self.db.packet():
+            outcome=victory(auto=True)
+            allowed={97200,97201,97202,97203,96200}
+            from WorldUtilities.item_handler import item_type_num_for_index
+            for key in ('get_items_drop','get_quest_Items','total_remain_items'):
+                for item in outcome[key]:
+                    i=item['item_index']
+                    self.assertTrue(i in allowed or item_type_num_for_index(i) in (301,302),i)
+            for i in (30005,55005,97510,98762):
+                self.assertEqual(self.items(i),before[i])
+            for i in (97201,97002,97102,96200):
+                self.assertGreater(self.items(i),before[i])
+            self.assertEqual(outcome['get_bone'],0)
+            manual=victory(auto=False)
+            self.assertTrue(set(products)<={r['item_index'] for r in manual['total_remain_items']})
+
+    def test_94_campaign_100_use_repeat_and_exact_receipt(self):
+        from WorldUtilities.item_handler import item_type_num_for_index
+        self.play()
+        f=self.order(1,20062,6,n=100)
+        def counts():
+            bag=Counter()
+            for i in self.player()['inventory']:
+                bag[i['item_index']]+=i['item_count']
+            return bag
+        before=counts()
+        result=self.post(f)
+        self.assertEqual(result[:1],['R'])
+        self.assertEqual(result[3],'100')
+        self.assertEqual(result[6:8],['0','0'])
+        self.assertGreater(int(result[4]),0)
+        drops=counts()-before
+        self.assertTrue(drops)
+        self.assertEqual(drops,{int(it.split(':')[0]):int(it.split(':')[1]) for it in result[8].split(',')})
+        for i in drops:
+            self.assertTrue(i in (97200,97201,97202,97203,96200) or item_type_num_for_index(i) in (301,302))
+        self.db._load()
+        self.assertEqual(self.post(f)[:14],result[:14])
+        self.assertEqual(counts()-before,drops)
+        self.assertEqual(self.player()[self.e.KEY]['uses'][0],0)

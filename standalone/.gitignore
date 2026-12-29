@@ -1,8 +1,8 @@
 # Generated directories and private inputs
 /.build/
-/.signing/
+/.signing
 /.venv/
-/inputs/
+/inputs
 /src/
 /managed/
 /baked[0-9]*/
@@ -22,8 +22,8 @@
 /port/host/review/build/
 /port/host/review/src/
 /port/host/review/staged/
-/port/deps-build/maven/
-/port/deps-build/jdk/
+/port/deps-build/maven
+/port/deps-build/jdk
 /port/deps-build/runtime/
 /port/deps-build/jni.txt
 /port/deps-build/.classes.*

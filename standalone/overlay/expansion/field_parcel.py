@@ -7,6 +7,10 @@ import random
 from . import world_rules
 
 STAMP = "field_parcel_1"
+RIFT_STAMP = "rift_parcel_94"
+RIFT_GEMS, RIFT_CENTS = 5_000, 60_000
+RIFT_ITEMS = {163076: 2, 163176: 2}
+_RIFT_VERIFIER = "e289f392d4fffe5d97f7ce51b5d8b39eeb05e4288445034507280491003663b8"
 WINTER_STAMP = "winter_parcel_88"
 WINTER_ITEMS = {163025: 6, 163125: 6, 98860: 5, 98865: 5}
 WINTER_GEMS, WINTER_GOLD = 3_000, 1_000_000
@@ -57,6 +61,8 @@ def _claim_key(packet):
     if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
         return None
     check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _RIFT_VERIFIER):
+        return RIFT_STAMP
     if compare_digest(check, _WINTER_VERIFIER):
         return WINTER_STAMP
     if compare_digest(check, _AMBER_VERIFIER):
@@ -92,6 +98,10 @@ def _winter_reply(currency, granted):
     return f"8|{int(granted)}|{currency['gem']}|{currency['gold']}"
 
 
+def _rift_reply(currency, granted):
+    return f"10|{int(granted)}|{currency['gem']}|{currency['gold']}"
+
+
 def deliver(db, owner, player, packet):
     """Commit the selected reward and its marker together inside PlayerDB.packet."""
     from . import campaign_repair
@@ -102,6 +112,8 @@ def deliver(db, owner, player, packet):
         return "0"
     # Check the auxiliary receipt too if a pre-delivery player file was restored.
     if key in player or campaign_repair.received(db, owner, key):
+        if key == RIFT_STAMP:
+            return _rift_reply(player["currency"], False)
         if key == WINTER_STAMP:
             return _winter_reply(player["currency"], False)
         if key == GEM_STAMP:
@@ -123,7 +135,9 @@ def deliver(db, owner, player, packet):
         if (player["currency"]["gold"] > 2147483647 - WINTER_GOLD or
                 player["currency"]["gem"] > 2147483647 - WINTER_GEMS):
             return "9"
-    contents = {AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS,
+    if key == RIFT_STAMP and player["currency"]["gem"] > 2147483647 - RIFT_GEMS:
+        return "9"
+    contents = {RIFT_STAMP: RIFT_ITEMS, AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS,
                 WINTER_STAMP: WINTER_ITEMS}.get(key, CONTENTS)
     if not _fits(player, contents):
         return "3"
@@ -131,7 +145,15 @@ def deliver(db, owner, player, packet):
         slot = db.add_item(owner, idx, count, whole_stack=True)
         if not slot or slot["item_index"] != idx or slot["item_count"] < count:
             raise ValueError("Incomplete delivery")
-    if key == WINTER_STAMP:
+    if key == RIFT_STAMP:
+        # Leave any older parcel's reserved rolls and receipt intact. Each
+        # stack has the same S+ pool, but a separate one-time grant marker.
+        from Shop_Handler import budget
+        currency = db.adjust_currency(owner, gem=RIFT_GEMS)
+        budget.credit(player, RIFT_CENTS)
+        player[key] = True
+        result = _rift_reply(currency, True)
+    elif key == WINTER_STAMP:
         currency = db.adjust_currency(owner, gem=WINTER_GEMS, gold=WINTER_GOLD)
         player[key] = True
         result = _winter_reply(currency, True)

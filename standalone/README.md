@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 92
+# ire_slop · standalone Android edition 94
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -14,9 +14,86 @@ Everything needed for play lives in a single APK. A private game service starts 
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
 
-## Edition 92
+## Edition 94
 
-Install as an update to the matching APK type. The ARM64 compatibility build uses version code 245. The two direct 32-bit builds use 244. Keep the installed app and its data in place.
+Update the installed APK of the same type to keep your character. The version code is 255 on ARM64 and 254 on both direct builds. Unused Echo Replay balances carry over.
+
+### Echo Replay and Auto Play
+
+At **Echo's Relic**, take the free daily Replay refill or buy another for 200, 500 and then 2,000 gems each. Each refill adds the same amounts up to three refills per pool. World Boss replays increase from 10 to 20 per refill. Live **Auto Play** stays on its own timer with two hours of combat assistance per charge and one free charge every six hours.
+
+Campaign **Echo Replay** pays repeat gold, XP, Amber and shards only. This applies to ordinary drops, boss loot, missed pickups and Discovery rolls. Check the stage payout before committing the batch. The campaign finale gives no repeat gold or XP. Play in person or use live Auto Play for the regular campaign loot table. Other modes keep their existing rewards, unlocks and entry costs. See the [allowance table](#echo-replay).
+
+### Rift attacks
+
+In Depths IV–VI, the 16 custom fighters deal more damage on attacks with a readable buildup. The increase tapers off on heavier hits and in the middle of long combinations. Fast follow-ups under half a second, signature attacks and the protections against overlapping hits keep their previous damage rules. The leading hand or weapon now lights earlier and attack paths show their edges. The animation, hit timing, parry timing and recovery stay in sync with the previous edition.
+
+## Edition 93
+
+Update the installed APK of the same type to keep your character. The ARM64 compatibility build uses version code 250. The two direct builds use 249.
+
+### Guild Supply
+
+Open **Guild → Info → Supply**. Choose **Level rewards** and tap **Claim all earned** for outstanding level supplies and milestones. New milestones count previous levels, including levels whose original rewards you already took. Disbanding and rejoining a guild keeps the same claim history. A full inventory leaves the claim available.
+
+| Player level | Gold | Gems | Additional rewards |
+|---:|---:|---:|---|
+| 10 | 100,000 | — | — |
+| 20 | 200,000 | — | 10 Amber (B) |
+| 30 | 300,000 | — | 5 Expansion Keys |
+| 40 | 400,000 | 1,500 | — |
+| 50 | 500,000 | 1,000 | 5 Expansion Keys, 5 weapon boxes |
+| 60 | 600,000 | — | 60 Memory II |
+| 70 | 700,000 | — | 70 Greater Amber |
+| 80 | 800,000 | — | 80 Memory II |
+| 90 | 900,000 | — | 9 Refined Amber, 9 skill shard boxes |
+| 100 | 1,000,000 | 1,000 | 100 Memory III |
+| 110 | 1,100,000 | 1,100 | 5 weapon boxes, 6 armour boxes |
+| 120 | 1,200,000 | 1,200 | 120 Memory III |
+| 130 | 1,300,000 | 1,300 | 30 Memory IV |
+| 140 | 1,400,000 | 1,400 | 40 Memory IV |
+| 150 | 10,000,000 | 10,000 | 10 boxes each of weapons, armour, accessories and skill shards, 300 Memory II, 200 Memory III, 100 Memory IV, 50 Memory V |
+
+All four Guild Supply box types give Normal S+ items. Other box pools retain their usual odds.
+
+**Daily supply** refreshes 24 hours after collection. Each claim gives 3 Guild Coins and the rewards below. Excess Guild Coins stay in reserve for the next claim with treasury space.
+
+| Player level | Base gold | Amber | Expansion Keys | Rift Shards |
+|---:|---:|---|---:|---:|
+| 1–29 | 15,000 | 5 Lesser | 0 | 0 |
+| 30–49 | 37,500 | 10 Lesser | 0 | 4 |
+| 50–69 | 75,000 | 3 B | 0 | 6 |
+| 70–89 | 112,500 | 5 B | 0 | 10 |
+| 90–109 | 150,000 | 1 Greater | 1 | 12 |
+| 110–119 | 187,500 | 2 Greater | 2 | 16 |
+| 120–129 | 225,000 | 3 Greater | 3 | 20 |
+| 130–139 | 300,000 | 4 Greater | 3 | 24 |
+| 140–149 | 375,000 | 5 Greater | 3 | 30 |
+| 150 | 450,000 | 6 Greater | 4 | 40 |
+
+Guild levels 1–10 unlock at 0, 500, 1,500, 3,000, 5,000, 8,000, 12,000, 18,000, 25,000 and 40,000 lifetime tribute. The current season counts when upgrading an old save. Future season resets preserve progress. Daily gold bonuses are 0%, 2%, 4%, 6%, 8%, 10%, 13%, 16%, 20% and 25%. Only daily gold gets the bonus. At player level 150 and guild level 10, the daily total is 562,500 gold. XP, other daily items, milestones and battle rewards stay fixed. There is no weekly claim.
+
+### Mot in Guild Raid
+
+One Guild Coin opens an eight-hour raid with up to 15 attempts. The three steps share one health bar. Pickups and break rewards use the step of that attempt. The final payout depends on how much health you removed at each step.
+
+| Step | Deathly Black Chests | Tribute | Parts per pickup | Extra Deathly Set box |
+|---:|---:|---:|---:|---:|
+| 1 | 5 | 50 | ×1 | 0% |
+| 2 | 8 | 100 | ×2 | 10% |
+| 3 | 15 | 200 | ×3 | 25% |
+
+For Step 3 rewards, remove at least half of Mot’s total HP on Step 3. Otherwise clearing at least half on Steps 2 and 3 combined earns Step 2 rewards. Other victories earn Step 1. Damage beyond the remaining HP does not count. When you defeat Mot, the game rolls for one extra box. If you win it, you’ll receive it by mail when you collect the chests. If the raid expires after you win, reopen Guild Raid to receive outstanding rewards by mail and the tribute automatically. An unfinished raid earns no victory reward.
+
+The extra box is equally likely to be Set A, B or C. Opening it gives one rank C–A Deathly item. The rarity odds are 96% Otherworldly, 3% Heroic and 1% Legendary.
+
+| Set | Possible items |
+|---|---|
+| A | Sword, helmet, gloves |
+| B | Lance, leg armour, boots |
+| C | Gauntlet, Dual, chest armour |
+
+## Edition 92
 
 ### Levels and Lost Corridor
 
@@ -91,7 +168,7 @@ Select **Update** over the same APK type. Edition 88 uses Android version code 2
 
 The 12 bounties now progress from early hunts to a fight beyond Rift VI. Each clear awards Amber. The Salt Collector, Mother of Coals and Keeper of Noon have new stat curves across all 15 grades.
 
-Echo Replay collects all ordinary enemy materials in Lost Corridor Grades 21–23. At earlier grades the chance is 85% per unit. Each eligible boss has a 25% chance to give one break reward. Equipment, chests, currency, experience and guaranteed rewards use the standard rolls. Live autoplay is unchanged.
+Echo Replay collects all ordinary enemy materials in Lost Corridor Grades 21–23. At earlier grades the chance is 85% per unit. Each eligible boss has a 25% chance to give one break reward. In Lost Corridor, equipment, chests, currency, experience and guaranteed rewards use the standard rolls. See the [current campaign replay rules](#edition-94).
 
 Install over the matching architecture to retain progress. Use Android build 232 for ARM64 compatibility or 231 for either 32-bit build.
 
@@ -113,18 +190,18 @@ Choose **Update** over the installed app of the same architecture to keep local 
 
 ### Echo Replay
 
-At **Echo's Relic**, choose **Refill Replay** to add the amounts below. Each balance holds three grants, never expires and stops independently at its cap. Check the preview to see how many will fit. You can use Auto Play separately.
+The table reflects Edition 94. At **Echo's Relic**, choose **Refill Replay** to add the amounts below. Each balance holds three grants, never expires and stops independently at its cap. Check the preview to see how many will fit. You can use Auto Play separately.
 
 | Pool | Per charge | Eligibility | Entry for each replay |
 | --- | ---: | --- | --- |
-| Campaign | 50 | Clear all 63 stages of the selected NG cycle | No extra cost |
-| Lost Corridor | 6 | Win all three rooms of the selected expedition in one run | One unlocked expedition key |
-| World Boss | 10 | Win against that exact boss at the selected grade | Normal Bones, including seasonal pricing |
-| Rift I through VI | 10 / 5 / 3 / 1 / 1 / 1 | Win every encounter in the selected depth | Matching offering or Rift Shards, with a valid paid summon used first |
+| Campaign | 100 | Clear all 63 stages of the selected NG cycle | No extra cost |
+| Lost Corridor | 7 | Win all three rooms of the selected expedition in one run | One unlocked expedition key |
+| World Boss | 20 | Win against that exact boss at the selected grade | Normal Bones, including seasonal pricing |
+| Rift I through VI | 15 / 10 / 5 / 3 / 2 / 1 | Win every encounter in the selected depth | Matching offering or Rift Shards, with a valid paid summon used first |
 
-Select a stage or boss, tap **Echo Replay**, review the count and entry total, then confirm. Each pool is shared across its eligible encounters. For example, five Rifthounds, two Shadow Soldiers and three Faints spend the ten Rift I uses. A single batch covers one encounter up to one grant. Unspent uses stay available for other encounters. The game never buys a missing entry with gems.
+Select a stage or boss, tap **Echo Replay**, review the count and entry total, then confirm. Each pool is shared across its eligible encounters. For example, five Rifthounds, four Shadow Soldiers and six Faints spend the fifteen Rift I uses. A single batch covers one encounter up to one grant. Unspent uses stay available for other encounters. The game never buys a missing entry with gems.
 
-The game rolls each victory separately with normal gear, Discovery, gold, experience, event and bonus rules. Each eligible boss has one 25% break-part roll. Echo collects all ordinary enemy materials in Lost Corridor Grades 21–23 and 85% per unit in earlier grades. Replays earn no first clears, perfect ranks or World Boss promotions. The final World Boss grade still has its three-win limit, shared with manual clears. Suspended fights must be finished or abandoned through the normal menu. The game stops before an unaffordable run, a dungeon grade change or an inventory overflow. A lost response can be retried without repeating the purchase or victories.
+The game rolls each victory separately. Campaign replays pay only gold, XP, Amber and shards. Other modes use their regular gear, Discovery, gold, experience, event and bonus rules. Each eligible boss has one 25% break-part roll. Echo collects all ordinary enemy materials in Lost Corridor Grades 21–23 and 85% per unit in earlier grades. Replays earn no first clears, perfect ranks or World Boss promotions. The final World Boss grade still has its three-win limit, shared with manual clears. Suspended fights must be finished or abandoned through the normal menu. The game stops before an unaffordable run, a dungeon grade change or an inventory overflow. A lost response can be retried without repeating the purchase or victories.
 
 Older saves keep recorded victories. Older Lost Corridor records cannot reliably distinguish an attempt from a completed three-room run. Each expedition needs a recorded victory in this edition to unlock replay.
 
@@ -599,11 +676,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-90-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-94-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked92/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked94/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -614,10 +691,10 @@ Use the matching final file under `android/ire_slop-90-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-92-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-92-arm64-v8a.apk baked92/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-92-arm64-v8a.apk
-python3 -B controls/test_echo92_parity.py android/ire_slop-92-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-94-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-94-arm64-v8a.apk baked94/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-94-arm64-v8a.apk
+python3 -B controls/test_echo92_parity.py android/ire_slop-94-arm64-v8a.apk
 for grade in 21 22 23
 do
     for route in 215000 215010 215020
@@ -629,14 +706,14 @@ done
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 90 or 91 to 92, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 92 or 93 to 94, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-90-arm64-v8a.apk android/ire_slop-92-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-90-arm64-v8a.apk android/ire_slop-92-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-90-arm64-v8a.apk android/ire_slop-92-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-92-arm64-v8a.apk android/ire_slop-94-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-92-arm64-v8a.apk android/ire_slop-94-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-92-arm64-v8a.apk android/ire_slop-94-arm64-v8a.apk
 ```
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades. It checks the 12 bounty grades against the new reward schedule. It compares gold, XP and skill bonuses across releases for the remaining fights and all 250 Bridge floors, including repeat claims.
 
-The Lost Corridor upgrade test opens 60 paid attempts in the earlier edition and resumes them in Edition 92. It checks all 20 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 69 paid attempts in the older edition and resumes them in Edition 94. It checks all 23 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

@@ -380,8 +380,15 @@ def bake(out,revision):
     if revision >= 92:
         from expansion import endgame92
         endgame92.bake(tt, cc)
+    if revision >= 93:
+        from expansion import guild_supply
+        guild_supply.bake(tt, cc)
+        files['guild.10birds'] = ('GuildRaid', 'GuildLevel')
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
+    if revision >= 93:
+        from QuestsHandlers.raid_rules import payout_cs
+        (out/'expansion/MotPayout.cs').write_text(payout_cs())
     if revision >= 91:
         (out/'expansion/SalvageTable.cs').write_text(salvage.preview_code())
     if revision>=26:progression.remap_actors(out/'DB_Data/Android251_Actors.json', tt['Player'])

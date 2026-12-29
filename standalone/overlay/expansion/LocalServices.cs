@@ -126,7 +126,8 @@ namespace Ire
             {
                 proof = Digest(hash, "ire/offline/input/1/" + text.Trim().ToLowerInvariant());
                 string check = Digest(hash, "ire/offline/verify/1/" + proof);
-                if (check != "4619a7e34a26b45901c826df989587d4f3b0b20d57873053bc0da22f21172e26" &&
+                if (check != "e289f392d4fffe5d97f7ce51b5d8b39eeb05e4288445034507280491003663b8" &&
+                    check != "4619a7e34a26b45901c826df989587d4f3b0b20d57873053bc0da22f21172e26" &&
                     check != "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045" &&
                     check != "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4" &&
                     check != "912118c7cd7e1dee76b37d5a7e8e7bcc14a9b0878e283edd0869b1c89aa8c1b8" &&
@@ -165,7 +166,7 @@ namespace Ire
             }
             pendingUntil = 0f;
             if (web == null || web.character_sn != character) yield break;
-            if (result.StartsWith("8|"))
+            if (result.StartsWith("8|") || result.StartsWith("10|"))
             {
                 string[] values = result.Split('|');
                 int gems, gold;
@@ -182,6 +183,7 @@ namespace Ire
                 web.GetInventory(delegate(object unused) {
                     if (web != null && web.character_sn == character)
                         DeliveryNotice(values[1] == "0" ? "Already claimed." :
+                            values[0] == "10" ? "+5,000 gems, $600 shop credit and 4 S+ Rift boxes." :
                             "+3,000 gems, 1,000,000 gold and 22 boxes.");
                 });
             }

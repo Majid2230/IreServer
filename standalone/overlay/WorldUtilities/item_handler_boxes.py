@@ -129,6 +129,9 @@ def pools(path):
             for start, kind in zip((98980, 98985, 98990),
                                    ("ShardOffensive", "ShardDefensive", "ShardAssisted")):
                 put(start + n, select("Shard", grade, types=(kind,)))
+    if 163226 in by_id:
+        put(163226, select("Accessory", 30, types=JEWELRY, rarity="Normal"))
+        put(163326, select("Shard", 30, rarity="Normal"))
     for n, kind in enumerate(WEAPONS):
         put(163030 + n, common("Weapon", 30, types=(kind,)),
             (100, select("Weapon", 30, types=(kind,), rarity="OtherWorldly",

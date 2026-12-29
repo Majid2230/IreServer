@@ -5,6 +5,17 @@ from pathlib import Path
 
 MOT = 750000
 MOT_PERIOD = 8 * 3600
+# Black chests, tribute and chance of a bonus Deathly Set box.
+MOT_PRIZES = {1: (5, 50, 0), 2: (8, 100, 10), 3: (15, 200, 25)}
+
+
+def payout_cs():
+    lines = ["namespace Ire { static class MotPayout {"]
+    for i, name in enumerate(("Chests", "Tribute", "Chance")):
+        numbers = ",".join(str(MOT_PRIZES[step][i]) for step in (1, 2, 3))
+        lines.append("public static readonly int[] "+name+" = {"+numbers+"};")
+    return "\n".join(lines + ["}}", ""])
+
 
 
 def guild_rows(directory, name, *, solo_raid):

@@ -121,7 +121,11 @@ class ExpansionEquipment(EncryptedBMNet):
         from expansion import bridge_rewards, salvage, field_parcel
         bridge = bridge_rewards.appraisals(self.catalog)
         self.assertEqual(set(boxes) & set(bridge),set(bridge))
-        self.assertEqual(len(boxes), 172+len(gear.APPRAISALS)+len(bridge)+len(salvage.RELICS)+len(field_parcel.CHESTS))
+        guild_only = {163226, 163326}
+        self.assertTrue(guild_only <= boxes.keys())
+        self.assertTrue(guild_only.isdisjoint(products))
+        self.assertEqual(len(boxes), 172+len(gear.APPRAISALS)+len(bridge)+len(salvage.RELICS)
+                         +len(field_parcel.CHESTS)+len(guild_only))
         for idx,pool in field_parcel.CHESTS.items():
             self.assertEqual(boxes[idx], [(1000,tuple(pool))])
             self.assertNotIn(idx, products)

@@ -1054,11 +1054,18 @@ def handle_create_quest(udid: str, quest_index: int, quest_level: int = 1, quest
         return out
 
 
+def _replay_material(idx):
+    # Forge shards are WeaponUpgrade and ArmorUpgrade. Only the Rift Shard
+    # and actual Amber tiers qualify among the many other Material items.
+    return idx == 96200 or 97200 <= idx <= 97203 or util_item_type_num_for_index(idx) in (301, 302)
+
+
 def handle_success_quest(udid: str,
                          quest_index: int,
                          clear_star: int = 0,
                          quest_level: int = 1,
-                         extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                         extra: Optional[Dict[str, Any]] = None, *,
+                         echo_replay: bool = False) -> Dict[str, Any]:
     # --- Resolve context, falling back to active quest if index omitted ---
     qi = int(quest_index or 0)
     ql = int(quest_level or 1)
@@ -1204,6 +1211,15 @@ def handle_success_quest(udid: str,
     offered = dict(active.get("loot") or {})
     for won in boss_drops:
         offered.setdefault(str(won), 1)
+    if echo_replay:
+        # Only the internal Replay service can opt in. Apply this after boss
+        # recovery and guaranteed rewards, before touching the inventory.
+        if first_clear_before or get_first_clear_item:
+            return {"error_code": 9997}
+        get_items_drop = [x for x in get_items_drop if _replay_material(x["item_index"])]
+        get_quest_Items = [x for x in get_quest_Items if _replay_material(x["item_index"])]
+        offered = {i:n for i,n in offered.items() if _replay_material(int(i))}
+        get_bone = 0
     get_quest_Items.extend(discovery.rewards(bonuses.discovery_bp, offered))
     # Reuse the exact validated roll supplied to the results screen.
     total_remain_items = encounters.grant(udid, get_items_drop + get_first_clear_item + get_quest_Items)

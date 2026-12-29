@@ -3,6 +3,14 @@ using Ire;
 using UnityEngine;
 class TestRift76 {
  static void Main(){
+  if(RiftBalance.CommittedRate(181000,4000,0,1,0,.49f,false)!=4000 ||
+     RiftBalance.CommittedRate(181000,4000,0,1,0,.65f,false)!=5680 ||
+     RiftBalance.CommittedRate(181000,4600,0,1,0,.76f,true)!=RiftBalance.ImpactRate(181000,4600,0,1,0,.76f,true) ||
+     RiftBalance.CommittedRate(182000,4000,0,1,0,.65f,false)!=4000 ||
+     RiftBalance.CommittedRate(181101,4000,0,1,0,.65f,false)!=4000 ||
+     RiftBalance.TellLead(.3f,true)!=.3f || RiftBalance.TellLead(.7f,true)!=.53f ||
+     RiftBalance.TellLead(.8f,false)!=.66f)throw new Exception("Rift windup or damage scope");
+  int strengthened=0,checks=0;
   float[] heights={3.5f,4.8f,3.2f,2.9f,4f,4.15f,4.7f,3.4f,4.2f,4.4f,3.6f,3.85f,4.85f,3.25f,4.4f};
   if(RiftBalance.ImpactRate(181014,5000,0,1,2,.50f,false)!=5000 ||
      RiftBalance.ImpactRate(181014,5000,0,2,1,1f,false)!=5000 ||
@@ -30,6 +38,26 @@ class TestRift76 {
       a.Tune(id,stage,false);a.PairTiming(actor,id>=10&&(k==0||returning));
       int rate=RiftBalance.Finisher(actor,a.power,k,a.beats,stage);
       int impact=RiftBalance.ImpactRate(actor,a.power,k,a.beats,stage,a.warning,false);
+      int weight=RiftBalance.CommittedRate(actor,a.power,k,a.beats,stage,a.warning,false);
+      if(weight<impact || weight>Math.Max(impact,7000) ||
+         (weight!=impact && (a.warning<.5f || impact>=7000 || impact<1500)))
+        throw new Exception("Fast or heavy contact changed "+actor);
+      if(weight>impact)strengthened++;
+      float lead=RiftBalance.TellLead(a.warning,a.melee);
+      if(lead>a.warning || lead<Math.Min(a.warning,.53f))throw new Exception("Mistimed cue");
+      foreach(int fps in new int[]{30,60}){
+       var c=new BeatClock();
+       int seen=0;
+       for(int frame=0;frame<fps*10;frame++){
+        var evt=c.Advance(1f/fps,a.warning,true);
+        if(evt==BeatClock.Event.Cancel)throw new Exception("Visible attack cancelled");
+        if(evt==BeatClock.Event.Land){
+         if(seen<(int)(fps*lead)-1)throw new Exception("Too few visible cue frames");
+         checks++;break;
+        }
+        if(c.Time>a.warning-lead)seen++;
+       }
+      }
       if(impact<rate || (impact>rate && (a.warning<.75f || k+1!=a.beats || rate<3800)))
         throw new Exception("unsafe follow-up "+actor);
       if(impact!=rate)raised++;
@@ -43,6 +71,8 @@ class TestRift76 {
     }
    }
   }
+  if(checks!=count*2 || strengthened==0)throw new Exception("Cues");
+  Console.WriteLine("PASS "+checks+" cue clocks at 30 and 60 FPS. Strengthened "+strengthened+" contacts.");
   if(count!=1562||bell==0||ophir==0||raised==0)throw new Exception("incomplete deck");
   Console.WriteLine("PASS "+count+" contacts including "+raised+" heavier windups. Adjusted "+bell+" Bell endings and "+ophir+" later Ophir endings.");
  }

@@ -13,7 +13,7 @@ namespace Ire {
         static float guard;
         static bool native;
         static readonly string[] names={"Campaign","Expeditions","World Bosses","Rift I","Rift II","Rift III","Rift IV","Rift V","Rift VI"};
-        static readonly int[] grants={50,6,10,10,5,3,1,1,1};
+        static readonly int[] grants={100,7,20,15,10,5,3,2,1};
         static readonly Color amber=new Color(.97f,.76f,.40f), ivory=new Color(.95f,.91f,.83f),
             jade=new Color(.42f,.87f,.77f), muted=new Color(.65f,.63f,.60f), red=new Color(1f,.61f,.47f),
             ink=new Color(.067f,.061f,.067f), line=new Color(.30f,.245f,.194f);
@@ -342,7 +342,9 @@ namespace Ire {
                 return;
             }
             string rate=mode==2 && level>=21?"100%":"85%";
-            Text(54,139,855,51,rate+" of enemy materials. 25% break chance per boss. Full gear and chest rolls.\nNo first clears, grade progress or perfect clears.",18,muted);
+            string loot=mode==1?"Gold, XP, Amber and shards only. No equipment drops.\nPlay the stage in person or use Auto Play for full loot.":
+                rate+" of enemy materials. 25% break chance per boss. Full gear and chest rolls.\nNo first clears, grade progress or perfect clears.";
+            Text(54,139,855,51,loot,18,muted);
             int[] choices={1,5,10,limit};
             for(int i=0;i<4;i++)if(Btn(54+147*i,208,136,61,i==3?"Max  "+limit:choices[i].ToString(),count==choices[i]?jade:amber,choices[i]<=limit))count=choices[i];
             if(Btn(670,208,65,61,"-",amber,count>1))count--;

@@ -31,7 +31,10 @@ class BoxAppraisal(EncryptedBMNet):
         self.assertEqual(set(self.boxes) & set(salvage.RELICS), set(salvage.RELICS))
         from expansion.field_parcel import CHESTS
         self.assertTrue(set(CHESTS) <= self.boxes.keys())
-        self.assertEqual(sum(i < gear.BASE for i in self.boxes if i not in salvage.RELICS and i not in CHESTS), 172)
+        guild_boxes = {163226, 163326}
+        self.assertTrue(guild_boxes <= self.boxes.keys())
+        self.assertEqual(sum(i < gear.BASE for i in self.boxes
+                             if i not in salvage.RELICS and i not in CHESTS and i not in guild_boxes), 172)
         if any(gear.BASE <= i < gear.LIMIT for i in self.items):
             self.assertEqual({i for i in self.boxes if gear.BASE <= i < gear.LIMIT},
                              set(gear.APPRAISALS))

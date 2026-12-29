@@ -151,7 +151,7 @@ namespace Ire
             }
             paths[off]=tip;hilts[off]=root;
             if(heat<=.005f)return;
-            // Only the moving blade leaves a trail. No ready flash.
+            // Only the moving blade leaves a trail.
             // Like the original player's trail, draw the surface swept by
             // two moving endpoints. Never paint a slash across an empty lane.
             for(int j=1;j<trailCount;j++){
@@ -471,6 +471,19 @@ namespace Ire
                 RayFX(a,b,.048f*heat,.012f*heat,Opacity(tint,heat*.91f),Opacity(tint,.12f*heat));
             }
         }
+        void TraceAim(StrikeZone z,Color tint,float load,float release){
+            int count=z.Lane?6:(z.halfAngle>=180?14:8);
+            float h=.09f+.25f*load+.19f*release;
+            for(int n=0;n<count;n++){
+                float k=(n+.5f)/count;
+                int sides=z.Lane||z.inner>.01f?2:1;
+                for(int j=0;j<sides;j++){
+                    Vector3 foot=z.Point(z.Lane?j:k,z.Lane?k:1-j)-plan.origin+Y*.085f;
+                    Color c=Color.Lerp(tint,Color.white,.38f*release);
+                    RayFX(foot,foot+Y*h,.046f,.009f,Opacity(c,load*.84f),Opacity(c,.05f*load));
+                }
+            }
+        }
         void DrawAttackFX(){
             if(!casting||!fill||plan.power<=0||plan.count<1||transition>0||broken.Active||
                groggyWeight>0||death>0||courtFrozen||gm==null||gm.IsSuspend||Camera.main==null){
@@ -500,12 +513,26 @@ namespace Ire
                 if(!MissingHand(-direction))direction=-direction;
                 else if(design==2)start=joints[1].TransformPoint(Z*.36f)-plan.origin;
             }
+            bool rift=gm is TimeCrackMgr;
+            float leadTime=rift?RiftBalance.TellLead(plan.warning,plan.melee):.25f;
+            float load=Ease((dt+leadTime)/(leadTime*.34f));
+            float release=Ease((dt+.22f)/.18f);
             float heat=Ease((dt+.25f)/.2f)*(1-Ease((dt-.083f)/.23f));
+            if(rift&&!landed)heat=Mathf.Max(heat,load*.62f);
             for(int n=0;n<2;n++){
                 int side=n*2-1;
                 if(MissingHand(side))continue;
                 Vector3 tip=StrokeTip(side)-plan.origin;
                 bool lead=side==direction;
+                // Make even a stationary windup readable. The light is attached
+                // to the attacking socket, never to an invented hit volume.
+                if(rift && !landed && load>0 && (lead || (plan.melee&&DualContact))){
+                    float light=load*(1f-Ease((dt+.065f)/.065f));
+                    Vector3 root=StrokeBase(side)-plan.origin;
+                    Color edge=plan.melee?RGB(0xc9f5ff):style.tint;
+                    RayFX(root,tip,.034f,.058f,Opacity(edge,.17f*light),Opacity(edge,.88f*light));
+                    GlintFX(tip,.23f+.19f*release,edge,light*(.6f+.33f*release));
+                }
                 BladeFX(n,tip,StrokeBase(side)-plan.origin,tint,heat*((lead||plan.melee&&DualContact)?1:plan.melee?.28f:.58f));
                 if(lead)start=tip;
             }
@@ -528,6 +555,9 @@ namespace Ire
                     StrikeZone z=plan.zones[i];
                     Vector3 center=z.center-plan.origin;
                     bool plunge=!z.Lane&&z.halfAngle>=180&&z.inner<=0;
+                    // Embers on the outer edges follow the real attack shape.
+                    // Rings also show their safe inner edge. No screen overlay.
+                    if(rift && !landed && load>0)TraceAim(z,tint,load,release);
                     if(passage.Throwing){
                         // Latch the wrist in plan space at release so the
                         // projectile is independent of the arm's recovery.

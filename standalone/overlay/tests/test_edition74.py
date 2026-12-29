@@ -132,3 +132,68 @@ class Delivery74(EncryptedBMNet):
         self.assertEqual(self.post(profile="guest-B",character=sn), "1")
         self.assertEqual(self.inventory_counts(),first+self.expected)
         self.assertEqual(self.inventory_counts(b),second+self.expected)
+
+    def rift_proof(self):
+        token=sha256(os.urandom(32)).hexdigest()
+        verifier=sha256(b"ire/offline/verify/1/"+token.encode("ascii")).hexdigest()
+        self.enterContext(patch.object(self.field,"_RIFT_VERIFIER",verifier))
+        return token
+
+    def test_94_combined_rift_claim_exactly_once_and_appraise(self):
+        from Shop_Handler import budget
+        from expansion import campaign_repair
+        proof=self.rift_proof()
+        self.assertEqual(self.post(proof=proof,character=self.sn+1),"0")
+        self.assertEqual(self.post(proof=proof,amount=600),"0")
+        before=self.save.read_bytes()
+        def wallet():
+            return budget.balance(self.db.get_player("guest-A"))["remaining_cents"]
+        items,funds=self.inventory_counts(),wallet()
+        currency=self.db.get_player("guest-A")["currency"].copy()
+        expected=dict(currency,gem=currency["gem"]+5000)
+        suffix=f"|{expected['gem']}|{expected['gold']}"
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            replies=list(workers.map(lambda _: self.post(proof=proof),range(6)))
+        self.assertCountEqual(replies,["10|1"+suffix]+["10|0"+suffix]*5)
+        self.db._load()
+        self.assertEqual(self.db.get_player("guest-A")["currency"],expected)
+        self.assertEqual(wallet(),funds+60000)
+        self.assertEqual(self.inventory_counts()-items,{163076:2,163176:2})
+        self.assertTrue(campaign_repair.received(self.db,"guest-A",self.field.RIFT_STAMP))
+        self.assertNotIn(proof.encode("ascii"),self.save.read_bytes())
+        for box in (163076,163176)*2:
+            row=next(i for i in self.inventory(self.c).values() if i["item_index"]==box)
+            actual=self.send(self.c,80239,item_index=box,inven_sn=row["inven_sn"])["get_item"]
+            self.assertIn(actual["item_index"],self.field.CHESTS[box])
+        self.assertNotIn(self.field.STAMP,self.db.get_player("guest-A"))
+        self.assertEqual(self.post(),"1")
+        self.save.write_bytes(before)
+        self.db._load()
+        self.login("reinstalled")
+        self.assertTrue(self.post(proof=proof).startswith("10|0|"))
+        self.assertEqual(wallet(),funds)
+        self.assertEqual(self.inventory_counts(),items)
+
+    def test_94_combined_rift_full_bag_overflow_and_interrupted_save(self):
+        from player_db import _AtomicFile
+        proof=self.rift_proof()
+        with self.db.packet():
+            p=self.db.get_player("guest-A")
+            p["inven_index"]=60
+            while len(p["inventory"])<60:
+                self.db.add_item("guest-A",30005,1)
+        self.assertEqual(self.post(proof=proof),"3")
+        with self.db.packet():
+            p=self.db.get_player("guest-A")
+            p["inven_index"]=100
+            p["currency"]["gem"]=2147483647-4999
+        self.assertEqual(self.post(proof=proof),"9")
+        self.db.set_currency("guest-A",gem=101)
+        before=self.save.read_bytes()
+        with patch.object(_AtomicFile,"write",side_effect=OSError("save failed")):
+            with self.assertRaises(OSError):
+                with self.db.packet():
+                    req=dict(profile="guest-A",character=self.sn,proof=proof)
+                    self.assertTrue(self.field.deliver(self.db,"guest-A",self.db.get_player("guest-A"),req).startswith("10|1|"))
+        self.assertEqual(self.save.read_bytes(),before)
+        self.assertTrue(self.post(proof=proof).startswith("10|1|5101|"))

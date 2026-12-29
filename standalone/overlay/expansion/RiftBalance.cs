@@ -24,6 +24,44 @@ namespace Ire
             }
         }
 
+        // Only original expansion actors in IV-VI use these contact weights.
+        // Leave fast returns, phase mechanics and already-heavy attacks alone.
+        // The per-player health and overlapping-hit limits still apply afterwards.
+        public static int CommittedRate(int actor,int rate,int beat,int count,int phase,float warning,bool signature){
+            int basis=ImpactRate(actor,rate,beat,count,phase,warning,signature);
+            if(signature || basis<1500 || basis>=7000 || warning<.5f || count<1)return basis;
+            int gain;
+            switch(actor){
+            case 181000: gain=42;break; // Neris
+            case 181001: gain=36;break;
+            case 181002: gain=21;break;
+            case 181003: gain=39;break;
+            case 181004: gain=27;break;
+            case 181005: gain=48;break;
+            case 181006: gain=43;break;
+            case 181007: gain=26;break;
+            case 181008: gain=34;break;
+            case 181009: gain=28;break;
+            case 181010: gain=46;break;
+            case 181011: gain=44;break;
+            case 181012: case 181018: gain=18;break; // shared room
+            case 181013: gain=35;break;
+            case 181014: gain=48;break;
+            default:return basis;
+            }
+            if(warning<.60f)gain/=2;
+            if(count>=3 && beat+1<count)gain=gain*2/3;
+            // Flatten the curve near the old heavy-hit range without inverting it.
+            int extra=(basis*gain+50)/100;
+            return basis+System.Math.Min(extra,(7000-basis)*2/3);
+        }
+
+        // Light follows the moving hand and marks the committed aim, with
+        // no change to the hit clock, retargeting or recovery.
+        public static float TellLead(float warning,bool melee){
+            return System.Math.Min(warning,melee?.53f:.66f);
+        }
+
         // The cue includes all timing adjustments. Never boost a quick
         // follow-up or a setup hit, and leave persistent zone damage alone.
         public static int ImpactRate(int actor,int rate,int beat,int count,int phase,float warning,bool signature){

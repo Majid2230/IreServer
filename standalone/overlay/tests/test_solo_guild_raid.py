@@ -403,11 +403,11 @@ class SoloGuildRaid(EncryptedBMNet):
     def test_success_reward_appraisal_and_end_button_after_timer(self):
         self.win()
         prize = self.send(self.c, 84195, **self.boss)["reward_item"]
-        self.assertEqual((prize["item_index"], prize["get_item_count"]), (self.chest, 5))
+        self.assertEqual((prize["item_index"], prize["get_item_count"]), (self.chest, 8))
         self.reload()
         self.assert_rejected(self.c, 84195, 1056, **self.boss)
         opened = self.send(self.c, 80239, inven_sn=prize["inven_sn"], item_index=self.chest)
-        self.assertEqual(opened["remain_item"]["item_count"], 4)
+        self.assertEqual(opened["remain_item"]["item_count"], 7)
         self.assertEqual(opened["get_item"]["get_item_count"], 1)
         info = self.send(self.c, 84181)
         self.assertTrue(info["getrewad"])
@@ -415,20 +415,20 @@ class SoloGuildRaid(EncryptedBMNet):
         self.send(self.c, 84185, **self.boss)
         self.reload()
         self.assertEqual(self.send(self.c, 84181)["raid_type"], 0)
-        self.assertEqual(self.inventory(self.c)[prize["inven_sn"]]["item_count"], 4)
-        self.assertEqual(self.send(self.c, 84103)["fame"], 60)
+        self.assertEqual(self.inventory(self.c)[prize["inven_sn"]]["item_count"], 7)
+        self.assertEqual(self.send(self.c, 84103)["fame"], 110)
 
     def test_nearly_full_chests_do_not_split_a_single_slot_receipt(self):
         old = self.db.add_item("guest-A", self.chest, 98)["inven_sn"]
         self.win()
         prize = self.send(self.c, 84195, **self.boss)["reward_item"]
         self.assertNotEqual(prize["inven_sn"], old)
-        self.assertEqual((prize["item_count"], prize["get_item_count"]), (5, 5))
+        self.assertEqual((prize["item_count"], prize["get_item_count"]), (8, 8))
         self.reload()
         self.assert_rejected(self.c, 84195, 1056, **self.boss)
         inventory = self.inventory(self.c)
         self.assertEqual(inventory[old]["item_count"], 98)
-        self.assertEqual(inventory[prize["inven_sn"]]["item_count"], 5)
+        self.assertEqual(inventory[prize["inven_sn"]]["item_count"], 8)
 
     def test_full_inventory_does_not_spend_reward_before_freeing_space(self):
         self.win()
@@ -439,8 +439,8 @@ class SoloGuildRaid(EncryptedBMNet):
         self.reload()
         self.assertFalse(self.send(self.c, 84181)["getrewad"])
         self.send(self.c, 80213, items=[dict(inven_sn=filler["inven_sn"], item_index=30000, item_count=1)])
-        self.assertEqual(self.send(self.c, 84195, **self.boss)["reward_item"]["item_count"], 5)
-        self.assertEqual(self.send(self.c, 84103)["fame"], 60)
+        self.assertEqual(self.send(self.c, 84195, **self.boss)["reward_item"]["item_count"], 8)
+        self.assertEqual(self.send(self.c, 84103)["fame"], 110)
 
     def test_overkill_does_not_give_negative_previous_damage_or_extra_credit(self):
         self.summon()
@@ -470,14 +470,14 @@ class SoloGuildRaid(EncryptedBMNet):
         self.reload()
         self.assertEqual(self.send(self.c,84183,**self.boss)['remain_guild_coin'],0)
         self.assertEqual(self.send(self.c,84181)['remain_play_sec'],28800)
-        self.assertEqual(self.send(self.c,84103)['fame'],60)
+        self.assertEqual(self.send(self.c,84103)['fame'],110)
         self.assert_rejected(self.c,84195,1056,**self.boss)
         self.reload()
         posts=[m for m in self.send(self.c,80701)['post_list'] if m['target_character_name']=='Mot Guild Raid']
-        self.assertEqual([(m['attach_item_index'],m['attach_item_count']) for m in posts],[(self.chest,5)])
+        self.assertEqual([(m['attach_item_index'],m['attach_item_count']) for m in posts],[(self.chest,8)])
         self.send(self.c,80703,post_sn=posts[0]['post_sn'])
         self.assertEqual(self.send(self.c,80703,post_sn=posts[0]['post_sn'])['item_list'],[])
-        self.assertEqual(sum(i['item_count'] for i in self.inventory(self.c).values() if i['item_index']==self.chest),5)
+        self.assertEqual(sum(i['item_count'] for i in self.inventory(self.c).values() if i['item_index']==self.chest),8)
 
     def test_mot_no_duplicate_mail_or_extra_wait_when_claimed(self):
         self.summon()
@@ -492,7 +492,7 @@ class SoloGuildRaid(EncryptedBMNet):
         self.now.return_value+=1
         self.send(self.c,84185,**self.boss)
         self.send(self.c,84183,**self.boss)
-        self.assertEqual(self.send(self.c,84103)['fame'],60)
+        self.assertEqual(self.send(self.c,84103)['fame'],110)
         self.assertFalse([m for m in self.send(self.c,80701)['post_list'] if m['target_character_name']=='Mot Guild Raid'])
 
     def test_mot_migrates_old_result_without_resetting_wait_or_chests(self):

@@ -693,6 +693,31 @@ class Patch
     }
     static void AddJourneys()
     {
+        {
+            Attach(Method("GuildInfoTabControl","Select",0),"GuildSupplies.Boost",true);
+            Attach(Method("GuildRaidTabControl","SetSummonData",0),"GuildMot.Summon",true);
+            Attach(Method("GuildRaidTabControl","SetRankGroupData"),"GuildMot.Ranks",true);
+            Attach(Method("GuildRaidTabControl","SetResultData",0),"GuildMot.Result",true);
+            var progress=Method("GuildRaidTabControl","SetProgressData",0);
+            var step=progress.DeclaringType.Fields.Single(f=>f.Name=="curDifficulty");
+            var raidIL=progress.Body.GetILProcessor();
+            foreach(var ret in progress.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).ToArray()){
+                ret.OpCode=OpCodes.Ldarg_0;
+                var load=raidIL.Create(OpCodes.Ldarg_0);
+                var field=raidIL.Create(OpCodes.Ldfld,step);
+                var show=raidIL.Create(OpCodes.Call,Link("GuildMot.Progress"));
+                raidIL.InsertAfter(ret,load);
+                raidIL.InsertAfter(load,field);
+                raidIL.InsertAfter(field,show);
+                raidIL.InsertAfter(show,raidIL.Create(OpCodes.Ret));
+            }
+            var supply=Method("GuildInfoTabControl","LevelReward",0);
+            supply.Body=new MethodBody(supply);
+            var popup=supply.Body.GetILProcessor();
+            popup.Emit(OpCodes.Ldarg_0);
+            popup.Emit(OpCodes.Call,Link("GuildSupplies.Open"));
+            popup.Emit(OpCodes.Ret);
+        }
         // The old formatter drops minutes and seconds above one hour.
         // Replace only the three Mot displays. Do not alter elapsed time.
         foreach(string timer in new[]{"CheckSummonTimer","CheckProgressTimer","CheckResultTimer"}){

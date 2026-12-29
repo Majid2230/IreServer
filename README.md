@@ -1,8 +1,12 @@
-# ire_slop · Edition 92
+# ire_slop · Edition 94
 
-[Download Edition 92](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.92) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 94](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.94) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+[Edition 94](standalone/#edition-94) adds **100 campaign replays**, **7 expeditions**, **20 World Boss replays** and **15 / 10 / 5 / 3 / 2 / 1** runs across Rift I–VI per refill. Campaign Echo Replay earns gold, XP, Amber and shards. Play manually or use live Auto Play to collect equipment. In Rifts IV–VI, the custom bosses show their windups earlier and deal more damage on attacks with a longer buildup.
+
+This release also includes [Guild Supply](standalone/#guild-supply) and [Mot’s raid rewards](standalone/#mot-in-guild-raid) from Edition 93. Open **Guild → Info → Supply** for daily rewards and milestones through level 150. Mot’s payout depends on the share of his health you removed at each difficulty.
 
 [Edition 92](standalone/#edition-92) raises the level cap to **150**. All three Lost Corridor expeditions gain Grades 21–23. At level 141, Grade 23 opens with 40 ordinary Amber per clear, 14–18 Forge shards and A, S or S+ equipment. [See the rank chances and bonus rolls](standalone/#levels-and-lost-corridor).
 
@@ -16,11 +20,11 @@ The Quarry, Smelter and Catacomb each gain six [facility upgrades](standalone/#f
 
 [Edition 88](standalone/#edition-88) replaces Forum with **Events**. Open it in the upper right of camp to see which battles count, how long the event lasts and where to collect rewards. On days with two events, a single victory advances both. Echo Replay updates the progress banner automatically.
 
-Christmas grants a Klaus offering every five wins. The Events page shows your total wins, the number of offerings earned and which tier comes next. The [loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.90/Loot-guide.html) lists all 125 items available from Unknown Chests I–IV, their ranks and the Bridge floors that award them.
+Christmas grants a Klaus offering every five wins. The Events page shows your total wins, the number of offerings earned and which tier comes next. The [loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.94/Loot-guide.html) lists all 125 items available from Unknown Chests I–IV, their ranks and the Bridge floors that award them.
 
 [Edition 87](standalone/#edition-87) rebalances Rifts IV–VI, all 12 bounties and all 15 grades of the Salt Collector, Mother of Coals and Keeper of Noon. Bounty victories now guarantee Amber. The First Hunter awards three Refined Ambers at grade 12.
 
-**Instant Echo Replay** collects ordinary enemy materials at 85% per unit. Each eligible boss has a 25% chance to give a break reward. Gear, chests, gold, XP, guaranteed rewards and live autoplay keep their existing rules.
+**Lost Corridor Echo Replay** collects ordinary enemy materials at 85% per unit in Grades 1–20 and 100% in Grades 21–23. Each eligible boss has a 25% chance to give a break reward.
 
 Edition 85 also includes the [Rift IV fix for The Drowned Three](standalone/#edition-83). Rifthound, Shadow Soldier and The Faint can attack again at their full combat levels.
 
@@ -54,7 +58,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.90/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.94/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

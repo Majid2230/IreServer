@@ -1,4 +1,4 @@
-"""Run both packaged services on throwaway profiles at all 20 original dungeon grades."""
+"""Run both packaged services on throwaway profiles at every shared dungeon grade."""
 from collections import Counter
 import argparse
 import csv
@@ -36,22 +36,27 @@ def check(root, edition):
     with (source/'DB_Data/SystemData_Player.csv').open(encoding='utf-8-sig') as file:
         xp = {int(r['Level']): int(r['Start_Exp']) for r in csv.DictReader(file)}
     with patch('time.time', return_value=1797343200):
-        if edition < 92:
+        if edition < 94:
             call(80101, character_name='CorridorQA', weapon_item_type=1, device_type=2)
             call(80001, **LOGIN)
             initial = save.read_bytes()
+        grades = range(1,24 if len(xp)>=150 else 21)
+        if edition<94:
+            (root/'grades.txt').write_text(str(grades.stop))
+        else:
+            grades = range(1,int((root/'grades.txt').read_text()))
         cases = 0
         for route in (215000, 215010, 215020):
-            for grade in range(1, 21):
+            for grade in grades:
                 record = root / f'{route}-{grade}.json'
                 start = dict(dungeon_index=route, dungeon_lev=grade, buy_type='Gem')
-                if edition < 92:
+                if edition < 94:
                     save.write_bytes(initial)
                     db._load()
                     with db.packet():
                         player = db.get_player(PROFILE)
                         player['quests']['cleared_map']['20051:1'] = True
-                        player['character_exp'] = xp[grade*6]
+                        player['character_exp'] = xp[grade*6 if grade<=20 else 120+(grade-20)*10]
                         db.set_currency(PROFILE, gold=0, gem=100)
                     call(82812, **start)
                     record.write_bytes(save.read_bytes())
@@ -71,10 +76,24 @@ def check(root, edition):
                     assert db.get_player(PROFILE)['currency']['gem'] == 50
                     assert db.get_player(PROFILE)['gem_gift_70'] == old['gem_gift_70'] == 0
                     boss, = before[-1]['boss_data']
-                    expected = Counter({d['item_index']:d['item_count'] for d in boss['drop_items']})
+                    expected = Counter()
+                    for drop in boss["drop_items"]:
+                        expected[drop["item_index"]] += drop["item_count"]
+                    if grade >= 21:
+                        # The three late grades also recover the paid ordinary Amber and shard rolls.
+                        materials = {97012,97017,97022,97027,97112,97117,97122,97127,97200,97201,97202}
+                        for room in before:
+                            for enemy in room["monster_data"]:
+                                for drop in enemy["drop_items"]:
+                                    if drop["item_index"] in materials:
+                                        expected[drop["item_index"]] += drop["item_count"]
+                        if old["dungeon_state"]["session"].get("refined_amber"):
+                            expected[97203] += 1
                     packet = dict(dungeon_index=route, dungeon_level=grade, quest=[True]*3)
                     result = call(82814, **packet)
-                    won = Counter({s['item_index']:s['get_item_count'] for s in result['get_items_drop']})
+                    won = Counter()
+                    for slot in result["get_items_drop"]:
+                        won[slot["item_index"]] += slot["get_item_count"]
                     assert won == expected, (route, grade, won, expected)
                     call(82814, 9997, **packet)
                 cases += 1
@@ -94,9 +113,9 @@ if __name__ == '__main__':
         from zipfile import ZipFile
         with ZipFile(args.previous) as apk, ZipFile(BytesIO(apk.read("assets/ire-data.zip"))) as data:
             previous = int(data.read("patch/Android/251/0/bundle_version.txt"))
-        if previous not in (90, 91):
-            parser.error("Supply an Edition 90 or 91 APK as the previous release")
-        for edition, apk in ((previous, args.previous), (92, args.candidate)):
+        if previous not in (90, 91, 92, 93):
+            parser.error("Supply an Edition 90, 91, 92 or 93 APK as the previous release")
+        for edition, apk in ((previous, args.previous), (94, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

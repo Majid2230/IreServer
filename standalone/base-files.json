@@ -211,6 +211,7 @@
   "patch/Android/251/8/salvation.10birds": "48d2b3a118b0a3d0f6288d85004443ce5d63059844dfb3b91777aee0789954f7",
   "player_db.py": "e388a1a85b6fa23bb86d1e1202fd28d6437b0fd722d50b08516da891278f2ad1",
   "scripts/local_tables.py": "ba5314c99785ce6ddfb7b47d8ce61c235791858b6b1e838ab69b0207c9673c8f",
+  "scripts/rehearse_recovery.py": "268ba65bd3249fe687a1b6aaa4307fb9f73a6d6ff5c8c29948d6b5f7007d6a8b",
   "scripts/save_check.py": "52a183841403c7cf656a8977d18b5806e42f1cb09ef778ad64b2559cd6bcb2d3",
   "tests/campaign.py": "e5a3b8591626718762213d96996f71b759a06576e469705e3813261633ff7170",
   "tests/test_advanced_inventory.py": "d3800c93763af98e9d6fcb3ded04a29a6a8248f24189d37143e537f7c2785623",

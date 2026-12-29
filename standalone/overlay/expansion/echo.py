@@ -21,7 +21,7 @@ from . import festival, journey, progression
 from .echo_prices import REPLAY_DAY, echo_price
 
 KEY = "echo_replay_84"
-GRANT = (50, 6, 10, 10, 5, 3, 1, 1, 1)
+GRANT = (100, 7, 20, 15, 10, 5, 3, 2, 1)
 CAP = tuple(n*3 for n in GRANT)
 RELIC, CAMPAIGN, DUNGEON, WORLD, RIFT = range(5)
 VIEW, REFILL, PLAY = range(3)
@@ -221,7 +221,7 @@ def _one(uid,p,mode,index,level,points,paid):
         ranks=p["quests"]["best_rank"]
         key=str(index)
         old=deepcopy(ranks.get(key))
-        result=checked(quests.handle_success_quest(uid,index,quest_level=level,extra=data))
+        result=checked(quests.handle_success_quest(uid,index,quest_level=level,extra=data,echo_replay=True))
         if old is None:
             ranks.pop(key,None)
         else:

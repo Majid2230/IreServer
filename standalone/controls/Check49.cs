@@ -26,6 +26,17 @@ class VerifyRelease
     Calls(Method(game,"Util","GetPlayerLevelRevise",1)).Any(x=>x.Contains("Endgame::RewardLevel(")), "Level 150 grade hooks");
   var capElements=Calls(Method(ModuleDefinition.ReadModule("/out/IreExpansion.dll"),"SoloWorkshop","Elements",2));
   Assert(capElements.Any(x=>x.Contains("Endgame::Growth(")) && capElements.Any(x=>x.Contains("Endgame::AttackLevel(")), "Element scaling");
+  foreach(string spec in new[]{"SetSummonData Summon","SetProgressData Progress","SetRankGroupData Ranks","SetResultData Result"}){
+     var bits=spec.Split(' ');
+     Assert(Calls(Method(game,"GuildRaidTabControl",bits[0])).Any(x=>x.Contains("GuildMot::"+bits[1]+"(")),spec);
+  }
+  Assert(!Calls(Method(endgame,"GuildSupplies","Bind",1)).Any(x=>x.Contains("Player::set_EXP(")),
+    "Guild supplies must preserve XP");
+  Assert(Calls(Method(game,"GuildInfoTabControl","LevelReward",0)).SequenceEqual(
+     new[]{"System.Void Ire.GuildSupplies::Open(Ire.GuildInfoTabControl)"}) &&
+     Calls(Method(game,"GuildInfoTabControl","Select",0)).Any(x=>x.Contains("GuildSupplies::Boost(")) &&
+     Calls(Method(endgame,"Journey","Blocked",0)).Any(x=>x.Contains("GuildSupplies::Blocked(")),
+     "Guild Supply popup and modal input");
   Assert(!Calls(Method(game,"CampMgr","Start",0)).Any(x=>x.Contains("get_IsViewCafe")),"Automatic Forum on login");
   Assert(Calls(Method(game,"CampMgr","ViewCommunity",0)).Any(x=>x.Contains("Community::ViewSection(")) &&
      Calls(Method(game,"Community","ViewSection",0)).Any(x=>x.Contains("CampMgr::FadeIn(")) &&
