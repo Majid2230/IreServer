@@ -4,13 +4,38 @@ using UnityEngine;
 class TestRift76 {
  static void Main(){
   if(RiftBalance.CommittedRate(181000,4000,0,1,0,.49f,false)!=4000 ||
-     RiftBalance.CommittedRate(181000,4000,0,1,0,.65f,false)!=5680 ||
+     RiftBalance.DrawnRate(181000,4000,0,1,.65f,false)!=5680 ||
+     RiftBalance.CommittedRate(181000,4000,0,1,0,.65f,false)!=6868 ||
      RiftBalance.CommittedRate(181000,4600,0,1,0,.76f,true)!=RiftBalance.ImpactRate(181000,4600,0,1,0,.76f,true) ||
      RiftBalance.CommittedRate(182000,4000,0,1,0,.65f,false)!=4000 ||
      RiftBalance.CommittedRate(181101,4000,0,1,0,.65f,false)!=4000 ||
      RiftBalance.TellLead(.3f,true)!=.3f || RiftBalance.TellLead(.7f,true)!=.53f ||
      RiftBalance.TellLead(.8f,false)!=.66f)throw new Exception("Rift windup or damage scope");
   int strengthened=0,checks=0;
+  int updated=0;
+  if(StrikePlan.Difficulty(29,182912)!=14 || StrikePlan.Difficulty(28,182911)!=10 ||
+     StrikePlan.Difficulty(17,181155)!=14)throw new Exception("Bounty pace");
+  for(int stage=0;stage<3;stage++){
+   int length=StrikePlan.Deck(29,stage,14);
+   for(int pos=0;pos<length;pos++){
+    var move=StrikePlan.Select(29,stage,pos,14);
+    for(int beat=0;beat<16;beat++){
+     var p=new StrikePlan();
+     p.SetFor(29,false,move,beat,stage,Vector3.zero,Vector3.forward*3f,3.65f,1);
+     p.Tune(14,stage,false);
+     int rate=RiftBalance.HunterRate(182912,p.power,beat,p.beats,p.warning,false);
+     if(rate<p.power||rate>Math.Max(p.power,7000)||
+        RiftBalance.HunterRate(182911,p.power,beat,p.beats,p.warning,false)!=p.power ||
+        RiftBalance.HunterRate(182912,p.power,beat,p.beats,.49f,false)!=p.power ||
+        RiftBalance.HunterRate(182912,p.power,beat,p.beats,p.warning,true)!=p.power ||
+        p.warning<(p.melee?.609f:.699f))throw new Exception("Hunter timing");
+     if(rate>p.power)updated++;
+     if(beat+1>=p.beats)break;
+    }
+   }
+  }
+  if(updated<30)throw new Exception("Missing Hunter moves");
+  Console.WriteLine("PASS all three Hunter phases, "+updated+" stronger attack contacts, preserved fast returns and lure.");
   float[] heights={3.5f,4.8f,3.2f,2.9f,4f,4.15f,4.7f,3.4f,4.2f,4.4f,3.6f,3.85f,4.85f,3.25f,4.4f};
   if(RiftBalance.ImpactRate(181014,5000,0,1,2,.50f,false)!=5000 ||
      RiftBalance.ImpactRate(181014,5000,0,2,1,1f,false)!=5000 ||

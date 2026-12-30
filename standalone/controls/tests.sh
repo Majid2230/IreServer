@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/../baked94"
+cd "$(dirname "$0")/../baked97"
 image="${IRE_MONO_IMAGE:-ire-standalone-mono:49}"
 if docker image inspect "$image" >/dev/null 2>&1; then
     export IRE_BOSS_MONO_IMAGE="$image"
@@ -11,7 +11,8 @@ python3 -B -m unittest -q test_edition62 test_edition67 test_edition69 test_edit
     test_bulk_sales test_campaign_pickups test_scavenging test_loot60 test_inventory_boxes test_local_offers test_operating test_relics test_rerolls47 test_shop test_solo_market \
     test_unlimited_testing test_virtual_budget test_shop_clock test_workshop \
     test_combat_bindings61 test_rift_ranks test_boss_pickup_counts test_prelude_summons test_klaus_offerings test_forgotten_rewards test_solo_boss_progression test_solo_guild_raid test_native_recipes56 test_compose_trinkets56 test_rift_forge \
-    test_exp_returns test_exp_loot test_forgotten_items test_exp_gear test_inventory test_guide_resume test_daily
+    test_exp_returns test_exp_loot test_forgotten_items test_exp_gear test_inventory test_guide_resume test_daily test_gauntlet test_hunter97
+python3 -B ../controls/verify_trials96.py
 python3 -B ../controls/measure_timing.py
 python3 -B ../controls/measure_timing.py --stress
 python3 -B ../controls/verify_rift75.py

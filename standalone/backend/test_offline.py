@@ -147,7 +147,7 @@ def simulate(files, reset):
     board(91546,410,action=-1)
     for mode in range(4):
         reply=board(91541,mode=mode,tap=0,seq=0)
-        assert len(reply)==21 and int(reply[1])==mode
+        assert len(reply)==42 and int(reply[1])==mode and 0 < int(reply[21]) <= 259200 and int(reply[38]) == 1
     # A new character cannot reforge an unobtained Mythical item.
     board(91547,400,serial=999999,action=-1,revision=0,mask=0)
     send(83101)

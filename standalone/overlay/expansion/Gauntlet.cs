@@ -12,15 +12,18 @@ namespace Ire
         static int mode;
         static bool returning;
         static InGameData mission;
-        static int life,power,token,health,aura;
+        static int token,health,aura;
         static string caption;
         static Texture2D tokens;
         static string[] tab={"Boss Rush","Endless Abyss","Nightmare","NG+ March"};
-        static string[] help={
-            "Five pairs of bosses. Carry your health and two flasks through the whole run. Recover 10% between fights.",
-            "Enemies grow stronger on every floor. Defeat a pair of bosses every fifth floor for a key. Defeat ends the run.",
-            "Four changing maps. A new patrol, boss draw and curse in every room. Survive all four for Greater Amber and a key.",
-            "Twelve chapters with new ambushes. Death keeps your checkpoint. Unlock Cinder, Tide and Dawn at chapters 4, 8 and 12."};
+        static readonly string[] help={
+            "Carry HP and flasks. Recover 15% per win. Refill and save at 5 and 10.",
+            "Defeat waves. Bosses every fifth floor. After 15, keep climbing for supplies.",
+            "Read the arena rules before entering. Defeat ends this run.",
+            "Clear patrols and ambushes. Auras at 4, 8 and 12. Every stage saves."};
+        static readonly string[] exclusive={"Executioner's Ring","Abyssal Necklace","Nightmare Bracelet","Wanderer's Cloak"};
+        float readTime;
+        bool details;
         static int[] art={19,11,17,20};
         static Color[] tones={Ink(0xff9979),Ink(0x89dfe7),Ink(0xd6aeff),Ink(0xffce7d)};
         static Color Ink(int c){return new Color32((byte)(c>>16),(byte)(c>>8),(byte)c,255);}
@@ -74,8 +77,9 @@ namespace Ire
                 try{
                     if(!w.isDone||!String.IsNullOrEmpty(w.error))throw new Exception("Route unavailable");
                     var parts=w.text.Split('|');
-                    if(parts.Length!=21||int.Parse(parts[1])!=mode)throw new Exception("Invalid route");
-                    seq=int.Parse(parts[0]);card=parts;
+                    if(parts.Length!=42||int.Parse(parts[1])!=mode)throw new Exception("Invalid route");
+                    seq=int.Parse(parts[0]);card=parts;readTime=Time.realtimeSinceStartup;
+                    Player.Instance.Gem=N(36);map="";
                     if(N(9)>0){
                         string name=Util.LocalizedNameString(card[9]);
                         map=String.IsNullOrEmpty(name)?"Map "+(N(9)-20000):String.Format(name,"").Trim();
@@ -105,7 +109,7 @@ namespace Ire
             // The Challenge recovery uses HP's extra life. No paid popup or timer reset.
             mission.ReviveLimit=mission.RevivePotion=0;
             mission.EnableAutoFight=mission.eco=false;
-            panelFloor=N(7);token=seq;life=N(12);power=N(13);health=N(14);aura=N(18);
+            panelFloor=N(7);token=seq;health=N(14);aura=N(18);
             caption=tab[mode]+"   /   "+card[7]+"   /   "+card[10];
             returning=true;visible=false;
             GameMgr.response=response;
@@ -114,6 +118,7 @@ namespace Ire
             var observer=new GameObject("March observer");
             DontDestroyOnLoad(observer);
             observer.AddComponent<GauntletBattle>().Configure(health,aura,caption);
+            observer.AddComponent<TrialArena>().Setup(card);
             CampMgr.Instance.GoToGame();
         }
         public static bool Fighting(){
@@ -129,18 +134,14 @@ namespace Ire
             foreach(dfControl control in hud.titlePanel.Controls){
                 var label=control as dfLabel;
                 if(label==null)continue;
-                if(control.name=="Title")label.Text=caption;
-                if(control.name=="Goal")label.Text=mode==0||mode==1&&panelFloor%5==0?
+                if(control.name=="Title")label.Text=caption.Length>43?tab[mode]+"   /   "+panelFloor:caption;
+                if(control.name=="Goal")label.Text=mode==1&&panelFloor>=15&&panelFloor%5==0?"Defeat all three champions":mode==0||mode==1&&panelFloor%5==0?
                     "Defeat both bosses":"Defeat the leaders";
             }
         }
         static int panelFloor;
         public static void Scale(MonsterController actor){
-            if(!Fighting()||actor==null||actor.MonsterIndex<182100||actor.MonsterIndex>=182720)return;
-            // Reset has just copied the actor's catalog row into this instance.
-            if(actor.HP!=null)actor.HP.health=actor.HP.maxHealth=actor.HP.maxHealth*(life*.01f);
-            var a=actor.Ability;
-            if(a!=null){a.AttackPower*=power*.01f;a.ElementPower*=power*.01f;}
+            if(Fighting()&&actor!=null)TrialArena.Scale(actor);
         }
         public static bool[] ResultFlags(bool[] source){
             if(!Fighting())return source;
@@ -148,16 +149,19 @@ namespace Ire
             if(source!=null)Array.Copy(source,result,Math.Min(5,source.Length));
             var gm=Util.GetGameManager();
             int hp=Mathf.Clamp(Mathf.RoundToInt(gm.LocalPlayer.HP.NormalizedHP*1000),1,1000);
-            for(int j=0;j<31;j++)result[5+j]=(token&(1<<j))!=0;
+            result[35]=TrialArena.Caught;
+            for(int j=0;j<30;j++)result[5+j]=(token&(1<<j))!=0;
             for(int j=0;j<10;j++)result[36+j]=(hp&(1<<j))!=0;
             return result;
         }
         void Update(){
+            if(visible&&!waiting&&card!=null&&N(21)>0&&Seconds()==0)Refresh(0);
             if(visible&&waiting&&opening>0&&Time.realtimeSinceStartup>opening){
                 waiting=false;opening=0;warning="Start timed out. Return to camp and reconnect.";
             }
             if(visible&&!waiting&&Gamepad.BackKey()){
-                if(confirm)confirm=false;
+                if(details)details=false;
+                else if(confirm)confirm=false;
                 else visible=false;
             }
         }
@@ -175,16 +179,27 @@ namespace Ire
             Write(x,y,w,h,value,size,hot?tones[mode]:Ink(0xf2e4cc));
             return !waiting&&GUI.Button(r,"",button);
         }
+        int Seconds(){
+            return Mathf.Max(0,N(21)-Mathf.FloorToInt(Time.realtimeSinceStartup-readTime));
+        }
+        string Countdown(){
+            int t=Seconds();
+            return t==0?"Finishing previous rotation":String.Format("Refresh in {0:00}h {1:00}m {2:00}s",t/3600,t/60%60,t%60);
+        }
+        static string Cash(int n){return n.ToString("#,0");}
         void Draw(){
-            var tone=tones[mode];
-            var paper=Ink(0xf2e4cc);
-            var quiet=Ink(0xc6bbad);
-            Write(25,8,170,63,"SOLO   /   04",18,quiet);
-            Write(197,7,566,64,"Challenges",36,paper);
-            if(Button(796,12,138,56,"Camp",false,22)){visible=false;return;}
+            var tone=tones[mode];var paper=Ink(0xf4e6d1);var quiet=Ink(0xcbb39c);
+            var gold=Ink(0xffd179);
+            Fill(0,0,960,64,Ink(0x191518));
+            Write(20,2,211,60,"Challenges",30,paper);
+            if(card!=null){
+                Write(233,4,290,56,Countdown(),20,quiet);
+                Write(527,4,248,56,Cash(N(40))+" / 5,000 gems",21,gold);
+            }
+            if(Button(807,8,127,48,"Camp",false,22)){visible=false;details=false;return;}
             for(int i=0;i<4;i++){
-                if(Button(25+i*230,80,220,60,tab[i],mode==i,22)&&mode!=i){
-                    mode=i;card=null;Refresh(0);return;
+                if(Button(24+i*230,74,221,54,tab[i],mode==i,22)&&mode!=i){
+                    mode=i;details=false;card=null;Refresh(0);return;
                 }
             }
             if(waiting){Write(0,194,960,145,"Loading route...",26,tone);return;}
@@ -193,31 +208,49 @@ namespace Ire
                 if(Button(305,310,350,72,"Reconnect",true,24))Refresh(0);
                 return;
             }
-            int icon=art[mode];
-            Fill(25,154,267,298,Ink(0x231e29));
-            if(tokens!=null)GUI.DrawTextureWithTexCoords(new Rect(54,169,208,208),tokens,
-                new Rect((icon%8)/8f,(2-icon/8)/3f,.125f,1f/3f));
-            Write(32,380,253,61,"Best   "+card[4]+"     /     "+(mode==1?"Pairs":"Wins")+"   "+card[5],20,paper);
-            Fill(309,154,626,298,Ink(0x1c1922));
+            int stage=N(38),paid=N(37);
+            string tier=stage<=5?"Medium":stage<=10?"Endgame":stage<=15?"Extreme":"Endless";
             bool run=N(7)>0;
-            string title=run?(mode==1?"Floor ":mode==3?"Chapter ":"Stage ")+card[7]+(mode==1?"":" / "+card[8])+"    "+card[10]:card[3];
-            Write(316,157,612,58,title,28,tone);
-            if(run){
-                Write(315,210,613,47,map+"   /   "+card[11],19,paper);
-                Write(315,254,613,34,"Enemy HP "+card[12]+"%   /   Attack "+card[13]+"%   /   "+card[16]+"s",20,quiet);
-                Write(315,292,613,34,"HP "+(N(14)/10)+"%   /   "+card[15]+" flasks   /   1 revive at 50% HP",19,paper);
-                Write(315,329,613,49,card[17],19,tone);
-            }else{
-                Write(345,213,555,125,help[mode],23,paper);
-                Write(320,337,603,41,"Solo   /   Level 100+   /   1 half-HP revive per fight",19,quiet);
+            Fill(24,141,248,301,Ink(0x211d20));
+            Fill(284,141,651,301,Ink(0x1b181c));
+            if(tokens!=null){
+                int icon=art[mode];
+                GUI.DrawTextureWithTexCoords(new Rect(92,150,112,112),tokens,
+                    new Rect((icon%8)/8f,(2-icon/8)/3f,.125f,1f/3f));
             }
-            Write(312,375,620,71,warning!=""?warning:confirm?"Retire this run and keep your rewards?":card[6],21,tone);
+            Write(30,261,236,37,tier+"   /   "+stage+(mode==1?"":" of 15"),22,tone);
+            for(int i=0;i<15;i++){
+                int x=41+14*i+4*(i/5);
+                Fill(x,305,10,12,(paid&(1<<i))!=0?gold:i==stage-1?tone:Ink(0x554143));
+            }
+            Write(29,320,238,34,"Best "+card[4]+"    /    "+(mode==1?"Pairs ":"Wins ")+card[5],17,quiet);
+            Write(35,356,226,80,help[mode],17,paper);
+            if(details){
+                Write(294,151,631,35,"First clear per rotation",25,gold);
+                Write(298,191,620,84,"5     200 gems + Normal S+ weapon or armour box\n10     350 gems + 10 Memory IV + 3 Refined Amber\n15     700 gems + 10 V, 5 VI and 2 VII Memories",19,paper);
+                Write(298,280,620,38,exclusive[mode]+"   /   "+card[39]+" of 10 final attempts",21,tone);
+                Write(299,318,618,53,"5% on stage 10, 15% on stage 15. Guaranteed on the tenth final attempt without a drop.",17,quiet);
+                Write(302,372,610,63,"The displayed reward is locked. Repeats pay 20% gold and XP. One free revive at 50% HP each battle.",18,paper);
+            }else{
+                Write(295,145,629,42,card[10],card[10].Length>42?20:25,paper);
+                Write(294,184,631,36,"Weak to   "+card[24],card[24].Length>42?16:19,tone);
+                Write(294,221,631,78,card[11],19,paper);
+                Write(294,300,631,33,(run?map+"    /    ":"")+N(14)/10+"% HP    /    "+N(15)+" flasks    /    1 revive at 50%",17,quiet);
+                Fill(304,337,611,1,Ink(0x705546));
+                string prize=Cash(N(25))+" gold     "+Cash(N(26))+" XP"+(N(27)>0?"     "+card[27]+" gems":"");
+                Write(291,340,637,38,(N(28)==0?"Repeat     ":"")+prize,21,gold);
+                string loot=card[17];
+                if((N(22)&(1<<19))!=0&&N(28)>0)loot+="   ·   Courier +2 Refined Amber";
+                Write(298,375,620,61,loot,loot.Length>64?16:19,gold);
+            }
+            Write(25,442,910,34,warning!=""?warning:confirm?"Retire and restart from 1? Earned rewards stay claimed.":card[6],18,tone);
+            if(Button(24,479,158,60,details?"Encounter":"Rewards",false,19))details=!details;
             if(N(20)>0){
-                if(Button(25,471,405,72,"Aura  /  "+card[19],false,18))Refresh(3);
-            }else Write(25,467,405,80,"Unlock auras in NG+ March",21,quiet);
-            if(N(2)==0)return;
-            if(run&&Button(449,471,167,72,confirm?"Keep run":"Retire",false,21))confirm=!confirm;
-            if(Button(run?634:449,471,run?301:486,72,confirm?"Confirm retirement":run?"Enter battle":"Begin route",true,24)){
+                if(Button(192,479,297,60,card[19],false,17))Refresh(3);
+            }else Write(191,478,298,62,"Auras unlock in NG+ March",17,quiet);
+            if(run&&Button(499,479,139,60,confirm?"Cancel":"Retire",false,19))confirm=!confirm;
+            if((N(2)!=0||confirm)&&Button(run?648:499,479,run?287:436,60,confirm?"Confirm retirement":run?"Enter battle":"Begin route",true,22)){
+                details=false;
                 if(confirm)Refresh(2);
                 else if(run)Fight();
                 else Refresh(1);

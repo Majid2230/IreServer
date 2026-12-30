@@ -311,7 +311,7 @@ def grant(udid, entries):
     before = {i["inven_sn"]: i["item_count"] for i in inventory}
     for item in entries:
         # Save direct accessory bonuses and sockets just like a box reward.
-        award = grant_box_item if gear.is_regalia(item["item_index"]) else db.add_item
+        award = grant_box_item if gear.is_regalia(item["item_index"]) or 3090600 <= item["item_index"] <= 3090603 else db.add_item
         award(udid, item["item_index"], item["item_count"])
     return [build_inventorydata(dict(slot, get_item_count=slot["item_count"] - before.get(slot["inven_sn"], 0)))
             for slot in inventory if slot["item_count"] > before.get(slot["inven_sn"], 0)]

@@ -3,7 +3,7 @@ CHANNELS = ('DefensePower','FireResist','WindResist','ElectronicResist','Darknes
 STATUS = ('StunResist','WeakResist','PoisonResist','ExplosionResist')
 BOUNTY = 176080
 WORLD = (176050,176060,176070)
-TARGET = (22,32,45,58,72,82,90,97,104,110,116,120)
+TARGET = (22,32,45,58,72,82,90,97,104,110,116,150)
 # Enemy level, HP, combined attack, weakest defence, highest defence,
 # white meter, status threshold, base XP and gold. Each template keeps its
 # original attack split and the vulnerabilities shown in its field guide.
@@ -19,14 +19,38 @@ HUNTS = (
     (173,1800000, 40100, 18200, 44900, 62000, 115000, 14000, 28500),
     (187,2570000, 46200, 21000, 53100, 70500, 170000, 18500, 38000),
     (201,3720000, 61900, 23500, 62000, 79300, 239000, 24500, 51000),
-    (216,5630000, 88000, 25900, 68500, 90500, 590000, 32500, 70000),
+    (216,6250000, 90000, 27000, 71000,104000, 630000, 75000,125000),
 )
 
 def bounty_supply(grade):
     if not 1 <= grade <= len(HUNTS):
         raise ValueError('Unknown bounty grade')
     band, step = divmod(grade-1,3)
-    return 97200 + band, (2,3,2,1)[band] + step
+    return 97200 + band, 5 if grade==12 else (2,3,2,1)[band] + step
+
+
+# Stackable materials only. Relic use still requires a win in the right Rift.
+HUNTER_LOOT = ((96200,30),(97755,10),(97756,5))
+HUNTER_GEMS = 1000
+HUNTER_MEMORY = 50
+
+
+def victory(player, state, grade, replay):
+    """Issue the new trophy once per local character on a manual grade 12 win.
+
+    Called inside the accepted battle transaction. A previous clear in an
+    older edition does not consume the trophy. Echo and promotions never set it.
+    """
+    prizes = [bounty_supply(grade)]
+    if grade != 12:
+        return prizes
+    prizes.extend(HUNTER_LOOT)
+    if not replay and not state.get('hunter_trophy'):
+        from . import festival
+        festival._mail(player,0,HUNTER_GEMS,"The First Hunter")
+        festival._mail(player,97756,HUNTER_MEMORY,"The First Hunter")
+        state['hunter_trophy'] = True
+    return prizes
 
 def changes(idx, grade, row):
     g = grade - 1
@@ -67,7 +91,8 @@ def changes(idx, grade, row):
     # The last hunter has a second opening for Night-heavy Chaos weapons.
     # Burst remains the preferred status without deciding the fight by itself.
     if idx == 182912:
-        out.update(DarknessResist=31500,StunResist=910000,WeakResist=1170000,PoisonResist=975000)
+        out.update(DarknessResist=32000,StunResist=910000,WeakResist=1170000,PoisonResist=975000,
+                   AbnormalPower=21500,CriticalRate=1650)
     if hp >= 800000:
         out.update(PoisonAffect='Poison1',ExplosionAffect='Explosion2')
     return out
@@ -103,7 +128,7 @@ def apply(tables,csvs):
                 bosses[key]['BossLevel'] = row['Level']
                 rewards = dict(RecommendLevel=int(row['Level']),EXP=xp,Gold=gold,
                                EventExp=round(1.2*xp),EventGold=round(1.2*gold),
-                               LimitTime=max(quest['LimitTime'],min(600,300+30*g)))
+                               LimitTime=720 if g==12 else max(quest["LimitTime"],min(600,300+30*g)))
                 for k,v in rewards.items():
                     quest[k] = v
                     qcsv[key][k] = str(v)

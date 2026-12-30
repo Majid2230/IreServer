@@ -98,10 +98,11 @@ namespace Ire
             if(s==null||!s.isSupported)s=Shader.Find("Particles/Additive");
             return s==null||!s.isSupported?null:new Material(s);
         }
-        internal void Dodge(MoveController target){
+        internal void Dodge(MoveController target,bool counter=true){
             if(game==null||game.IsSuspend||game.LocalPlayer!=target)return;
             Sample();
-            if(!evade.Contact())return;
+            if(evade.GearContact())Attire.Dodge(hero);
+            if(!counter||!evade.Contact())return;
             if(ring==null){
                 shine=Glow();
                 if(shine!=null)ring=Ribbon(transform,shine,31,.083f,new Color(.25f,1,.89f,1));
@@ -111,9 +112,11 @@ namespace Ire
         public static Affect_Damage Evaded(PlayerController player,Affect_Damage hit){
             if(hit==null||!hit.IsEvaded()||hit.IsDot)return hit;
             var enemy=hit.Creator as MonsterController;
-            if(enemy==null||!Return(enemy.MonsterIndex))return hit;
+            if(enemy==null)return hit;
+            bool counter=Return(enemy.MonsterIndex);
+            if(!counter&&!Attire.Observe(player))return hit;
             var v=Enter(Attire.CurrentGame);
-            if(v!=null)v.Dodge(player);
+            if(v!=null)v.Dodge(player,counter);
             return hit;
         }
         internal void Riposte(Affect_Damage hit){

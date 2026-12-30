@@ -355,8 +355,8 @@ def handle_success_worldboss(udid, packet, *, replay=False):
     # Grade is the paid encounter. st may already point at the next grade.
     # Award once at victory, separate from pickups, break parts and discovery.
     if index == 176080 and encounters.solo():
-        from expansion.balance87 import bounty_supply
-        bonus_items.append(_itemdata_entry(*bounty_supply(grade)))
+        from expansion import balance87
+        bonus_items.extend(_itemdata_entry(i,n) for i,n in balance87.victory(player,st,grade,replay))
     bonus_items += _boss_bonuses(player, index, packet)
     bonus_items += [_itemdata_entry(item,qty) for item,qty in seasonal]
     drops = [_itemdata_entry(item["item_index"], item["item_count"]) for item in packet.get("items_drop") or []]

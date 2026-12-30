@@ -213,6 +213,8 @@ namespace Ire
         // callbacks. Overkill is limited to the life present before this hit.
         public static void RecordDamage(HP hp, Affect_Damage hit, bool suspended, float before)
         {
+            if (!suspended && Gauntlet.Fighting() && hp.health < before)
+                TrialArena.Impact(hp, hit, before);
             if (resolving.Hit == null || resolving.Hit != hit || resolving.Target != hp || suspended || before <= 0f)
                 return;
             resolving.Applied = true;

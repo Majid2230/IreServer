@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import Counter
 tmp=tempfile.TemporaryDirectory()
 os.environ.update(IRE_SOLO="1",IRE_DB_PATH=str(Path(tmp.name)/'save.json'))
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'baked94'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'baked97'))
 from QuestsHandlers import otherquests_handler as o, quests_handler as q, scavenging as s
 from expansion import echo
 

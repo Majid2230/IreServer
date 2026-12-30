@@ -112,7 +112,7 @@ class ReplayRolls(unittest.TestCase):
         display=(ROOT/'expansion/Readiness.cs').read_text()
         self.assertIn('{'+','.join(map(str,balance87.TARGET))+'}',display)
         self.assertEqual([balance87.bounty_supply(g) for g in range(1,13)],
-                         [(97200+i,n) for i,b in enumerate(((2,3,4),(3,4,5),(2,3,4),(1,2,3))) for n in b])
+                         [(97200+i,n) for i,b in enumerate(((2,3,4),(3,4,5),(2,3,4),(1,2,5))) for n in b])
         for invalid in (0,13):
             with self.assertRaises(ValueError):
                 balance87.bounty_supply(invalid)

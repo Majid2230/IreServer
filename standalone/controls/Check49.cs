@@ -157,7 +157,35 @@ class VerifyRelease
   Assert(Calls(Method(game,"EventToastMessage","OnVisibleToast",0)).Any(n=>n.Contains("SoloWorkshop::Silence(")),"Boss speech mute lost");
   var bonus=Calls(Method(game,"Affect_Damage","CalculateDamage"));
   foreach(var n in new[]{"SoloWorkshop::Elements(","SoloWorkshop::Statuses(","Attire::Buildup("})Assert(bonus.Any(x=>x.Contains(n)),"missing power hook "+n);
+  // Verify the whole path. Checking the damage multiplier alone misses a
+  // client that never snapshots the outfit or never forwards perfect rolls.
+  Assert(ext.GetType("Ire.DespairSlot")==null,"Retired Bridge slot reintroduced");
+  foreach(var route in new[]{
+    new[]{"GameMgr","Start","Journey::StartRun"},
+    new[]{"PlayerController","OnDamage","CombatView::Evaded"},
+    new[]{"Affect_Damage","Act","ForgottenEffects::Resolve"}})
+   Assert(Calls(Method(game,route[0],route[1])).Count(x=>x.Contains(route[2]+"("))==1,"Missing or repeated "+route[2]);
+  foreach(var route in new[]{
+    new[]{"Journey","StartRun","Attire::Begin"},new[]{"Journey","Update","Attire::Advance"},
+    new[]{"Attire","Begin","InventoryMgr::GetEquippedItems"},new[]{"Attire","Begin","CombatView::Enter"},
+    new[]{"ForgottenEffects","Resolve","Attire::Resolve"},new[]{"CombatView","Evaded","Attire::Observe"},
+    new[]{"CombatView","Evaded","CombatView::Dodge"},new[]{"CombatView","Dodge","Attire::Dodge"},
+    new[]{"CombatView","Dodge","Evasion::GearContact"}})
+   Assert(Calls(Method(ext,route[0],route[1])).Count(x=>x.Contains(route[2]+"("))==1,"Missing or repeated "+route[2]);
+  var parry=Method(game,"PlayerController","OnSuccessParry",1);
+  Assert(Method(ext,"Attire","Parry",2).IsPublic &&
+         parry.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).All(i=>
+            i.Previous.OpCode==OpCodes.Call && ((MethodReference)i.Previous.Operand).FullName==
+             "System.Boolean Ire.Attire::Parry(System.Boolean,Ire.PlayerController)"),"Lost parry result");
+  Assert(bonus.Count(x=>x.Contains("Attire::Buildup("))==1 &&
+         Array.FindIndex(bonus,x=>x.Contains("SoloWorkshop::Statuses("))<Array.FindIndex(bonus,x=>x.Contains("Attire::Buildup(")),
+         "Apply critical buildup once after both status channels are ready");
   Assert(Calls(Method(game,"CampMgr","Start",0)).Any(n=>n.Contains("Journey::Camp(")),"no journal");
+  Assert(Calls(Method(game,"MonsterController","OnDie")).Count(x=>x.Contains("Ire.Attire::Fallen("))==1,
+         "Expected exactly one kill observer");
+  foreach(var route in new[]{new[]{"Attire","Fallen","TrialArena::Death"},new[]{"Gauntlet","StartFight","TrialArena::Setup"},
+      new[]{"Gauntlet","Scale","TrialArena::Scale"},new[]{"ForgottenEffects","RecordDamage","TrialArena::Impact"}})
+    Assert(Calls(Method(ext,route[0],route[1])).Count(x=>x.Contains(route[2]+"("))==1,"Missing "+route[2]);
   // Presentation gates may choose the existing decay branch or retire
   // scenery. The original callbacks, kill credit and drops must stay intact.
   foreach(var pair in new[]{new[]{"MoveController","OnDie"},new[]{"MonsterController","OnDie"},
@@ -165,7 +193,7 @@ class VerifyRelease
       new[]{"BombController","Explode"},new[]{"MonsterBaseSpawner","OnSpawnedDie"},
       new[]{"MonsterBaseSpawner","OnSpawnedEnd"}}){
     Assert(Calls(Method(orig,pair[0],pair[1])).SequenceEqual(
-        Calls(Method(game,pair[0],pair[1])).Where(x=>!x.Contains("Ire.CombatStartup::")&&!x.Contains("Ire.DespairSlot::"))),
+        Calls(Method(game,pair[0],pair[1])).Where(x=>!x.Contains("Ire.CombatStartup::")&&!(pair[0]=="MonsterController"&&x.Contains("Ire.Attire::Fallen(")))),
         "Native death callbacks diverged "+pair[0]+"."+pair[1]);
   }
   Assert(Calls(Method(game,"MoveController","OnDie")).Count(x=>x.Contains("CombatStartup::Fragments("))==3,

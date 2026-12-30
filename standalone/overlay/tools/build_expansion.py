@@ -384,6 +384,9 @@ def bake(out,revision):
         from expansion import guild_supply
         guild_supply.bake(tt, cc)
         files['guild.10birds'] = ('GuildRaid', 'GuildLevel')
+    if revision >= 96:
+        from expansion import challenge_cards
+        challenge_cards.bake(tt, cc)
     verify(tt,cc)
     shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.runtime','.git','__pycache__','ire_players.json','*.log','*.xapk','*.apk','*.obb','*.pem'))
     if revision >= 93:

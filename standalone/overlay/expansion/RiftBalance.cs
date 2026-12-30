@@ -29,6 +29,42 @@ namespace Ire
         // The per-player health and overlapping-hit limits still apply afterwards.
         public static int CommittedRate(int actor,int rate,int beat,int count,int phase,float warning,bool signature){
             int basis=ImpactRate(actor,rate,beat,count,phase,warning,signature);
+            int power=DrawnRate(actor,basis,beat,count,warning,signature);
+            if(signature || power<1500 || power>=7000 || warning<.5f || count<1)return power;
+            // Only the 16 authored Rift forms. Raise the weaker ordinary swings,
+            // with less on strings and a smooth taper near the heavy-hit ceiling.
+            int gain;
+            switch(actor){
+            case 181000:gain=30;break;
+            case 181001:gain=26;break;
+            case 181002:case 181004:gain=18;break;
+            case 181003:case 181007:case 181009:gain=24;break;
+            case 181005:gain=46;break;
+            case 181006:gain=45;break;
+            case 181008:gain=38;break;
+            case 181010:gain=55;break;
+            case 181011:gain=52;break;
+            case 181012:gain=23;break; // Crown
+            case 181018:gain=30;break; // Veil
+            case 181013:gain=43;break;
+            case 181014:gain=62;break;
+            default:return power;
+            }
+            if(warning<.60f)gain=gain*2/3;
+            if(count>=3 && beat+1<count)gain=gain*2/3;
+            return power+System.Math.Min((power*gain+50)/100,(7000-power)*9/10);
+        }
+
+        // World bounty XII. An aimed thrust can be punished or parried.
+        // Keep unmarked hits, fast returns and the lure at their original rates.
+        public static int HunterRate(int actor,int rate,int beat,int count,float warning,bool signature){
+            if(actor!=182912 || signature || rate<1500 || rate>=7000 || warning<.5f || count<1)return rate;
+            int gain=warning<.60f?20:beat+1==count?45:39;
+            return rate+System.Math.Min((rate*gain+50)/100,(7000-rate)*2/3);
+        }
+
+        // Original separate windup adjustment. Kept as a baseline for timing tests.
+        public static int DrawnRate(int actor,int basis,int beat,int count,float warning,bool signature){
             if(signature || basis<1500 || basis>=7000 || warning<.5f || count<1)return basis;
             int gain;
             switch(actor){

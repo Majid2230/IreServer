@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 94
+# ire_slop · standalone Android edition 97
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,56 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 97
+
+Install over the same Android build type. ARM64 uses version code 270. ARMv7 and x86 use 269.
+
+### Bounties
+
+Open **Battle**, select a World Boss statue, then choose **Bounties**. Grade 12 is **The First Hunter**, a level 216 boss recommended for level 150 players. Bring Lightning or Night damage and Burst. Night resistance helps against his elemental attacks. The 12-minute fight has three phases and one more attack choice per phase. His HP rises from 5,630,000 to 6,250,000, combined attack from 88,000 to 90,000 and stability from 90,500 to 104,000.
+
+| Win | Rewards |
+| --- | --- |
+| Every grade 12 clear, including eligible Echo replays | 500,000 gold and 150,000 XP before bonuses or the level cap, 5 Refined Amber, 30 Rift Shards, 10 Memory VI and 5 Memory VII |
+| First manual grade 12 win since installing Edition 97 | Two extra inbox gifts with 1,000 gems and 50 Memory VII |
+
+An earlier clear still counts for Echo eligibility. It does not use the new inbox reward. Lowering and raising the grade never refreshes that prize. Manual clears and Echo share the three wins at the final grade. Gear drops, break rewards and Relic depth requirements still apply.
+
+### Rift IV to VI
+
+The 16 custom fighters across 15 rooms deal more damage on swings with at least half a second of windup. The increase tapers for hits that were already strong and is smaller during long combinations. Fast follow-ups, signature attacks, timing, parries and hit protection stay the same. Returning bosses, the three expansion World Bosses and bounty grades 1–11 keep their Edition 96 balance. Endless Abyss still scales beyond floor 15.
+
+## Edition 96
+
+Install over the same Android build type to keep your save. ARM64 uses version code 265. ARMv7 and x86 use 264. Finish the campaign to open **Challenges** at camp.
+
+All four routes change together every 72 hours. Stages 1–5 are Medium, 6–10 are Endgame and 11–15 are Extreme. Open **Rewards** to see the milestones, the exclusive item and your progress toward a guaranteed drop. The encounter preview shows enemies, weaknesses, arena rules, carried supplies and the locked reward. Closing the app, retiring or losing a fight preserves the draw. A battle in progress at reset keeps its old payout until it ends or expires.
+
+| Route | How to play | Exclusive Legendary equipment |
+| --- | --- | --- |
+| Boss Rush | Fight pairs, carry HP and flasks, and recover 15% HP after each win. Stages 5 and 10 refill HP and flasks and unlock the next checkpoint. | Executioner's Ring adds 12% damage against bosses below 30% HP. |
+| Endless Abyss | Repel waves. Every fifth floor has bosses. Floor 15 introduces a third champion. Continue past 15 for a personal best and smaller supply rewards. | Abyssal Necklace restores 2% HP on a kill, once every three seconds. |
+| Nightmare | Learn one arena rule at a time, then combine two and finally three. The shrinking circle, pursuing blade, linked kills and 90-second swarm each require a different approach. | Nightmare Bracelet boosts status buildup by 25% for four seconds after a perfect dodge. |
+| NG+ March | Advance through shuffled campaign maps with elite ambushes. Every win saves progress. Stages 4, 8 and 12 unlock auras usable across the four routes. | Wanderer's Cloak restores 20% stamina and adds 8% attack for six seconds after an elite or boss kill. |
+
+Every fight has one free revive at half HP. Each new stage through 15 gives gold, XP and a random item stack. The following rewards are added on the first clear of each milestone per route per rotation.
+
+| Stage | Gems | Extra rewards |
+| --- | ---: | --- |
+| 5 | 200 | One normal S+ weapon or armour box |
+| 10 | 350 | 10 Memory IV and 3 Refined Amber |
+| 15 | 700 | 10 Memory V, 5 Memory VI and 2 Memory VII |
+
+Finishing all four tracks awards **5,000 gems** plus 5,100,000 gold and 3,400,000 XP before bonuses. Repeating a stage pays 20% gold and XP. New Abyss floors past 15 use the reduced rate, with 10 Rift Shards and 1 Refined Amber on each new fifth floor. Acquiring the exclusive item resets its counter. The chance is 5% at stage 10 and 15% at stage 15. The tenth eligible stage 15 clear without a drop guarantees it. Each route keeps its own record, unlocks and counter between rotations.
+
+Run `bash controls/tests.sh` after preparing the game data to test the reward service and sweep 1,000 rotations. Run `bash controls/build.sh` for the managed hooks, gear checks and timing tests. Compare interrupted battles with `python3 -B controls/test_trials_upgrade96.py edition95.apk edition97.apk` using local, trusted packages. Run `python3 -B controls/test_trial_payouts96.py edition97.apk` to exercise two rotations at levels 96 and 150 through the packaged reward service.
+
+## Edition 95
+
+Install over the same build type to keep your save. The version code is 260 for ARM64 and 259 for the two direct builds.
+
+Equipped accessories and armour sets now activate their combat effects in each local fight. Sunforge and Eclipse rings benefit from active status effects, and Breaker Ring rewards hits while an enemy is down. Critical hits can build status faster, necklaces can reduce damage at low HP, and perfect dodges can restore stamina. A single roll can trigger equipment once even when several attacks overlap. The counterattack window stays exclusive to its original encounters.
 
 ## Edition 94
 
@@ -676,11 +726,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-94-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-97-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked94/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked97/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -691,10 +741,10 @@ Use the matching final file under `android/ire_slop-94-<ABI>.apk`. The build cre
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-94-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-94-arm64-v8a.apk baked94/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-94-arm64-v8a.apk
-python3 -B controls/test_echo92_parity.py android/ire_slop-94-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-97-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-97-arm64-v8a.apk baked97/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-97-arm64-v8a.apk
+python3 -B controls/test_echo92_parity.py android/ire_slop-97-arm64-v8a.apk
 for grade in 21 22 23
 do
     for route in 215000 215010 215020
@@ -706,14 +756,14 @@ done
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 92 or 93 to 94, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 96 to 97, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-92-arm64-v8a.apk android/ire_slop-94-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-92-arm64-v8a.apk android/ire_slop-94-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-92-arm64-v8a.apk android/ire_slop-94-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-96-arm64-v8a.apk android/ire_slop-97-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-96-arm64-v8a.apk android/ire_slop-97-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-96-arm64-v8a.apk android/ire_slop-97-arm64-v8a.apk
 ```
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades. It checks the 12 bounty grades against the new reward schedule. It compares gold, XP and skill bonuses across releases for the remaining fights and all 250 Bridge floors, including repeat claims.
 
-The Lost Corridor upgrade test opens 69 paid attempts in the older edition and resumes them in Edition 94. It checks all 23 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 69 paid attempts in the older edition and resumes them in Edition 97. It checks all 23 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

@@ -167,6 +167,11 @@ namespace Ire
         static float Chase(float a,float b,float speed,float dt)
         {return Mathf.Lerp(a,b,Mathf.Clamp01(dt*speed));}
 
+        internal static bool CanRestInTrial(MonsterController actor){
+            if(Design(actor.MonsterIndex)<0)return true;
+            var art=actor.GetComponent<BossArt>();
+            return art==null||!art.driven||(!art.casting&&!art.passage.active&&art.transition<=0);
+        }
         void Tick()
         {
             if(actor.HP==null)return;
@@ -174,6 +179,7 @@ namespace Ire
             if(dt<=0f || (gm!=null && gm.CurProcess==GameMgr.GameProcess.Pause))return;
             CharacterAnimation anim=actor.CharacterAnimation;
             bool alive=actor.HP.IsAlive;
+            if(alive&&TrialArena.Dormant(actor))return;
             if(alive && anim!=null && anim.IsPause() && (!driven || gm==null || gm.IsSuspend))return;
             if(driven && design==12 && TickCourt(dt,alive))return;
             bool pinned=alive && (actor.IsBackAttacking || actor.IsPartAttacking ||

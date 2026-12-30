@@ -81,6 +81,7 @@ namespace Ire
         void OnDestroy(){Festival.Release(camp);}
         void OnDisable(){Relics.Dismiss();open=false;waiting=false;}
         void Update(){
+            if(game!=null)Attire.Advance(game,Time.deltaTime);
             if(current!=this||!open)return;
             if(game!=null&&(results==null||!results.gameObject.activeInHierarchy))Close();
             if(Gamepad.BackKey())Close();
@@ -129,6 +130,7 @@ namespace Ire
         }
         public static void StartRun(GameMgr gm){
             CombatStartup.Begin();
+            Attire.Begin(gm);
             Relics.Ready(gm);
             var ui=Attach(gm);
             ui.game=gm;ui.results=null;ui.finished=ui.seen=ui.open=false;

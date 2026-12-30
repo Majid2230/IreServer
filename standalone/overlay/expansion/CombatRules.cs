@@ -8,18 +8,25 @@ namespace Ire
     // simultaneous floor and weapon contacts were evaded on that frame.
     public sealed class Evasion
     {
-        bool rolling,paid;
+        bool rolling,paid,gearPaid;
         float elapsed;
         public float Remaining {get;private set;}
         public int Rolls {get;private set;}
         public void Advance(bool dodge,float dt){
             Remaining=Mathf.Max(0,Remaining-dt);
-            if(dodge&&!rolling){elapsed=0;paid=false;Rolls++;}
+            if(dodge&&!rolling){elapsed=0;paid=gearPaid=false;Rolls++;}
             else elapsed+=dt;
             rolling=dodge;
         }
+        bool Perfect {get{return rolling&&elapsed<=.19f;}}
+        // An ordinary enemy and a Rift boss can both touch the same roll.
+        // Only the boss can arm the counter, and gear pays once across both.
+        internal bool GearContact(){
+            if(!Perfect||gearPaid)return false;
+            gearPaid=true;return true;
+        }
         public bool Contact(){
-            if(!rolling||paid||elapsed>.19f)return false;
+            if(!Perfect||paid)return false;
             paid=true;Remaining=1.65f;return true;
         }
         public bool Consume(){

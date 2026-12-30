@@ -278,6 +278,9 @@ namespace Ire
             // Map each of the 15 grades independently. The top world fights
             // get the same movement budget as the deepest Rift.
             if(design>=15 && design<=17)return Mathf.Clamp((actor-181101)%20,0,14);
+            // The First Hunter now uses the last tested movement tier. Going
+            // beyond 14 would overrun the eight pattern choices in phase three.
+            if(design==29)return 14;
             if(design>=18)return design-18;
             return actor>=182000 && actor<182003?0:design;
         }

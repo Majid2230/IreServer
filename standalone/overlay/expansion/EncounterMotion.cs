@@ -541,6 +541,8 @@ namespace Ire
             int rate=plan.power;
             if(!prelude && gm is TimeCrackMgr)
                 rate=RiftBalance.CommittedRate(actor.MonsterIndex,rate,plan.beat,plan.beats,chapter,plan.warning,trial.active);
+            else if(gm is WorldBossMgr && actor.MonsterIndex==182912)
+                rate=RiftBalance.HunterRate(actor.MonsterIndex,rate,plan.beat,plan.beats,plan.warning,trial.active);
             if(prelude)rate/=3;
             // Cap only the opening blow, including the two Throne leads.
             // Later blows, ripostes and phase transitions keep their weight.

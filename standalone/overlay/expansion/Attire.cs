@@ -9,6 +9,7 @@ namespace Ire
     public static class Attire
     {
         const int Crucible=1,Bride=2,Crown=3,Stars=4,Deathly=5,Faint=6,Klaus=7;
+        const int Executioner=3090600,Abyssal=3090601,Nightmare=3090602,Wanderer=3090603;
         const int Ash=8,Sun=9;
         const int TideRing=3090240,ForgeRing=3090250,ForgeNeck=3090251,ForgeWrist=3090252,
             ForgeMantle=3090253,ForgeShroud=3090254,EclipseRing=3090260,EclipseNeck=3090261,
@@ -54,6 +55,10 @@ namespace Ire
                 "Single helm. +9% Wind resistance and +5% Stun immunity.";
             }
             switch(index){
+            case Executioner:return "Boss Rush. Deal 12% more damage to bosses below 30% HP.";
+            case Abyssal:return "Endless Abyss. Recover 2% HP on a kill, once every 3s.";
+            case Nightmare:return "Nightmare. Perfect dodge grants 25% more status buildup for 4s.";
+            case Wanderer:return "NG+ March. Elite and boss kills restore 20% stamina and grant 8% attack for 6s.";
             case TideRing:return "Physical Attack also boosts weapon elements. Tideglass cache. Salvage for 3 splinters.";
             case 3090530:case 3090560:return "Physical Attack also boosts weapon elements. Keeps the extra Night bonus. Legacy ring.";
             case ForgeRing:return "Physical Attack also boosts weapon elements. +5% damage to afflicted foes. Sunforge cache.";
@@ -90,11 +95,11 @@ namespace Ire
                     if(chaos)apex|=bit;
                 }else if(family==Sun||family==Ash)head=chaos?-family:family;
                 else switch(id){
-                case ForgeRing:case EclipseRing:case BreakerRing:
+                case Executioner:case ForgeRing:case EclipseRing:case BreakerRing:
                 case TideRing:case 3090530:case 3090560:ring=id;break;
-                case ForgeNeck:case EclipseNeck:case Pendant:case VoidNeck:neck=id;break;
-                case ForgeWrist:case EclipseWrist:case DuskWrist:wrist=id;break;
-                case ForgeMantle:case ForgeShroud:case EclipseMantle:
+                case Abyssal:case ForgeNeck:case EclipseNeck:case Pendant:case VoidNeck:neck=id;break;
+                case Nightmare:case ForgeWrist:case EclipseWrist:case DuskWrist:wrist=id;break;
+                case Wanderer:case ForgeMantle:case ForgeShroud:case EclipseMantle:
                 case EclipseShroud:case StarMantle:cape=id;break;
                 }
             }
@@ -113,11 +118,17 @@ namespace Ire
             bool Full(int set){return Count(set,false)==5;}
             // Test once at the run boundary. Most outfits cannot scale a strike.
             internal bool ModifiesStrike {get{
-                return ring==ForgeRing||ring==EclipseRing||ring==BreakerRing||cape==StarMantle||
+                return ring==Executioner||cape==Wanderer||ring==ForgeRing||ring==EclipseRing||ring==BreakerRing||cape==StarMantle||
                     Full(Crown)||Full(Stars)||Trio(Deathly)||Full(Deathly)||Full(Faint)||Full(Klaus);
             }}
-            internal bool ObserveDodge {get{return cape!=0||Full(Bride)||Full(Stars);}}
+            internal bool ObserveDodge {get{return wrist==Nightmare||cape!=0||Full(Bride)||Full(Stars);}}
             internal bool ParryBonus {get{return Full(Faint);}}
+            internal float TrialStrike(bool boss,float life,float lastKill){
+                return (ring==Executioner&&boss&&life<.30f?.12f:0)+(cape==Wanderer&&lastKill<6?.08f:0);
+            }
+            internal float TrialBuild(float sinceDodge){return wrist==Nightmare&&sinceDodge<4?1.25f:1f;}
+            internal bool Harvest {get{return neck==Abyssal;}}
+            internal bool Travel {get{return cape==Wanderer;}}
             internal int Ring {get{return ring;}}
 
             // All permanent increases enter before GetSkillsAbility to share
@@ -204,7 +215,7 @@ namespace Ire
             if(items==null||skills==null)return;
             var outfit=Outfit.From(items);
             outfit.Skills(skills);
-            if(outfit.Ring==0)return;
+            if(outfit.Ring==0||outfit.Ring==Executioner)return;
             var mgr=SystemDataMgr.Instance.ItemMgr;
             var ring=mgr.Find(outfit.Ring,true);
             if(ring==null||ring.Lookup==null||ring.Lookup.SkillPoints==null)return;
@@ -234,20 +245,25 @@ namespace Ire
         }
         static Outfit worn;
         static bool modifiesStrike;
-        static float dodgeTime,parryTime,healReady;
+        static float elapsed,dodgeTime,parryTime,healReady,harvestReady,eliteTime;
         internal static void Begin(GameMgr gm){
             game=gm;
             worn=new Outfit();
             modifiesStrike=false;
-            dodgeTime=parryTime=-100;
-            healReady=0;
+            dodgeTime=parryTime=eliteTime=-100;harvestReady=0;
+            elapsed=healReady=0;
             if(gm==null||gm is NetMatchMgr||gm is PrologueMgr||Player.Instance.InvenMgr==null)return;
             worn=Outfit.From(Player.Instance.InvenMgr.GetEquippedItems());
             modifiesStrike=worn.ModifiesStrike;
             if(worn.ObserveDodge)CombatView.Enter(gm);
         }
+        // GameMgr.PlayTime advances in whole seconds. Count only playable
+        // frames so a late-in-the-second dodge still earns the full window.
+        internal static void Advance(GameMgr gm,float dt){
+            if(gm==game&&gm.isActiveAndEnabled&&!gm.IsSuspend)elapsed+=dt;
+        }
         static bool Local(MoveController hero){
-            return game!=null&&!(game is NetMatchMgr)&&!(game is PrologueMgr)&&!game.IsSuspend&&
+            return game!=null&&game.isActiveAndEnabled&&!(game is NetMatchMgr)&&!(game is PrologueMgr)&&!game.IsSuspend&&
                    hero!=null&&hero==game.LocalPlayer&&!hero.IsNetPlayer()&&hero.HP!=null&&hero.HP.IsAlive;
         }
         static void Restore(PlayerController hero,float amount){
@@ -257,20 +273,44 @@ namespace Ire
         internal static bool Observe(PlayerController hero){return worn.ObserveDodge&&Local(hero);}
         internal static void Dodge(PlayerController hero){
             if(!Observe(hero))return;
-            dodgeTime=game.PlayTime;
+            dodgeTime=elapsed;
             if(hero.HP.health<hero.HP.maxHealth){
                 float heal=worn.DodgeHealing(dodgeTime,ref healReady);
                 if(heal>0)hero.HP.AddHP(hero.HP.maxHealth*heal);
             }
             if(hero.Stamina!=null)Restore(hero,worn.DodgeStamina(hero.Stamina.NormalizedST));
         }
-        internal static void Parry(PlayerController hero){
-            if(worn.ParryBonus&&Local(hero))parryTime=game.PlayTime;
+        public static bool Parry(bool success,PlayerController hero){
+            if(success&&worn.ParryBonus&&Local(hero))parryTime=elapsed;
+            return success;
+        }
+        public static Affect_Damage Fallen(MonsterController foe,Affect_Damage cause){
+            if(foe==null)return cause;
+            var hero=cause==null||cause is Affect_KillMySelf?null:cause.Creator as PlayerController;
+            bool credited=hero!=null&&Local(hero);
+            if(credited){
+                if(worn.Harvest&&elapsed>=harvestReady&&hero.HP.NormalizedHP<1){
+                    hero.HP.AddHP(hero.HP.maxHealth*.02f);
+                    harvestReady=elapsed+3;
+                }
+                if(worn.Travel&&Elite(foe)){
+                    Restore(hero,.20f);
+                    eliteTime=elapsed;
+                }
+            }
+            if(Gauntlet.Fighting())TrialArena.Death(foe,credited);
+            return cause;
+        }
+        static bool Elite(MonsterController foe){
+            if(foe is BossController)return true;
+            if(foe.MonsterIndex<=0)return false;
+            var row=SystemDataMgr.Instance.MonsterMgr.Find(foe.MonsterIndex);
+            return row!=null&&row.Resource!=null&&!row.Resource.StartsWith("Normal/");
         }
         public static void Buildup(MoveController who,MoveController target,float[] power,bool isCritical){
-            if(!isCritical||power==null||!(target is MonsterController)||!Local(who))return;
+            if(power==null||!(target is MonsterController)||!Local(who))return;
             var hero=game.LocalPlayer;
-            float factor=worn.Build(true,hero.Stamina==null?1:hero.Stamina.NormalizedST);
+            float factor=worn.Build(isCritical,hero.Stamina==null?1:hero.Stamina.NormalizedST)*worn.TrialBuild(elapsed-dodgeTime);
             if(factor!=1)for(int i=0;i<power.Length;i++)power[i]*=factor;
         }
         internal static void Resolve(PlayerController hero,MonsterController foe,Affect_Damage hit,ref float damage){
@@ -287,9 +327,9 @@ namespace Ire
             bool stunned=s!=null&&s.IsAbnormalActivate(AbnormalType.Stun);
             bool afflicted=cursed||stunned||(s!=null&&(s.IsAbnormalActivate(AbnormalType.Poison)||
                                                       s.IsAbnormalActivate(AbnormalType.Explosion)));
-            float now=game.PlayTime;
             damage*=worn.Outgoing(foe.HP.NormalizedHP,afflicted,cursed,stunned,s!=null&&s.IsGroggy,
-                                  now-dodgeTime,now-parryTime);
+                                  elapsed-dodgeTime,elapsed-parryTime)
+                    +worn.TrialStrike(worn.Ring==Executioner&&foe is BossController,foe.HP.NormalizedHP,elapsed-eliteTime);
         }
     }
 }

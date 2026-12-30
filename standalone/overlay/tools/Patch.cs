@@ -793,6 +793,7 @@ class Patch
             ready.Create(OpCodes.Ldfld,spare),ready.Create(OpCodes.Call,Link("CombatStartup.PrepareGauge")));
         Attach(Method("MonsterController","SetAbility",0),"EncounterHealth.Spawn",true);
         Attach(Method("MonsterController","Reset",0),"Gauntlet.Scale",true);
+        Arg(Method("MonsterController","OnDie",1),"Attire.Fallen",0,true);
         Attach(Method("QuestHUD","Start",0),"Gauntlet.Title",true);
         Attach(Method("QuestRecorder","OnPartAttack",0),"Journey.Carve",true);
         {
@@ -813,6 +814,7 @@ class Patch
             }
         }
         Arg(Method("PlayerController","OnDamage",1),"CombatView.Evaded",0,true);
+        ReturnWith(Method("PlayerController","OnSuccessParry",1),"Attire.Parry",false);
         foreach(var mode in new[]{"Crack","WorldBoss","Dungeon","Quest","Despair","BloodMemory","Plunder","Salvation"}){
             Attach(Method(mode+"Success","FadeIn",0),"Journey.Win",true);
             Attach(Method(mode+"Fail","FadeIn",0),"Journey.Lose",true);

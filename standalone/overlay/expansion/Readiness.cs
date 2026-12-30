@@ -4,7 +4,7 @@ namespace Ire
     // player-level target. Never write to the catalog or the combat state.
     public static class Readiness
     {
-        static readonly int[] HuntLevels = {22,32,45,58,72,82,90,97,104,110,116,120};
+        static readonly int[] HuntLevels = {22,32,45,58,72,82,90,97,104,110,116,150};
         public static int ForQuest(int rating, SDataQuest quest)
         {
             if (quest == null) return rating;

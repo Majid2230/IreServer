@@ -892,7 +892,7 @@ def grant_box_item(udid, item_idx, count, *, forge=False):
         _apply_item_template(slot, info=info)
         if forge and info["Grade"] >= 21:
             _ensure_sockets(slot, info["MaxShardSlot"])
-        if gear.is_regalia(item_idx) or item_idx in (25004, 25011, 81000, 81001, 86000, 86001, 91000, 91001):
+        if gear.is_regalia(item_idx) or 3090600 <= item_idx <= 3090603 or item_idx in (25004, 25011, 81000, 81001, 86000, 86001, 91000, 91001):
             amount = _RNG.randint(info["MinSkillCount"], info["MaxSkillCount"])
             if amount:
                 slot["items_skill"] = _skill_rolls(item_idx, slot["inven_sn"], amount)
