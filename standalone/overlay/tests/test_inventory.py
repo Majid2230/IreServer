@@ -234,7 +234,7 @@ class Inventory(EncryptedBMNet):
         from WorldUtilities.item_handler import _item_master, _recipe_table
         from WorldUtilities.item_handler_recipes import generate
         recipes = _recipe_table()
-        self.assertEqual(sum(idx < 3_600_000 for idx in recipes), 3022)
+        self.assertEqual(sum(idx < 3_600_000 for idx in recipes), 3023)
         self.assertEqual(recipes, {row["Index"]: row for row in generate()})
         for row in recipes.values():
             self.assertIsNotNone(_item_master(row["ResultIndex"]))

@@ -174,6 +174,26 @@ class CatalogPressure(unittest.TestCase):
                     self.assertTrue(x < y < x*1.4, (idx, x, y))
             previous = current
 
+    def test_status_recommendations_use_the_selected_fight(self):
+        if self.revision < 99:
+            self.skipTest("Edition 99 recommendations")
+        labels = {r["Keyword"]:r["Name"] for r in rows("Localize_EN")}
+        def hint(i, grade=1):
+            return [labels[k] for k in self.quests[i, grade]["RecommendAttack"]]
+        self.assertEqual(hint(175003), ["Night", "Curse"])
+        self.assertEqual(hint(175103), ["Poison"])  # all direct damage channels tie
+        self.assertEqual(hint(175206), ["Lightning", "Poison"])
+        self.assertEqual(hint(175207), ["Night"])  # no distinct ailment weakness
+        for i in (175050, 175150, 175250):
+            self.assertEqual(hint(i), ["Wind", "Poison"])
+        for i in (215001, 215002, 215003):
+            self.assertEqual(hint(i, 23), ["Night", "Burst"])
+        for grade in (1, 28):
+            self.assertEqual(hint(176020, grade), ["Wind", "Poison"])
+        self.assertEqual(hint(bosses.THRONE), ["Night", "Lightning"])
+        self.assertEqual(hint(20001), ["Flame", "Burst"])
+        self.assertEqual(hint(20001, 6), ["Wind", "Stun"])
+
     def test_all_new_recommendations_survive_serialization(self):
         text = {r["Keyword"] for r in rows("Localize_EN") if r["Name"]}
         checked = 0

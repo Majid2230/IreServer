@@ -226,14 +226,15 @@ class LevelMigration(EncryptedBMNet):
                           and o.peek_name() == "SystemData_PremiumShop").read_typetree()["data"]
             return {r["Index"]: r for r in native}
         old, new = shop("8"), shop(active)
-        # The original level gates remain intact. Only these Black Market
-        # additions are allowed, with no new character requirements.
+        # Compare the new level gates against the actual XP curve, and
+        # keep the original products and all Black Market trades intact.
+        from expansion.shop100 import NEW_PACKS, RETIRED
         extra = set()
         if int(active) >= 62:
             from expansion import rift_forge
             extra = {203000, 203001, 203100, 203101}
             extra.update(203010 + part - 3160000 for part, _, _ in rift_forge.PARTS.values())
-        self.assertEqual(set(old) | extra, set(new))
+        self.assertEqual(set(old) | extra | NEW_PACKS, set(new))
         self.assertEqual(rows.keys(), new.keys())
         for i, row in rows.items():
             if i in extra:
@@ -244,13 +245,16 @@ class LevelMigration(EncryptedBMNet):
                     self.assertEqual(current[field], int(row[field]), (i, field))
                 continue
             thresholds = {k: int(row[k]) for k in ("StartBuyExp", "EndBuyExp")}
-            expected = dict(old[i], **thresholds)
+            if i in NEW_PACKS:
+                expected = dict(old[128042], Index=i, Mileage=int(row["Mileage"]), **thresholds)
+            else:
+                expected = dict(old[i], **thresholds)
             if int(active)>=76 and row['Category'] in ('Money','Forge','Mileage') and row['BuyType'] in ('Gold','Gem','Mileage'):
                 discount=50 if row['Category']=='Mileage' else 80
                 price=(int(float(row['BuyPrice']))*discount+50)//100
                 self.assertEqual(int(row['EventBuyPrice']),price)
                 expected['EventBuyPrice']=float(price)
-            if int(active) >= 53 and i in (125000, 125001):
+            if int(active) >= 53 and i in (RETIRED | {125000, 125001}):
                 expected["Sell"] = 0
                 self.assertEqual(int(row["Sell"]), 0)
             self.assertEqual(new[i], expected)

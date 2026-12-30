@@ -293,7 +293,12 @@ namespace Ire
         public static void Bought(Shop shop) { refreshed++; }
         public static string ConfirmPrice(string description, SDataPremiumShop offer)
         {
-            return ShopPrice("", offer).Length == 0 ? description : balance + "\n" + description;
+            if (ShopPrice("", offer).Length == 0) return description;
+            // The eighth reward in Level-up XI pushes Mileage below the
+            // confirmation panel. Keep the amount and remove its blank spacer.
+            if (offer.Index == 128112 && description != null)
+                description = description.Replace("\n\n", "\n");
+            return balance + "\n" + description;
         }
 
         // Reuse the authenticated, read-only journal. The service alone

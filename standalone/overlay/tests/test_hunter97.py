@@ -159,3 +159,94 @@ class Hunter(test_edition84.EncryptedBMNet):
         guide=(ROOT/'expansion/FieldNotes.cs').read_text()
         self.assertIn('500,000 gold and 150,000 XP',guide)
         self.assertIn('1,000 gems and 50 Memory VII',guide)
+
+    @staticmethod
+    def shard_catalog():
+        from test_exp_balance import rows
+        return {int(r['Index']):(r['Rarity'],int(r['Grade'])) for r in rows('Item')
+                if r['Category']=='Shard'}
+
+    def test_shard_grade_odds_and_every_possible_skill(self):
+        from expansion import balance87
+        from WorldUtilities import item_handler as inv
+        from WorldUtilities.item_handler_boxes import pools
+        catalog=self.shard_catalog()
+        types=[('Normal',g) for g in (15,20,25,30)]+[('OtherWorldly',30)]
+        expected=[(80,20,0,0,0)]*4+[(40,50,10,0,0)]*2+[(0,70,25,5,0),(0,40,45,13,2)]
+        guide=(ROOT/'expansion/FieldNotes.cs').read_text()
+        self.assertIn('ShardRanks={"B","A","S","S+","OW"}',guide)
+        for grade, odds in enumerate(expected,5):
+            self.assertIn('new[]{'+','.join(map(str,odds))+'}',guide)
+            with self.subTest(grade=grade), patch.object(balance87,'randbelow',side_effect=range(100)) as dice:
+                counts=Counter()
+                for _ in range(100):
+                    awards=balance87.victory({}, {}, grade, True)
+                    (idx,n),=[entry for entry in awards if entry[0] in catalog]
+                    self.assertEqual(n,1)
+                    counts[catalog[idx]]+=1
+                self.assertEqual(counts,Counter(dict(zip(types,odds))))
+                self.assertEqual(dice.call_count,100)
+                self.assertTrue(all(c.args==(100,) for c in dice.call_args_list))
+        # Inspect every eligible item, including the separate Normal and OW S+ pools.
+        boxes,_=pools(inv.ITEM_CSV)
+        for key,kind in zip((163310,163315,163320,163326,3220003),types):
+            (weight,ids),=boxes[key]
+            self.assertEqual(weight,1000)
+            self.assertCountEqual(ids,[i for i,v in catalog.items() if v==kind])
+            self.assertTrue(all(inv.item_type_num_for_index(i) in (400,401,402) for i in ids))
+
+    def test_shard_uses_paid_grade_once_after_resume(self):
+        from expansion import balance87
+        catalog=self.shard_catalog()
+        with self.db.packet():
+            self.state().update(grade=1,top=1,cleared=[])
+        for grade in range(1,13):
+            with self.subTest(grade=grade), patch.object(balance87,'randbelow',return_value=99) as dice:
+                self.start(grade)
+                self.send(self.c,82708)
+                self.start(grade)
+                self.db._load()
+                self.start(grade)
+                self.assert_rejected(self.c,82710,306,items_drop=[dict(item_index=99011,item_count=1)])
+                dice.assert_not_called()
+                before=Counter({i:self.items(i) for i in catalog})
+                result=self.send(self.c,82710,items_drop=[])
+                self.assert_rejected(self.c,82710,9997,items_drop=[])
+                self.db._load()
+                shards=[i for i in result['get_quest_Items'] if i['item_index'] in catalog]
+                self.assertEqual(len(shards),int(grade>=5))
+                if grade>=5:
+                    dice.assert_called_once_with(100)
+                    shard=shards[0]
+                    self.assertIn(shard['item_type'],(400,401,402))
+                    self.assertEqual(shard['item_count'],1)
+                    kind=('Normal',20) if grade<=8 else ('Normal',25) if grade<=10 else (
+                        'Normal' if grade==11 else 'OtherWorldly',30)
+                    self.assertEqual(catalog[shard['item_index']],kind)
+                    before[shard['item_index']]+=1
+                else:
+                    dice.assert_not_called()
+                self.assertEqual(before,Counter({i:self.items(i) for i in catalog}))
+
+    def test_shard_echo_batch_same_odds_and_no_duplicate_credit(self):
+        from expansion import balance87
+        catalog=self.shard_catalog()
+        self.play()
+        with self.db.packet():
+            self.state()['cleared'].append(12)
+        req=self.order(3,CARD,12,n=3)
+        before={i:self.items(i) for i in catalog}
+        with patch.object(balance87,'randbelow',side_effect=(39,97,98)) as dice:
+            result=self.post(req)
+            self.assertEqual(result[0],'R',result)
+            self.db._load()
+            self.assertEqual(self.post(req)[:14],result[:14])
+            self.assertEqual(dice.call_count,3)
+        receipt={int(i):int(n) for i,n in (pair.split(':') for pair in result[8].split(','))}
+        self.assertEqual(Counter(catalog[i] for i in receipt if i in catalog),
+                         Counter([('Normal',20),('Normal',30),('OtherWorldly',30)]))
+        for i in catalog:
+            self.assertEqual(self.items(i)-before[i],receipt.get(i,0))
+        self.assertFalse(self.prize())
+        self.assertEqual(self.state()['clear_count'],3)
+        self.assert_rejected(self.c,82704,403,boss_index=CARD,boss_grade=12)

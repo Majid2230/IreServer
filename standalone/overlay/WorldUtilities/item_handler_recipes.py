@@ -20,7 +20,10 @@ from expansion import composition, gear, return_gear, salvage
 # Named material conversions, matching the supplied item names and icons.
 # Counts include the main item. Only the three Mot fragment recipes omit
 # required quantities from the archived text. Use ten per box for those.
+from expansion.shop100 import BLOOD, TEAR, NEEDED
+
 EXCHANGES = {
+    BLOOD: (TEAR, NEEDED),
     **salvage.EXCHANGES,
     97200: (97201, 10), 97201: (97202, 7), 97202: (97203, 5),
     97250: (164300, 300), 97251: (164302, 700),

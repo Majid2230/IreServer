@@ -86,8 +86,8 @@ if __name__=='__main__':
             for i,target in enumerate(sys.argv[1:]):
                 with ZipFile(target) as package, ZipFile(BytesIO(package.read("assets/ire-data.zip"))) as data:
                     n=int(data.read("patch/Android/251/0/bundle_version.txt"))
-                assert n==95 if i==0 else n in (96,97)
+                assert n==95 if i==0 else n in (96,97,98,99,100,101)
                 unpack(Path(target).resolve(),folder/str(n),n)
                 subprocess.run([sys.executable,'-B',str(Path(__file__).resolve()),'--case',str(folder),str(n)],check=True)
     else:
-        raise SystemExit("Supply trusted Edition 95 and 96 or 97 APKs, in that order.")
+        raise SystemExit("Supply trusted Edition 95 and 96, 97, 98, 99, 100 or 101 APKs, in that order.")

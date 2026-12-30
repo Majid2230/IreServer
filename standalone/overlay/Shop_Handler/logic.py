@@ -254,6 +254,11 @@ def buy_shop_item_response(udid: str, index: int) -> Dict[str, Any]:
     row = shop.get(index)
     if not row or not shop.is_active_and_sold(row):
         return {"error_code": 9995}
+    from expansion.shop100 import LEVEL_PACKS
+    if index in LEVEL_PACKS:
+        xp = int(db.get_player(udid)["character_exp"])
+        if not row["start_buy_exp"] <= xp <= row["end_buy_exp"]:
+            return {"error_code": 9995}
     from expansion import festival
     row=festival.quote(db.get_player(udid),row)
     if row is None:

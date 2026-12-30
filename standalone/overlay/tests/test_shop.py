@@ -2,6 +2,7 @@
 import csv
 from unittest.mock import patch
 
+from expansion.shop100 import LEVEL_PACKS
 from replay import ROOT
 from test_server import EncryptedBMNet
 
@@ -63,19 +64,21 @@ class Shop(EncryptedBMNet):
         self.assertEqual(sorted((s["item_count"], s["get_item_count"]) for s in slots), [(6, 6), (999, 4)])
         self.assertEqual(len(set(s["inven_sn"] for s in slots)), 2)
 
-    def test_weekly_purchase_limit_billing_and_mileage(self):
+    def test_two_day_purchase_limit_billing_and_mileage(self):
         c = self.create()
         self.assert_rejected(c, 80805, 901, SKU="125102")
         self.assert_rejected(c, 80803, 9995, index=126550)  # sale ended April 2020
         self.assert_rejected(c, 80803, 326, index=129061)
         before = self.profile(c)
-        result = self.send(c, 80803, index=127511)
+        result = self.send(c, 80803, index=127515)
         self.assertEqual(result["remain_gem"], before["character_gem"] - 250)
-        self.assertEqual(result["remain_bone"], before["character_bone"] + 1500)
+        item, = result["reward_items"]
+        self.assertEqual((item["item_index"], item["get_item_count"]), (97400, 5))
+        self.assertEqual(result["remain_bone"], before["character_bone"])
         self.assertEqual(result["get_data"]["buy_count"], 1)
-        self.assert_rejected(c, 80803, 907, index=127511)
+        self.assert_rejected(c, 80803, 907, index=127515)
 
-    def test_monthly_step_prerequisite(self):
+    def test_weekly_step_prerequisite(self):
         c = self.create()
         self.db.adjust_currency("guest-A", gem=8000)
         self.assert_rejected(c, 80803, 9999, index=127010)
@@ -111,14 +114,18 @@ class LocalGrants(EncryptedBMNet):
         self.enterContext(patch.object(shop_clock, 'elapsed', side_effect=lambda: shop_clock.now()))
 
     def offer_days(self, indices):
-        """Keep the monthly steps ordered and start a new day when an offer won't fit."""
+        """Keep the weekly steps ordered and start a new day when an offer won't fit."""
         from Shop_Handler.catalog import shop
         now = 1_780_272_000  # June 1, 2026 at 00:00 UTC
         spent = 0
         for index in indices:
             price = shop.get(int(index))["virtual_cents"]
             self.assertTrue(0 < price <= 10_000, index)
-            if spent + price > 10_000:
+            # Claim the full five-step chain from banked credit in one week.
+            if index == 127153:
+                now += 7 * 86400
+                spent = 0
+            elif spent + price > 10_000 and not 127154 <= index <= 127157:
                 now += 3 * 86400
                 spent = 0
             spent += price
@@ -126,23 +133,28 @@ class LocalGrants(EncryptedBMNet):
 
     def test_new_cap_enforces_every_archived_price_without_billing(self):
         from Shop_Handler.catalog import shop
-        offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay")
-        self.assertEqual(len(offers), 92)
+        offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay" and r["sell"])
+        self.assertEqual(len(offers), 86)
         with patch("time.time", return_value=1_780_272_000-2*86400):
             c = self.create()
         affordable = 0
         paid = 0
         for offset, index in enumerate(offers):
-            with self.subTest(index=index), patch("time.time", return_value=1_780_272_000+259200*offset):
+            # Keep all five prerequisite purchases within the same week.
+            day = offers.index(127153) if 127153 <= index <= 127157 else offset
+            with self.subTest(index=index), patch("time.time", return_value=1_780_272_000+259200*day):
                 row = shop.get(index)
+                if index in LEVEL_PACKS:
+                    with self.db.packet():
+                        self.db.get_player("guest-A")["character_exp"] = row["start_buy_exp"]
                 price = row["virtual_cents"]
                 self.assertLessEqual(price, 10_000)
                 result = self.send(c, 80803, index=index, device_type=2)
                 self.assertEqual(result["get_data"]["index"], index)
                 paid += price
-                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["balance_cents"], (offset+1)*12_000 - paid)
+                self.assertEqual(self.db.get_player("guest-A")["virtual_shop"]["balance_cents"], (day+1)*12_000 - paid)
                 affordable += 1
-        self.assertEqual(affordable, 92)
+        self.assertEqual(affordable, 86)
 
     def test_every_archived_product_grants_the_catalog_reward_without_billing(self):
         from Shop_Handler.logic import shop
@@ -152,8 +164,8 @@ class LocalGrants(EncryptedBMNet):
         with patch("time.time", return_value=1_780_272_000-2*86400):
             c = self.create()
         paid = 0
-        offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay")
-        self.assertEqual(len(offers), 92)
+        offers = sorted(i for i, r in shop.by_index.items() if r["currency"] == "pay" and r["sell"])
+        self.assertEqual(len(offers), 86)
         def inventory():
             result = Counter()
             for item in self.db.get_player("guest-A")["inventory"]:
@@ -162,6 +174,9 @@ class LocalGrants(EncryptedBMNet):
         for index, now, spent in self.offer_days(offers):
             with self.subTest(index=index), patch("time.time", return_value=now):
                 row = shop.get(index)
+                if index in LEVEL_PACKS:
+                    with self.db.packet():
+                        self.db.get_player("guest-A")["character_exp"] = row["start_buy_exp"]
                 before = self.db.get_currency("guest-A").copy()
                 items = inventory()
                 result = self.send(c, 80803, index=index, device_type=2)
@@ -242,13 +257,13 @@ class LocalGrants(EncryptedBMNet):
     @patch("Shop_Handler.budget.DAILY_CENTS", 100_000)
     def test_midnight_calendar_boundaries_and_permanent_grants(self):
         from datetime import datetime, timezone
-        # 1 June 2026 is both Monday and the first of a month.
-        midnight = int(datetime(2026, 6, 1, tzinfo=timezone.utc).timestamp())
+        # Monday, 8 June 2026 starts a new two-day period too.
+        midnight = int(datetime(2026, 6, 8, tzinfo=timezone.utc).timestamp())
         with patch("time.time", return_value=midnight - 1) as clock:
             c = self.create()
             for index in (128650, 127500, 125163):
                 res = self.send(c, 80803, index=index)
-                self.assertEqual(res["get_data"]["re_buy_date"], "2026-06-01T00:00:00Z")
+                self.assertEqual(res["get_data"]["re_buy_date"], "2026-06-08T00:00:00Z")
                 self.assert_rejected(c, 80803, 907, index=index)
             self.send(c, 80803, index=128300)
             self.send(c, 80803, index=125400)
@@ -258,7 +273,7 @@ class LocalGrants(EncryptedBMNet):
             self.db._load()
             clock.return_value = midnight
             c, _ = self.login("guest-A")
-            for index, date in ((128650, "2026-06-02"), (127500, "2026-06-08"), (125163, "2026-07-01")):
+            for index, date in ((128650, "2026-06-09"), (127500, "2026-06-10"), (125163, "2026-06-15")):
                 res = self.send(c, 80803, index=index)
                 self.assertEqual(res["get_data"]["re_buy_date"], date + "T00:00:00Z")
                 self.assertEqual(res["get_data"]["buy_count"], 1)
@@ -270,9 +285,9 @@ class LocalGrants(EncryptedBMNet):
                 self.assert_rejected(c, 80803, 907, index=index)
 
     @patch("Shop_Handler.budget.DAILY_CENTS", 10_000)
-    def test_monthly_steps_and_member_inbox_survive_reload(self):
+    def test_weekly_steps_and_member_inbox_survive_reload(self):
         from datetime import datetime, timezone
-        midnight = int(datetime(2027, 1, 1, tzinfo=timezone.utc).timestamp())
+        midnight = int(datetime(2027, 1, 4, tzinfo=timezone.utc).timestamp())
         with patch("time.time", return_value=midnight - 1) as clock:
             buyer = self.create()
             member = self.create("guest-B", "Bear")
@@ -288,7 +303,7 @@ class LocalGrants(EncryptedBMNet):
             self.assert_rejected(buyer, 80803, 9999, index=127154)
             result = self.send(buyer, 80803, index=127153)
             self.assertEqual(result["remain_gem"], before + 1100)
-            self.assertEqual(result["get_data"]["re_buy_date"], "2027-01-01T00:00:00Z")
+            self.assertEqual(result["get_data"]["re_buy_date"], "2027-01-04T00:00:00Z")
             self.assert_rejected(buyer, 80803, 907, index=127153)
             self.db._load()
             for client in (buyer, member):

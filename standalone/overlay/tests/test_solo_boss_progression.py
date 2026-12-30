@@ -171,7 +171,7 @@ class SoloBossProgression(EncryptedBMNet):
                     self.assertEqual(mat["item_count"], 1)
                 else:
                     self.assertEqual(result["get_quest_Items"], [])
-                self.assertEqual(sum(i["get_item_count"] for i in result["total_remain_items"]), len(drops)+timed)
+                self.assertEqual(sum(i["get_item_count"] for i in result["total_remain_items"]), sum(2 if 98760 <= item["item_index"] <= 98763 else 1 for item in drops) + timed)
                 self.assertEqual((result["boss_level"], result["is_new_clear"]), (grade, n == 1))
                 advance = n == required and not last
                 self.assertEqual((result["ClearCount"], result["level_up_type"]),

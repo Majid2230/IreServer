@@ -3,6 +3,7 @@
 from typing import Dict, Any, List, Optional, Tuple
 import os, csv, time, random, re
 from . import encounters, reward_skills, discovery
+from expansion.shop100 import double_wounds
 from expansion import composition, rifts, world_rules, rift_forge, bosses as boss_catalog
 from .objectives import quest_rank, subquest_exp
 
@@ -320,6 +321,7 @@ def handle_success_worldboss(udid, packet, *, replay=False):
     seasonal=festival.victory(player,festival.run(player),row)
     # encounters.end clears this boss's offered loot.
     bonus_items = discovery.rewards(bonuses.discovery_bp, st.get("loot"))
+    double_wounds(bonus_items)
     from expansion.honing import TIMED
     timed = st.pop("timed_hone", 0)
     if timed in TIMED.get(index, ()):
@@ -811,6 +813,11 @@ def _build_boss_spawn_data(quest_row: Optional[Dict[str, Any]], quest_index: int
                            parts1_item=parts[0],parts2_item=parts[1],parts3_item=parts[2]))
     if quest_row["quest_type"] == "WorldBoss":
         _limit_boss_pickups(result, world_or_rift=True)
+        # Roll slots, types and body parts exactly as before. Set stacks before
+        # persisting the encounter budget so normal play and Echo agree.
+        for actor in result:
+            double_wounds(actor["drop_items"])
+            double_wounds(actor[k] for k in ("parts1_item", "parts2_item", "parts3_item"))
     elif quest_row["quest_type"] == "TimeSpaceCrack":
         offers = [i for i in quest_row["drop_items"] if i != rifts.SHARD]
         for spawn in result:

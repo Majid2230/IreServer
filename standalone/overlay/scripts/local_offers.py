@@ -86,12 +86,12 @@ def _packages():
 def _limit(row):
     category = row["SubCategory"]
     count = int(row["LimitBuyCount"])
-    if category == "MonthlyGuild":  # each step is consumed until the month resets
-        return "Claim once a month."
+    if category == "MonthlyGuild":  # each step is consumed until Monday
+        return "Claim once a week."
     if category.endswith("Limited"):
-        period = {"DailyLimited": "day", "WeeklyLimited": "week", "MonthlyLimited": "month"}[category]
+        period = {"DailyLimited": "a day", "WeeklyLimited": "every 2 days", "MonthlyLimited": "a week"}[category]
         times = "once" if count == 1 else f"up to {count} times"
-        return f"Claim {times} a {period}."
+        return f"Claim {times} {period}."
     return "Claim once per character." if count else "Repeatable."
 
 
@@ -118,8 +118,22 @@ def _reinforcement(rows):
     return "\r\n".join(lines)
 
 
+def level_note(index):
+    # Package rows show the box name and count, but the grade is otherwise
+    # conveyed by colour alone in the native purchase confirmation.
+    from expansion.shop100 import LEVEL_REWARDS
+    grade, _, tier, _, _ = LEVEL_REWARDS[index]
+    return f"{grade} accessories · {tier} skill shards"
+
+
+def description(row, note):
+    limit = "Claim every 30 days." if int(row["Index"]) in LOGIN_REWARDS else _limit(row)
+    return "\r\n".join(filter(None, (f"{_price(row)} · {limit}", note)))
+
+
 def offer_labels():
     """Return {string product ID: (title, popup text)} for all former Pay rows."""
+    from expansion.shop100 import LEVEL_PACKS
     names = {r["Keyword"]: r["Name"] for r in _rows("Localize_EN")}
     packages = _packages()
     items = {int(r["Index"]): r for r in _rows("Item")}
@@ -150,17 +164,13 @@ def offer_labels():
             title = TITLES.get(index, names[cloak["Localize"]])
             slots = int(cloak["MinShardSlot"])
             note = f"Includes {slots} open skill shard slot{'s' if slots != 1 else ''}."
-        elif index in (128012, 128022, 128032, 128042):
-            xp = sum(int(r["RewardAmount"]) * int(items[int(r["ItemIndex"])]["UpgradeExp"])
-                     for r in packages[index] if r["RewardType"] == "Item")
-            note = f"Use scrolls for {xp:,} XP. Sell Gold Sacks in Inventory."
+        elif index in LEVEL_PACKS:
+            note = level_note(index)
         elif 128315 <= index <= 128318:
             note = "Appraise 3 S+ weapons. Each chest has a 10% chance of an Otherworldly weapon."
         elif 128000 <= index <= 128008:
             note = "Appraise the weapon in Inventory."
-        limit = "Claim every 30 days." if index in LOGIN_REWARDS else _limit(row)
-        heading = f"{_price(row)} · {limit}"
-        labels[str(index)] = " ".join(title.split()), "\r\n".join(filter(None, (heading, note)))
+        labels[str(index)] = " ".join(title.split()), description(row, note)
     return labels
 
 
@@ -174,8 +184,8 @@ def update_descriptions(by_key):
 def audit_descriptions(by_key, shop, packages):
     """Verify the serialized text and the client rows used to add reward lines."""
     labels = offer_labels()
-    if len(labels) != 92:
-        raise ValueError("Expected 92 local offers")
+    if len(labels) != (99 if "128052" in labels else 92):
+        raise ValueError("Unexpected local offer count")
     for key, (name, text) in {**labels, **SHOP_STRINGS}.items():
         row = by_key[key]
         if (row["Name"], row["Contents"]) != (name, text):

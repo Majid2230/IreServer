@@ -36,7 +36,7 @@ class BossPickupCounts(EncryptedBMNet):
                         self.assertNotIn(96200, quest["drop_items"])
                 drops = [item for actor in actors for item in actor["drop_items"]]
                 self.assertEqual(len(drops), expected * count)
-                self.assertTrue(all(i["item_count"] == 1 and i["item_index"] in quest["drop_items"]
+                self.assertTrue(all(i["item_index"] in quest["drop_items"]
                                     for i in drops))
                 if index in (176050, 176060, 176070):
                     first = next(i for i in quest["drop_items"] if 3100000 <= i < 3100300)
@@ -48,6 +48,9 @@ class BossPickupCounts(EncryptedBMNet):
                     parts = current
                 self.assertEqual(current, parts)
                 collected = drops + [p for p in parts if p["item_index"]]
+                for item in collected:
+                    wound = quest["quest_type"] == "WorldBoss" and 98760 <= item["item_index"] <= 98763
+                    self.assertEqual(item["item_count"], 2 if wound else 1)
                 allowed = loot_budget(actors)
                 self.assertTrue(valid_pickups(allowed, collected))
                 self.assertFalse(valid_pickups(allowed, collected + [drops[0]]))

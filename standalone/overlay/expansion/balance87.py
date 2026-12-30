@@ -1,4 +1,6 @@
 """Bounties and expansion World Bosses. Keep all original encounter IDs and saves."""
+from secrets import randbelow
+
 CHANNELS = ('DefensePower','FireResist','WindResist','ElectronicResist','DarknessResist')
 STATUS = ('StunResist','WeakResist','PoisonResist','ExplosionResist')
 BOUNTY = 176080
@@ -29,6 +31,31 @@ def bounty_supply(grade):
     return 97200 + band, 5 if grade==12 else (2,3,2,1)[band] + step
 
 
+# Draw the contents of one fixed-rank skill shard pool, never the box itself.
+# The ordinary Unknown S+ box mixes Normal and Otherworldly and would inflate
+# the last tier. Use the Guild's Normal-only S+ pool instead.
+SHARD_WEIGHTS = {
+    **dict.fromkeys(range(5, 9), (80, 20, 0, 0, 0)),
+    **dict.fromkeys((9, 10),    (40, 50, 10, 0, 0)),
+    11: (0, 70, 25, 5, 0),
+    12: (0, 40, 45, 13, 2),
+}
+
+
+def bounty_shard(grade):
+    from WorldUtilities.item_handler import roll_box_drop
+    from .bridge_rewards import OW_SHARD
+    pools = (163310, 163315, 163320, 163326, OW_SHARD)
+    roll = randbelow(100)
+    for weight, pool in zip(SHARD_WEIGHTS[grade], pools):
+        if roll < weight:
+            items, _ = roll_box_drop(pool)
+            (shard,) = items
+            return shard
+        roll -= weight
+    raise ValueError("Incomplete bounty shard weights")
+
+
 # Stackable materials only. Relic use still requires a win in the right Rift.
 HUNTER_LOOT = ((96200,30),(97755,10),(97756,5))
 HUNTER_GEMS = 1000
@@ -36,12 +63,14 @@ HUNTER_MEMORY = 50
 
 
 def victory(player, state, grade, replay):
-    """Issue the new trophy once per local character on a manual grade 12 win.
+    """Pay for the grade fought, even if this win has already promoted the player.
 
     Called inside the accepted battle transaction. A previous clear in an
     older edition does not consume the trophy. Echo and promotions never set it.
     """
     prizes = [bounty_supply(grade)]
+    if grade >= 5:
+        prizes.append(bounty_shard(grade))
     if grade != 12:
         return prizes
     prizes.extend(HUNTER_LOOT)

@@ -1,9 +1,9 @@
 """Cross-check Unity scene references against a built direct or ARM64 APK.
 
 Run with Python 3.11+, UnityPy 1.25.2 and the Map.cs used in the build:
-    python3 -B controls/check_scenes.py android/<file>.apk baked97/expansion/Map.cs
+    python3 -B controls/check_scenes.py android/<file>.apk baked101/expansion/Map.cs
 
-For a pre-build data check only, add --catalog baked97 to use new bundles
+For a pre-build data check only, add --catalog baked101 to use new bundles
 with an existing APK's unchanged Unity scenes. Does not execute the game.
 """
 import argparse
@@ -41,6 +41,33 @@ def bundle(read, name, *tables):
     env = UnityPy.load(read(name))
     objects = {o.peek_name(): o for o in env.objects if o.type.name == 'MonoBehaviour'}
     return {t: objects['SystemData_' + t].read_typetree()['data'] for t in tables}
+
+
+def check_boss_hints(rows, server, mobs, names, cards, world):
+    # Match the actual primary target, including the higher-level versions
+    # that reuse the first Rift's species in the quest table.
+    keys = world | {(i, 1) for i in cards}
+    keys.update(k for k, q in rows.items() if q['Boss'] and server[k]['QuestType'] in ('Normal', 'Dungeon'))
+    shown = 0
+    for key in keys:
+        q = rows[key]
+        hints = q['RecommendAttack']
+        require(hints == server[key]['RecommendAttack'].split(','), ('ATK data mismatch', key))
+        require(1 <= len(hints) <= 2 and all(names.get(h) and h != 'NOBODYKNOWS' for h in hints),
+                ('ATK label', key, hints))
+        actor = mobs[q['Boss']]
+        if key[0] in cards and key[0] < 175300:
+            actor, = (m for i, m in mobs.items() if m['Resource'] == actor['Resource']
+                      and m['Level'] == q['RecommendLevel'] and not 181000 <= i < 183000)
+        values = {s.upper()+'ABNORMAL': actor[s+'Resist'] for s in ('Poison', 'Stun', 'Weak', 'Explosion')}
+        best = [s for s in values if values[s] == min(values.values())]
+        status = [h for h in hints if h.endswith('ABNORMAL')]
+        if key == (175502, 1):
+            require(hints == ['DARKNESSELEMENTAL', 'ELECTRONICELEMENTAL'], 'The Empty Throne needs both elements')
+        else:
+            require(status == (best if len(best) == 1 else []), ('Boss status', key, hints, values))
+        shown += bool(status)
+    print('Checked', len(keys), 'pre-fight ATK labels, including', shown, 'status recommendations.')
 
 
 def scan(apk, read, scene_map):
@@ -139,6 +166,8 @@ def scan(apk, read, scene_map):
     require(world == {k for k, r in rows.items() if r['QuestType'] == 5}, 'World boss keys differ')
     require(bridge == {k for k, r in rows.items() if r['QuestType'] == 11}, 'Bridge keys differ')
     require(all((i, 1) in rows for i in cards), 'Rift card missing quest')
+    if int(revision) >= 99:
+        check_boss_hints(rows, server, mobs, names, cards, world)
     require(all((i, 1) in rows for d in dungeon for i in d['QuestIndex']), 'Dungeon room missing quest')
     campaign = {k for k, r in rows.items() if r['QuestType'] in (0, 2, 8)}
     require(campaign == {(20000, 1)} | {(i, n) for i in range(20001, 20064) for n in range(1, 7)},

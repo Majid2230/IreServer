@@ -34,9 +34,9 @@ class LocalOffers(unittest.TestCase):
         return self.by_key[str(index)]["Contents"]
 
     def test_local_labels_do_not_change_other_products_or_placeholders(self):
-        self.assertEqual(len(self.paid), 92)
+        self.assertEqual(len(self.paid), 99)
         self.assertEqual(self.labels.keys(), self.paid.keys())
-        self.assertEqual(self.count, 101)
+        self.assertEqual(self.count, 108)
         changed = {k for k in self.original if self.original[k] != self.by_key[k]}
         self.assertEqual(changed, self.paid.keys() | offers.SHOP_STRINGS.keys())
         for key, (title, text) in self.labels.items():
@@ -105,9 +105,9 @@ class LocalOffers(unittest.TestCase):
         for key, product in self.paid.items():
             if product["RewardType"] == "Gem" and int(product["DailyRewardAmount"]) == 0:
                 self.assertIn(f"{int(product['RewardAmount']):,} gems", self.text(key))
-        self.assertIn("once a month", self.text(125164))
-        self.assertIn("up to 3 times a month", self.text(125166))
-        self.assertIn("once a week", self.text(127503))
+        self.assertIn("once a week", self.text(125164))
+        self.assertIn("up to 3 times a week", self.text(125166))
+        self.assertIn("once every 2 days", self.text(127503))
         self.assertIn("once per character", self.text(128010))
         self.assertIn("Repeatable.", self.text(125105))
         self.assertEqual(self.labels["126002"][0], "Cloak of the Ancient King")
@@ -115,7 +115,11 @@ class LocalOffers(unittest.TestCase):
         self.assertIn("once a day", self.text(128650))
         self.assertIn("Sell both sacks", self.text(128650))
         self.assertIn("up to 3 times a day", self.text(128657))
-        self.assertIn("1,792,000 XP", self.text(128042))
+        self.assertIn("A accessories · A skill shards", self.text(128042))
+        self.assertIn("S+ accessories · Heroic skill shards", self.text(128112))
+        for idx in range(128012, 128113, 10):
+            self.assertNotRegex(self.text(idx).lower(), r"xp|scroll")
+            self.assertIn("once per character", self.text(idx))
         self.assertIn("12,500 gems now and 500 in your Inbox", self.text(127157))
         self.assertIn("Claim Gem Reward 4 first.", self.text(127157))
 

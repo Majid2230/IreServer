@@ -186,7 +186,8 @@ class BoxAppraisal(EncryptedBMNet):
     def test_forge_quantity_and_grade_come_from_product_description(self):
         c = self.create()
         self.db.set_currency("guest-A", gem=100000)
-        for key, index, lo, hi in ((126302, 97200, 50, 300), (126303, 97400, 3, 15)):
+        self.assert_rejected(c, 80803, 9995, index=126302)
+        for key, index, lo, hi in ((126303, 97400, 3, 15),):
             item, = self.send(c, 80803, index=key)["reward_items"]
             self.assertEqual(item["item_index"], index)
             self.assertTrue(lo <= item["get_item_count"] <= hi)

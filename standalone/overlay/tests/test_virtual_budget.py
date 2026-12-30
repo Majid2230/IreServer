@@ -31,7 +31,7 @@ class BankedAllowance(EncryptedBMNet):
         from Shop_Handler.budget import price_cents
         with (ROOT / "DB_Data/SystemData_PremiumShop.csv").open(encoding="utf-8-sig") as src:
             rows = list(csv.DictReader(src))
-        self.assertEqual(sum(r["BuyType"] == "Pay" for r in rows), 92)
+        self.assertEqual(sum(r["BuyType"] == "Pay" for r in rows), 99)
         for r in rows:
             expected = int(Decimal(r["BuyPrice"]) * 100) if r["BuyType"] == "Pay" else 0
             self.assertEqual(shop.get(int(r["Index"]))["virtual_cents"], expected)

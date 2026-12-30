@@ -1129,7 +1129,7 @@ class PlayerDB:
 
                 scope_raw = entry.get("scope") or "none"
                 scope = str(scope_raw).strip().lower() or "none"
-                if scope not in ("daily", "weekly", "monthly", "subscription"):
+                if scope not in ("daily", "two_day", "weekly", "monthly", "subscription"):
                     continue
 
                 try:

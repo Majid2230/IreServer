@@ -254,8 +254,11 @@ namespace Ire {
                 var d=SystemDataMgr.Instance.ItemMgr.Find(index,false);
                 if(d!=null){
                     string grade=(int)d.Category<=2?(d.Rarity=="OtherWorldly"?"Otherworldly":d.Rarity)+" "+Util.GetItemGradeString(d.Grade,0)+"   ":"";
-                    if ((index>=97002 && index<=97027 || index>=97102 && index<=97127) && index%5==2)
-                        grade=Util.GetItemGradeString(d.Grade,0)+"   ";
+                    bool upgradeShard=(index>=97002 && index<=97027 || index>=97102 && index<=97127) && index%5==2;
+                    if(d.Category==ItemCategory.Shard || upgradeShard){
+                        string rarity=d.Category==ItemCategory.Shard && d.Rarity=="OtherWorldly"?"Otherworldly ":"";
+                        grade=rarity+Util.GetItemGradeString(d.Grade,0)+"   ";
+                    }
                     return grade+Title(d.Localize);
                 }
             }catch{}
@@ -344,6 +347,9 @@ namespace Ire {
             string rate=mode==2 && level>=21?"100%":"85%";
             string loot=mode==1?"Gold, XP, Amber and shards only. No equipment drops.\nPlay the stage in person or use Auto Play for full loot.":
                 rate+" of enemy materials. 25% break chance per boss. Full gear and chest rolls.\nNo first clears, grade progress or perfect clears.";
+            if(mode==3 && id==176080 && FieldNotes.ShardWeights(level)!=null)
+                loot="One skill shard per win     "+FieldNotes.ShardOdds(level)+
+                    "\n25% break chance. No first clears, grade progress or perfect clears.";
             Text(54,139,855,51,loot,18,muted);
             int[] choices={1,5,10,limit};
             for(int i=0;i<4;i++)if(Btn(54+147*i,208,136,61,i==3?"Max  "+limit:choices[i].ToString(),count==choices[i]?jade:amber,choices[i]<=limit))count=choices[i];
@@ -356,6 +362,36 @@ namespace Ire {
             Text(54,344,850,61,"Remaining    "+(stock[slot]-count)+"     /     Only completed runs consume entries. No automatic gem purchases.",17,muted);
             if(Btn(54,431,213,58,"Back",amber))Close();
             if(Btn(426,431,478,58,"Echo Replay    x "+count,jade,limit>0))Send(2);
+        }
+        // Use the empty margin opposite Echo. The native item grid only shows
+        // pickups and cannot express a guaranteed roll with several ranks.
+        void BountyReward(){
+            float width=Screen.width*540f/Screen.height;
+            float margin=(width-705)/2;
+            if(margin<111)return; // Narrow layouts show the odds in the quote.
+            float w=Mathf.Min(214,margin-13), x=width-(margin+w)/2;
+            int[] odds=FieldNotes.ShardWeights(level);
+            int rows=0;
+            if(odds!=null)foreach(int chance in odds)if(chance>0)rows++;
+            float h=rows>0?87+rows*30:118;
+            float y=260-h/2;
+            Fill(x,y,w,h,line);Fill(x+2,y+2,w-4,h-4,ink);Fill(x,y,w,3,amber);
+            Text(x+4,y+7,w-8,35,"Skill shard",w<139?16:21,amber,TextAnchor.MiddleCenter);
+            if(odds==null){
+                Text(x+5,y+39,w-10,68,"Guaranteed\nfrom grade 5",w<139?14:17,ivory,TextAnchor.MiddleCenter);
+                return;
+            }
+            Text(x+4,y+39,w-8,27,"1 per win",w<139?15:18,jade,TextAnchor.MiddleCenter);
+            Fill(x+10,y+71,w-20,1,line);
+            float top=y+75;
+            for(int i=0;i<odds.Length;i++){
+                if(odds[i]==0)continue;
+                string rank=FieldNotes.ShardRanks[i];
+                bool rare=rank=="OW";
+                Text(x+10,top,w-20,30,rare&&w>=170?"Otherworldly":rank,w<139?15:18,rare?amber:ivory);
+                Text(x+10,top,w-20,30,odds[i]+"%",w<139?15:18,rare?amber:ivory,TextAnchor.MiddleRight);
+                top+=30;
+            }
         }
         Rect Trigger(){
             float width=Screen.width*540f/Screen.height;
@@ -375,6 +411,7 @@ namespace Ire {
             try{
                 GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(s,s,1f));
                 if(!open){
+                    if(mode==3 && id==176080)BountyReward();
                     Rect r=Trigger();
                     if(Btn(r.x,r.y,r.width,r.height,r.width<133?"Echo\nReplay":"Echo Replay",jade))Begin();
                     return;

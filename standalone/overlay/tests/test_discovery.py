@@ -115,7 +115,9 @@ class Discovery(EncryptedBMNet):
                     from expansion.honing import TIMED
                     self.assertIn(items[3]["item_index"], TIMED[176000])
                     self.assertEqual(items[3]["item_count"], 1)
-                self.assertEqual(sum(self.check_reload(before, result, pid).values()), 3 + timed + 3*int(not boss))
+                wounds = sum(boss and 98760 <= it["item_index"] <= 98763 for it in items[:3])
+                self.assertEqual(sum(self.check_reload(before, result, pid).values()),
+                                 3 + wounds + timed + 3*int(not boss))
 
     def test_expansion_reports_one_merged_delta_and_no_unearned_atone(self):
         self.unlock(20051)

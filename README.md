@@ -1,12 +1,16 @@
-# ire_slop · Edition 97
+# ire_slop · Edition 101
 
-[Download Edition 97](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.97) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 101](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.101) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
 
+[Edition 101](standalone/#edition-101) updates [all 11 level-up packages](standalone/reference/level-up-packages.md). Each one gives accessory boxes, skill shard boxes and crafting materials. Memories start at level 36. Earlier purchases stay claimed and any XP scrolls you already own stay in your inventory.
+
+[Bounties](standalone/#bounty-skill-shards) give one skill shard with every win from grade 5 onward. The pre-fight ATK line now includes a recommended status when one stands out. New World Boss fights give two Wound materials per successful roll. Combine five Blood of the Wound and 4,000 gold for one Tear in the Forge.
+
 [Edition 97](standalone/#edition-97) strengthens 16 Rift IV–VI fighters and the last bounty. Open **Battle → any World Boss statue → Bounties**. The first manual victory against **The First Hunter** after updating earns an extra 1,000 gems and 50 Memory VII by mail, even if you cleared grade 12 before.
 
-[Challenges](standalone/#edition-96) open at camp after the campaign. Every 72 hours, four routes roll new encounters and rewards. Clear the 15 stages of each route for **5,000 gems** across the rotation. This release also includes the [accessory and armour effect fixes](standalone/#edition-95).
+[Challenges](standalone/#edition-96) open at camp after the campaign. Every 72 hours, four routes roll new encounters and rewards. Clear the 15 stages of each route for **5,000 gems** across the rotation. Edition 97 also includes the [accessory and armour effect fixes](standalone/#edition-95).
 
 [Edition 94](standalone/#edition-94) adds **100 campaign replays**, **7 expeditions**, **20 World Boss replays** and **15 / 10 / 5 / 3 / 2 / 1** runs across Rift I–VI per refill. Campaign Echo Replay earns gold, XP, Amber and shards. Play manually or use live Auto Play to collect equipment. In Rifts IV–VI, the custom bosses show their windups earlier and deal more damage on attacks with a longer buildup.
 
@@ -24,7 +28,7 @@ The Quarry, Smelter and Catacomb each gain six [facility upgrades](standalone/#f
 
 [Edition 88](standalone/#edition-88) replaces Forum with **Events**. Open it in the upper right of camp to see which battles count, how long the event lasts and where to collect rewards. On days with two events, a single victory advances both. Echo Replay updates the progress banner automatically.
 
-Christmas grants a Klaus offering every five wins. The Events page shows your total wins, the number of offerings earned and which tier comes next. The [loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.97/Loot-guide.html) lists all 125 items available from Unknown Chests I–IV, their ranks and the Bridge floors that award them.
+Christmas grants a Klaus offering every five wins. The Events page shows your total wins, the number of offerings earned and which tier comes next. The [loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.101/Loot-guide.html) lists all 125 items available from Unknown Chests I–IV, their ranks and the Bridge floors that award them.
 
 [Edition 87](standalone/#edition-87) rebalances Rifts IV–VI, all 12 bounties and all 15 grades of the Salt Collector, Mother of Coals and Keeper of Noon. Bounty victories now guarantee Amber. The First Hunter awards three Refined Ambers at grade 12.
 
@@ -62,7 +66,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.97/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.101/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

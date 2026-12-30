@@ -183,7 +183,7 @@ def bake(out,revision):
     if out.exists() and not (out/'.solo-build').exists():raise ValueError('Use a new staging directory')
     out.mkdir(exist_ok=True,parents=True)
     (out/'.solo-build').touch()
-    assert 9<=revision<100
+    assert 9<=revision<1000
     files=dict(FILES)
     if revision>=81:files['expedition.10birds']=('Expedition',)
     if revision>=50:files['gamedata.10birds'] += ('NPC',)
@@ -313,6 +313,9 @@ def bake(out,revision):
     if revision >= 81:
         from expansion import bridge_guide
         bridge_guide.bake(tt, cc)
+        if revision >= 99:
+            from expansion import boss_guide
+            boss_guide.bake(tt, cc)
         from expansion.echo_prices import AUTOPLAY_INTERVAL, echo_price
         echo_row, = (r for r in tt['Expedition'] if r['Index'] == 185040)
         echo_csv, = (r for r in cc['Expedition'] if r['Index'] == '185040')
@@ -349,6 +352,9 @@ def bake(out,revision):
     if revision >= 16:
         # Both localization bundles and the server export share these rows.
         local_offers.update_descriptions(active)
+    if revision >= 100:
+        from expansion import shop100
+        shop100.bake(tt, cc, active)
     if revision>=48:
         # Store offers are formatted separately, after localization.
         for row in active.values():
