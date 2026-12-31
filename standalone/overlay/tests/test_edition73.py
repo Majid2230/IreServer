@@ -41,7 +41,7 @@ class Relics73(EncryptedBMNet):
 
     def test_exact_outcomes_and_conditional_ranks(self):
         from WorldUtilities.item_handler_boxes import draw
-        for box,want in [(97764,dict(Legendary=895,Mythical=100,Chaos=5)),
+        for box,want in [(97764,dict(Legendary=750,Mythical=200,Chaos=50)),
                          (97765,dict(Mythical=900,Chaos=50,split=50)),
                          (97766,dict(Chaos=800,split=200))]:
             actual=Counter()
@@ -66,7 +66,7 @@ class Relics73(EncryptedBMNet):
         pools=salvage._catalog(self.rows)
         self.assertEqual({t:len(v) for t,v in pools.items()},
                          {'Legendary':339,'Mythical':61,'Chaos':46})
-        for box,roll,tier in ((97764,0,'Legendary'),(97764,895,'Mythical'),(97764,995,'Chaos'),
+        for box,roll,tier in ((97764,0,'Legendary'),(97764,750,'Mythical'),(97764,950,'Chaos'),
                               (97765,0,'Mythical'),(97765,900,'Chaos'),(97766,0,'Chaos')):
             pool=pools[tier]
             self.assertEqual(next(p for _,p in self.boxes[box] if p[0]==pool[0]),pool)
@@ -94,7 +94,7 @@ class Relics73(EncryptedBMNet):
         stack=self.db.add_item('guest-A',97764,40)
         seen=set()
         for n,root in enumerate(range(3230000,3231600,40)):
-            roll=895 if root<3230240 or 3230400<=root<3230800 else 995
+            roll=750 if root<3230240 or 3230400<=root<3230800 else 950
             with patch('WorldUtilities.item_handler._RNG',Pick(roll,(0,600,900)[n%3],target=root+16)):
                 packet=self.open_box(stack)
             got=packet['get_item']

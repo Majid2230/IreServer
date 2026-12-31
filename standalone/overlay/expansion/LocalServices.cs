@@ -126,7 +126,8 @@ namespace Ire
             {
                 proof = Digest(hash, "ire/offline/input/1/" + text.Trim().ToLowerInvariant());
                 string check = Digest(hash, "ire/offline/verify/1/" + proof);
-                if (check != "e289f392d4fffe5d97f7ce51b5d8b39eeb05e4288445034507280491003663b8" &&
+                if (check != "e32c6e0de8c6a429c2acb4cd1e25e60e159030c3100f43b9553ed4e8340f403c" &&
+                    check != "e289f392d4fffe5d97f7ce51b5d8b39eeb05e4288445034507280491003663b8" &&
                     check != "4619a7e34a26b45901c826df989587d4f3b0b20d57873053bc0da22f21172e26" &&
                     check != "f6d034bf3d55825980a66a6c0a964cf7ef13f463c628160c715d09daad2e7045" &&
                     check != "1a97cd934ba8775e81a820084348e87ba2bb420c8e0b5f85ad237ef5a474bcd4" &&
@@ -208,15 +209,16 @@ namespace Ire
                     DeliveryNotice("+" + amounts[1] + " shop credit. Balance " + amounts[2]);
                 else DeliveryNotice("Check your virtual shop balance.");
             }
-            else if (result == "1" || result == "7" || result == "2" || result.StartsWith("5|"))
+            else if (result == "1" || result == "7" || result == "2" || result.StartsWith("5|") || result.StartsWith("11|"))
             {
                 string notice = result == "2" ? "Already claimed." : "Rewards added to inventory.";
                 if (result == "7") notice = "Amber delivered. C x999, B x700, A x500, S x200.";
-                if (result.StartsWith("5|"))
+                if (result.StartsWith("5|") || result.StartsWith("11|"))
                 {
                     string[] amounts = result.Split('|');
                     if (amounts.Length == 3)
-                        notice = "Boxes added. +" + amounts[1] + " shop credit.";
+                        notice = (amounts[0] == "11" ? "2 Relic VI, 10 S+ shard boxes. +" : "Boxes added. +")
+                            + amounts[1] + " shop credit.";
                 }
                 web.GetInventory(delegate(object unused) {
                     if (web != null && web.character_sn == character)

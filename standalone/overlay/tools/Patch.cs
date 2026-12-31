@@ -365,6 +365,28 @@ class Patch
     }
     static void Salvage()
     {
+        Arg(Method("ComposeConfirm","SetComposeConfirm",1),"SalvagePreview.ComposeTarget",0,false);
+        var info = Method("InventoryItemInformation","SetInformation",1);
+        var owned = info.Body.Instructions.Single(i=>i.OpCode==OpCodes.Callvirt &&
+            ((MethodReference)i.Operand).Name=="GetOwnItemCount");
+        owned.OpCode=OpCodes.Call;
+        owned.Operand=Link("SalvagePreview.InventoryCount");
+        var ui = info.Body.GetILProcessor();
+        foreach (var ret in info.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).ToArray()) {
+            ret.OpCode=OpCodes.Ldarg_0;
+            var slot=ui.Create(OpCodes.Ldarg_1);
+            var show=ui.Create(OpCodes.Call,Link("SalvagePreview.LockedStack"));
+            ui.InsertAfter(ret,slot);
+            ui.InsertAfter(slot,show);
+            ui.InsertAfter(show,ui.Create(OpCodes.Ret));
+        }
+
+        var errors=Method("WebController","ErrorParse",1);
+        var e=errors.Body.GetILProcessor();
+        var original=errors.Body.Instructions.First();
+        At(e,original,e.Create(OpCodes.Ldarg_1),e.Create(OpCodes.Call,Link("SalvagePreview.RelicError")),
+           e.Create(OpCodes.Brfalse,original),e.Create(OpCodes.Ldc_I4_0),e.Create(OpCodes.Ret));
+
         var draw = Method("DisassembleConfirm","SetReward",0);
         var instructions = draw.Body.Instructions;
         var il = draw.Body.GetILProcessor();
@@ -902,6 +924,18 @@ class Patch
     }
     static void BindRiftRequests()
     {
+        Attach(Method("CrackSuccess","StartReward",0),"RiftRepeat.Results",true);
+        // A solo Mot victory shares the native Rift popup but exits via the
+        // guild arena. Keep both managers' normal cleanup and camp fallback.
+        foreach(var arena in new[]{"TimeCrackMgr","GuildRaidMgr"}){
+            var exit=Method(arena,"ExitQuest",1);
+            var il=exit.Body.GetILProcessor();
+            var after=exit.Body.Instructions.Single(i=>i.OpCode==OpCodes.Call &&
+                i.Operand is MethodReference && ((MethodReference)i.Operand).FullName==
+                "System.Void Ire.GameMgr::ExitQuest(System.Boolean)").Next;
+            At(il,after,il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Call,Link("RiftRepeat.TryLoad")),
+               il.Create(OpCodes.Brfalse,after),il.Create(OpCodes.Ret));
+        }
         // Both device and local sign-in use this transport. Match the
         // post-send response catch only, not pre-send or server rejections.
         var sender=app.GetType("Ire.BmWebClient").NestedTypes.Single(t=>t.Name.StartsWith("<Send_AndWait>"));

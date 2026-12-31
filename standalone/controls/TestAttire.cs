@@ -65,20 +65,33 @@ static class TestAttire {
             Near(Read(gear,"DodgeStamina",.5f),i==1||i==3?0:gains[i],"cloak boundary");
         }
         var roll=typeof(Evasion).GetMethod("GearContact",Private);
-        foreach(int hz in new[]{30,60,120}){
+        var meter=typeof(Evasion).GetMethod("DevastateContact",Private);
+        foreach(int hz in new[]{12,30,60,120}){
             var evasion=new Evasion();
+            Func<bool> charge=()=>(bool)meter.Invoke(evasion,null);
             Func<bool> contact=()=>(bool)roll.Invoke(evasion,null);
             float dt=1f/hz;
-            Expect(!contact(),"standing");
+            Expect(!contact()&&!charge(),"standing");
             evasion.Advance(true,dt);
             for(int i=0;i<hz*.10f;i++)evasion.Advance(true,dt);
             Expect(contact()&&!contact()&&!evasion.Consume(),"ordinary dodge once, no counter");
             Expect(evasion.Contact()&&!contact()&&evasion.Consume()&&!evasion.Contact(),"overlap");
+            Expect(charge()&&!charge(),"a simultaneous blade and field pay once");
             evasion.Advance(false,dt);evasion.Advance(true,dt);
-            Expect(evasion.Contact()&&contact()&&!contact()&&evasion.Consume(),"boss first");
+            Expect(charge()&&evasion.Contact()&&contact()&&!contact()&&evasion.Consume(),"boss first");
+            Expect(!charge(),"consuming the counter must not reset Devastate");
             evasion.Advance(false,dt);evasion.Advance(true,dt);
             for(int i=0;i<hz*.2f;i++)evasion.Advance(true,dt);
             Expect(!contact()&&!evasion.Contact(),"late dodge");
+            Expect(charge()&&!charge(),"ordinary evade after the perfect window");
+            evasion.Advance(false,dt);
+            Expect(!charge(),"end of roll");
+            for(int n=0;n<8;n++){
+                evasion.Advance(true,dt);
+                for(int i=0;i<hz*.39f;i++)evasion.Advance(true,dt);
+                Expect(charge()&&!charge(),"extended evade window");
+                evasion.Advance(false,dt);
+            }
         }
     }
     static void Armour() {
@@ -125,6 +138,6 @@ static class TestAttire {
     }
     static void Main() {
         Jewellery();Timing();Armour();Trials();
-        Console.WriteLine("PASS "+cases+" accessory, armour, overlapping contact and expiry checks.");
+        Console.WriteLine("PASS "+cases+" accessory, armour, Devastate, overlapping contact and expiry checks.");
     }
 }

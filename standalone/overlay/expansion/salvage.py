@@ -10,8 +10,8 @@ MEMORY = {"Normal": 97751, "OtherWorldly": 97752, "Hero": 97753,
 SALVAGE = {
     "Normal":       ((1,  5, 20),   (2,   3,   4)),
     "OtherWorldly": ((1,  5, 20),   (4,   6,   8)),
-    "Hero":         ((1, 20, 20),   (6,   9,  12)),
-    "Legendary":    ((1, 20, 20),  (50,  50,  50)),
+    "Hero":         ((2,  8, 20),   (6,   9,  12)),
+    "Legendary":   ((10, 20, 20),  (50,  50,  50)),
     "Mythical":    ((20, 20, 20), (100, 100, 100)),
     "Chaos":       ((20, 20, 20), (200, 200, 200)),
 }
@@ -25,20 +25,58 @@ def sacrifice_xp(original, rank, step):
     # Earned + XP is recovered separately and never gets this multiplier.
     return (original * FEED[rank] * REINFORCEMENT_PERCENT[step] + 50) // 100
 # Memory -> Relic. Price follows four times the material sell price.
-EXCHANGES = {97754:(97764,100), 97755:(97765,100), 97756:(97766,100)}
+MEMORY_RECIPES = {i: (i+10, 100) for i in range(97750, 97757)}
+EXCHANGES = {i: recipe for i, recipe in MEMORY_RECIPES.items() if i >= 97754}
 # Required win, display rarity, outcomes in thousandths. None awards two
 # unopened chests. A second draw determines rank only for equipment.
 RELICS = {
-    97764:(5,"Mythical",((895,"Legendary"),(100,"Mythical"),(5,"Chaos"))),
+    97764:(5,"Mythical",((750,"Legendary"),(200,"Mythical"),(50,"Chaos"))),
     97765:(6,"Chaos",((900,"Mythical"),(50,"Chaos"),(50,None))),
     97766:(6,"Chaos",((800,"Chaos"),(200,None))),
 }
 RANKS = ((600,16),(300,21),(100,26))
 
 
-def unlocked(player, idx):
+def normalize_inventory(inventory):
+    """Older JSON slots can carry decimal strings which Unity reads as numbers.
+
+    Normalize only Memories and their boxes on login. Keep each serial, lock,
+    quantity and stack separate, including slots beyond the first 999.
+    """
+    for slot in inventory:
+        index = slot.get("item_index")
+        if isinstance(index, str) and index.isascii() and index.isdecimal():
+            index = int(index)
+        if type(index) is not int or (index not in MEMORY_RECIPES and index-10 not in MEMORY_RECIPES):
+            continue
+        slot["item_index"] = index
+        for key in ("inven_sn", "item_count", "item_state"):
+            value = slot.get(key)
+            if isinstance(value, str) and value.isascii() and value.isdecimal():
+                slot[key] = int(value)
+        if slot.get("is_lock") in ("0", "1", "false", "true"):
+            slot["is_lock"] = slot["is_lock"] in ("1", "true")
+
+
+def relic_error(player, idx):
+    """A recorded victory at the required depth also counts on older saves."""
     spec = RELICS.get(EXCHANGES[idx][0] if idx in EXCHANGES else idx)
-    return spec is None or player.get("exp_depths", {}).get(str(spec[0]), 0) > 0
+    if spec is None:
+        return 0
+    depth = spec[0]
+    def won(value):
+        return (type(value) is int and value > 0 or
+                isinstance(value, str) and value.isascii() and value.isdecimal() and int(value) > 0)
+    if won(player.get("exp_depths", {}).get(str(depth))):
+        return 0
+    from . import journey, rifts
+    cards = player.get("exp_cards", {})
+    records = player.get(journey.RECORDS, {})
+    for card, (d, _) in rifts.ALL_CARDS.items():
+        if d == depth and (won(cards.get(str(card))) or won(records.get(str(card), {}).get("wins"))):
+            return 0
+    # Local client errors are handled by SalvagePreview.RelicError.
+    return 10400 + depth
 
 
 def _catalog(by_id):
@@ -169,10 +207,11 @@ def preview_code():
 def _memory_description(tier, numeral, num=100, required=None):
     origin = {"Hero": "Heroic", "OtherWorldly": "Otherworldly"}.get(tier, tier)
     a, s, plus = SALVAGE[tier][0]
-    gate = f"Clear Rift {required}. " if required else ""
-    return (f"Disassemble {origin} weapons or armour.\r\n"
-            f"A gives {a}, S gives {s}, S+ gives {plus} at any level.\r\n"
-            f"{gate}Compose {num} for Relic {numeral}.")
+    gate = f"Win once in Rift {required}. " if required else ""
+    extra = " Heroic C gives 3, B gives 5." if tier == "Normal" else ""
+    return (f"{gate}Compose {num} for Relic {numeral}.\r\n"
+            f"{origin} weapons or armour.\r\n"
+            f"A gives {a}, S gives {s}, S+ gives {plus}.{extra}")
 
 
 def _new_items(tables,csvs,items,rows):
@@ -209,22 +248,34 @@ def bake(tables,csvs):
     for idx,item in items.items():
         row=rows[idx]
         grade=item["Grade"]
-        if item["Category"] not in (0,1) or grade<11 or row["Group"].startswith("MemoryOf"):
+        if item["Category"] not in (0,1) or not 1 <= grade <= 30 or row["Group"].startswith("MemoryOf"):
             continue
-        rank,step=divmod(grade-11,5)
-        item["TranscendenceEXP"] = sacrifice_xp(item["TranscendenceEXP"], rank, step)
-        row["TranscendenceEXP"] = str(item["TranscendenceEXP"])
         tier=item["Rarity"]
-        if rank == 0:
-            continue
-        if item["DisassembleRewardIndex"] + 100 in gear.REWOVEN:
+        if grade >= 11:
+            rank,step=divmod(grade-11,5)
+            item["TranscendenceEXP"] = sacrifice_xp(item["TranscendenceEXP"], rank, step)
+            row["TranscendenceEXP"] = str(item["TranscendenceEXP"])
+        if grade < 16:
+            if tier == "OtherWorldly" and grade >= 6:
+                # Keep the original per-reinforcement Rift Shard curve.
+                reward = item["DisassembleRewardIndex"]
+                if reward != 96200 or not item["DisassembleRewardAmount"]:
+                    raise ValueError(("Expected Otherworldly Rift Shards", idx))
+                count = 2 * item["DisassembleRewardAmount"]
+            elif tier == "Hero":
+                reward, count = ((96200, 1), (MEMORY["Normal"], 3),
+                                 (MEMORY["Normal"], 5))[(grade-1)//5]
+            else:
+                continue
+        elif item["DisassembleRewardIndex"] + 100 in gear.REWOVEN:
             fixed = item["DisassembleRewardIndex"]
             if (item["Category"] != 1 or item["DisassembleRewardAmount"] != 1 or
                     _payouts()[fixed, rank - 1][:2] != (MEMORY[tier], SALVAGE[tier][0][rank - 1])):
                 raise ValueError(("Wrong armour set or Memory", idx))
             continue
-        count = SALVAGE[tier][0][rank - 1]
-        reward = MEMORY[tier]
+        else:
+            count = SALVAGE[tier][0][rank - 1]
+            reward = MEMORY[tier]
         item.update(Disassemble=1, DisassemblePrice=0, DisassembleRewardIndex=reward,
                     DisassembleRewardAmount=count)
         row.update(Disassemble="1", DisassemblePrice="0", DisassembleFixRewardIndex=str(reward),

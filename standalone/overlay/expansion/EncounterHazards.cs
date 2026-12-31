@@ -63,7 +63,7 @@ namespace Ire
                 (plan.beat>0&&timer<.33f)))rate=0;
             // A new field stays silent until the wave itself arrives.
             if(rate>0&&repulse<=0){
-                FloorHit(actor,player,feet-hazard.zone.center,rate,lens);
+                FloorHit(actor,player,feet-hazard.zone.center,rate);
                 repulse=.62f;
             }
             repulse=Mathf.Max(0,repulse-dt);
@@ -74,13 +74,12 @@ namespace Ire
         }
         float solarAge;
 
-        internal static void FloorHit(MonsterController source,PlayerController hero,
-                                      Vector3 direction,int rate,CombatView view){
+        internal void FloorHit(MonsterController source,PlayerController hero,Vector3 direction,int rate){
             if(hero==null||hero.Status==null||hero.Status.IsGroggy||hero.IsNetPlayer()||
                hero.CharacterAnimation==null||hero.CharacterAnimation.IsUntouchable()||
                hero.IsBackAttacking||hero.IsPartAttacking||hero.IsFalling||
                !hero.IsTargetable()||hero.HP==null||!hero.HP.IsAlive)return;
-            if(hero.HP.IsInvincible){if(view!=null)view.Dodge(hero);return;}
+            if(hero.HP.IsInvincible){CombatView.ScriptedDodge(gm,hero,true);return;}
             var data=new SDataAffect{
                 Name="RiftWave",Type=AffectType.Damage,NumDot=1,AttackRate=rate,ElementRate=rate,
                 Defensible=true,GuardAttackLevel=1,EffectName=string.Empty,EffectDummyName=string.Empty

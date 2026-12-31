@@ -336,61 +336,105 @@ def handle_disassemble_item(udid, items):
         return dict(_ok_base(), remain_gold=p["currency"]["gold"], items_remove=updates, items_get=granted)
 
 
+def _memory_payment(inventory, main, quantity, materials, recipe):
+    """Unity sends the chosen serial twice, once as target and once for 99.
+
+    Verify that exact request, then pay only from unlocked matching stacks.
+    A single craft can span stacks even when the chosen one holds just one.
+    """
+    idx = main["item_index"]
+    box, cost = salvage.MEMORY_RECIPES[idx]
+    if (main.get("item_state") or main["item_count"] < 1
+            or not isinstance(materials, list) or len(materials) != 1
+            or not isinstance(materials[0], dict) or materials[0].get("item_index") != idx
+            or materials[0].get("inven_sn") != main["inven_sn"]):
+        return 306, []
+    if (recipe["ResultIndex"] != box or recipe["ResultCount"] != 1
+            or recipe["Materials"] != [{"Index":idx, "Value":cost-1}]
+            or materials[0].get("item_count") != cost - 1
+            or quantity * cost > _item_stack_limit(idx)):
+        return 839, []
+    needed = quantity * cost
+    payment = []
+    seen = set()
+    for slot in [main] + [s for s in inventory if s is not main and s["item_index"] == idx]:
+        if slot.get("is_lock") or slot.get("item_state") or slot.get("forge_offer") or slot["item_count"] <= 0:
+            continue
+        if slot["inven_sn"] in seen:
+            return 306, []
+        seen.add(slot["inven_sn"])
+        count = min(needed, slot["item_count"])
+        payment.append((slot, count))
+        needed -= count
+        if not needed:
+            return 0, payment
+    return 839, []
+
+
 def handle_compose_item(udid, compose_main, compose_sub, compose_material):
     with db.lock:
         p = db.get_player(udid)
         inv = p["inventory"]
         sn, quantity = _entry_inven_sn(compose_main), _as_int(compose_main.get("item_count"))
         main = _find_slot(inv, sn)
+        memory = main is not None and main["item_index"] in salvage.MEMORY_RECIPES
         if (not main or main.get("is_lock") or main.get("forge_offer") or main["item_index"] != compose_main.get("item_index")
-                or not 0 < quantity <= main["item_count"]):
+                or quantity < 1 or (not memory and quantity > main["item_count"])):
             return {"error_code": 306}
         info = _item_master(main["item_index"])
         from expansion import forgotten_rewards
         if main["item_index"] in forgotten_rewards.ARMORY:
             return forgotten_rewards.awaken(udid, p, main, info, compose_main, compose_sub, compose_material)
-        if not salvage.unlocked(p, main["item_index"]):
-            return {"error_code": 309}
+        error = salvage.relic_error(p, main["item_index"])
+        if error:
+            return {"error_code": error}
         depth = gear.craft_depth(main["item_index"])
         if depth is not None and p.get("exp_depths", {}).get(str(depth), 0) < 1:
             return {"error_code": 309}
         recipe = _recipe_table().get(info["ComposeIndex"]) if info else None
         if not recipe or not info["Compose"] or not _item_master(recipe["ResultIndex"]):
             return {"error_code": 309}
-        # ComposeConfirm may draw both target and subs from one shard stack.
-        # The combined per-serial availability check below accounts for both.
-        subs = _owned_materials(inv, compose_sub) if compose_sub else []
-        mats = _owned_materials(inv, compose_material) if compose_material else []
-        if subs is None or mats is None:
-            return {"error_code": 306}
-        if sum(count for _, count in subs) != (info["Compose"] - 1) * quantity:
-            return {"error_code": 836}
-        for slot, _ in subs:
-            other = _item_master(slot["item_index"])
-            if (not other or other["Category"] != info["Category"] or other["Grade"] != info["Grade"]
-                    or (other["TypeName"] == "Cape") != (info["TypeName"] == "Cape")):
-                return {"error_code": 836}
-        needed = Counter({r["Index"]: r["Value"] for r in recipe["Materials"]})
-        if _counts(mats) != needed:
-            return {"error_code": 839}
-        # A stack can be both the main item and a recipe ingredient. The client
-        # sends the per-craft ingredient counts even when queuing multiple crafts.
         equipment = info["Category"] in ("Weapon", "Armor", "Accessory")
-        to_spend, sources = Counter(), {}
-        for slot, count in subs + [(s, n * quantity) for s, n in mats] + [(main, quantity)]:
-            key = slot["inven_sn"]
-            sources[key] = slot
-            to_spend[key] += count
-            if to_spend[key] > slot["item_count"]:
+        if memory:
+            if compose_sub:
+                return {"error_code": 836}
+            error, mats = _memory_payment(inv, main, quantity, compose_material, recipe)
+            if error:
+                return {"error_code": error}
+            subs, inputs = [], mats
+        else:
+            # ComposeConfirm may draw both target and subs from one shard stack.
+            # The combined per-serial availability check below accounts for both.
+            subs = _owned_materials(inv, compose_sub) if compose_sub else []
+            mats = _owned_materials(inv, compose_material) if compose_material else []
+            if subs is None or mats is None:
+                return {"error_code": 306}
+            if sum(count for _, count in subs) != (info["Compose"] - 1) * quantity:
+                return {"error_code": 836}
+            for slot, _ in subs:
+                other = _item_master(slot["item_index"])
+                if (not other or other["Category"] != info["Category"] or other["Grade"] != info["Grade"]
+                        or (other["TypeName"] == "Cape") != (info["TypeName"] == "Cape")):
+                    return {"error_code": 836}
+            needed = Counter({r["Index"]: r["Value"] for r in recipe["Materials"]})
+            if _counts(mats) != needed:
                 return {"error_code": 839}
+            # A stack can be both the main item and a recipe ingredient. The client
+            # sends the per-craft ingredient counts even when queuing multiple crafts.
+            to_spend, sources = Counter(), {}
+            for slot, count in subs + [(s, n * quantity) for s, n in mats] + [(main, quantity)]:
+                key = slot["inven_sn"]
+                sources[key] = slot
+                to_spend[key] += count
+                if to_spend[key] > slot["item_count"]:
+                    return {"error_code": 839}
+            if equipment:
+                # Retain the serial for equipped gear and saved presets.
+                del to_spend[sn]
+            inputs = [(sources[k], amount) for k, amount in to_spend.items()]
         price = recipe["Price"] * quantity
         if p["currency"]["gold"] < price:
             return {"error_code": 303}
-        if equipment:
-            # Retain the equipment serial so existing presets and equipped slots
-            # stay valid. Report the old item as removed in the response.
-            del to_spend[sn]
-        inputs = [(sources[k], amount) for k, amount in to_spend.items()]
         result_index = recipe["ResultIndex"]
         made = recipe["ResultCount"] * quantity
         if not equipment:

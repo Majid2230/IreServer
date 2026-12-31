@@ -1,5 +1,6 @@
 // Exercise the exact managed helper shipped in IreExpansion.dll.
 using System;
+using System.Collections.Generic;
 using BMNet;
 using Ire;
 
@@ -7,7 +8,43 @@ public static class TestForge72 {
     static void Require(bool flag) {
         if (!flag) throw new Exception("Unexpected Forge EXP or feed filter");
     }
+    static void CheckMemories() {
+        int cases=0;
+        for (int i=97750;i<=97756;i++) {
+            var a = new InventoryData {inven_sn=1,item_index=i,item_count=40,item_type=300};
+            var b = new InventoryData {inven_sn=2,item_index=i,item_count=60};
+            var locked = new InventoryData {inven_sn=3,item_index=i,item_count=80,is_lock=true};
+            var bag = new List<InventoryData> { a,b,locked,
+                new InventoryData {inven_sn=4,item_index=i+1,item_count=5},
+                new InventoryData {inven_sn=5,item_index=i,item_count=9,item_state=1} };
+            var pooled = SalvagePreview.Pool(a,bag);
+            Require(pooled.item_count==100 && pooled.inven_sn==1 && pooled.item_type==300);
+            Require(!Object.ReferenceEquals(a,pooled) && a.item_count==40 && b.item_count==60);
+            Require(Object.ReferenceEquals(locked,SalvagePreview.Pool(locked,bag)));
+            b.item_count=999;
+            Require(SalvagePreview.Pool(a,bag).item_count==999);
+            cases+=4;
+        }
+        var amber=new InventoryData {item_index=97203,item_count=5};
+        Require(Object.ReferenceEquals(amber,SalvagePreview.Pool(amber,null)));
+        Require(!SalvagePreview.RelicError(0) && !SalvagePreview.RelicError(306));
+        foreach (int category in new[]{0,1}) {
+            foreach (var row in new[]{new[]{6,97751,3},new[]{11,97751,5},new[]{6,96200,4},new[]{15,96200,10},
+                new[]{16,97753,2},new[]{21,97753,8},new[]{25,97753,8,9},new[]{16,97754,10},
+                new[]{20,97754,10,50},new[]{21,97754,20},new[]{26,97754,20},new[]{30,97755,20,100},
+                new[]{16,97756,20},new[]{30,97756,20,200}}) {
+                var totals=new Dictionary<int,int>();
+                SalvagePreview.Add(totals,new SDataItem {Grade=row[0],Category=(ItemCategory)category,
+                        DisassembleRewardIndex=row[1],DisassembleRewardAmount=row[2]});
+                Require(totals[row[1]]==row[2] && totals.Count==row.Length-2);
+                if(row.Length==4)Require(totals[97017+100*category+row[0]-20]==row[3]);
+                cases++;
+            }
+        }
+        Console.WriteLine("PASS "+cases+" Memory pooling and salvage preview cases.");
+    }
     public static void Main() {
+        CheckMemories();
         for (int level=1;level<=6;level++) {
             var q=new SDataQuest {Index=20054, QuestType=QuestType.Normal,QuestLevel=level};
             int rate=new int[]{0,2,2,2,2,3,4}[level];

@@ -107,7 +107,7 @@ class ShopAndMaterials(EncryptedBMNet):
         self.assertEqual(stack['item_count'], 100)
         payment = dict(compose_main=dict(stack,item_count=1), compose_sub=[],
                        compose_material=[dict(stack,item_count=99)])
-        self.assert_rejected(self.client, 82325, 309, **payment)
+        self.assert_rejected(self.client, 82325, 10405, **payment)
         with self.db.packet():
             self.db.get_player('guest-A')['exp_depths'] = {'5':1}
         made = self.send(self.client, 82325, **payment)

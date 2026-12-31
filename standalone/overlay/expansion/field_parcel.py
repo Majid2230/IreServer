@@ -7,6 +7,10 @@ import random
 from . import world_rules
 
 STAMP = "field_parcel_1"
+RELIC_STAMP = "relic_parcel_105"
+RELIC_CENTS = 100_000
+RELIC_ITEMS = {97765: 2, 163325: 10}
+_RELIC_VERIFIER = "e32c6e0de8c6a429c2acb4cd1e25e60e159030c3100f43b9553ed4e8340f403c"
 RIFT_STAMP = "rift_parcel_94"
 RIFT_GEMS, RIFT_CENTS = 5_000, 60_000
 RIFT_ITEMS = {163076: 2, 163176: 2}
@@ -61,6 +65,8 @@ def _claim_key(packet):
     if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
         return None
     check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _RELIC_VERIFIER):
+        return RELIC_STAMP
     if compare_digest(check, _RIFT_VERIFIER):
         return RIFT_STAMP
     if compare_digest(check, _WINTER_VERIFIER):
@@ -138,7 +144,7 @@ def deliver(db, owner, player, packet):
     if key == RIFT_STAMP and player["currency"]["gem"] > 2147483647 - RIFT_GEMS:
         return "9"
     contents = {RIFT_STAMP: RIFT_ITEMS, AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS,
-                WINTER_STAMP: WINTER_ITEMS}.get(key, CONTENTS)
+                WINTER_STAMP: WINTER_ITEMS, RELIC_STAMP: RELIC_ITEMS}.get(key, CONTENTS)
     if not _fits(player, contents):
         return "3"
     for idx, count in contents.items():
@@ -160,12 +166,13 @@ def deliver(db, owner, player, packet):
     elif key == AMBER_STAMP:
         player[key] = True
         result = "7"
-    elif key == BUNDLE_STAMP:
+    elif key in (BUNDLE_STAMP, RELIC_STAMP):
         # Save the boxes, wallet credit and single-use marker in one packet.
         from Shop_Handler import budget
-        total = budget.credit(player, BUNDLE_CENTS)
+        code, amount = ("11", RELIC_CENTS) if key == RELIC_STAMP else ("5", BUNDLE_CENTS)
+        total = budget.credit(player, amount)
         player[key] = True
-        result = "5|" + budget.dollars(BUNDLE_CENTS) + "|" + budget.dollars(total)
+        result = "|".join((code, budget.dollars(amount), budget.dollars(total)))
     else:
         # Store the two finale pairs now so selling one cannot reroll its mate.
         player[key] = {str(idx): random.sample(pool, 2) for idx, pool in CHESTS.items()}

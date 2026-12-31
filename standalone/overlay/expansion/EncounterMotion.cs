@@ -592,7 +592,7 @@ namespace Ire
                     UnityEngine.Debug.Log("[Ire] parried "+actor.MonsterIndex+" "+plan.kind);
                     return;
                 }
-                if(target.HP.IsInvincible){if(lens!=null)lens.Dodge(target);continue;}
+                if(target.HP.IsInvincible){CombatView.ScriptedDodge(gm,target,true);continue;}
                 var damage=new Affect_Damage();
                 damage.Init(actor,target,counter?ActionType.Body:ActionType.Floor,data,counter?incoming:feet-plan.origin,false);
                 target.AddAffect(damage);

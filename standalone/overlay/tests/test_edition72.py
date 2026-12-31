@@ -43,7 +43,8 @@ class Forge72(EncryptedBMNet):
                 thread[expected[0]] += 1
             else:
                 amounts = ((20,20,20) if rarity in ("Mythical","Chaos") else
-                           (1,20,20) if rarity in ("Hero","Legendary") else (1,5,20))
+                           (10,20,20) if rarity == "Legendary" else
+                           (2,8,20) if rarity == "Hero" else (1,5,20))
                 expected = memory[rarity], amounts[(grade-16)//5]
                 checks.add((rarity, item["Category"], grade))
             server = _disassemble_entry(idx)
@@ -70,7 +71,9 @@ class Forge72(EncryptedBMNet):
         for rarity, mat in materials.items():
             for category in ("Weapon","Armor"):
                 for grade in range(16,31):
-                    amount = 20 if grade>=26 or mat>=97755 or (grade>=21 and mat>=97753) else 5 if grade>=21 else 1
+                    rewards = {97751:(1,5,20), 97752:(1,5,20), 97753:(2,8,20),
+                               97754:(10,20,20), 97755:(20,20,20), 97756:(20,20,20)}
+                    amount = rewards[mat][(grade-16)//5]
                     idx = sample[rarity,category,grade]
                     with self.subTest(idx=idx,grade=grade):
                         piece = self.give(idx)
@@ -99,7 +102,8 @@ class Forge72(EncryptedBMNet):
             labels = {r["Keyword"]:r for r in unity_rows(bundle,"Localize_EN")}
             for index in range(97751,97757):
                 for field in ("Contents","Tooltip"):
-                    a, s = 20 if index>=97755 else 1, 20 if index>=97753 else 5
+                    a, s = {97751:(1,5), 97752:(1,5), 97753:(2,8), 97754:(10,20),
+                            97755:(20,20), 97756:(20,20)}[index]
                     self.assertIn(f"A gives {a}, S gives {s}, S+ gives 20", labels[str(index)][field])
             for index, label in enumerate(("V","VI","VII"),97754):
                 self.assertEqual(labels[str(index)]["Name"], "Memory "+label)
@@ -148,7 +152,7 @@ class Forge72(EncryptedBMNet):
                 self.assert_rejected(self.c,82321,306,items=batch)
                 fields=dict(compose_main=dict(stack,item_count=1),compose_sub=[],
                             compose_material=[dict(stack,item_count=99)])
-                self.assert_rejected(self.c,82325,309,**fields)
+                self.assert_rejected(self.c,82325,10400+depth,**fields)
                 self.wins(depth)
                 self.assert_rejected(self.c,82325,839,**dict(fields,compose_material=[dict(stack,item_count=98)]))
                 cost=1000+200*n
@@ -163,10 +167,10 @@ class Forge72(EncryptedBMNet):
                 self.assert_rejected(self.c,82325,306,**fields)
                 request = dict(item_index=box["item_index"],inven_sn=box["inven_sn"])
                 self.wins(depth-1)
-                self.assert_rejected(self.c,80239,309,**request)
+                self.assert_rejected(self.c,80239,10400+depth,**request)
                 self.wins(depth)
                 # Force gear in this test. The split path has its own inventory tests.
-                with patch("WorldUtilities.item_handler._RNG.randrange",return_value=(895,900,0)[n]):
+                with patch("WorldUtilities.item_handler._RNG.randrange",return_value=(750,900,0)[n]):
                     prize=self.send(self.c,80239,**request)["get_item"]
                 row=self.rows[prize["item_index"]]
                 self.assertIn(row["Category"],("Armor","Weapon"))
@@ -179,7 +183,7 @@ class Forge72(EncryptedBMNet):
         batch=[self.give(i) for i in (930015,3126425,3134820,armour)]
         result=self.send(self.c,82321,items=batch)
         self.assertEqual({r["item_index"]:r["get_item_count"] for r in result["items_get"]},
-                         {97754:1,97755:40,97756:20,3090350:1,97022:100,97017:200,97127:100})
+                         {97754:10,97755:40,97756:20,3090350:1,97022:100,97017:200,97127:100})
 
     def test_salvage_overflow_reports_each_stack_and_spends_once(self):
         for idx,material,count in ((930028,97754,20),(3134826,97756,20)):

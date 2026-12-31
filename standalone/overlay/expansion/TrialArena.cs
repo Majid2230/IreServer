@@ -238,8 +238,7 @@ namespace Ire {
                hero.CharacterAnimation.IsUntouchable()||hero.CharacterAnimation.IsKnockdown())return;
             lastTrap=age;
             if(hero.HP.IsInvincible){
-                var lens=CombatView.ForGame(gm);
-                if(lens!=null)lens.Dodge(hero,false);
+                CombatView.ScriptedDodge(gm,hero,false);
                 return;
             }
             // Use the native damage path so extra life, equipment, guard

@@ -9,14 +9,14 @@ if __name__!="__main__":
     # This check requires a trusted APK passed explicitly on the command line.
     __test__=False
 elif len(sys.argv)!=2:
-    raise SystemExit("Supply a trusted Edition 96, 97, 98, 99, 100 or 101 APK.")
+    raise SystemExit("Supply a trusted Edition 96, 97, 98, 99, 100, 101, 102, 103, 104 or 105 APK.")
 else:
     with tempfile.TemporaryDirectory() as scratch:
         out=Path(scratch).resolve()
         file=Path(sys.argv[1]).resolve()
         with ZipFile(file) as host,ZipFile(io.BytesIO(host.read("assets/ire-data.zip"))) as files:
             edition=int(files.read("patch/Android/251/0/bundle_version.txt"))
-            assert edition in (96,97,98,99,100,101)
+            assert edition in (96,97,98,99,100,101,102,103,104,105)
             unpack(file,out,edition)
             for n in files.namelist():
                 if n.endswith('.py') and '/' not in n:files.extract(n,out)

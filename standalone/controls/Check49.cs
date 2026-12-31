@@ -15,6 +15,18 @@ class VerifyRelease
   var orig=ModuleDefinition.ReadModule("/refs/Assembly-CSharp.dll");
   var game=ModuleDefinition.ReadModule("/out/Assembly-CSharp.dll");
   var endgame=ModuleDefinition.ReadModule("/out/IreExpansion.dll");
+  Assert(Calls(Method(game,"CrackSuccess","StartReward",0)).Count(x=>x.Contains("RiftRepeat::Results("))==1,
+     "Arm one countdown after a live Rift victory");
+  foreach(var type in new[]{"TimeCrackMgr","GuildRaidMgr"}){
+     var exit=Calls(Method(game,type,"ExitQuest",1));
+     int cleanup=Array.FindIndex(exit,x=>x.Contains("GameMgr::ExitQuest("));
+     int load=Array.FindIndex(exit,x=>x.Contains("RiftRepeat::TryLoad("));
+     int camp=Array.FindIndex(exit,x=>x.Contains("SceneMgr::LoadScene("));
+     Assert(cleanup>=0 && load==cleanup+1 && camp>load, "Rift repeat after cleanup and before camp in "+type);
+  }
+  Assert(Calls(Method(endgame,"RiftRepeat","TryLoad",1)).Any(x=>x.Contains("GameMgr::set_QuestData(")) &&
+         Calls(Method(endgame,"RiftRepeat","TryLoad",1)).Any(x=>x.Contains("SceneMgr::LoadScene(")),
+         "Rift repeat must start a new combat scene");
   Assert(Calls(Method(endgame,"EchoReplay","Item",1)).Count(x=>x.Contains("Util::GetItemGradeString("))==2,"Echo gear and shard grades");
   var rates=Method(endgame,"EchoReplay","Battle",0).Body.Instructions.Where(i=>i.OpCode==OpCodes.Ldstr).Select(i=>(string)i.Operand).ToArray();
   Assert(rates.Contains("100%") && rates.Contains("85%"),"Missing Echo material rate");
@@ -172,6 +184,32 @@ class VerifyRelease
     new[]{"CombatView","Evaded","CombatView::Dodge"},new[]{"CombatView","Dodge","Attire::Dodge"},
     new[]{"CombatView","Dodge","Evasion::GearContact"}})
    Assert(Calls(Method(ext,route[0],route[1])).Count(x=>x.Contains(route[2]+"("))==1,"Missing or repeated "+route[2]);
+  // A real evasion awards Devastate through the original Status routine.
+  // Native hits already go there through PlayerController.OnDamage.
+  var status=Method(game,"Status","OnDamage",2);
+  var statusOps=status.Body.Instructions;
+  var evading=statusOps.Single(i=>i.Operand is MethodReference &&
+      ((MethodReference)i.Operand).FullName=="System.Boolean Ire.CharacterAnimation::IsEvading()");
+  var increase=statusOps.First(i=>i.Offset>evading.Offset && i.Operand is MethodReference &&
+      ((MethodReference)i.Operand).Name=="AddSuperComboGauge");
+  Assert(Calls(status).SequenceEqual(Calls(Method(orig,"Status","OnDamage",2))) &&
+      increase.Previous.OpCode==OpCodes.Ldc_I4_1 && increase.Previous.Previous.OpCode==OpCodes.Ldc_R4 &&
+      (float)increase.Previous.Previous.Operand==20f,"Native 20-point dodge bonus or feedback changed");
+  foreach(var pair in new[]{new[]{"BossArt","Impact"},new[]{"BossArt","FloorHit"},
+                            new[]{"BossDance","Resolve"},new[]{"TrialArena","Harm"}}){
+    var calls=Calls(Method(ext,pair[0],pair[1]));
+    int inv=Array.FindIndex(calls,x=>x.Contains("HP::get_IsInvincible("));
+    int dodge=Array.FindIndex(calls,x=>x.Contains("CombatView::ScriptedDodge("));
+    Assert(inv>=0 && dodge>inv && calls.Count(x=>x.Contains("CombatView::ScriptedDodge("))==1 &&
+       calls.Skip(dodge).Any(x=>x.Contains("::AddAffect(")),"Missing dodge or damage path in "+pair[0]+"."+pair[1]);
+  }
+  var avoided=Calls(Method(ext,"CombatView","ScriptedDodge",3));
+  foreach(string route in new[]{"HP::get_IsInvincible(","CharacterAnimation::IsEvading(","Evasion::DevastateContact(","Status::OnDamage("})
+      Assert(avoided.Count(x=>x.Contains(route))==1,"Missing scripted dodge check "+route);
+  Assert(!avoided.Any(x=>x.Contains("HP::OnDamage(")||x.Contains("::AddAffect(")) &&
+      !Calls(Method(ext,"CombatView","Evaded",2)).Any(x=>x.Contains("Status::OnDamage(")||x.Contains("::ScriptedDodge(")),
+      "Scripted dodge must not reapply damage or duplicate a native evade");
+  Console.WriteLine("Verified native Devastate award and all four scripted contact paths.");
   var parry=Method(game,"PlayerController","OnSuccessParry",1);
   Assert(Method(ext,"Attire","Parry",2).IsPublic &&
          parry.Body.Instructions.Where(i=>i.OpCode==OpCodes.Ret).All(i=>

@@ -99,7 +99,7 @@ namespace Ire
             if(RiftDance.Busy(owner)){summon=Mathf.Max(1.8f,summon);return;}
             if(echo!=null){
                 view.Wide(.26f);
-                if(!echo.PlayEcho(dt,view))Dismiss();
+                if(!echo.PlayEcho(dt))Dismiss();
                 return;
             }
             summon-=dt;
@@ -190,7 +190,7 @@ namespace Ire
             body.rotation=Quaternion.LookRotation(plan.forward);
             casting=true;landed=false;warningRenderer.enabled=false;
         }
-        internal bool PlayEcho(float dt,CombatView view){
+        internal bool PlayEcho(float dt){
             var next=beatClock.Advance(dt,plan.warning,OnScreen());
             if(next==BeatClock.Event.Cancel)return false;
             age=timer=beatClock.Time;
@@ -204,7 +204,7 @@ namespace Ire
                 landed=true;
                 PaintImpact();
                 var feet=gm.LocalPlayer.CachedTransform.position;
-                if(plan.Hits(feet))FloorHit(actor,gm.LocalPlayer,feet-plan.origin,plan.power,view);
+                if(plan.Hits(feet))FloorHit(actor,gm.LocalPlayer,feet-plan.origin,plan.power);
             }
             if(landed)ImpactColor(strike,ratio,Mathf.Max(0,timer-plan.warning));
             return timer<plan.warning+plan.recovery;

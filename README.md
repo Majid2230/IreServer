@@ -1,8 +1,12 @@
-# ire_slop · Edition 101
+# ire_slop · Edition 105
 
-[Download Edition 101](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.101) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
+[Download Edition 105](https://github.com/Majid2230/IreServer/releases/tag/v2.5.1-offline.105) · [Android build guide](standalone/) · [Campaign and Lost Corridor rewards](standalone/#campaign-and-lost-corridor-drops)
 
 Install the APK for your device over the existing app and choose **Update** to keep your local character. Uninstalling or clearing storage erases your save. On a Galaxy S24, use the ARM64 package. It runs the original 32-bit Unity player through Armbat.
+
+[Edition 105](standalone/#edition-105) raises the odds for [Relic V](standalone/#relics) to **20% Mythical and 5% Chaos**. The remaining 75% give Legendary equipment. These odds apply to unopened Relic V chests already in your bag. The Forge now combines unlocked Memory stacks and recognizes older Rift victories.
+
+**Echo Auto Play** can repeat the same Rift after a victory. Tap **Stop** during the five-second countdown to cancel. Each repeat costs the normal offering or Rift Shards. Dodging a new boss attack now adds 20 points to Devastate when your evade avoids a hit. See the [updated disassembly rewards](standalone/#disassembly).
 
 [Edition 101](standalone/#edition-101) updates [all 11 level-up packages](standalone/reference/level-up-packages.md). Each one gives accessory boxes, skill shard boxes and crafting materials. Memories start at level 36. Earlier purchases stay claimed and any XP scrolls you already own stay in your inventory.
 
@@ -28,7 +32,7 @@ The Quarry, Smelter and Catacomb each gain six [facility upgrades](standalone/#f
 
 [Edition 88](standalone/#edition-88) replaces Forum with **Events**. Open it in the upper right of camp to see which battles count, how long the event lasts and where to collect rewards. On days with two events, a single victory advances both. Echo Replay updates the progress banner automatically.
 
-Christmas grants a Klaus offering every five wins. The Events page shows your total wins, the number of offerings earned and which tier comes next. The [loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.101/Loot-guide.html) lists all 125 items available from Unknown Chests I–IV, their ranks and the Bridge floors that award them.
+Christmas grants a Klaus offering every five wins. The Events page shows your total wins, the number of offerings earned and which tier comes next. The [loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.105/Loot-guide.html) lists all 125 items available from Unknown Chests I–IV, their ranks and the Bridge floors that award them.
 
 [Edition 87](standalone/#edition-87) rebalances Rifts IV–VI, all 12 bounties and all 15 grades of the Salt Collector, Mother of Coals and Keeper of Noon. Bounty victories now guarantee Amber. The First Hunter awards three Refined Ambers at grade 12.
 
@@ -66,7 +70,7 @@ Edition 62 expands the Black Market to 12 slots, updates Hone and crafting, doub
 
 Edition 61 repairs damage from Rector’s Shadow and Bridge of Despair floor 10. It also restores missing boss and enemy actions. See [combat fixes and verification](standalone/#edition-61-combat-fixes).
 
-[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.101/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
+[Download the searchable loot guide](https://github.com/Majid2230/IreServer/releases/download/v2.5.1-offline.105/Loot-guide.html) and open it in your browser to look up a weapon, stage or dungeon.
 
 [How we rebuilt the Unity client](standalone/reference/) · [Run the C# example](standalone/reference/example/) · [Inspect an APK](standalone/reference/README.md#inspect-a-release-apk)
 

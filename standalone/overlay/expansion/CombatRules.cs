@@ -8,19 +8,25 @@ namespace Ire
     // simultaneous floor and weapon contacts were evaded on that frame.
     public sealed class Evasion
     {
-        bool rolling,paid,gearPaid;
+        bool rolling,paid,gearPaid,devastatePaid;
         float elapsed;
         public float Remaining {get;private set;}
         public int Rolls {get;private set;}
         public void Advance(bool dodge,float dt){
             Remaining=Mathf.Max(0,Remaining-dt);
-            if(dodge&&!rolling){elapsed=0;paid=gearPaid=false;Rolls++;}
+            if(dodge&&!rolling){elapsed=0;paid=gearPaid=devastatePaid=false;Rolls++;}
             else elapsed+=dt;
             rolling=dodge;
         }
         bool Perfect {get{return rolling&&elapsed<=.19f;}}
         // An ordinary enemy and a Rift boss can both touch the same roll.
         // Only the boss can arm the counter, and gear pays once across both.
+        // Called only for a confirmed overlap during HP invulnerability.
+        // Evade shards extend the ordinary window independently of Perfect.
+        internal bool DevastateContact(){
+            if(!rolling||devastatePaid)return false;
+            devastatePaid=true;return true;
+        }
         internal bool GearContact(){
             if(!Perfect||gearPaid)return false;
             gearPaid=true;return true;

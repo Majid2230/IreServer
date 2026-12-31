@@ -98,6 +98,32 @@ namespace Ire
             if(s==null||!s.isSupported)s=Shader.Find("Particles/Additive");
             return s==null||!s.isSupported?null:new Material(s);
         }
+        // Scripted hits resolve geometry and parry before reaching here.
+        // They skip the damage pipeline on invulnerability, so forward just
+        // the evasion to Status. This uses the original gauge amount, clamp,
+        // feedback and combo unlock without applying HP, hit or status effects.
+        sealed class EvadedContact : Affect_Damage {
+            internal EvadedContact(){
+                isEvaded=true;
+                affectData=new SDataAffect{Type=AffectType.Damage,NumDot=1};
+            }
+        }
+        readonly EvadedContact evadedContact=new EvadedContact();
+
+        internal static void ScriptedDodge(GameMgr gm,MoveController target,bool counter){
+            if(gm==null||gm.IsSuspend||target==null||gm.LocalPlayer!=target||
+               target.HP==null||!target.HP.IsAlive||!target.HP.IsInvincible||
+               target.Status==null||target.Status.IsGroggy||target.IsNetPlayer()||
+               target.CharacterAnimation==null||!target.CharacterAnimation.IsEvading())return;
+            var view=Enter(gm);
+            if(view==null)return;
+            view.Dodge(target,counter);
+            if(view.evade.DevastateContact()){
+                // The second argument suppresses groggy and abnormal processing.
+                // Status still performs its native evasion check and HUD update.
+                target.Status.OnDamage(view.evadedContact,true);
+            }
+        }
         internal void Dodge(MoveController target,bool counter=true){
             if(game==null||game.IsSuspend||game.LocalPlayer!=target)return;
             Sample();

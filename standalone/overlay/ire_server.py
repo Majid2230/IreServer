@@ -174,6 +174,9 @@ def serve_patch_files(relpath):
 # One completed solo Rift reply. All reads, invalidations and publication
 # are serialized with PlayerDB.packet by the same reentrant save lock.
 _rift_reply = None
+# A live result screen may open one more fight. Login or a new attempt
+# invalidates this permission. Nothing is added to a character's save.
+_rift_clear = None
 
 
 def _rift_state(account):
@@ -185,7 +188,7 @@ def _rift_state(account):
 
 
 def _game_reply(pid, packet, udid):
-    global _rift_reply
+    global _rift_reply, _rift_clear
     with playerdb.lock:
         previous, _rift_reply = _rift_reply, None
         tagged = solo() and pid in (82013, 82015) and "ire_attempt" in packet
@@ -200,7 +203,12 @@ def _game_reply(pid, packet, udid):
                     # A lost terminal response is retried by BmWebClient.
                     # Never enter packet(), apply_progress or the grant path.
                     return _bytes_resp(body)
-        response, account = _commit_packet(pid, packet, udid)
+        response, account, cleared = _commit_packet(pid, packet, udid)
+        if pid in (80001, 82005, 82009, 82013, 82015) or playerdb.data["players"].get(account, {}).get("battle"):
+            _rift_clear = None
+        if tagged and pid == 82015 and packet.get("ire_repeat") is True and packet["ire_attempt"]:
+            _rift_clear = (account, playerdb.data["players"][account]["character_sn"],
+                           cleared, packet["ire_attempt"])
         if tagged:
             # Only successful packets reach here, after the atomic save.
             _rift_reply = (time.monotonic() + 60, key, account,
@@ -211,7 +219,7 @@ def _game_reply(pid, packet, udid):
 @app.post("/patch/")
 @app.post("/patch")
 def patch_handshake():
-    global _rift_reply
+    global _rift_reply, _rift_clear
     # Unity WWWForm sends a single payload with a JSON string nested in the envelope.
     try:
         raw = request.get_data(as_text=True)
@@ -235,6 +243,28 @@ def patch_handshake():
     udid = device or request.cookies.get("IREUD") or request.headers.get("X-Device-UID")
     if pid in (91525, 91546):
         return _text_resp("Retired activity", 410)
+    if pid == 91552 and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
+        from expansion import rift_repeat
+        try:
+            with playerdb.lock:
+                with playerdb.packet():
+                    profile = packet.get("profile")
+                    if not isinstance(profile, str) or not 0 < len(profile) <= 128 or not profile.isprintable():
+                        raise rift_repeat.Stop(957)
+                    uid = owner(profile)
+                    player = playerdb.data["players"].get(uid)
+                    if not player or not player.get("character_sn"):
+                        raise rift_repeat.Stop(957)
+                    result = rift_repeat.request(uid, player, packet, _rift_clear, _run_action)
+                    response = _text_resp(json.dumps(result, separators=(",", ":")))
+                if "room" in result:
+                    _rift_clear = _rift_reply = None
+                return response
+        except rift_repeat.Stop as exc:
+            return _text_resp(json.dumps({"error_code": exc.code}))
+        except Exception:
+            app.logger.exception("Could not start live Rift repeat")
+            return _text_resp('{"error_code":957}')
     if pid in (91549, 91550, 91551) and solo() and os.environ.get("IRE_EDITION_SOLO") == "1":
         from expansion import echo, guild_supply
         service = echo if pid == 91549 else guild_supply
@@ -381,7 +411,7 @@ def _commit_packet(pid, packet, udid):
         if result["error_code"]:
             # Some handlers perform several writes before detecting a failed action.
             raise RejectedPacket(response)
-        return response, account
+        return response, account, result.get("crack_index")
 
 
 class RejectedPacket(Exception):

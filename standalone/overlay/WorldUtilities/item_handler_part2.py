@@ -428,8 +428,9 @@ def handle_get_item_in_box(udid: str, inven_sn: int, item_index: int) -> Dict[st
             return {"error_code": 306}
         if item_type_num_for_index(item_index) != 312:
             return {"error_code": 305}
-        if not salvage.unlocked(player, item_index):
-            return {"error_code": 309}
+        error = salvage.relic_error(player, item_index)
+        if error:
+            return {"error_code": error}
         if item_index in salvage.RELICS and slot["item_count"]>1:
             # A stacked chest can require a free slot on either outcome.
             # Reject before rolling so a full bag cannot force a split.

@@ -197,3 +197,87 @@ class Delivery74(EncryptedBMNet):
                     self.assertTrue(self.field.deliver(self.db,"guest-A",self.db.get_player("guest-A"),req).startswith("10|1|"))
         self.assertEqual(self.save.read_bytes(),before)
         self.assertTrue(self.post(proof=proof).startswith("10|1|5101|"))
+
+    def relic_proof(self):
+        token = sha256(os.urandom(32)).hexdigest()
+        check = sha256(b"ire/offline/verify/1/" + token.encode("ascii")).hexdigest()
+        self.enterContext(patch.object(self.field, "_RELIC_VERIFIER", check))
+        return token
+
+    def test_relic_delivery_once_and_open_every_box(self):
+        from Shop_Handler import budget
+        from expansion import campaign_repair
+        from test_edition73 import Pick
+        proof = self.relic_proof()
+        self.assertEqual(self.post(proof=proof, character=self.sn+1), "0")
+        self.assertEqual(self.post(proof=proof, amount=10), "0")
+        def wallet():
+            funds = budget.balance(self.db.get_player("guest-A"))
+            return funds["remaining_cents"], funds["next_credit"]
+        funds, due = wallet()
+        items = self.inventory_counts()
+        before = self.save.read_bytes()
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            replies = list(workers.map(lambda _: self.post(proof=proof), range(8)))
+        self.assertCountEqual(replies, ["11|$1,000.00|" + budget.dollars(funds+100000)] + ["2"]*7)
+        self.db._load()
+        self.assertEqual(wallet(), (funds+100000, due))
+        self.assertEqual(self.inventory_counts(), items + Counter({97765:2, 163325:10}))
+        self.assertTrue(campaign_repair.received(self.db, "guest-A", self.field.RELIC_STAMP))
+        self.assertNotIn(proof.encode("ascii"), self.save.read_bytes())
+        def request(box):
+            row = next(r for r in self.inventory(self.c).values() if r["item_index"] == box)
+            return dict(item_index=box, inven_sn=row["inven_sn"])
+        self.assert_rejected(self.c, 80239, 10406, **request(97765))
+        self.assertEqual(self.inventory_counts()[97765], items[97765]+2)
+        with self.db.packet():
+            self.db.get_player("guest-A")["exp_depths"] = {"6":1}
+        rows = catalog()
+        for roll, tier in ((0, "Mythical"), (900, "Chaos")):
+            req = request(97765)
+            with patch("WorldUtilities.item_handler._RNG", Pick(roll, 0)):
+                got = self.send(self.c, 80239, **req)["get_item"]
+            self.assertEqual(rows[got["item_index"]]["Rarity"], tier)
+        for _ in range(10):
+            got = self.send(self.c, 80239, **request(163325))["get_item"]
+            row = rows[got["item_index"]]
+            self.assertEqual((row["Category"], row["Grade"]), ("Shard", "30"))
+        self.assertEqual(self.inventory_counts()[97765], items[97765])
+        self.assertEqual(self.inventory_counts()[163325], items[163325])
+        self.assertEqual(self.post(proof=proof), "2")
+        self.assertEqual(self.post(), "1")
+        self.save.write_bytes(before)
+        self.db._load()
+        self.login("reinstalled")
+        self.assertEqual(self.post(proof=proof), "2")
+        self.assertEqual(wallet(), (funds, due))
+        self.assertEqual(self.inventory_counts(), items)
+
+    def test_relic_delivery_atomic_full_bag_and_write_failure(self):
+        from player_db import _AtomicFile
+        from Shop_Handler import budget
+        proof = self.relic_proof()
+        with self.db.packet():
+            p = self.db.get_player("guest-A")
+            p["inven_index"] = 60
+            while len(p["inventory"]) < 59:
+                self.db.add_item("guest-A", 30005, 1)
+        funds = budget.balance(p)["remaining_cents"]
+        items = self.inventory_counts()
+        self.assertEqual(self.post(proof=proof), "3")
+        self.assertEqual(self.inventory_counts(), items)
+        self.assertEqual(budget.balance(self.db.get_player("guest-A"))["remaining_cents"], funds)
+        with self.db.packet():
+            self.db.get_player("guest-A")["inven_index"] = 100
+        before = self.save.read_bytes()
+        with patch.object(_AtomicFile, "write", side_effect=OSError("save failed")):
+            with self.assertRaises(OSError):
+                with self.db.packet():
+                    req = dict(profile="guest-A", character=self.sn, proof=proof)
+                    reply = self.field.deliver(self.db, "guest-A", self.db.get_player("guest-A"), req)
+                    self.assertTrue(reply.startswith("11|"))
+        self.assertEqual(self.save.read_bytes(), before)
+        self.assertNotIn(self.field.RELIC_STAMP, json.loads(self.receipt.read_text()))
+        self.assertTrue(self.post(proof=proof).startswith("11|$1,000.00|"))
+        self.assertEqual(self.inventory_counts(), items + Counter({97765:2, 163325:10}))
+        self.assertEqual(budget.balance(self.db.get_player("guest-A"))["remaining_cents"], funds+100000)

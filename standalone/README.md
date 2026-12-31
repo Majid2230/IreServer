@@ -1,4 +1,4 @@
-# ire_slop · standalone Android edition 101
+# ire_slop · standalone Android edition 105
 
 [How we rebuilt the Unity client](reference/) · [Run the C# example](reference/example/) · [Inspect an APK](reference/README.md#inspect-a-release-apk)
 
@@ -13,6 +13,30 @@ Everything needed for play lives in a single APK. A private game service starts 
 | `x86` | Android 7 or later with 32-bit x86 support | Direct Unity player for emulator testing |
 
 Unity requests 60 FPS. Actual performance depends on the device, graphics driver, encounter and compatibility layer. The original engine remains 32-bit. Package verification cannot establish performance or compatibility on a specific phone.
+
+## Edition 105
+
+Relic V now gives 75% Legendary, 20% Mythical and 5% Chaos equipment. The odds apply when you open the chest, including ones already in your bag. Relic VI and VII keep their previous odds. Install over the same APK type to keep your save.
+
+## Edition 104
+
+The Forge now counts matching Memories across unlocked stacks. It recognizes numeric IDs saved as text and accepts older victories recorded in the Rift journal. If a Relic needs a first clear, the message names the required depth.
+
+See [Disassembly](#disassembly) for the new weapon and armour payouts, including lower ranks. Install over the same APK type to keep your character. The ARM64 build uses version code 305 and the ARMv7 and x86 builds use 304.
+
+## Edition 103
+
+Evading a new boss attack now fills the Devastate gauge by 20 points, the same amount as an original enemy attack. A dodge must avoid actual contact during its invulnerable frames. The full dodge window counts, including time added by Evade shards. Overlapping custom attacks award one increase per dodge. Perfect counters and equipment effects keep their own timing.
+
+This build includes Edition 102 Rift Auto Play. Install over the matching build to keep your character. ARM64 uses version code 300. ARMv7 and x86 use 299.
+
+## Edition 102
+
+Keep Echo Auto Play on through a Rift victory to fight that same Rift again. The results screen shows the entry cost and a five-second countdown. Tap Stop or leave the results screen to cancel. Each new fight uses the usual offering or Rift Shards. Auto Play never uses gems, Echo Replay charges or additional summoned friends.
+
+A loss ends the chain. After a win, Auto Play returns to the Rifts when the required key or shards run out, the Echo timer expires or inventory fills up. Rewards from the last win count toward the next entry.
+
+Install over the matching build to keep your character. ARM64 uses version code 295. ARMv7 and x86 use 294.
 
 ## Edition 101
 
@@ -95,7 +119,7 @@ Every fight has one free revive at half HP. Each new stage through 15 gives gold
 
 Finishing all four tracks awards **5,000 gems** plus 5,100,000 gold and 3,400,000 XP before bonuses. Repeating a stage pays 20% gold and XP. New Abyss floors past 15 use the reduced rate, with 10 Rift Shards and 1 Refined Amber on each new fifth floor. Acquiring the exclusive item resets its counter. The chance is 5% at stage 10 and 15% at stage 15. The tenth eligible stage 15 clear without a drop guarantees it. Each route keeps its own record, unlocks and counter between rotations.
 
-Run `bash controls/tests.sh` after preparing the game data to test the reward service and sweep 1,000 rotations. Run `bash controls/build.sh` for the managed hooks, gear checks and timing tests. Compare interrupted battles with `python3 -B controls/test_trials_upgrade96.py edition95.apk edition101.apk` using local, trusted packages. Run `python3 -B controls/test_trial_payouts96.py edition101.apk` to exercise two rotations at levels 96 and 150 through the packaged reward service.
+Run `bash controls/tests.sh` after preparing the game data to test the reward service and sweep 1,000 rotations. Run `bash controls/build.sh` for the managed hooks, gear checks and timing tests. Compare interrupted battles with `python3 -B controls/test_trials_upgrade96.py edition95.apk edition105.apk` using local, trusted packages. Run `python3 -B controls/test_trial_payouts96.py edition105.apk` to exercise two rotations at levels 96 and 150 through the packaged reward service.
 
 ## Edition 95
 
@@ -236,7 +260,7 @@ Rings with open shard sockets can now accept compatible shards. Cancelling leave
 
 ### Memories
 
-Disassembling eligible Otherworldly, Heroic, Legendary, Mythical or Chaos weapons and armour now gives **1 Memory at A, 5 at S and 20 at S+**. A fresh S+ piece pays the same as S+ MAX. Normal equipment, accessories and the special Thread sets keep their previous rules.
+Edition 89 introduced rank-based Memory payouts. See [Disassembly](#disassembly) for the current amounts and MAX shard bonuses.
 
 ### Boss fights
 
@@ -378,32 +402,34 @@ The game rounds the base EXP for each item. Separately, 90% of earned + EXP carr
 
 ### Disassembly
 
-Weapons and armour give the same number of Memories from level 1 through MAX. Fully reinforce the piece within its rank to also receive the matching Weapon Shard or Armour Shard. The + level has no effect.
+Otherworldly C and B weapons and armour give twice their previous Rift Shards. From the first reinforcement step to MAX, C pays 4, 6, 6, 6 and 8. B pays 8, 8, 10, 10 and 10. Heroic D gives one Rift Shard. Heroic C and B give 3 and 5 Memory II respectively.
+
+From A onward, weapons and armour give the same number of Memories from level 1 through MAX. Fully reinforce the piece within its rank to also receive the matching Weapon Shard or Armour Shard. The + level has no effect.
 
 | Rarity | Memory | A | S | S+ | Extra at A MAX | Extra at S MAX | Extra at S+ MAX |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Normal | II | 1 | 5 | 20 | 2 | 3 | 4 |
 | Otherworldly | III | 1 | 5 | 20 | 4 | 6 | 8 |
-| Heroic | IV | 1 | 20 | 20 | 6 | 9 | 12 |
-| Legendary | V | 1 | 20 | 20 | 50 | 50 | 50 |
+| Heroic | IV | 2 | 8 | 20 | 6 | 9 | 12 |
+| Legendary | V | 10 | 20 | 20 | 50 | 50 | 50 |
 | Mythical | VI | 20 | 20 | 20 | 100 | 100 | 100 |
 | Chaos | VII | 20 | 20 | 20 | 200 | 200 | 200 |
 
-Each of the six special armour sets also grants one matching Thread. The old Memory I pieces, D through B ranks, accessories and skill shards keep their existing rules. A full bag that cannot hold the entire payout leaves the equipment untouched.
+Each of the six special armour sets also grants one matching Thread. Memory I pieces, accessories and skill shards keep their existing rules. A full bag that cannot hold the entire payout leaves the equipment untouched.
 
 ### Relics
 
-Combine 100 matching Memories at the Forge. You need the Rift clear below to craft and open each Relic. Each opening gives exactly one of the outcomes in its row.
+Combine 100 matching Memories at the Forge. Select an unlocked stack. The Forge spends that stack first and takes any balance from other unlocked stacks of the same Memory. Win one fight at the indicated depth to craft and open that Relic. Each opening gives exactly one of the outcomes in its row.
 
 | Relic | Gold | Clear first | Legendary | Mythical | Chaos | Two unopened Relics of the same type |
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
-| V | 1,000 | Rift V | 89.5% | 10% | 0.5% | — |
+| V | 1,000 | Rift V | 75% | 20% | 5% | — |
 | VI | 1,200 | Rift VI | — | 90% | 5% | 5% |
 | VII | 1,400 | Rift VI | — | — | 80% | 20% |
 
 Replacement boxes go straight to the inventory. Each rolls independently when you open it. The two-box outcome consumes one box and returns two, so your balance increases by one.
 
-On an equipment roll, V and VI give A 60%, S 30% and S+ 10%. VII always gives S+ gear. The pool covers obtainable weapons and armour across all depths. Accessories stay with their own sources. After choosing the rarity, the game prefers missing pieces within that rarity. It counts all owned ranks, including equipped gear. Once you own every piece in a pool, duplicates can drop. S+ rewards start at the first reinforcement step and give 20 Memories at MAX.
+On an equipment roll, V and VI give A 60%, S 30% and S+ 10%. VII always gives S+ gear. The pool covers obtainable weapons and armour across all depths. Accessories stay with their own sources. After choosing the rarity, the game prefers missing pieces within that rarity. It counts all owned ranks, including equipped gear. Once you own every piece in a pool, duplicates can drop. S+ rewards start at the first reinforcement step and give 20 Memories even before reinforcement.
 
 | Exclusive to Relics | Weapons | Five-piece armour sets |
 | --- | --- | --- |
@@ -421,7 +447,7 @@ Eleven new pages add 44 grades. The Codex now has 699 grades over 140 pages. The
 | 12 | 600 | 44% | 34% | 17% |
 | 13 | 650 | 46% | 36% | 18% |
 
-For reproducible random draws against the APK, run `python3 controls/check_relics.py /path/to/edition73.apk /path/to/edition72.apk` from this directory using your trusted builds. The earlier APK is optional. The check runs in a temporary folder and compares the saved item definitions and Codex grades when both builds are supplied.
+For reproducible random draws against the APK, run `python3 controls/check_relics.py /path/to/edition105.apk /path/to/edition104.apk` from this directory using your trusted builds. The earlier APK is optional. The check runs in a temporary folder and compares the saved item definitions and Codex grades when both builds are supplied.
 
 ## Edition 71
 
@@ -765,11 +791,11 @@ bash build.sh x86
 bash build.sh all
 ```
 
-Use the matching final file under `android/ire_slop-101-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
+Use the matching final file under `android/ire_slop-105-<ABI>.apk`. The build creates a private key and password in the ignored `.signing/` directory on first use. Keep both private and back them up securely if you plan to install updates. Android requires a matching signer for an in-place update. Each fresh signing identity produces different APK hashes. Never install the internal guest separately.
 
 ## Rebuild details
 
-* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked101/` trees.
+* `prepare.py` reads the exact Edition 48 files in `base-files.json`. It restores 16 original table inputs from `tools/base8/DB_Data`, uses the revision 8 bundles and applies `overlay/`. This excludes the old admin handler, grants page, practice classes and previously generated map and tables. Edit the overlay to change game logic. The build replaces only its generated `src/` and `baked105/` trees.
 * `src/tools/build_expansion.py` regenerates the active tables, inventory exports, Unity bundles and scene map. `backend/pack.py` assembles an allowlisted data archive and gets the packet compatibility constant from the existing base implementation. The runtime package contains no personal profiles, developer console or signing material. See [local game logic](backend/README.md).
 * `inputs.py` verifies the original files and extracts the game's assembly references and matching player libraries locally. It fetches Mono.Cecil 0.11.5 from NuGet. `controls/build.sh` compiles the managed client with Mono in an isolated Docker container, then checks the resulting methods for private features and tests incoming campaign damage, the original HP application, pause and finisher paths.
 * `runtime/acquire.py` fetches pinned Chaquopy components. `runtime/build.py` packages CPython 3.11, the local game logic, the startup service and the loading screen. `android/assemble.py` includes the supplied data and verifies the direct APK.
@@ -780,10 +806,10 @@ Use the matching final file under `android/ire_slop-101-<ABI>.apk`. The build cr
 After a successful build, run `bash controls/tests.sh` to check equipment, progression, shop limits, saves and the absence of test controls. The Mono cross-check runs when the Docker image is available. Some tests deliberately submit invalid requests and produce error logs. Check the final unittest result. The catalog and transport tests use disposable saves.
 
 ```sh
-python3 -B backend/check_package.py android/ire_slop-101-arm64-v8a.apk
-python3 -B controls/check_scenes.py android/ire_slop-101-arm64-v8a.apk baked101/expansion/Map.cs
-python3 -B controls/check_campaign.py android/ire_slop-101-arm64-v8a.apk
-python3 -B controls/test_echo92_parity.py android/ire_slop-101-arm64-v8a.apk
+python3 -B backend/check_package.py android/ire_slop-105-arm64-v8a.apk
+python3 -B controls/check_scenes.py android/ire_slop-105-arm64-v8a.apk baked105/expansion/Map.cs
+python3 -B controls/check_campaign.py android/ire_slop-105-arm64-v8a.apk
+python3 -B controls/test_echo92_parity.py android/ire_slop-105-arm64-v8a.apk
 for grade in 21 22 23
 do
     for route in 215000 215010 215020
@@ -795,17 +821,17 @@ done
 
 The campaign check loads all 379 stage and cycle combinations through the packaged backend. It checks enemy roles against the serialized Unity prefabs, verifies that ordinary enemies can lose HP under the damage formula, and checks scripted encounter actions and seal bindings. It simulates victory reports to verify clear ranks. For a real gameplay check, launch the resulting package offline, create a character, enter combat, check the pause screen and damage, then close and reopen it to check save persistence. Measure frame timing during actual combat separately.
 
-To check an upgrade from Edition 100 to 101, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
+To check an upgrade from Edition 104 to 105, supply the two trusted, signed APKs for one architecture. The test runs their packaged Python services in separate processes with temporary profiles. It compares the saved attempts and rewards across the prologue and all six cycles, including retries after a revive and already cleared stages.
 
 ```sh
-python3 -B controls/test_shop_upgrade.py android/ire_slop-100-arm64-v8a.apk android/ire_slop-101-arm64-v8a.apk
-python3 -B controls/test_campaign_upgrade.py android/ire_slop-100-arm64-v8a.apk android/ire_slop-101-arm64-v8a.apk
-python3 -B controls/test_corridor_upgrade.py android/ire_slop-100-arm64-v8a.apk android/ire_slop-101-arm64-v8a.apk
-python3 -B controls/test_rift_upgrade.py android/ire_slop-100-arm64-v8a.apk android/ire_slop-101-arm64-v8a.apk
+python3 -B controls/test_shop_upgrade.py android/ire_slop-100-arm64-v8a.apk android/ire_slop-105-arm64-v8a.apk
+python3 -B controls/test_campaign_upgrade.py android/ire_slop-104-arm64-v8a.apk android/ire_slop-105-arm64-v8a.apk
+python3 -B controls/test_corridor_upgrade.py android/ire_slop-104-arm64-v8a.apk android/ire_slop-105-arm64-v8a.apk
+python3 -B controls/test_rift_upgrade.py android/ire_slop-104-arm64-v8a.apk android/ire_slop-105-arm64-v8a.apk
 ```
 
-The shop upgrade test buys Pack IV at level 65 on Edition 100. It checks that Edition 101 preserves the scrolls, refuses a duplicate purchase and grants the new Pack V rewards exactly once.
+The shop upgrade test buys Pack IV at level 65 on Edition 100. It checks that Edition 105 preserves the scrolls, refuses a duplicate purchase and grants the new Pack V rewards exactly once.
 
 The Rift upgrade test resumes a paid save for each of the 50 Rift cards, then plays a new victory through the packaged service on each card. It checks shard counts, missed pickups and repeated claims. It also checks successful and unsuccessful Klaus rolls on all 50 Rift cards and 197 World Boss grades. It checks the 12 bounty grades against the new reward schedule. It compares gold, XP and skill bonuses across releases for the remaining fights and all 250 Bridge floors, including repeat claims.
 
-The Lost Corridor upgrade test opens 69 paid attempts in the older edition and resumes them in Edition 101. It checks all 23 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.
+The Lost Corridor upgrade test opens 69 paid attempts in the older edition and resumes them in Edition 105. It checks all 23 grades of each route, compares each room with the paid roll and checks the gem balance. It then verifies missed boss pickups on victory and rejects a second claim.

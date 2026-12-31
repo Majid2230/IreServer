@@ -4,7 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
-from .field_parcel import STAMP, CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP, WINTER_STAMP, RIFT_STAMP, _fits
+from .field_parcel import (STAMP, CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP,
+                           WINTER_STAMP, RIFT_STAMP, RELIC_STAMP, _fits)
 
 KEY = "campaign_repair_69"
 AMBER = 97202
@@ -12,6 +13,8 @@ GIFT = "gem_gift_70"
 UPDATE_GIFT = "update_gift_82"
 MEMORY_II = 97751
 GATES = {20035: 1, 20063: 2}
+CLAIM_MARKERS = (CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP,
+                 WINTER_STAMP, RIFT_STAMP, RELIC_STAMP)
 STAGES = range(20001, 20064)
 CYCLE = {f"{i}:6" for i in STAGES}
 
@@ -81,7 +84,7 @@ def login(db, owner, player):
         else:
             # A pre-repair player file was restored over a newer installation.
             # Preserve its inventory and campaign as they are.
-            player[KEY] = {k:v for k,v in receipt.items() if k not in (GIFT, STAMP, CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP, WINTER_STAMP, RIFT_STAMP, UPDATE_GIFT)}
+            player[KEY] = {k:v for k,v in receipt.items() if k not in (GIFT, STAMP, *CLAIM_MARKERS, UPDATE_GIFT)}
     # An Edition 69/early 70 save may have the Amber award already.
     # This gift is independent. Recover its claim from either local record.
     if GIFT not in player:
@@ -93,7 +96,7 @@ def login(db, owner, player):
     if STAMP not in player and (blocked or (receipt is not None and STAMP in receipt)):
         # A restored profile must not replay a delivery. Never restore its contents.
         player[STAMP] = {}
-    for marker in (CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP, WINTER_STAMP, RIFT_STAMP):
+    for marker in CLAIM_MARKERS:
         if blocked or (receipt is not None and marker in receipt):
             player[marker] = True
     # The apology is independent of account age and the campaign replay.
@@ -121,7 +124,7 @@ def stage_receipt(db, owner, player, receipt=None):
     summary = ({"amber": 6, "rift_access": gates(player)}
                if record.get("amber") == 6 else {"new": True})
     summary[GIFT] = player[GIFT]
-    for key in (STAMP, CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP, WINTER_STAMP, RIFT_STAMP, UPDATE_GIFT):
+    for key in (STAMP, *CLAIM_MARKERS, UPDATE_GIFT):
         # A different delivery must never erase an earlier receipt after restore.
         if key in player or (key in receipt if receipt is not None else received(db, owner, key)):
             summary[key] = True

@@ -409,6 +409,8 @@ class PlayerDB:
         now = _now()
         with self.lock:
             p = self._get_or_create_player_nolock(key)
+            from expansion import salvage
+            salvage.normalize_inventory(p["inventory"])
             # Login runs in the same atomic transaction as the inventory
             # grant. A failed write leaves both the history and claim intact.
             if int(p.get("character_sn") or 0) > 0 and os.environ.get("IRE_EDITION_SOLO") == "1":

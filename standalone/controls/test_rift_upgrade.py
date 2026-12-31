@@ -1,4 +1,4 @@
-"""Resume paid Rifts across the upgrade from 90, 91, 92, 93, 94, 95, 96, 97, 98, 99 or 100 to 101 and check all World Boss grades and Bridge floors."""
+"""Resume paid Rifts across the upgrade from 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103 or 104 to 105 and check all World Boss grades and Bridge floors."""
 from collections import Counter
 import argparse
 import csv
@@ -54,14 +54,14 @@ def check(root, edition, previous):
 
     # Compare actual packets and player deltas with the previous release.
     prior = root / 'battle-receipts.json'
-    receipts = {} if edition < 101 else json.loads(prior.read_text())
+    receipts = {} if edition < 105 else json.loads(prior.read_text())
     def record(key, ratio, pid, **fields):
         before = account()['character_exp'], account()['currency']['gold']
         result = call(pid, **fields)
         values = [result[k] for k in ('reward_exp','get_exp','reward_gold','get_gold')]
         assert result['remain_exp'] == account()['character_exp'] == before[0]+sum(values[:2])
         assert result['remain_gold'] == account()['currency']['gold'] == before[1]+sum(values[2:])
-        if edition < 101:
+        if edition < 105:
             receipts[key] = values
         elif str(key).startswith('176080-'):
             # Bounties use their own reward schedule. This fixture is level 1
@@ -93,7 +93,7 @@ def check(root, edition, previous):
             req = dict(crack_index=card,crack_level=1)
             path = root / f'{card}.json'
             expected = (3,5,8,14,17,25)[depth-1]
-            if edition < 101:
+            if edition < 105:
                 reload(initial)
                 call(82005,crack_index=card,is_gem=True)
                 with patch("QuestsHandlers.quests_bosscrack_handler._boss_pickup_count",return_value=3):
@@ -160,7 +160,7 @@ def check(root, edition, previous):
             else:
                 assert finish(items, False)==totals(items)
             fresh+=1
-        if edition < 101:
+        if edition < 105:
             print(f'Edition {edition} prepared 50 paid Rift saves.')
         else:
             assert multi==6 and resumed==fresh==50
@@ -188,7 +188,7 @@ def check(root, edition, previous):
                 # A paid hunt from the previous APK keeps its original pickups.
                 # The skill shard comes from the version accepting victory.
                 path = root/f'hunt-{grade}.json'
-                if edition < 101:
+                if edition < 105:
                     path.write_bytes(pending)
                 else:
                     reload(path.read_bytes())
@@ -208,7 +208,7 @@ def check(root, edition, previous):
                                  add_reward_item=23,add_reward_gold=19)
                     roll.assert_called_once_with(100)
                 bonus = totals(win['get_quest_Items'])
-                if edition==101:
+                if edition==105:
                     awarded = {k:v for k,v in bonus.items() if k in shards}
                     assert sum(awarded.values()) == int(boss==176080 and grade>=5), (boss,grade,awarded)
                     if awarded:
@@ -218,7 +218,7 @@ def check(root, edition, previous):
                         if grade >= 11: allowed.add(('Normal',30))
                         if grade == 12: allowed.add(('OtherWorldly',30))
                         assert shards[next(iter(awarded))] in allowed
-                if edition==101 and boss==176080:
+                if edition==105 and boss==176080:
                     band,step=divmod(grade-1,3)
                     assert bonus[97200+band]==(5 if grade==12 else (2,3,2,1)[band]+step)
                     if grade==12:
@@ -251,7 +251,7 @@ def check(root, edition, previous):
                 assert account()['character_exp']==win['remain_exp']
                 assert account()['currency']['gold']==win['remain_gold']
                 assert account()['despair']['floor']==index-270000
-        if edition < 101:
+        if edition < 105:
             assert len(receipts)==497
             prior.write_text(json.dumps(receipts))
         else:
@@ -273,9 +273,9 @@ if __name__ == '__main__':
         from zipfile import ZipFile
         with ZipFile(args.previous) as apk, ZipFile(BytesIO(apk.read("assets/ire-data.zip"))) as data:
             previous = int(data.read("patch/Android/251/0/bundle_version.txt"))
-        if previous not in (90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100):
-            parser.error("Supply an Edition 90, 91, 92, 93, 94, 95, 96, 97, 98, 99 or 100 APK as the previous release")
-        for edition, apk in ((previous, args.previous), (101, args.candidate)):
+        if previous not in (90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104):
+            parser.error("Supply an Edition 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103 or 104 APK as the previous release")
+        for edition, apk in ((previous, args.previous), (105, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition, previous))
             proc.start()
