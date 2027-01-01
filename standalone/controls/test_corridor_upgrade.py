@@ -36,12 +36,12 @@ def check(root, edition):
     with (source/'DB_Data/SystemData_Player.csv').open(encoding='utf-8-sig') as file:
         xp = {int(r['Level']): int(r['Start_Exp']) for r in csv.DictReader(file)}
     with patch('time.time', return_value=1797343200):
-        if edition < 105:
+        if edition < 106:
             call(80101, character_name='CorridorQA', weapon_item_type=1, device_type=2)
             call(80001, **LOGIN)
             initial = save.read_bytes()
         grades = range(1,24 if len(xp)>=150 else 21)
-        if edition<105:
+        if edition<106:
             (root/'grades.txt').write_text(str(grades.stop))
         else:
             grades = range(1,int((root/'grades.txt').read_text()))
@@ -50,7 +50,7 @@ def check(root, edition):
             for grade in grades:
                 record = root / f'{route}-{grade}.json'
                 start = dict(dungeon_index=route, dungeon_lev=grade, buy_type='Gem')
-                if edition < 105:
+                if edition < 106:
                     save.write_bytes(initial)
                     db._load()
                     with db.packet():
@@ -113,9 +113,9 @@ if __name__ == '__main__':
         from zipfile import ZipFile
         with ZipFile(args.previous) as apk, ZipFile(BytesIO(apk.read("assets/ire-data.zip"))) as data:
             previous = int(data.read("patch/Android/251/0/bundle_version.txt"))
-        if previous not in (90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104):
-            parser.error("Supply an Edition 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103 or 104 APK as the previous release")
-        for edition, apk in ((previous, args.previous), (105, args.candidate)):
+        if previous not in (90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105):
+            parser.error("Supply an Edition 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104 or 105 APK as the previous release")
+        for edition, apk in ((previous, args.previous), (106, args.candidate)):
             unpack(apk, root / str(edition), edition)
             proc = get_context('spawn').Process(target=check, args=(root, edition))
             proc.start()

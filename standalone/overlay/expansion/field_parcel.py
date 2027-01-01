@@ -7,6 +7,12 @@ import random
 from . import world_rules
 
 STAMP = "field_parcel_1"
+FORGE_STAMP = "forge_parcel_106"
+FORGE_ITEMS = {39255: 6, 56605: 6}
+_FORGE_VERIFIER = "e3340d011017a1499ded50613592747731d38866bb4d4036bef57004466279b3"
+FERONIA_STAMP = "feronia_relic_v_105"
+FERONIA_ITEMS = {97764: 2, 97251: 500, 97250: 50}
+_FERONIA_VERIFIER = "649559f85aa09a5f8634dfc573aced35a4917d9d6f5ec7ab47b1999b23615885"
 RELIC_STAMP = "relic_parcel_105"
 RELIC_CENTS = 100_000
 RELIC_ITEMS = {97765: 2, 163325: 10}
@@ -42,6 +48,11 @@ def bake(tables, csvs):
     from . import gear
     items = {row["Index"]: row for row in tables["Item"]}
     rows = {int(row["Index"]): row for row in csvs["Item"]}
+    for idx, category in ((39255, "Weapon"), (56605, "Armor")):
+        row = rows[idx]
+        if (row["Category"] != category or row["Grade"] != "30"
+                or int(row["TranscendenceEXP"]) <= 0 or row["MaxCount"] != "1"):
+            raise ValueError("Missing S+ transcendence material")
     labels = {row["Keyword"] for row in tables["Localize_EN"]}
     for idx, kind in ((163076, "Weapon"), (163176, "Armour")):
         if idx in items or str(idx) in labels:
@@ -65,6 +76,10 @@ def _claim_key(packet):
     if not isinstance(proof, str) or len(proof) != 64 or not proof.isascii():
         return None
     check = sha256(b"ire/offline/verify/1/" + proof.encode("ascii")).hexdigest()
+    if compare_digest(check, _FORGE_VERIFIER):
+        return FORGE_STAMP
+    if compare_digest(check, _FERONIA_VERIFIER):
+        return FERONIA_STAMP
     if compare_digest(check, _RELIC_VERIFIER):
         return RELIC_STAMP
     if compare_digest(check, _RIFT_VERIFIER):
@@ -85,10 +100,13 @@ def _claim_key(packet):
 
 
 def _fits(player, contents):
-    from player_db import _item_stack_limit
+    from player_db import _item_stack_limit, _item_is_unique_equipment
     items = player["inventory"]
     extra = 0
     for idx, count in contents.items():
+        if _item_is_unique_equipment(idx):
+            extra += count
+            continue
         cap = _item_stack_limit(idx)
         if cap < count:
             raise ValueError("Incomplete item catalog")
@@ -143,15 +161,26 @@ def deliver(db, owner, player, packet):
             return "9"
     if key == RIFT_STAMP and player["currency"]["gem"] > 2147483647 - RIFT_GEMS:
         return "9"
-    contents = {RIFT_STAMP: RIFT_ITEMS, AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS,
+    contents = {FORGE_STAMP: FORGE_ITEMS, FERONIA_STAMP: FERONIA_ITEMS,
+                RIFT_STAMP: RIFT_ITEMS, AMBER_STAMP: AMBER_ITEMS, BUNDLE_STAMP: BUNDLE_ITEMS,
                 WINTER_STAMP: WINTER_ITEMS, RELIC_STAMP: RELIC_ITEMS}.get(key, CONTENTS)
     if not _fits(player, contents):
         return "3"
+    from player_db import _item_is_unique_equipment
     for idx, count in contents.items():
-        slot = db.add_item(owner, idx, count, whole_stack=True)
-        if not slot or slot["item_index"] != idx or slot["item_count"] < count:
-            raise ValueError("Incomplete delivery")
-    if key == RIFT_STAMP:
+        unique = _item_is_unique_equipment(idx)
+        for _ in range(count if unique else 1):
+            amount = 1 if unique else count
+            slot = db.add_item(owner, idx, amount, whole_stack=True)
+            if not slot or slot["item_index"] != idx or slot["item_count"] < amount:
+                raise ValueError("Incomplete delivery")
+    if key in (FORGE_STAMP, FERONIA_STAMP):
+        if key == FERONIA_STAMP:
+            from .salvage import normalize_inventory
+            normalize_inventory(player["inventory"])
+        player[key] = True
+        result = "13" if key == FORGE_STAMP else "12"
+    elif key == RIFT_STAMP:
         # Leave any older parcel's reserved rolls and receipt intact. Each
         # stack has the same S+ pool, but a separate one-time grant marker.
         from Shop_Handler import budget

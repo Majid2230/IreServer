@@ -25,6 +25,25 @@ public static class TestForge72 {
             Require(SalvagePreview.Pool(a,bag).item_count==999);
             cases+=4;
         }
+        foreach(int i in new[]{97250,97251}) {
+            var a=new InventoryData{item_index=i,inven_sn=1,item_count=500};
+            var b=new InventoryData{item_index=i,inven_sn=2,item_count=500};
+            var bag=new List<InventoryData>{a,b};
+            Require(SalvagePreview.Pool(a,bag).item_count==999);
+            Require(SalvagePreview.Pool(b,bag).inven_sn==2);
+            var pooled=SalvagePreview.Pool(b,bag);
+            var shown=SalvagePreview.RecipeList(bag,pooled);
+            Require(shown.Count==2 && shown[0].inven_sn==2 && shown[1].item_count==1);
+            Require(a.item_count==500 && b.item_count==500);
+            b.item_count=1;
+            a.item_count=999;
+            Require(SalvagePreview.Pool(b,bag).item_count==999);
+            a.is_lock=true;
+            Require(SalvagePreview.Pool(b,bag).item_count==1);
+            Require(SalvagePreview.RecipeList(bag,b).Count==1);
+            Require(a.item_count==999 && b.item_count==1);
+            cases+=8;
+        }
         var amber=new InventoryData {item_index=97203,item_count=5};
         Require(Object.ReferenceEquals(amber,SalvagePreview.Pool(amber,null)));
         Require(!SalvagePreview.RelicError(0) && !SalvagePreview.RelicError(306));
@@ -41,7 +60,7 @@ public static class TestForge72 {
                 cases++;
             }
         }
-        Console.WriteLine("PASS "+cases+" Memory pooling and salvage preview cases.");
+        Console.WriteLine("PASS "+cases+" Memory, Feronia and salvage preview cases.");
     }
     public static void Main() {
         CheckMemories();

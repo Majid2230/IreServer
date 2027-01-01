@@ -355,6 +355,14 @@ def bake(out,revision):
     if revision >= 100:
         from expansion import shop100
         shop100.bake(tt, cc, active)
+    if revision >= 106:
+        for index, description in (
+            ('97251', "Combine 700 Feronia's Shreds and 520 gold. Appraise the box for a Cloak of Feronia."),
+            ('97250', "Combine 300 Feronia's Splinters and 520 gold. Appraise the box for a ring, necklace or bracelet."),
+        ):
+            label = active[index]
+            label['Contents'] = description
+            label['Tooltip'] = label['Name'] + '\n' + description
     if revision>=48:
         # Store offers are formatted separately, after localization.
         for row in active.values():

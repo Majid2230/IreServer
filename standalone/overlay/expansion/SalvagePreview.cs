@@ -5,11 +5,14 @@ namespace Ire {
     public static class SalvagePreview {
         static bool Memory(int index) { return index >= 97750 && index <= 97756; }
 
-        // ComposeConfirm uses one target for both the main unit and the 99
+        static bool Feronia(int index) { return index == 97250 || index == 97251; }
+        static bool Pooled(int index) { return Memory(index) || Feronia(index); }
+
+        // ComposeConfirm uses one target for both the main unit and the other
         // ingredients. Only its preview gets a pooled count. InventoryMgr
         // still owns the real serials and receives a balance for each debit.
         public static InventoryData Pool(InventoryData selected, List<InventoryData> bag) {
-            if (selected == null || !Memory(selected.item_index) || selected.is_lock || selected.item_state != 0)
+            if (selected == null || bag == null || !Pooled(selected.item_index) || selected.is_lock || selected.item_state != 0)
                 return selected;
             int count = 0;
             InventoryData owned = null;
@@ -25,12 +28,36 @@ namespace Ire {
         }
 
         public static InventoryData ComposeTarget(InventoryData selected) {
-            if (selected == null || !Memory(selected.item_index)) return selected;
+            if (selected == null || !Pooled(selected.item_index)) return selected;
             return Pool(selected, Player.Instance.InvenMgr.GetOwnItemsByCategory(ItemCategory.Expendable));
         }
 
+        // The selected serial already represents the pooled amount. Only
+        // show the excess once in the native list of remaining ingredients.
+        public static List<InventoryData> RecipeList(List<InventoryData> rows, InventoryData target) {
+            if (target == null || !Feronia(target.item_index)) return rows;
+            var visible = new List<InventoryData>();
+            int represented = target.item_count;
+            foreach (var item in rows)
+                if (item.inven_sn == target.inven_sn) {
+                    represented -= item.item_count;
+                    visible.Add(item);
+                    break;
+                }
+            foreach (var item in rows) {
+                if (item.item_index != target.item_index || item.is_lock || item.item_state != 0 ||
+                    item.inven_sn == target.inven_sn || item.item_count <= 0) continue;
+                int shared = System.Math.Min(item.item_count, System.Math.Max(0, represented));
+                represented -= shared;
+                if (item.item_count > shared)
+                    visible.Add(new InventoryData { inven_sn=item.inven_sn, item_index=item.item_index,
+                        item_type=item.item_type, item_count=item.item_count-shared });
+            }
+            return visible;
+        }
+
         public static int InventoryCount(InventoryMgr bag, int index) {
-            if (!Memory(index)) return bag.GetOwnItemCount(index);
+            if (!Pooled(index)) return bag.GetOwnItemCount(index);
             int total = 0;
             foreach (var item in bag.GetOwnItemsByCategory(ItemCategory.Expendable))
                 if (item.item_index == index && !item.is_lock && item.item_state == 0)
@@ -39,7 +66,13 @@ namespace Ire {
         }
 
         public static void LockedStack(InventoryItemInformation panel, InventoryData slot) {
-            if (slot == null || !slot.is_lock || !(Memory(slot.item_index) || Memory(slot.item_index-10))) return;
+            if (slot == null) return;
+            if (Feronia(slot.item_index) && !slot.is_lock) {
+                int available = InventoryCount(Player.Instance.InvenMgr, slot.item_index);
+                panel.item_count.Text = available + " total";
+                return;
+            }
+            if (!slot.is_lock || !(Pooled(slot.item_index) || Memory(slot.item_index-10))) return;
             // Harvest normally hides the unlock action, even for a saved lock.
             panel.lock_button.IsVisible = true;
             panel.item_count.Text = slot.item_count + " locked";

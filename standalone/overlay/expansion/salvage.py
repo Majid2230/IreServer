@@ -26,6 +26,8 @@ def sacrifice_xp(original, rank, step):
     return (original * FEED[rank] * REINFORCEMENT_PERCENT[step] + 50) // 100
 # Memory -> Relic. Price follows four times the material sell price.
 MEMORY_RECIPES = {i: (i+10, 100) for i in range(97750, 97757)}
+FERONIA_RECIPES = {97250: (164300, 300), 97251: (164302, 700)}
+POOLED_RECIPES = {**MEMORY_RECIPES, **FERONIA_RECIPES}
 EXCHANGES = {i: recipe for i, recipe in MEMORY_RECIPES.items() if i >= 97754}
 # Required win, display rarity, outcomes in thousandths. None awards two
 # unopened chests. A second draw determines rank only for equipment.
@@ -40,14 +42,14 @@ RANKS = ((600,16),(300,21),(100,26))
 def normalize_inventory(inventory):
     """Older JSON slots can carry decimal strings which Unity reads as numbers.
 
-    Normalize only Memories and their boxes on login. Keep each serial, lock,
-    quantity and stack separate, including slots beyond the first 999.
+    Keep Memory serials intact. Compact only free Feronia materials when
+    the inventory is reloaded, before the client receives any stack IDs.
     """
     for slot in inventory:
         index = slot.get("item_index")
         if isinstance(index, str) and index.isascii() and index.isdecimal():
             index = int(index)
-        if type(index) is not int or (index not in MEMORY_RECIPES and index-10 not in MEMORY_RECIPES):
+        if type(index) is not int or (index not in POOLED_RECIPES and index-10 not in MEMORY_RECIPES):
             continue
         slot["item_index"] = index
         for key in ("inven_sn", "item_count", "item_state"):
@@ -56,6 +58,20 @@ def normalize_inventory(inventory):
                 slot[key] = int(value)
         if slot.get("is_lock") in ("0", "1", "false", "true"):
             slot["is_lock"] = slot["is_lock"] in ("1", "true")
+
+    for index in FERONIA_RECIPES:
+        stacks = [s for s in inventory if s.get("item_index") == index
+                  and not (s.get("is_lock") or s.get("item_state") or s.get("forge_offer"))
+                  and type(s.get("item_count")) is int and 0 < s["item_count"] <= 999]
+        if len(stacks) < 2:
+            continue
+        total = sum(s["item_count"] for s in stacks)
+        for s in stacks:
+            s["item_count"] = min(999, total)
+            total -= s["item_count"]
+        empty = {id(s) for s in stacks if not s["item_count"]}
+        if empty:
+            inventory[:] = [s for s in inventory if id(s) not in empty]
 
 
 def relic_error(player, idx):

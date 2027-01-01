@@ -34,7 +34,7 @@ class ChaosForge(unittest.TestCase):
                 self.assertEqual(item['MaxSkillCount'],0)
                 self.assertIsNone(arsenal.profile(index))
                 continue
-            expected={'Mythical':(4,4,3),'Chaos':(5,4,4)}[tier][item['Category']]
+            expected={'Mythical':4,'Chaos':5}[tier]
             self.assertEqual(item["MaxSkillCount"],expected)
             if item['Grade']>=26:self.assertEqual(item['MinSkillCount'],expected)
             if item['Category']:continue

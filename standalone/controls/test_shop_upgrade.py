@@ -80,7 +80,7 @@ if __name__ == '__main__':
         parser.error('Run with assertions enabled')
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        for revision, apk in ((100, args.previous), (105, args.candidate)):
+        for revision, apk in ((100, args.previous), (106, args.candidate)):
             unpack(apk, root / str(revision), revision)
             worker = get_context('spawn').Process(target=check, args=(root, revision))
             worker.start()

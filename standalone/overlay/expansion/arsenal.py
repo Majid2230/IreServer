@@ -91,7 +91,7 @@ def apply(tables,csvs,out):
         assert cat in (0,1,2)
         chaos=rarity=='Chaos'
         grade=item['Grade']
-        count=(5 if chaos else 4,4,4 if chaos else 3)[cat]
+        count=5 if chaos else 4
         item['MaxSkillCount']=count
         if grade>=26:item['MinSkillCount']=count
         for k in ('MinSkillCount','MaxSkillCount'):rows[index][k]=str(item[k])

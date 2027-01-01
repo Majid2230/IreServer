@@ -336,14 +336,14 @@ def handle_disassemble_item(udid, items):
         return dict(_ok_base(), remain_gold=p["currency"]["gold"], items_remove=updates, items_get=granted)
 
 
-def _memory_payment(inventory, main, quantity, materials, recipe):
-    """Unity sends the chosen serial twice, once as target and once for 99.
+def _pooled_payment(inventory, main, quantity, materials, recipe):
+    """Unity sends the chosen serial once as target and again for the balance.
 
     Verify that exact request, then pay only from unlocked matching stacks.
     A single craft can span stacks even when the chosen one holds just one.
     """
     idx = main["item_index"]
-    box, cost = salvage.MEMORY_RECIPES[idx]
+    box, cost = salvage.POOLED_RECIPES[idx]
     if (main.get("item_state") or main["item_count"] < 1
             or not isinstance(materials, list) or len(materials) != 1
             or not isinstance(materials[0], dict) or materials[0].get("item_index") != idx
@@ -377,9 +377,9 @@ def handle_compose_item(udid, compose_main, compose_sub, compose_material):
         inv = p["inventory"]
         sn, quantity = _entry_inven_sn(compose_main), _as_int(compose_main.get("item_count"))
         main = _find_slot(inv, sn)
-        memory = main is not None and main["item_index"] in salvage.MEMORY_RECIPES
+        pooled = main is not None and main["item_index"] in salvage.POOLED_RECIPES
         if (not main or main.get("is_lock") or main.get("forge_offer") or main["item_index"] != compose_main.get("item_index")
-                or quantity < 1 or (not memory and quantity > main["item_count"])):
+                or quantity < 1 or (not pooled and quantity > main["item_count"])):
             return {"error_code": 306}
         info = _item_master(main["item_index"])
         from expansion import forgotten_rewards
@@ -395,10 +395,10 @@ def handle_compose_item(udid, compose_main, compose_sub, compose_material):
         if not recipe or not info["Compose"] or not _item_master(recipe["ResultIndex"]):
             return {"error_code": 309}
         equipment = info["Category"] in ("Weapon", "Armor", "Accessory")
-        if memory:
+        if pooled:
             if compose_sub:
                 return {"error_code": 836}
-            error, mats = _memory_payment(inv, main, quantity, compose_material, recipe)
+            error, mats = _pooled_payment(inv, main, quantity, compose_material, recipe)
             if error:
                 return {"error_code": error}
             subs, inputs = [], mats

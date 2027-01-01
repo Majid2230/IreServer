@@ -224,7 +224,11 @@ class ExpansionEquipment(EncryptedBMNet):
                 j = item["item_index"]
                 self.assertIn(j,gear.APPRAISALS[box["item_index"]])
                 self.assertEqual(len(item["items_socket"]),min(d,5) + 2)
-                self.assertIn(len(item["items_skill"]),range(1,4))
+                if d == 4:
+                    self.assertIn(len(item["items_skill"]), range(1, 4))
+                else:
+                    # Both later recipes appraise to Mythical accessories.
+                    self.assertEqual(len(item["items_skill"]), 4)
                 self.assertEqual(self.expansion[j]["Rarity"],gear.TIERS[min(d,5)-2])
                 self.db._load()
                 saved = self.inventory(c)[item["inven_sn"]]

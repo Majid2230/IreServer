@@ -8,7 +8,7 @@ from test_campaign_upgrade import PROFILE as uid,LOGIN,unpack
 
 with tempfile.TemporaryDirectory() as scratch:
     out=Path(scratch).resolve()
-    unpack(Path(sys.argv[1]).resolve(),out,105)
+    unpack(Path(sys.argv[1]).resolve(),out,106)
     from zipfile import ZipFile
     import io
     with ZipFile(Path(sys.argv[1]).resolve()) as apk,ZipFile(io.BytesIO(apk.read("assets/ire-data.zip"))) as payload:

@@ -400,7 +400,7 @@ class RiftLoot(EncryptedBMNet):
             j=slot["item_index"]
             self.assertIn(j,chaos-found)
             self.assertEqual(len(slot["items_socket"]),8)
-            self.assertEqual(len(slot["items_skill"]),4)
+            self.assertEqual(len(slot["items_skill"]),5)
             self.reconnect()
             self.assert_rejected(self.c,82015,9997,items_drop=[])
             self.assertEqual(self.inventory(self.c)[slot["inven_sn"]]["items_skill"],slot["items_skill"])

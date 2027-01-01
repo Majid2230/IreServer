@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .field_parcel import (STAMP, CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP,
-                           WINTER_STAMP, RIFT_STAMP, RELIC_STAMP, _fits)
+                           WINTER_STAMP, RIFT_STAMP, RELIC_STAMP, FERONIA_STAMP, FORGE_STAMP, _fits)
 
 KEY = "campaign_repair_69"
 AMBER = 97202
@@ -14,7 +14,7 @@ UPDATE_GIFT = "update_gift_82"
 MEMORY_II = 97751
 GATES = {20035: 1, 20063: 2}
 CLAIM_MARKERS = (CREDIT_STAMP, BUNDLE_STAMP, GEM_STAMP, AMBER_STAMP,
-                 WINTER_STAMP, RIFT_STAMP, RELIC_STAMP)
+                 WINTER_STAMP, RIFT_STAMP, RELIC_STAMP, FERONIA_STAMP, FORGE_STAMP)
 STAGES = range(20001, 20064)
 CYCLE = {f"{i}:6" for i in STAGES}
 

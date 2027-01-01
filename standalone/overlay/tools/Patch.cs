@@ -366,6 +366,13 @@ class Patch
     static void Salvage()
     {
         Arg(Method("ComposeConfirm","SetComposeConfirm",1),"SalvagePreview.ComposeTarget",0,false);
+        var compose=Method("ComposeConfirm","SetComposeData",0);
+        var source=compose.Body.Instructions.Single(i=>i.OpCode==OpCodes.Callvirt &&
+            ((MethodReference)i.Operand).Name=="GetOwnItemsByCategoryWithGrade");
+        var target=compose.DeclaringType.Fields.Single(f=>f.Name=="target_item");
+        var list=compose.Body.GetILProcessor();
+        At(list,source.Next,list.Create(OpCodes.Ldarg_0),list.Create(OpCodes.Ldfld,target),
+            list.Create(OpCodes.Call,Link("SalvagePreview.RecipeList")));
         var info = Method("InventoryItemInformation","SetInformation",1);
         var owned = info.Body.Instructions.Single(i=>i.OpCode==OpCodes.Callvirt &&
             ((MethodReference)i.Operand).Name=="GetOwnItemCount");

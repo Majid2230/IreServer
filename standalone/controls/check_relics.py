@@ -1,4 +1,4 @@
-"""Sample a trusted Edition 105 or archived Edition 81 APK's loot code in a disposable directory."""
+"""Sample a trusted Edition 106 or archived Edition 81 APK's loot code in a disposable directory."""
 from collections import Counter
 import csv
 import json
@@ -16,8 +16,8 @@ from test_campaign_upgrade import unpack
 def sample(apk, base, n=100000):
     with ZipFile(apk) as host, ZipFile(io.BytesIO(host.read('assets/ire-data.zip'))) as data:
         revision = int(data.read('patch/Android/251/0/bundle_version.txt'))
-    if revision not in (81, 105):
-        raise ValueError('Supply a trusted Edition 105 or 81 APK')
+    if revision not in (81, 105, 106):
+        raise ValueError('Supply a trusted Edition 106 or 81 APK')
     old, source = base / str(revision-1), base / str(revision)
     unpack(apk, source, revision)
     if len(sys.argv)>2:
@@ -44,17 +44,25 @@ def sample(apk, base, n=100000):
                and row['LimitBattleCount']==15 and row['SummonPrice']==1 for row in mot)
     print('PASS packaged Mot rules for all three difficulties, 8 hours, 15 attempts, 1 coin')
     rows=items(source)
-    if revision == 105:
+    if revision >= 105:
         with (source/'DB_Data/SystemData_Localize_EN.csv').open(encoding='utf-8-sig') as stream:
             label = next(row for row in csv.DictReader(stream) if row['Keyword']=='97764')
         for field in ('Contents', 'Tooltip'):
             assert '75% Legendary, 20% Mythical, 5% Chaos' in label[field]
         if old.exists():
-            assert items(old) == rows
+            before = items(old)
+            if revision == 106:
+                for entry in before.values():
+                    if (entry['Category']=='Accessory' and entry['Rarity'] in ('Chaos','Mythical')
+                            or entry['Category']=='Armor' and entry['Rarity']=='Chaos'):
+                        entry["MaxSkillCount"] = '5' if entry['Rarity']=='Chaos' else '4'
+                        if int(entry['Grade']) >= 26:
+                            entry["MinSkillCount"] = entry["MaxSkillCount"]
+            assert before == rows
             for file in ('SystemData_Collection.json', 'SystemData_Crack.csv', 'SystemData_Monster.csv',
                          'SystemData_Quest.csv', 'SystemData_WorldBoss.csv'):
                 assert (old/'DB_Data'/file).read_bytes() == (source/'DB_Data'/file).read_bytes(), file
-            print('Equipment, Codex, Rift, boss and quest data preserved.', len(rows))
+            print('Verified equipment slots and unchanged Codex, Rift, boss and quest data.', len(rows))
     elif old.exists():
         before=items(old)
         assert all(rows[i]==v for i,v in before.items())
@@ -98,7 +106,7 @@ def sample(apk, base, n=100000):
     def check(k,N,prob):
         assert abs(k-prob*N)<=6*math.sqrt(N*prob*(1-prob))+1,(k,N,prob)
     random.seed(7301)
-    fifth = (dict(Legendary=.75, Mythical=.20, Chaos=.05) if revision == 105 else
+    fifth = (dict(Legendary=.75, Mythical=.20, Chaos=.05) if revision >= 105 else
              dict(Legendary=.895, Mythical=.10, Chaos=.005))
     for box,want in [(97764,fifth),
                      (97765,dict(Mythical=.9,Chaos=.05,split=.05)),(97766,dict(Chaos=.8,split=.2))]:

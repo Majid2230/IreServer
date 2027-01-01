@@ -436,7 +436,7 @@ class PlayerDB:
             # Persist compatible bonus lines and polish once for each item.
             from WorldUtilities.item_handler import initialize_endgame
             for slot in p.get("inventory", ()):
-                initialize_endgame(slot)
+                initialize_endgame(slot, login=True)
             self._save()
             return {
                 "is_today_first_login": bool(p["flags"]["is_today_first_login"]),
@@ -917,6 +917,8 @@ class PlayerDB:
                         continue
                     current = int(slot.get("item_count", 0) or 0)
                     if current >= max_stack:
+                        continue
+                    if idx in (97250, 97251) and (slot.get("is_lock") or slot.get("forge_offer")):
                         continue
                     # Appraisal replies can describe exactly one output slot.
                     if whole_stack and (max_stack-current < remaining or slot.get("is_lock")):

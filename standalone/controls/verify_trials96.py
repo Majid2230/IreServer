@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from functools import lru_cache
 
-catalog=Path(__file__).resolve().parents[1]/"baked105"
+catalog=Path(__file__).resolve().parents[1]/"baked106"
 sys.path.insert(0,str(catalog))
 from expansion import gauntlet as g, challenge_cards as c
 from QuestsHandlers.quests_handler import spawner_index

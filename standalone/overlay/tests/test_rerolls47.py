@@ -69,8 +69,7 @@ class Rerolls47(EncryptedBMNet):
                 continue
             found.add(index)
             maximum = info["MaxSkillCount"]
-            self.assertEqual(maximum, {"Weapon": 5, "Armor": 4, "Accessory": 4}[info["Category"]]
-                             if info["Rarity"] == "Chaos" else (3 if info["Category"] == "Accessory" else 4))
+            self.assertEqual(maximum, 5 if info["Rarity"] == "Chaos" else 4)
             if info["Grade"] >= 26:
                 self.assertEqual(info["MinSkillCount"], maximum)
             legal = set(h._skill_pool_for_info(info))
@@ -88,9 +87,8 @@ class Rerolls47(EncryptedBMNet):
                 lines = pairs(h._skill_rolls(index, seed, maximum))
                 self.assertEqual(len(set(k for k, p in lines)), maximum)
                 self.assertTrue(all(0 <= k <= 39 and 4 <= p <= 5 for k, p in lines))
-                if info["Category"] == "Accessory" and maximum == 4:
-                    self.assertIn(lines[-1][0], (1, 2, 3, 29, 32, 33, 35))
-                    lines = lines[:-1]
+                if info["Category"] == "Accessory" and maximum == 5:
+                    self.assertIn(lines.pop(3)[0], (1, 2, 3, 32, 33, 35))
                 self.assertTrue(all(k in legal for k, p in lines))
         self.assertEqual(len(found), 1320+40*15)
         self.assertEqual({i for i in found if 3230000<=i<3231600},

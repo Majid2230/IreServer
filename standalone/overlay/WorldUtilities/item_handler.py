@@ -192,7 +192,7 @@ _ARMOR_RESIST_POOL = _skill_ids(
     "AddStability",
 )
 
-_ACCESSORY_OFFENSE_POOL = _skill_ids(
+_OLD_RING_POOL = _skill_ids(
     "AddAttackPower",
     "AddCriticalRate",
     "AddMoveSpeed",
@@ -220,7 +220,7 @@ _ACCESSORY_DEFENSE_POOL = _skill_ids(
     "AddStability",
 )
 
-_ACCESSORY_UTILITY_POOL = _skill_ids(
+_OLD_ACCESSORY_POOL = _skill_ids(
     "AddRewardExp",
     "AddRewardGold",
     "AddRewardItem",
@@ -245,18 +245,29 @@ _GENERIC_SKILL_POOL = _skill_ids(
     "AddRecoveryHP",
 )
 
-# Rarity-specific pools. The fourth Chaos trinket line adds utility, even
-# on a ring. A weapon can roll only channels that actually affect its hits.
-_UTILITY47 = _skill_ids("AddMaxST", "AddRecoveryST", "DecSpendST", "AddMoveSpeed",
-                        "AddEvadeDistance", "DecSpecialAttackCoolTime", "AddRewardTooth")
-_ACCESSORIES47 = {
+# Every accessory uses its actual slot, even when the old Group is empty.
+# Farming remains available through fixed passives and imbued shards.
+_CHAOS_UTILITY = _skill_ids("AddMaxST", "AddRecoveryST", "DecSpendST", "AddMoveSpeed",
+                           "AddEvadeDistance", "DecSpecialAttackCoolTime")
+_ACCESSORIES = {
     "Ring": _skill_ids("AddAttackPower", "AddCriticalRate", "AddGroggyPower", "AddFirePower",
                        "AddWindPower", "AddElectronicPower", "AddDarknessPower", "Berserker", "AddForce"),
     "Necklace": _ACCESSORY_DEFENSE_POOL,
     "Bracelet": _skill_ids("AddCriticalRate", "AddStunPower", "AddWeakPower", "AddPoisonPower",
                            "AddExplosionPower", "AddForce", "AddGroggyPower", "DecSpecialAttackCoolTime"),
-    "Cape": _UTILITY47 + _skill_ids("UpgradeEvade", "AddStability", "AddRecoveryHP"),
+    "Cape": _skill_ids("AddMaxST", "AddRecoveryST", "DecSpendST", "AddMoveSpeed",
+                       "AddEvadeDistance", "UpgradeEvade", "AddStability", "Pickup"),
 }
+
+
+def _previous_accessory_pool(info):
+    """Recover a pre-106 implicit roll only on an existing, unmaterialized item."""
+    group = info["SkillGroup"].lower()
+    if "ring" in group:
+        return _OLD_RING_POOL
+    if "necklace" in group:
+        return _ACCESSORY_DEFENSE_POOL
+    return _OLD_ACCESSORY_POOL
 
 
 def _weapon_channels(info):
@@ -280,9 +291,8 @@ def _skill_pool_for_info(info: Optional[Dict[str, Any]]) -> tuple[int, ...]:
             return _weapon_channels(info) + _skill_ids(
                 "AddCriticalRate", "AddGroggyPower", "AddForce", "Berserker",
                 "AddMoveSpeed", "AddEvadeDistance", "AddStability", "DecSpendST")
-        if category == "accessory":
-            # Breaker_0 and Breaker_1 don't include Ring or Necklace in their group.
-            return _ACCESSORIES47[info["TypeName"]]
+    if category == "accessory":
+        return _ACCESSORIES[info["TypeName"]]
 
     if prefix >= 20740 or "falsegod" in group:
         return _WEAPON_FALSEGOD_POOL_IDS if category == "weapon" else _ARMOR_ADVANCED_POOL
@@ -298,13 +308,6 @@ def _skill_pool_for_info(info: Optional[Dict[str, Any]]) -> tuple[int, ...]:
         if "shadow" in group or "gatekeeper" in group or prefix in {20520, 20530, 20540, 20550}:
             return _ARMOR_ADVANCED_POOL
         return _ARMOR_DEFENSE_POOL
-
-    if category == "accessory":
-        if "ring" in group:
-            return _ACCESSORY_OFFENSE_POOL
-        if "necklace" in group:
-            return _ACCESSORY_DEFENSE_POOL
-        return _ACCESSORY_UTILITY_POOL
 
     return _GENERIC_SKILL_POOL
 
@@ -905,11 +908,22 @@ def initialize_weapon(slot):
     honing.seed(slot, _item_master(slot["item_index"]))
 
 
-def initialize_endgame(slot):
-    """Materialize high-tier equipment in the save, without touching stock gear."""
+def initialize_endgame(slot, *, login=False):
+    """Save generated bonuses before showing a slot, including old implicit rolls."""
     info = _item_master(slot["item_index"])
+    if not info or not info["MaxSkillCount"]:
+        return
     if forge_slot.eligible(info):
         _apply_item_template(slot, info=info)
+        offer = slot.get("forge_offer")
+        if offer and 0 < len(offer["lines"]) < info["MaxSkillCount"]:
+            # Older paid previews must stay selectable. Preserve every line,
+            # point, lock and revision, adding the missing roll only once.
+            offer["lines"] = _skill_rolls(info["Index"], f"{slot['inven_sn']}/upgrade",
+                                         info["MaxSkillCount"], existing=offer["lines"])
+    elif info["Category"] == "Accessory" and not slot.get("items_skill") and info["MinSkillCount"]:
+        slot["items_skill"] = _skill_rolls(info["Index"], slot["inven_sn"], info["MinSkillCount"],
+                                          legacy_accessory=login)
 
 
 def _apply_item_template(slot: Dict[str, Any], *, info: Optional[Dict[str, Any]] = None, idx: Optional[int] = None) -> None:
@@ -1294,12 +1308,12 @@ def _rng_like(n: int) -> int:
     return n
 
 def _skill_rolls(item_index: int, inven_sn, count: int = 3, *,
-                 existing=(), lock_mask=None) -> List[Dict[str, int]]:
+                 existing=(), lock_mask=None, legacy_accessory=False) -> List[Dict[str, int]]:
     # A read-only inventory refresh must not reroll an unsaved skill.
     # Paid reforges change the supplied serial seed and save the result.
     rng = random.Random(f"{item_index}/{inven_sn}")
     info = _item_master(item_index) or {}
-    pool = [int(v) for v in _skill_pool_for_info(info)]
+    pool = list(_previous_accessory_pool(info) if legacy_accessory else _skill_pool_for_info(info))
     if not pool:
         pool = [int(v) for v in _GENERIC_SKILL_POOL]
     if not pool:
@@ -1351,8 +1365,9 @@ def _roll_endgame(info, rng, pool, count, low, high, existing, lock_mask):
     """With no mask, repair existing lines. An explicit mask is a paid preview."""
     size = min(info["MaxSkillCount"], count)
     pools = [pool] * size
-    if size == 4 and info["Category"] == "Accessory" and info["Rarity"] == "Chaos":
-        pools[3] = _UTILITY47
+    accessory = info["Category"] == "Accessory"
+    if size >= 4 and accessory and info["Rarity"] == "Chaos":
+        pools[3] = _CHAOS_UTILITY
     kept = {}
     used = set()
     old = [row if isinstance(row, dict) else {} for row in existing[:size]]
@@ -1362,7 +1377,11 @@ def _roll_endgame(info, rng, pool, count, low, high, existing, lock_mask):
         skill = old[i].get("skill_index")
         if lock_mask is not None and not (lock_mask & (1 << i)):
             continue
-        if type(skill) is int and skill in pools[i] and skill not in used:
+        # A saved cloak or utility roll can be kept or locked, even if
+        # it has since retired. Never include it in a fresh draw.
+        retired = accessory and ((i == 3 and info["Rarity"] == "Chaos" and skill == 29)
+                                  or (info["TypeName"] == "Cape" and skill in (29, 33, 39)))
+        if type(skill) is int and (skill in pools[i] or retired) and skill not in used:
             kept[i] = skill
             used.add(skill)
     rolls = []
